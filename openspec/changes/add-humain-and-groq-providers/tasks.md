@@ -124,11 +124,11 @@ pnpm --filter @webmcp-agents/chat build
 ! grep -qE "@ai-sdk|@openrouter|api\.node\.humain\.com|api\.groq\.com" packages/chat/dist/index.js
 ```
 
-- [ ] 14.1 `pnpm --filter @webmcp-agents/chat exec vitest run test/models.test.ts test/model-error.test.ts test/handler.test.ts`
-- [ ] 14.2 `pnpm check` (biome, konsistent, knip, typecheck, test, build, size)
-- [ ] 14.3 `pnpm turbo run check-exports` (publint + are-the-types-wrong)
-- [ ] 14.4 `pnpm --filter @webmcp-agents/docs test` (blume validate: doc links)
-- [ ] 14.5 The client entry holds no provider SDK and no provider URL: `pnpm --filter @webmcp-agents/chat build`, then `! grep -qE "@ai-sdk|@openrouter|api\.node\.humain\.com|api\.groq\.com" packages/chat/dist/index.js`
+- [x] 14.1 `pnpm --filter @webmcp-agents/chat exec vitest run test/models.test.ts test/model-error.test.ts test/handler.test.ts`
+- [x] 14.2 `pnpm check` (biome, konsistent, knip, typecheck, test, build, size)
+- [x] 14.3 `pnpm turbo run check-exports` (publint + are-the-types-wrong)
+- [x] 14.4 `pnpm --filter @webmcp-agents/docs test` (blume validate: doc links)
+- [x] 14.5 The client entry holds no provider SDK and no provider URL: `pnpm --filter @webmcp-agents/chat build`, then `! grep -qE "@ai-sdk|@openrouter|api\.node\.humain\.com|api\.groq\.com" packages/chat/dist/index.js`
 
 ## 15. Verification: manual, with real keys
 
