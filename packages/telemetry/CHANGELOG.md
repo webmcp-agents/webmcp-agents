@@ -1,5 +1,13 @@
 # @webmcp-agents/telemetry
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [[`661fee5`](https://github.com/webmcp-agents/webmcp-agents/commit/661fee508b68ea040b3b416c23b5cdbf3df0d019)]:
+  - @webmcp-agents/chat@0.6.0
+  - @webmcp-agents/core@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
