@@ -80,6 +80,17 @@ describe("describeModelError", () => {
       expect(describeModelError(err, true).message).toBe(`${TOO_LARGE} (413 Request too large for model: tokens per minute limit)`);
     });
 
+    it("Groq's 413 stays too large, even when the text links to billing", () => {
+      const groq = apiError(
+        413,
+        "Request too large for model `openai/gpt-oss-120b` on tokens per minute (TPM): Limit 8000, Requested 9500. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing",
+        { responseBody: envelope("rate_limit_exceeded") },
+      );
+      const described = describeModelError(groq, false);
+      expect(described.code).toBe("request_too_large");
+      expect(described.message).toBe(TOO_LARGE);
+    });
+
     it("a body that is not JSON falls back to the status category", () => {
       const err = apiError(502, "", { responseBody: "<html>Bad gateway</html>" });
       expect(() => describeModelError(err, true)).not.toThrow();

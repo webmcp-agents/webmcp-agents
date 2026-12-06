@@ -99,7 +99,7 @@ call arrive as a trace.
 ## Patterns worth copying
 
 - **`next.config.ts` turns the taint APIs on** (`experimental: { taint: true }`): React's taint APIs exist only behind that flag.
-- **`server-only` + taint** for the one secret (`lib/env.server.ts`); the route handler reads `process.env` itself
+- **`server-only` + taint** for every model key that is set, the AI Gateway's included (`lib/env.server.ts`); the route handler reads `process.env` itself
   ([Add the chat](/build/add-the-chat#the-key)).
 - **A locked-down route** (`app/api/chat/route.ts`): chat sessions, the tool allowlist (`allowedTools` in
   `webmcp-agents/tools/index.ts`), an agent required, and Turnstile when `TURNSTILE_SECRET_KEY` and

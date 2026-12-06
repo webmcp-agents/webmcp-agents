@@ -91,17 +91,18 @@ function category(err: APICallError, text: string): { code: ModelErrorCode; sent
     return is("provider_limit", "The AI provider account has reached its usage limit, so the assistant can't answer right now.");
   if (status === 429 && RATE_LIMIT_CODE.test(text))
     return is("rate_limited", "The AI provider is rate-limiting requests. Try again in a moment.");
+  // before the credits text: Groq's 413 (tokens per minute) links to its billing page too
+  if (status === 413)
+    return is(
+      "request_too_large",
+      "The request is too large for the AI provider's limits. Start a new conversation or try again in a moment.",
+    );
   if (status === 402 || OUT_OF_CREDITS.test(text))
     return is("provider_limit", "The AI provider account is out of credits, so the assistant can't answer right now.");
   if (status === 401 || status === 403)
     return is("provider_auth", "The AI provider rejected the server's API key, so the assistant can't answer right now.");
   if (status === 404 || (status === 400 && UNKNOWN_MODEL.test(text)))
     return is("model_unavailable", "The AI provider doesn't offer the model this server is set to use.");
-  if (status === 413)
-    return is(
-      "request_too_large",
-      "The request is too large for the AI provider's limits. Start a new conversation or try again in a moment.",
-    );
   if (status === 429) return is("rate_limited", "The AI provider is rate-limiting requests. Try again in a moment.");
   if (status >= 500) return is("busy", "The AI provider is having trouble right now. Try again in a moment.");
   return is("unknown", GENERIC);
