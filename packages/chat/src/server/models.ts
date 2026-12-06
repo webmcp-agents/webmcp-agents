@@ -1,11 +1,13 @@
 /**
  * Any frontier model from one string: `"<provider>/<model>"`, e.g. `anthropic/claude-opus-5-5`, `openai/gpt-5.5`,
- * `deepseek/deepseek-v4`, `openrouter/anthropic/claude-opus-5.5`. The provider's own AI SDK package is used when its
- * key is set (the package is an optional peer, loaded only then); otherwise the AI Gateway built into `ai` takes
- * any `a/b` id with `AI_GATEWAY_API_KEY`. A bare `claude-…` id still means Anthropic.
+ * `deepseek/deepseek-v4`, `openrouter/anthropic/claude-opus-5.5`, `groq/openai/gpt-oss-120b`, `humain/humain-m3`.
+ * The provider's own AI SDK package is used when its key is set (the package is an optional peer, loaded only then);
+ * otherwise the AI Gateway built into `ai` takes any `a/b` id with `AI_GATEWAY_API_KEY`, except the ids of hosted
+ * catalogs (`openrouter/`, `groq/`, `humain/`: `gateway: false`). A bare `claude-…` id still means Anthropic.
  *
  * Gateway ids use dots (`anthropic/claude-opus-5.5`), provider SDK ids use dashes (`claude-opus-5-5`): an id is never
- * rerouted from one catalog to the other behind the user's back.
+ * rerouted from one catalog to the other behind the user's back. Everything after the prefix goes to the provider
+ * unchanged, slashes included (`groq/openai/gpt-oss-120b` sends `openai/gpt-oss-120b` to Groq).
  */
 import { createGateway, type JSONValue, type LanguageModel, type ToolLoopAgentSettings } from "ai";
 import { displayName } from "../shared";
@@ -26,14 +28,43 @@ export interface ProviderSpec {
   pkg: string;
   envKey: string;
   label: string;
+  /**
+   * Whether a slash id with this prefix may fall back to the Vercel AI Gateway when the provider's own key is missing.
+   * Default `true`. Hosted catalogs (`openrouter`, `groq`, `humain`) set `false`: their ids name models in their own
+   * catalog, which the gateway's catalog does not share, so a gateway key never enables them.
+   */
+  gateway?: boolean;
   /** Load the package and build a `(modelId) => LanguageModel` factory with the key. */
   load(apiKey: string): Promise<(modelId: string) => LanguageModel>;
-  /** The `providerOptions` entry for a reasoning level (undefined: the provider has none). */
-  reasoning(level: ReasoningLevel): Record<string, JSONValue> | undefined;
+  /**
+   * The `providerOptions` entry for a reasoning level (undefined: send nothing). `model` is the provider-side id
+   * (`openai/gpt-oss-120b` for `groq/openai/gpt-oss-120b`), undefined when the caller has no id: a host serving many
+   * model families accepts different values per model, and a value a model rejects would fail every turn, so a spec
+   * that cannot tell returns undefined and the provider's default applies. A spec that ignores it is still valid.
+   */
+  reasoning(level: ReasoningLevel, model?: string): Record<string, JSONValue> | undefined;
+}
+
+/** Groq's GPT-OSS models: no `none` effort and no `reasoning_format`, so neither is ever sent. */
+const GROQ_GPT_OSS = new Set(["openai/gpt-oss-20b", "openai/gpt-oss-120b"]);
+
+/**
+ * Groq's reasoning option, per model (design D4). GPT-OSS (exact ids) takes an effort, with `off` sent as `low` (it has
+ * no `none`). Qwen (`qwen/…`) takes an effort including `none`, plus `reasoningFormat: "parsed"` so thinking arrives as
+ * reasoning parts, never as `<think>` text (and `raw` is refused once tools are sent). Every other model, and a call
+ * without a model, gets nothing: the provider's default applies and nothing can be rejected.
+ */
+function groqReasoning(level: ReasoningLevel, model?: string): Record<string, JSONValue> | undefined {
+  if (!model) return undefined;
+  if (GROQ_GPT_OSS.has(model)) return { reasoningEffort: level === "off" ? "low" : level };
+  if (model.startsWith("qwen/")) return { reasoningEffort: level === "off" ? "none" : level, reasoningFormat: "parsed" };
+  return undefined;
 }
 
 // Option names checked against the installed SDKs on 2026-11-08 (@ai-sdk/openai 4.0, google 4.0, xai 5.0, deepseek 3.0,
-// mistral 4.0, @openrouter/ai-sdk-provider 3.1). Literal import specifiers: bundlers and Vercel's tracer follow them.
+// mistral 4.0, @openrouter/ai-sdk-provider 3.1) and on 2026-12-06 (@ai-sdk/openai-compatible 3.0.86: `name`, `baseURL`,
+// `apiKey`, `includeUsage`; @ai-sdk/groq 4.0.77: `reasoningEffort` none|default|low|medium|high, `reasoningFormat`
+// parsed|raw|hidden). Literal import specifiers: bundlers and Vercel's tracer follow them.
 export const PROVIDERS: Record<string, ProviderSpec> = {
   anthropic: {
     id: "anthropic",
@@ -89,8 +120,36 @@ export const PROVIDERS: Record<string, ProviderSpec> = {
     pkg: "@openrouter/ai-sdk-provider",
     envKey: "OPENROUTER_API_KEY",
     label: "OpenRouter",
+    gateway: false,
     load: async (apiKey) => (await import("@openrouter/ai-sdk-provider")).createOpenRouter({ apiKey }),
     reasoning: (level) => (level === "off" ? undefined : { reasoning: { effort: level } }),
+  },
+  humain: {
+    id: "humain",
+    pkg: "@ai-sdk/openai-compatible",
+    envKey: "HUMAIN_NODE_API_KEY",
+    label: "HUMAIN",
+    gateway: false,
+    // Node is a pass-through gateway with no SDK of its own; the compatible package sends only standard Chat Completions
+    // fields. includeUsage asks for stream usage, which the handler's usage metadata reads.
+    load: async (apiKey) =>
+      (await import("@ai-sdk/openai-compatible")).createOpenAICompatible({
+        name: "humain",
+        baseURL: "https://api.node.humain.com/v1",
+        apiKey,
+        includeUsage: true,
+      }),
+    // Node documents no reasoning field and forwards unknown ones upstream: send nothing. Streamed reasoning still shows.
+    reasoning: () => undefined,
+  },
+  groq: {
+    id: "groq",
+    pkg: "@ai-sdk/groq",
+    envKey: "GROQ_API_KEY",
+    label: "Groq",
+    gateway: false,
+    load: async (apiKey) => (await import("@ai-sdk/groq")).createGroq({ apiKey }),
+    reasoning: (level, model) => groqReasoning(level, model),
   },
 };
 
@@ -136,8 +195,8 @@ export function modelAvailability(id: string, env: Env): ModelAvailability {
   const spec = PROVIDERS[provider];
   const gateway = gatewayKey(env);
   if (spec && env[spec.envKey]) return { enabled: true, provider, missingEnv: [], message: "", viaGateway: false };
-  // the gateway takes any "a/b" id, except OpenRouter's (its own catalog) and bare ids (a dash-vs-dot mismatch)
-  const gatewayOk = id.includes("/") && provider !== "openrouter";
+  // the gateway takes any "a/b" id, except a hosted catalog's (gateway: false) and bare ids (a dash-vs-dot mismatch)
+  const gatewayOk = id.includes("/") && spec?.gateway !== false;
   if (gateway && (gatewayOk || !spec))
     return { enabled: true, provider: spec ? provider : "gateway", missingEnv: [], message: "", viaGateway: true };
   const missing = spec ? [spec.envKey, ...(gatewayOk ? [GATEWAY_KEYS[0]] : [])] : [GATEWAY_KEYS[0]];
@@ -145,8 +204,13 @@ export function modelAvailability(id: string, env: Env): ModelAvailability {
     spec && provider !== "openrouter" && env.OPENROUTER_API_KEY && !id.includes("/")
       ? ` (or use openrouter/${provider}/${model.replace(/-(\d)-(\d)$/, "-$1.$2")} with your OPENROUTER_API_KEY)`
       : "";
+  // a bare id is Anthropic's by rule; one that isn't Claude's was most likely meant for another provider (D10)
+  const bareHint =
+    !id.includes("/") && !id.startsWith("claude")
+      ? " A bare id is read as an Anthropic model; write `<provider>/<model>` for another provider."
+      : "";
   const message = spec
-    ? `Set ${missing.join(" or ")} on the server to use ${id}${alt}.`
+    ? `Set ${missing.join(" or ")} on the server to use ${id}${alt}.${bareHint}`
     : `Set AI_GATEWAY_API_KEY on the server to use ${id} through the AI Gateway, or pick a provider: ${Object.keys(PROVIDERS).join(", ")}.`;
   return { enabled: false, provider: spec ? provider : "gateway", missingEnv: missing, message, viaGateway: false };
 }
@@ -208,14 +272,39 @@ export async function resolveModel(id: string, env: Env): Promise<{ model: Langu
 }
 
 /**
- * The `providerOptions` for a reasoning level: the provider's own spelling, keyed by its id. Through the gateway the
- * upstream provider's object is passed as is, keyed by the id's prefix.
+ * The `providerOptions` for a reasoning level: the provider's own spelling, keyed by its id. With an `id`, a provider's
+ * own spec also gets the provider-side model (`openai/gpt-oss-120b` for `groq/openai/gpt-oss-120b`), so a host can send
+ * only what that model accepts; without one it decides for no model in particular. Through the gateway the upstream
+ * provider's object is passed as is, keyed by the id's prefix.
  */
 export function providerOptionsFor(provider: string, level: ReasoningLevel, id?: string): ProviderOptions | undefined {
-  const target = provider === "gateway" && id ? id.slice(0, id.indexOf("/")) : provider;
-  const spec = PROVIDERS[target];
-  const options = spec?.reasoning(level);
-  return options ? { [target]: options } : undefined;
+  if (provider === "gateway") {
+    const target = id ? id.slice(0, id.indexOf("/")) : provider;
+    const options = PROVIDERS[target]?.reasoning(level);
+    return options ? { [target]: options } : undefined;
+  }
+  const options = PROVIDERS[provider]?.reasoning(level, id ? parseModelId(id).model : undefined);
+  return options ? { [provider]: options } : undefined;
+}
+
+/** Shorter values are not masked: they would blank common substrings, and no real provider key is that short. */
+const MIN_MASKED_KEY_LENGTH = 8;
+
+/**
+ * `text` with the server's own provider keys replaced by `[REDACTED]`: the value of every provider's `envKey` and of
+ * the gateway keys, matched exactly, each at least 8 characters long (unset and empty ones are ignored). Masking by
+ * value rather than by format: the core `secretKey` detector misses a Groq key (`gsk_…`) and HUMAIN's format is not
+ * documented. The handler runs it over everything it logs or returns from a model failure, since a provider may echo
+ * the key in its error text.
+ */
+export function maskProviderKeys(text: string, env: Env): string {
+  const keys = [...Object.values(PROVIDERS).map((spec) => spec.envKey), ...GATEWAY_KEYS]
+    .map((name) => env[name])
+    .filter((value): value is string => typeof value === "string" && value.length >= MIN_MASKED_KEY_LENGTH)
+    .sort((a, b) => b.length - a.length); // a key that contains another is masked whole
+  let masked = text;
+  for (const key of keys) masked = masked.split(key).join("[REDACTED]");
+  return masked;
 }
 
 /** Test seam: forget loaded providers (a changed mock, a changed key). */

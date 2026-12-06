@@ -13,13 +13,13 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 2. `packages/chat/src/server/models.ts`
 
-- [ ] 2.1 `ProviderSpec`: add `gateway?: boolean` and change `reasoning` to `(level, model?) => …`, both documented
-- [ ] 2.2 Add the `humain` and `groq` specs (decision D2); set `gateway: false` on `openrouter`
-- [ ] 2.3 Add `groqReasoning(level, model)` implementing the D4 table (exact match for the two GPT-OSS ids, prefix match for `qwen/`)
-- [ ] 2.4 `modelAvailability`: replace `provider !== "openrouter"` with `spec?.gateway !== false`; add the bare-id hint (D10)
-- [ ] 2.5 `providerOptionsFor`: pass the provider-side model to `spec.reasoning`; keep the gateway branch as is
-- [ ] 2.6 Add `maskProviderKeys(text, env)` (D9)
-- [ ] 2.7 Update the file header and the "option names checked against the installed SDKs" comment with the two packages, their versions and the date
+- [x] 2.1 `ProviderSpec`: add `gateway?: boolean` and change `reasoning` to `(level, model?) => …`, both documented
+- [x] 2.2 Add the `humain` and `groq` specs (decision D2); set `gateway: false` on `openrouter`
+- [x] 2.3 Add `groqReasoning(level, model)` implementing the D4 table (exact match for the two GPT-OSS ids, prefix match for `qwen/`)
+- [x] 2.4 `modelAvailability`: replace `provider !== "openrouter"` with `spec?.gateway !== false`; add the bare-id hint (D10)
+- [x] 2.5 `providerOptionsFor`: pass the provider-side model to `spec.reasoning`; keep the gateway branch as is
+- [x] 2.6 Add `maskProviderKeys(text, env)` (D9)
+- [x] 2.7 Update the file header and the "option names checked against the installed SDKs" comment with the two packages, their versions and the date
 
 ## 3. `packages/chat/src/server/model-error.ts`
 
