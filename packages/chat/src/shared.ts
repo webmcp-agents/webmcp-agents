@@ -10,24 +10,42 @@ export const isCancelled = (text: string): boolean => text.startsWith("Error [ca
 export const notOnPage = (tool: string): string =>
   `Error [unavailable]: Tool "${tool}" is not on this page right now. Use a tool you have to get to the page that has it.`;
 
+/** Hosts that serve other vendors' models: an id under one of them reads "<Model> via <Host>". */
+const HOSTS: Record<string, string> = { openrouter: "OpenRouter", groq: "Groq", humain: "HUMAIN" };
+
+/** Words whose casing a capital first letter gets wrong. */
+const CASING: Record<string, string> = {
+  gpt: "GPT",
+  oss: "OSS",
+  humain: "HUMAIN",
+  minimax: "MiniMax",
+  deepseek: "DeepSeek",
+};
+
+/** A one- or two-digit version token: the `5` and `5` of `claude-opus-5-5` (not `70b`, `3.3` or a date). */
+const VERSION_PART = /^\d{1,2}$/;
+
 /**
  * A readable model name from an id: "anthropic/claude-opus-5-5" → "Claude Opus 5.5", "openai/gpt-5.5" → "GPT-5.5",
- * "openrouter/deepseek/deepseek-v4" → "DeepSeek V4 via OpenRouter". Client-safe (the cloud adapter labels itself with it).
+ * "openrouter/deepseek/deepseek-v4" → "DeepSeek V4 via OpenRouter", "groq/llama-3.3-70b-versatile" → "Llama 3.3 70B
+ * Versatile via Groq", "groq/openai/gpt-oss-120b" → "GPT-OSS 120B via Groq", "humain/humain-m3" → "HUMAIN M3" (no
+ * suffix when the model's name already starts with the host's). Client-safe (the cloud adapter labels itself with it).
  */
 export function displayName(id: string): string {
   const segments = id.split("/");
-  const via = segments.length > 2 && segments[0] === "openrouter" ? " via OpenRouter" : "";
-  const model = segments.at(-1) ?? id;
-  const name = model
-    // version digits joined by a dash read as a dot: claude-opus-5-5 → 5.5, gpt-5-mini stays
-    .replace(/(\d)-(\d)(?![\w.-]*\d-\d)/g, "$1.$2")
-    .split("-")
-    .filter(Boolean)
-    .map((w) => (/^gpt$/i.test(w) ? "GPT" : /^v\d/i.test(w) || /^\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+  const host = segments.length > 1 ? HOSTS[segments[0]!] : undefined;
+  const tokens = (segments.at(-1) ?? id).split("-").filter(Boolean);
+  // a dash between two short number tokens is a version dot: claude-opus-5-5 → 5.5; llama-3.3-70b and gpt-5-mini stay
+  const words: string[] = [];
+  tokens.forEach((token, i) => {
+    if (i > 0 && VERSION_PART.test(token) && VERSION_PART.test(tokens[i - 1]!)) words[words.length - 1] += `.${token}`;
+    else words.push(token);
+  });
+  const name = words
+    .map((w) => CASING[w.toLowerCase()] ?? (/^v\d/i.test(w) || /^\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(" ")
-    .replace(/^GPT (\S+)/, "GPT-$1")
-    .replace(/\bDeepseek\b/g, "DeepSeek");
-  return `${name}${via}`;
+    .replace(/^GPT (\S+)/, "GPT-$1");
+  return host && !name.toLowerCase().startsWith(host.toLowerCase()) ? `${name} via ${host}` : name;
 }
 
 let counter = 0;

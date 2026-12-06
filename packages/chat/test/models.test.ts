@@ -123,3 +123,23 @@ describe("displayName", () => {
     expect(displayName("google/gemini-3-pro")).toBe("Gemini 3 Pro");
   });
 });
+
+describe("displayName: hosts, version join, casing (D5)", () => {
+  it.each([
+    ["humain/humain-m3", "HUMAIN M3"],
+    ["humain/humain-m3-research-preview", "HUMAIN M3 Research Preview"],
+    ["humain/meta-llama/llama-3.3-70b-instruct", "Llama 3.3 70B Instruct via HUMAIN"],
+    ["groq/llama-3.3-70b-versatile", "Llama 3.3 70B Versatile via Groq"],
+    ["groq/llama-3.1-8b-instant", "Llama 3.1 8B Instant via Groq"],
+    ["groq/openai/gpt-oss-120b", "GPT-OSS 120B via Groq"],
+    ["groq/qwen/qwen3.8-27b", "Qwen3.8 27B via Groq"],
+    ["groq/minimaxai/minimax-m2.7", "MiniMax M2.7 via Groq"],
+  ])("%s → %s", (id, name) => {
+    expect(displayName(id)).toBe(name);
+  });
+
+  it("joins only two adjacent one- or two-digit tokens", () => {
+    expect(displayName("claude-3-5-sonnet-20241022")).toBe("Claude 3.5 Sonnet 20241022");
+    expect(displayName("openai/gpt-5-mini")).toBe("GPT-5 Mini");
+  });
+});
