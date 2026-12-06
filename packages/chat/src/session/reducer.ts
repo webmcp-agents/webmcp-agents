@@ -14,6 +14,8 @@ export interface SessionError {
   message: string;
   /** Which failure, as a catalog code: the chat shows `errors[code]` (none reads as `unknown`). */
   code?: ChatErrorCode;
+  /** The server's explanation under the catalog's text, development only (see the error part's `detail`). */
+  detail?: string;
 }
 
 /** A conversation: its messages, whether a run is streaming, and the last error. */
@@ -182,7 +184,12 @@ function applyPart(state: SessionState, part: AgentStreamPart): SessionState {
       if (part.reason === "max-steps") return { ...state, status: "error", error: { message: en.errors.max_steps, code: "max_steps" } };
       return { ...state, status: "idle", messages: part.reason === "aborted" ? cancelOpen(messages) : messages };
     case "error":
-      return { ...state, status: "error", error: { message: part.error, code: part.code }, messages: cancelOpen(messages) };
+      return {
+        ...state,
+        status: "error",
+        error: { message: part.error, code: part.code, ...(part.detail && { detail: part.detail }) },
+        messages: cancelOpen(messages),
+      };
   }
 }
 

@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { en } from "../src/customize/en";
+import { CHAT_ERROR_CODES } from "../src/customize/errors";
 import type { ChatMessages } from "../src/customize/types";
 import { ar } from "../src/locales/ar";
 import { es } from "../src/locales/es";
@@ -25,6 +26,10 @@ describe.each([
 ] as [string, ChatMessages][])("the %s catalog", (_name, catalog) => {
   it("has exactly English's keys (a missing one is also a compile error: `satisfies ChatMessages`)", () => {
     expect(leaves(catalog).map(([k]) => k)).toEqual(leaves(en).map(([k]) => k));
+  });
+
+  it("words every error code, the model call's four included (D18)", () => {
+    for (const code of CHAT_ERROR_CODES) expect(catalog.errors[code], code).toMatch(/\p{L}/u);
   });
 
   it("translates every string: no value equals English by accident", () => {

@@ -6,6 +6,7 @@
  *   readParts(body, messageId)   an SSE response body → AgentStreamPart[] as they arrive
  */
 import type { UIMessage, UIMessageChunk } from "ai";
+import { chatErrorCode } from "../customize/errors";
 import { CANCELLED } from "../shared";
 import type { StepUsage } from "../session/run-events";
 import type { AgentMessage, AgentPart, AgentStreamPart, ToolOutput } from "../types";
@@ -202,8 +203,23 @@ export async function* readParts(
         };
         break;
       case "error":
-        yield { type: "error", error: chunk.errorText };
+        yield errorPart(chunk.errorText);
         break;
     }
   }
+}
+
+// `Error [<code>]: <sentence>`, then the development detail on the lines after it (the handler's model errors, D18).
+const CODED_ERROR = /^Error \[([a-z_]+)\]: ([^\n]*)(?:\n([\s\S]*))?$/;
+
+/**
+ * A stream's error text as an error part. The handler sends a model failure as `Error [<code>]: <sentence>` so the
+ * widget can show its own translated text for the code; a code the catalog lacks reads as `unknown`. Text without the
+ * prefix (an older server) is the error as is, with no code.
+ */
+function errorPart(text: string): Extract<AgentStreamPart, { type: "error" }> {
+  const coded = CODED_ERROR.exec(text);
+  if (!coded) return { type: "error", error: text };
+  const [, code, sentence, detail] = coded;
+  return { type: "error", error: sentence ?? "", code: chatErrorCode(code), ...(detail && { detail }) };
 }

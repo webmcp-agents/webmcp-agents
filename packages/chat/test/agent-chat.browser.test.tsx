@@ -3,7 +3,9 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../src/chat.css";
+import { createCloudAdapter } from "../src/adapter/cloud";
 import { AgentChat } from "../src/components/AgentChat";
+import { ar } from "../src/locales/ar";
 import { MessageList } from "../src/components/MessageList";
 import { ToolCallCard } from "../src/components/ToolCallCard";
 import { act } from "react";
@@ -218,6 +220,35 @@ describe("<AgentChat>", () => {
     await userEvent.click(q('[role="alert"] button')!);
     await until(() => q('[data-role="assistant"] .wa-chat__bubble')?.textContent === "Second time lucky.", 5000, "retried reply");
     expect(host().querySelectorAll('[data-role="user"]')).toHaveLength(1);
+    await screen.unmount();
+  });
+
+  it("an Arabic chat shows its own text for a model error's code, and the server's detail line under it (D18)", async () => {
+    const stream = (errorText: string) =>
+      new Response(`data: ${JSON.stringify({ type: "error", errorText })}\n\ndata: [DONE]\n\n`, {
+        headers: { "content-type": "text/event-stream" },
+      });
+    let detail = true;
+    const adapter = createCloudAdapter({
+      // the status GET says the chat is on; each POST fails as a development (then production) server words a 401
+      fetch: async (_url, init) =>
+        init?.method !== "POST"
+          ? Response.json({ enabled: true })
+          : stream(
+              `Error [provider_auth]: The AI provider rejected the server's API key, so the assistant can't answer right now.${detail ? "\n401 Invalid API Key" : ""}`,
+            ),
+    });
+    const screen = await render(<AgentChat adapter={adapter} messages={ar} locale="ar" defaultOpen storageKey={false} />);
+    await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "مرحبا{Enter}");
+    await until(() => !!q('[role="alert"]'), 5000, "error");
+    expect(q('[role="alert"]')?.dataset.state).toBe("provider_auth");
+    expect(q('[data-wa-part="errorText"]')?.textContent).toBe(ar.errors.provider_auth);
+    expect(q('[data-wa-part="errorDetail"]')?.textContent).toBe("401 Invalid API Key");
+    // a production server sends no detail: no line for it
+    detail = false;
+    await userEvent.click(q('[role="alert"] button')!);
+    await until(() => !!q('[role="alert"]') && !q('[data-wa-part="errorDetail"]'), 5000, "error without detail");
+    expect(q('[data-wa-part="errorText"]')?.textContent).toBe(ar.errors.provider_auth);
     await screen.unmount();
   });
 

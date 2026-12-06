@@ -49,6 +49,11 @@ export interface AgentChatError extends SessionError {
   code: ChatErrorCode;
   /** `errors[code]` from the catalog in `messages` and `locale`: what to show the person. */
   text: string;
+  /**
+   * The server's explanation, shown as is under `text`: a model error's status and provider message, then a
+   * suggested model id. Only a development server sends one, so a page needs no development check of its own.
+   */
+  detail?: string;
 }
 
 /** Where a tool call is, in web-agents terms, for a part that `UIMessage` can't express on its own. */

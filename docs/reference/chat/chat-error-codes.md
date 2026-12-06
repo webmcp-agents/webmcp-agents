@@ -40,16 +40,20 @@ The codes, and where each comes from:
 | Code | When | English |
 |---|---|---|
 | `chat_disabled` | the endpoint has no model configured (503 `chat_disabled`) | "Chat isn't configured on this site." |
-| `rate_limited` | 429 | "You're sending messages too fast. Try again in a minute." |
+| `rate_limited` | 429, from the endpoint or the model provider | "You're sending messages too fast. Try again in a minute." |
 | `daily_limit` | 503 with `reason: "daily_budget"`, or 429 with `Retry-After` over an hour | "This demo has reached its daily limit. Try again tomorrow, or try the on-device assistant." |
 | `bad_request` | 400, 413, 415 | "The assistant couldn't read this conversation. Start a new chat." |
 | `network` | `fetch` threw, or the stream broke | "Couldn't reach the assistant. Check your connection and try again." |
 | `session` | 401 `session_required` after the retry | "Couldn't start a chat session. Reload the page and try again." |
-| `busy` | any other 503 (and the server's `unavailable`) | "The assistant is busy. Try again in a moment." |
+| `busy` | any other 503 (and the server's `unavailable`); a model provider's 5xx mid-stream | "The assistant is busy. Try again in a moment." |
+| `provider_auth` | the model provider answered 401 or 403: it rejected the server's key | "The AI provider rejected the server's API key, so the assistant can't answer right now." |
+| `model_unavailable` | the model provider does not offer the configured model: a 404, or a 400 "Unsupported model" / `model_not_found` (HUMAIN Node) | "The AI provider doesn't offer the model this site is set to use." |
+| `provider_limit` | the model provider account hit a usage cap or ran out of credits (402, `insufficient_quota`, Node's `weekly_cap_exceeded`…) | "The AI provider account has reached its usage limit, so the assistant can't answer right now." |
+| `request_too_large` | the model provider answered 413: the conversation is over its limits | "This conversation is too large for the AI provider. Start a new conversation or try again in a moment." |
 | `max_steps` | the run reached its step limit before answering | "The assistant stopped at its step limit before finishing. Try again to let it continue." |
 | `aborted` | the run was stopped (`agent.invoke`, `useWebAgent`) | "The agent run was aborted." |
 | `run_failed` | the adapter threw | "The agent run failed." |
-| `unknown` | anything else: another status, a model error mid-stream, no code | "Something went wrong. Try again." |
+| `unknown` | anything else: another status, a model error with no category, no code | "Something went wrong. Try again." |
 
 ## Returns
 
@@ -62,8 +66,12 @@ anything else. `CHAT_ERROR_CODES` lists every catalog code.
   catalog keys: the person reads `unknown` (or `busy` for `unavailable`), since there is nothing different for them to
   do.
 - **Derived on the page.** The cloud adapter reads the code from the status and the body, as 0.4.0 did, so a 0.4.0
-  server needs no change. A model error in the middle of a reply has no code: it reads as `unknown`, and the server's
-  words stay in `error.message` and the server log.
+  server needs no change.
+- **A model error mid-stream** arrives as `Error [<code>]: <sentence>` (the handler's
+  [stream error](./create-chat-handler.md#notes)): the code picks the catalog's text, the English sentence is
+  `error.message`. A development server adds a second line, the provider's status and message (and `Did you mean
+  <id>?` when the model is not offered), which the chat shows under the text as `error.detail`. An older server's
+  text has no prefix: it reads as `unknown`.
 - **Not the UI.** `agent.invoke` rejects with an `Error` whose `message` is the English text and whose `code` is the
   code; `useWebAgent`'s `error` has both; an abort is a standard `AbortError`.
 - **`max_steps`** is the one new visible message of 0.5.0: before, a turn cut short by the step limit just stopped. Try

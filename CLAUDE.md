@@ -125,7 +125,10 @@ packages/chat/         @webmcp-agents/chat: <AgentChat> (components/), AgentAdap
                         adapter/wire.ts: AI SDK UI message stream), session/ (run-agent.ts: the one model ↔ tool run behind
                         useAgentSession, useWebAgent and agent.invoke; reducer; nested delegate runs),
                         /server (createChatHandler on an AI SDK ToolLoopAgent: server/web-agent.ts; server/models.ts resolves
-                        "<provider>/<model>" ids), /vite (webAgentsChatDev), chat.css
+                        "<provider>/<model>" ids: PROVIDERS, one ProviderSpec per host (anthropic, openai, google, deepseek,
+                        xai, mistral, openrouter, humain, groq), maskProviderKeys, listModels/checkModel (the groq and
+                        humain model lists); model-ids.ts (type-only ModelId/KnownModelId, for /agent and /server);
+                        server/model-error.ts words a provider's failure), /vite (webAgentsChatDev), chat.css
 packages/local-agent/   @webmcp-agents/local-agent: createLocalAdapter (index.ts), loop.ts (shared on-device agent loop),
                         tool-call-parser.ts, tools.ts (rank/compact/validate), providers/transformers (worker + engine +
                         main-thread provider), providers/prompt-api (Chrome LanguageModel)
@@ -381,8 +384,26 @@ mid-run (the cursor must vanish and the tool still complete).
   goes through `api/chat.ts`). Sub-agents are client-executed `delegate_to_<id>` tools run by the session on the same
   adapter; never a server-side loop (page tools must run in the browser).
 - Model ids are `<provider>/<model>`; a provider's `@ai-sdk/*` package is an optional peer loaded with a literal
-  `import()` only when its key is set; `openrouter/<vendor>/<model>` ids split at the first slash; bare `claude-…` ids
-  never reroute to the gateway (dash vs dot catalogs).
+  `import()` only when its key is set; `openrouter/<vendor>/<model>` and `groq/<vendor>/<model>` ids split at the first
+  slash; bare `claude-…` ids never reroute to the gateway (dash vs dot catalogs), nor do the hosted catalogs'
+  prefixes `openrouter/`, `groq/`, `humain/` (`ProviderSpec.gateway: false`: their ids mean nothing to the gateway).
+  Reasoning options are model-aware (`reasoning(level, model)`): Groq's GPT-OSS gets `reasoningEffort` only, Qwen
+  `reasoningFormat: "parsed"` too (`"none"` for off), any other Groq model and HUMAIN get nothing: the default effort is
+  `"low"`, so a value a model rejects would fail every turn.
+- One naming rule for model ids: the prefix, then the id exactly as the provider's own list shows it
+  (`groq/openai/gpt-oss-120b`); the prefix ignores case, whitespace is trimmed, the model part is never altered. The
+  catalog check (`checkModel`, D15) explains, it never refuses: a miss is logged once with suggestions and the request
+  still goes to the provider; production never awaits it and never shows a suggestion in a response. Tests that use a
+  `groq/` or `humain/` id with a key stub `fetch` (the first request checks the model list). `KnownModelId`
+  (`packages/chat/src/model-ids.ts`) is hand-kept: refresh it when the docs' ids change.
+- A `groq/` or `humain/` model that cannot stream is simulated (`simulateStreamingMiddleware`, D16): known from the
+  cached catalog (`streaming: false`; `resolveModel` reads the cache, never fetches), else the first 400
+  `non_stream_required` reruns that step once through `doGenerate` and the id is remembered for the process. Its text
+  arrives in one piece; tool calls and reasoning as usual. HUMAIN's 400 "Unsupported model" counts as a 404 (D17).
+- Model errors reach the widget as `Error [<code>]: <sentence>` (the handler's stream `onError`, D18; codes from
+  `describeModelError`), parsed by `adapter/wire.ts` into the error part's `code`; in development only a second line,
+  the error's `detail` (status, provider text, `Did you mean …?`), follows and the widget shows it under the text. A new
+  code goes in `CHAT_ERROR_CODES`, `en`, `ar` and `es`.
 - `webAgentsChatDev` refuses to start `vite dev` when a `VITE_*` variable is named like a secret (`*_API_KEY`,
   `*_SECRET`, `*_TOKEN`): Vite inlines every `VITE_` variable into the client bundle. Keys stay server-side, unprefixed.
 - The on-device model's "is it cached?" answer comes from transformers.js in the worker

@@ -61,6 +61,13 @@ describe("sessionReducer", () => {
     });
     const failed = sessionReducer(running, { type: "part", part: { type: "error", error: "Slow down", code: "rate_limited" } });
     expect(failed).toMatchObject({ status: "error", error: { message: "Slow down", code: "rate_limited" } });
+    expect(failed.error).not.toHaveProperty("detail");
+    // a development server's explanation is kept for the widget (D18)
+    const explained = sessionReducer(running, {
+      type: "part",
+      part: { type: "error", error: "Rejected", code: "provider_auth", detail: "401 Invalid API Key" },
+    });
+    expect(explained.error).toEqual({ message: "Rejected", code: "provider_auth", detail: "401 Invalid API Key" });
   });
 
   it("retry resumes after the last finished tool call: nothing done twice, the cut-short rest dropped", () => {

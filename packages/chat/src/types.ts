@@ -122,9 +122,11 @@ export type AgentStreamPart =
   | { type: "finish"; reason: "stop" | "max-steps" | "aborted" }
   /**
    * A failure. `code` says which (the chat shows the catalog's text for it, `errors[code]`); `error` is the English
-   * text for callers that are not the UI (`agent.invoke`, logs). No code reads as `unknown`.
+   * text for callers that are not the UI (`agent.invoke`, logs). No code reads as `unknown`. `detail`: the server's
+   * explanation under that text (a model error's status and provider message, and a suggested model id), sent in
+   * development only, so a misconfigured server says why in the page; shown as is, never translated.
    */
-  | { type: "error"; error: string; code?: ChatErrorCode };
+  | { type: "error"; error: string; code?: ChatErrorCode; detail?: string };
 
 /** What an adapter gets for one run (one user message, possibly many model steps). */
 export interface AgentRunRequest {

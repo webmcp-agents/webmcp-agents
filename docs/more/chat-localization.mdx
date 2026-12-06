@@ -53,6 +53,12 @@ your rule will point the wrong way in a right-to-left chat.
 Most failures reach the page as codes (`rate_limited`, `network`, `session`…), and the chat shows the catalog's text
 for each, under `errors`. So an old server and a new page still show the person's language.
 
+A translation covers every [error code](/reference/chat/chat-error-codes), the four for a failed model call included:
+`provider_auth` (the provider rejected the server's key), `model_unavailable` (it does not offer the configured
+model), `provider_limit` (the account's usage limit or credits) and `request_too_large` (the conversation is over the
+provider's limits). A catalog that leaves one out shows English for it. In development the server's own line (the
+provider's status and message) appears under the translated text as is: it is for you, not translated.
+
 The handler also writes a few sentences the model reads (a tool budget note, "this tool is not on the page"). Pass
 `messages` to [`createChatHandler`](/reference/chat/create-chat-handler) to translate those; it takes the same
 string-or-function values.

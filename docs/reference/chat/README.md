@@ -7,7 +7,7 @@ description: "A chat widget whose agent works the live page through its WebMCP t
 
 A chat widget whose agent works the live page through its WebMCP tools (`document.modelContext`). The model runs on
 your server (any frontier model through the Vercel AI SDK: Claude by default, or OpenAI, Gemini, DeepSeek, Grok,
-Mistral, OpenRouter, the AI Gateway) with the key server-side; every tool call runs in the browser, so the agent
+Mistral, OpenRouter, Groq, HUMAIN Node, the AI Gateway) with the key server-side; every tool call runs in the browser, so the agent
 cursor from `@webmcp-agents/core` plays as it does for any agent, and anything a form gates on a click waits for the
 person. `defineWebAgent` gives the assistant its instructions, a tool subset and sub-agents, shared by the browser and
 the server; each request is run by an AI SDK `ToolLoopAgent` built from it. The same adapter contract also takes an
@@ -21,8 +21,8 @@ pnpm add @ai-sdk/anthropic   # the SDK of your model's provider, server only (no
 ```
 
 Peer dependencies: `react` and `react-dom` (≥ 18); optional, for the server: `@ai-sdk/anthropic`, `@ai-sdk/openai`,
-`@ai-sdk/google`, `@ai-sdk/deepseek`, `@ai-sdk/xai`, `@ai-sdk/mistral`, `@openrouter/ai-sdk-provider` (the one your
-model id needs); optional `vite` (≥ 6, for the dev plugin).
+`@ai-sdk/google`, `@ai-sdk/deepseek`, `@ai-sdk/xai`, `@ai-sdk/mistral`, `@openrouter/ai-sdk-provider`, `@ai-sdk/groq`,
+`@ai-sdk/openai-compatible` (HUMAIN Node); install the one your model id needs. Optional `vite` (≥ 6, for the dev plugin).
 
 ## Entry points
 

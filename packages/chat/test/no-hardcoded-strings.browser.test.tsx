@@ -69,6 +69,7 @@ const ALLOW = [
   "Better answers.",
   "GPU lost",
   "Not offered here",
+  "401 Invalid API Key",
   "Click Pay now.",
   "Add to cart",
   "qty: 2",
@@ -213,6 +214,15 @@ describe("no hard-coded text, in any state", () => {
       expect(!!part("retry")).toBe(code !== "chat_disabled");
       await check(`error ${code}`);
     }
+    // a development server's detail: its own words, shown as is under the catalog's text
+    ctl.play(async function* () {
+      yield { type: "error", error: "English the UI never shows", code: "provider_auth", detail: "401 Invalid API Key" };
+    });
+    await userEvent.type(part("input")!, "Try provider_auth{Enter}");
+    await waitFor("error with a detail", () => part("errorDetail")?.textContent === "401 Invalid API Key");
+    expect(part("errorText")?.textContent).toBe("⟦errors.provider_auth⟧");
+    await check("error with the server's detail");
+
     // a server-only code reads as unknown
     ctl.play(async function* () {
       yield { type: "error", error: "Cross-site requests are not allowed.", code: "forbidden_origin" as never };

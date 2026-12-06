@@ -85,7 +85,7 @@ export function useWebAgent(agent: WebAgent, { adapter }: UseWebAgentOptions = {
           status: "error",
           steps,
           text: answer,
-          error: { message: run.error ?? en.errors.run_failed, code: run.code ?? "run_failed" },
+          error: { message: run.error ?? en.errors.run_failed, code: run.code ?? "run_failed", ...(run.detail && { detail: run.detail }) },
         });
         return undefined;
       }

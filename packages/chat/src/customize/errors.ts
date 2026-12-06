@@ -13,6 +13,11 @@ export const CHAT_ERROR_CODES: readonly ChatErrorCode[] = [
   "network",
   "session",
   "busy",
+  // a model call's failure, as the chat handler's stream names it (`Error [<code>]: …`)
+  "provider_auth",
+  "model_unavailable",
+  "provider_limit",
+  "request_too_large",
   "max_steps",
   "aborted",
   "run_failed",

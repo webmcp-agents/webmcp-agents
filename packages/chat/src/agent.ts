@@ -15,6 +15,9 @@
  * `invoke` loads the browser loop with a dynamic `import()` on its first call.
  */
 import type { WebTool } from "@webmcp-agents/core";
+import type { ModelId } from "./model-ids";
+
+export type { KnownModelId, ModelId } from "./model-ids";
 import type { AgentAdapter, AgentMessage, ToolCallState, ToolDescriptor, ToolOutput } from "./types";
 
 /** Agent ids: the tool charset, kept short so `delegate_to_<id>` stays a valid tool name. */
@@ -43,9 +46,10 @@ export interface WebAgentConfig {
   agents?: readonly WebAgent[];
   /**
    * The model for this agent, as a `"<provider>/<model>"` id (see `resolveModel`), e.g. a cheaper model for a
-   * sub-agent. A string, never a key. Default: the handler's model.
+   * sub-agent. A string, never a key. Default: the handler's model. An editor offers the known ids (`ModelId`); any
+   * other string is accepted.
    */
-  model?: string;
+  model?: ModelId;
   /** Model steps per user message for this agent; beats the adapter's and the handler's `maxSteps`. */
   maxSteps?: number;
 }

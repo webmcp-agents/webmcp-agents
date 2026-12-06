@@ -93,7 +93,7 @@ What an adapter reports while it runs, in order. Start each assistant message wi
 | `step-start` | `step` | Optional (0.5.0). A model step is about to start, before its request goes out. Without it, run events open the step at its first part. |
 | `step-finish` | `step`, `usage?: StepUsage`, `model?` | A model step's reply is complete, before its tool calls run. `usage` and `model` are what the server reported for the step (absent on device). Run events report them on `step-finish`; one sent after the tool calls (0.4.0's place) still works, without its usage. |
 | `finish` | `reason: "stop" \| "max-steps" \| "aborted"` | The run is over. |
-| `error` | `error`, `code?: ChatErrorCode` | The run failed. The chat shows the catalog's text for `code` ([error codes](./chat-error-codes.md)); no code reads as `unknown`. `error` is the English text for callers that are not the UI. |
+| `error` | `error`, `code?: ChatErrorCode`, `detail?: string` | The run failed. The chat shows the catalog's text for `code` ([error codes](./chat-error-codes.md)); no code reads as `unknown`. `error` is the English text for callers that are not the UI. `detail` is the server's explanation (a model error's status and provider message, then a suggested model id), sent by a development server only; the chat shows it as is under the text. |
 
 ### `AgentMessage` and `AgentPart`
 

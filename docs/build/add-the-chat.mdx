@@ -132,9 +132,59 @@ OPENAI_API_KEY=sk-…
 | `xai/` | `@ai-sdk/xai` | `XAI_API_KEY` |
 | `mistral/` | `@ai-sdk/mistral` | `MISTRAL_API_KEY` |
 | `openrouter/<vendor>/<model>` | `@openrouter/ai-sdk-provider` | `OPENROUTER_API_KEY` |
+| `groq/<model>` (for example `groq/openai/gpt-oss-120b`) | `@ai-sdk/groq` | `GROQ_API_KEY` |
+| `humain/<model>` (HUMAIN Node, for example `humain/humain-m3`) | `@ai-sdk/openai-compatible` | `HUMAIN_NODE_API_KEY` |
 | any other `a/b` id | none (the AI Gateway) | `AI_GATEWAY_API_KEY` |
 
+Groq and HUMAIN Node host many models, so the id is the prefix, then the model's id exactly as the host lists it
+(`groq/openai/gpt-oss-120b` sends `openai/gpt-oss-120b`). Neither goes through the AI Gateway: each needs its own key.
+Whichever model you pick must support **tool calling**, or the chat cannot act on the page. A model that does not
+stream still works: its text arrives in one piece instead of word by word, and tool calls and reasoning show as usual.
+
+- **Groq:** the ids are on Groq's [models page](https://console.groq.com/docs/models), split into production and
+  preview models.
+- **HUMAIN Node:** the catalog depends on your key: `GET https://api.node.humain.com/v1/models` lists the models it may
+  use, and each entry's `node` object says whether the model supports function calling and streaming. A model that
+  doesn't stream is served whole, with the chat simulating the stream.
+
+**Limits.** HUMAIN Node is reached over Chat Completions only: a model that requires the Responses or Messages API is
+not supported yet. Groq's lower tiers cap tokens per minute, so a page with many tools can get a 413 ("the request is
+too large"); give the agent fewer tools or use a higher tier.
+
 An agent's own `model` ([Define an agent](/build/define-an-agent#a-model-per-agent)) beats this default.
+
+## Finding a model id
+
+There is one naming rule: the provider's prefix, then the id **exactly as the provider's own model list shows it**.
+Groq lists `openai/gpt-oss-120b`, so the id is `groq/openai/gpt-oss-120b`. The prefix ignores case (`Groq/…` works) and
+spaces around the id are trimmed; the rest goes to the provider unchanged.
+
+Your editor offers the ids it knows as you type a `model` string (in `createChatHandler`, `defineWebAgent` and
+`createVercelChatRoute`), and any other id still type-checks. For the ids your key can use, ask the provider's list:
+
+<include meta='title="list-models.ts"'>/_examples/shared/reference/chat/list-models.ts</include>
+
+`listModels` works for `groq` and `humain` today; HUMAIN Node's list depends on your key, so this is how you find its
+ids without `curl`.
+
+A wrong id is explained, never refused. The request always goes to the provider, whose answer decides; the check only
+tells you why it failed:
+
+```text
+[web-agents/chat] humian/humain-m3: Unknown provider "humian". Did you mean "humain"? (humain/humain-m3)
+[web-agents/chat] groq/gpt-oss-120b is not in Groq's model list for this key. Did you mean groq/openai/gpt-oss-120b? The request still goes to Groq, whose answer decides.
+```
+
+- A **mistyped prefix** is caught offline, in the server log and in the "Chat isn't configured" answer.
+- A **mistyped model** is checked against the provider's list: by `vite dev` when it starts (the default model and
+  every agent's), and by the server the first time it uses an id with a key, once. In development the chat's error for
+  a model the provider doesn't offer (its 404, or HUMAIN's 400 "Unsupported model") ends its detail line with
+  `Did you mean …?`; in production it never does (your key's list is account information), and the check never delays
+  a request.
+- For HUMAIN Node the list also says what a model can do: a model without tool calling, one not served over Chat
+  Completions, or one whose output cap is below the handler's gets a line naming the fix. A model that doesn't stream
+  gets a note instead: the chat simulates streaming for it, so its text arrives in one piece.
+- When the list can't be read (no key, a wrong key, the endpoint slow or down), nothing is printed and the chat works.
 
 ## How a turn runs
 

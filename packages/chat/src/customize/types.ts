@@ -65,6 +65,10 @@ export type ChatErrorCode =
   | "network"
   | "session"
   | "busy"
+  | "provider_auth"
+  | "model_unavailable"
+  | "provider_limit"
+  | "request_too_large"
   | "max_steps"
   | "aborted"
   | "run_failed"
@@ -324,8 +328,11 @@ export interface ChatComponents {
   ModelPicker: ComponentType<PartProps & { models: readonly ModelChoice[]; select(id: string): void; disabled: boolean }>;
   /** The empty conversation; `children` are the suggestions and the download card. */
   Empty: ComponentType<PartProps>;
-  /** The last run's failure, by code; `retry` is absent when retrying cannot help (chat not configured). */
-  Error: ComponentType<PartProps & { code: ChatErrorCode; retry?(): void }>;
+  /**
+   * The last run's failure, by code; `retry` is absent when retrying cannot help (chat not configured). `detail`: the
+   * server's explanation (development only), shown as is.
+   */
+  Error: ComponentType<PartProps & { code: ChatErrorCode; retry?(): void; detail?: string }>;
   /** An icon, hidden from assistive tech (its button is named). */
   Icon: ComponentType<{ name: IconName; size?: number }>;
   /** The restore control of one user message (0.4.0): idle, or asking to confirm. */

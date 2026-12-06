@@ -865,6 +865,17 @@ html[data-wa-chat-resizing] {
   background: var(--wa-chat--color-error-bg);
   color: var(--wa-chat--color-danger);
   font-size: var(--wa-chat--font-size-small);
+  flex-wrap: wrap;
+}
+/* the server's development detail: its own line under the text and the retry link, copyable */
+.wa-chat__error-detail {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+  font-size: var(--wa-chat--font-size-x-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 .wa-chat__composer {
   display: grid;

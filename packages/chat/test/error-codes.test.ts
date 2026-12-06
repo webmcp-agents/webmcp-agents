@@ -132,6 +132,14 @@ describe("what the person reads", () => {
       expect(Object.keys(en.errors)).not.toContain(code);
   });
 
+  it("a model call's failures are catalog codes, worded in each catalog (D18)", () => {
+    for (const code of ["provider_auth", "model_unavailable", "provider_limit", "request_too_large"] as const) {
+      expect(CHAT_ERROR_CODES).toContain(code);
+      expect(chatErrorCode(code)).toBe(code);
+      expect(en.errors[code], code).toMatch(/AI provider/);
+    }
+  });
+
   it("an unrecognized failure is unknown: no code, a made-up one, not a string", () => {
     expect(chatErrorCode(undefined)).toBe("unknown");
     expect(chatErrorCode("nope")).toBe("unknown");

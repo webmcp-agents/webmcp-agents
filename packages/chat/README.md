@@ -1,10 +1,10 @@
 # @webmcp-agents/chat
 
 A chat widget whose agent works the **live page** through its WebMCP tools. The model runs on your server (any frontier
-model through the Vercel AI SDK: Claude by default, or OpenAI, Gemini, DeepSeek, Grok, Mistral, OpenRouter, the AI
-Gateway) with the key server-side; every tool call runs **in the browser**, under the agent cursor, and anything a form
-gates on a click waits for the person. `defineWebAgent` gives the assistant its instructions, a tool subset and
-sub-agents, shared by the browser and the server, and runnable from code with `agent.invoke(…)`.
+model through the Vercel AI SDK: Claude by default, or OpenAI, Gemini, DeepSeek, Grok, Mistral, OpenRouter, Groq,
+HUMAIN Node, the AI Gateway) with the key server-side; every tool call runs **in the browser**, under the agent cursor,
+and anything a form gates on a click waits for the person. `defineWebAgent` gives the assistant its instructions, a
+tool subset and sub-agents, shared by the browser and the server, and runnable from code with `agent.invoke(…)`.
 
 ```sh
 pnpm add @webmcp-agents/chat @ai-sdk/anthropic   # the SDK of your provider, server only

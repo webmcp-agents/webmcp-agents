@@ -43,7 +43,9 @@ export { toToolLoopAgent, toToolLoopAgentSettings, toToolSet } from "./web-agent
 export type { ToToolLoopAgentOptions, WebAgentSettings } from "./web-agent";
 export {
   _resetModelCache,
+  checkModel,
   displayName,
+  listModels,
   ModelUnavailableError,
   modelAvailability,
   parseModelId,
@@ -51,4 +53,14 @@ export {
   providerOptionsFor,
   resolveModel,
 } from "./models";
-export type { ModelAvailability, ParsedModelId, ProviderOptions, ProviderSpec, ReasoningLevel } from "./models";
+export type {
+  CheckModelOptions,
+  ModelAvailability,
+  ModelCatalogEntry,
+  ModelCheck,
+  ParsedModelId,
+  ProviderOptions,
+  ProviderSpec,
+  ReasoningLevel,
+} from "./models";
+export type { KnownModelId, ModelId } from "../model-ids";

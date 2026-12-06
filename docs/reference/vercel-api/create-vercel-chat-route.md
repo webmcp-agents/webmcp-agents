@@ -39,8 +39,8 @@ Numeric variables that are missing, not a number, or not greater than 0 fall bac
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, … | `string` | none | The key of the provider in `WEB_AGENTS_MODEL` (see [`resolveModel`](../chat/resolve-model.md)). Without it `GET` reports `enabled: false` and `POST` answers 503 `chat_disabled`, naming the variable. |
-| `AI_GATEWAY_API_KEY` | `string` | none | Serves any `a/b` model id through the AI Gateway when the provider's own key is missing. |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `HUMAIN_NODE_API_KEY`, … | `string` | none | The key of the provider in `WEB_AGENTS_MODEL` (see [`resolveModel`](../chat/resolve-model.md)). Without it `GET` reports `enabled: false` and `POST` answers 503 `chat_disabled`, naming the variable. |
+| `AI_GATEWAY_API_KEY` | `string` | none | Serves any `a/b` model id through the AI Gateway when the provider's own key is missing, except `openrouter/`, `groq/` and `humain/` ids. |
 | `WEB_AGENTS_MODEL` | `string` | `"anthropic/claude-sonnet-5-5"` | The model, as `<provider>/<model>`, when `model` is not passed. |
 | `WEB_AGENTS_MAX_OUTPUT_TOKENS` | `number` | `4096` | Output token cap per model step. Thinking counts against it. |
 | `WEB_AGENTS_MAX_STEPS` | `number` | `6` | Tool steps per user turn. |

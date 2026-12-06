@@ -70,6 +70,8 @@ export interface RunAgentResult extends WebAgentResult {
   error?: string;
   /** The error's code (offline, rate limited…; `run_failed` when the adapter threw, `unknown` when it gave none). */
   code?: ChatErrorCode;
+  /** The server's explanation of the error, development only (see the error part's `detail`). */
+  detail?: string;
 }
 
 /** Busy regions that outlasted a whole wait: always busy, not loading a route (see `toolsSettled`). */
@@ -267,7 +269,7 @@ export async function runAgent({
         steps: stepsOf(own),
         messages: state.messages,
         reason,
-        ...(error && { error: error.error, code: chatErrorCode(error.code) }),
+        ...(error && { error: error.error, code: chatErrorCode(error.code), ...(error.detail && { detail: error.detail }) }),
         ...(reason === "aborted" && { code: "aborted" as const }),
       };
     };

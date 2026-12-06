@@ -89,4 +89,39 @@ describe("readParts", () => {
       { type: "error", error: "nope" },
     ]);
   });
+
+  describe("a model error's code (D18)", () => {
+    const errorOf = async (errorText: string): Promise<AgentStreamPart | undefined> => {
+      const sse = `data: ${JSON.stringify({ type: "error", errorText })}\n\ndata: [DONE]\n\n`;
+      for await (const p of readParts(new Response(sse).body!, "m")) return p;
+      return undefined;
+    };
+
+    it("parses the prefix into code, error and detail", async () => {
+      expect(await errorOf("Error [provider_auth]: The AI provider rejected the server's API key.\n401 Invalid API Key")).toEqual({
+        type: "error",
+        code: "provider_auth",
+        error: "The AI provider rejected the server's API key.",
+        detail: "401 Invalid API Key",
+      });
+    });
+
+    it("keeps every line after the first in the detail, and leaves it out when there is none", async () => {
+      expect(await errorOf("Error [model_unavailable]: Not offered.\n400 Unsupported model\nDid you mean x?")).toMatchObject({
+        detail: "400 Unsupported model\nDid you mean x?",
+      });
+      expect(await errorOf("Error [rate_limited]: Slow down.")).toEqual({ type: "error", code: "rate_limited", error: "Slow down." });
+    });
+
+    it("reads a code the catalog does not have as unknown", async () => {
+      expect(await errorOf("Error [teapot]: Short and stout.")).toEqual({ type: "error", code: "unknown", error: "Short and stout." });
+    });
+
+    it("gives text without the prefix (an older server) no code", async () => {
+      expect(await errorOf("The AI provider is having trouble right now.")).toEqual({
+        type: "error",
+        error: "The AI provider is having trouble right now.",
+      });
+    });
+  });
 });

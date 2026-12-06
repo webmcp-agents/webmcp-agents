@@ -64,7 +64,7 @@ kept, so selectors written for 0.4.0 still match).
 | `restored` | `<p role="status">` | | The note after a restore. |
 | `downloadCard`, `downloadTitle`, `downloadText`, `downloadMeta`, `downloadActions`, `downloadButton` | | | The on-device model; `data-state` on the card (`needs-download`, `downloading`, `loading`, `error`), `data-action` on a button. |
 | `progress`, `progressBar` | `<div role="progressbar">`, `<span>` | | Download or load progress. |
-| `error`, `errorText`, `retry` | `<div role="alert">` | | The last run's failure; `data-state` is its [code](./chat-error-codes.md). |
+| `error`, `errorText`, `errorDetail`, `retry` | `<div role="alert">`, `<p>` | | The last run's failure; `data-state` is its [code](./chat-error-codes.md). `errorDetail` is the server's explanation under the text (a development server only), selectable. |
 | `composer`, `field`, `input`, `send`, `stop`, `status` | | | The message box; `data-busy` on `composer`; `status` says why it is disabled. |
 | `announcer` | `<p aria-live="polite">` | | Screen-reader announcements (a tool waiting for you). |
 | `icon` | `<svg>` | | `data-icon` is its name. The drawing inside belongs to the icon. |
