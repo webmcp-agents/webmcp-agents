@@ -67,6 +67,7 @@ export const CHAT_PARTS = [
   "downloadButton",
   "progressBar",
   "errorText",
+  "errorDetail",
   "retry",
   "field",
   "announcer",

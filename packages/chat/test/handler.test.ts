@@ -358,6 +358,60 @@ describe("createChatHandler: humain and groq", () => {
     expect(logged).toContain("[REDACTED]");
     expect(logged).not.toContain(KEY);
   });
+
+  describe("a model error reaches the stream as a code (D18)", () => {
+    const KEY = "gsk_code0123456789abcdef";
+    const unauthorized = (message: string) =>
+      new MockLanguageModelV4({
+        doStream: async () => {
+          throw new APICallError({
+            message,
+            url: "https://api.groq.com/openai/v1/chat/completions",
+            requestBodyValues: {},
+            statusCode: 401,
+            isRetryable: false,
+          });
+        },
+      });
+    const streamedError = async (message: string): Promise<string> => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.doMock("@ai-sdk/groq", () => ({ createGroq: () => () => unauthorized(message) }));
+      const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b-versatile", GROQ_API_KEY: KEY } });
+      const parts = await readChatStream(await handler(post({ messages: [user], tools: [] })));
+      const error = parts.find((p) => p.type === "error");
+      return error?.type === "error" ? error.error : "";
+    };
+    const SENTENCE = "The AI provider rejected the server's API key, so the assistant can't answer right now.";
+
+    afterEach(() => {
+      vi.doUnmock("@ai-sdk/groq");
+      vi.unstubAllEnvs();
+    });
+
+    it("in development: `Error [provider_auth]: <sentence>`, then the status and the provider's text", async () => {
+      expect(await streamedError("Invalid API Key")).toBe(`Error [provider_auth]: ${SENTENCE}\n401 Invalid API Key`);
+    });
+
+    it("in production: the sentence alone, no detail line", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      expect(await streamedError("Invalid API Key")).toBe(`Error [provider_auth]: ${SENTENCE}`);
+    });
+
+    it("leaves a call to a tool that is not on the page as that call's error, not a coded model error", async () => {
+      vi.doMock("@ai-sdk/groq", () => ({ createGroq: () => () => mockModel([{ calls: [{ name: "pay", input: {} }] }]) }));
+      const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b-versatile", GROQ_API_KEY: KEY } });
+      const parts = await readChatStream(await handler(post({ messages: [user], tools: [] })));
+      const failed = parts.find((p) => p.type === "other" && p.chunk.type === "tool-input-error");
+      expect(failed?.chunk.errorText).toMatch(/^Error \[unavailable\]: Tool "pay" is not on this page/);
+      expect(parts.some((p) => p.type === "error")).toBe(false);
+    });
+
+    it("masks a key in the detail line", async () => {
+      const text = await streamedError(`Invalid API Key: ${KEY}`);
+      expect(text.split("\n")[1]).toBe("401 Invalid API Key: [REDACTED]");
+      expect(text).not.toContain(KEY);
+    });
+  });
 });
 
 describe("createChatHandler: model id guidance", () => {
@@ -440,7 +494,7 @@ describe("createChatHandler: model id guidance", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
-  it("in development, a 404's error text ends with the closest listed id", async () => {
+  it("in development, a 404's error text ends its detail line with the closest listed id", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     stubFetch(groqList);
@@ -448,7 +502,9 @@ describe("createChatHandler: model id guidance", () => {
     const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b", GROQ_API_KEY: KEY } });
     const parts = await readChatStream(await handler(post({ messages: [user], tools: [] })));
     const error = parts.find((p) => p.type === "error");
-    expect(error?.type === "error" && error.error).toMatch(/doesn't offer the model.*Did you mean groq\/llama-3\.3-70b-versatile\?$/);
+    expect(error?.type === "error" && error.error).toMatch(
+      /^Error \[model_unavailable\]: The AI provider doesn't offer the model.*\n404 .*Did you mean groq\/llama-3\.3-70b-versatile\?$/,
+    );
   });
 
   it("in production, a 404's error text has no suggestion; the server log has it", async () => {
@@ -460,7 +516,9 @@ describe("createChatHandler: model id guidance", () => {
     const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b", GROQ_API_KEY: KEY } });
     const parts = await readChatStream(await handler(post({ messages: [user], tools: [] })));
     const error = parts.find((p) => p.type === "error");
-    expect(error?.type === "error" && error.error).toBe("The AI provider doesn't offer the model this server is set to use.");
+    expect(error?.type === "error" && error.error).toBe(
+      "Error [model_unavailable]: The AI provider doesn't offer the model this server is set to use.",
+    );
     expect(JSON.stringify(parts)).not.toContain("llama-3.3-70b-versatile");
     await vi.waitFor(() => expect(warnings(warn, "Did you mean groq/llama-3.3-70b-versatile?")).toHaveLength(1));
   });

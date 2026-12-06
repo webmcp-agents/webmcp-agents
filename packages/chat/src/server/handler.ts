@@ -547,11 +547,13 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
             // A bad tool call goes back to the model as that call's error: say exactly what was wrong.
             if (NoSuchToolError.isInstance(err)) return text.notOnPage(err.toolName);
             if (InvalidToolInputError.isInstance(err)) return `Error [invalid_input]: Invalid input for "${err.toolName}": ${err.message}`;
-            const { message, log } = describeModelError(err, undefined, redactor(), check?.result?.suggestions[0]);
+            const { code, sentence, detail, log } = describeModelError(err, undefined, redactor(), check?.result?.suggestions[0]);
             console.error(`[web-agents/chat] model error: ${mask(log)}`);
             const upstream = (err as { statusCode?: unknown } | null)?.statusCode;
             report({ status: 502, error: "model_error", ...(typeof upstream === "number" && { reason: String(upstream) }), trace }, req);
-            return mask(message);
+            // The widget picks its (translated) text by code: the tool-error convention, `Error [<code>]: <text>`. A
+            // detail (development only) goes on the next line, shown under it.
+            return mask(`Error [${code}]: ${sentence}${detail ? `\n${detail}` : ""}`);
           },
         });
         const res = withCookie(streamed, renewal);

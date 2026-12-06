@@ -403,6 +403,8 @@ export function AgentChat({
   const parked = last?.parts.find((p) => p.type === "tool" && p.state === "awaiting-confirmation");
   const announcement = parked?.type === "tool" ? t("live.waitingForYou", { tool: parked.name }) : "";
   const errorCode = session.status === "error" && session.error ? chatErrorCode(session.error.code) : undefined;
+  // the server's own words (development only): not catalog text, shown as is under the translated sentence
+  const errorDetail = errorCode ? session.error?.detail : undefined;
 
   if (!host) return null;
 
@@ -458,10 +460,11 @@ export function AgentChat({
 
   const retry = errorCode && errorCode !== "chat_disabled" ? session.retry : undefined;
   const error = !errorCode ? null : C.Error ? (
-    <C.Error {...slotProps(ctx, "error", "wa-chat__error")} code={errorCode} retry={retry} />
+    <C.Error {...slotProps(ctx, "error", "wa-chat__error")} code={errorCode} retry={retry} detail={errorDetail} />
   ) : (
     <div {...part("error", "wa-chat__error")} role="alert" data-state={errorCode}>
       <p {...part("errorText")}>{t(`errors.${errorCode}`)}</p>
+      {errorDetail && <p {...part("errorDetail", "wa-chat__error-detail")}>{errorDetail}</p>}
       {retry && (
         <button type="button" {...part("retry", "wa-chat__link")} onClick={retry}>
           {t("retry")}

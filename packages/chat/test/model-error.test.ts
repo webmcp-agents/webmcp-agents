@@ -1,3 +1,4 @@
+import { createRedactor } from "@webmcp-agents/core/redact";
 import { APICallError, RetryError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
@@ -153,5 +154,74 @@ describe("describeModelError: a model-list suggestion", () => {
     );
     expect(describeModelError(apiError(401, "Invalid API Key"), true, undefined, "groq/x").message).not.toContain("Did you mean");
     expect(describeModelError(notFound, true).message).not.toContain("Did you mean");
+  });
+});
+
+describe("describeModelError: a 400 for a model the key cannot use (D17)", () => {
+  const NOT_OFFERED = "The AI provider doesn't offer the model this server is set to use.";
+
+  it.each([
+    ["message", apiError(400, "Unsupported model: humain-m3")],
+    ["body", apiError(400, "Bad Request", { responseBody: '{"message":"Unsupported model: humain-m3"}' })],
+    ["code", apiError(400, "Bad Request", { responseBody: '{"code":"model_not_found"}' })],
+  ])("gives the model-not-offered sentence (in the %s)", (_where, err) => {
+    expect(describeModelError(err, false).message).toBe(NOT_OFFERED);
+    expect(describeModelError(err, false).code).toBe("model_unavailable");
+  });
+
+  it("ends the development text with the suggestion, never production's", () => {
+    const err = apiError(400, "Unsupported model: humain-m3");
+    const dev = describeModelError(err, true, undefined, "humain/humain-m3-preview");
+    expect(dev.message).toMatch(/Did you mean humain\/humain-m3-preview\?$/);
+    expect(dev.detail).toBe("400 Unsupported model: humain-m3 Did you mean humain/humain-m3-preview?");
+    const prod = describeModelError(err, false, undefined, "humain/humain-m3-preview");
+    expect(prod.message).toBe(NOT_OFFERED);
+    expect(prod.detail).toBeUndefined();
+  });
+
+  it("leaves another 400 generic", () => {
+    const other = describeModelError(apiError(400, "messages: field required"), false);
+    expect(other.message).toBe("The assistant had a problem answering. Try again.");
+    expect(other.code).toBe("unknown");
+  });
+});
+
+describe("describeModelError: code, sentence and detail (D18)", () => {
+  it.each([
+    [apiError(429, "Request refused.", { responseBody: '{"code":"weekly_cap_exceeded"}' }), "provider_limit"],
+    [apiError(402, "Payment required"), "provider_limit"],
+    [apiError(401, "Invalid API Key"), "provider_auth"],
+    [apiError(403, "Forbidden"), "provider_auth"],
+    [apiError(404, "Not found"), "model_unavailable"],
+    [apiError(413, "Too large"), "request_too_large"],
+    [apiError(429, "Slow down"), "rate_limited"],
+    [apiError(503, "Overloaded"), "busy"],
+    [apiError(418, "Teapot"), "unknown"],
+    [new Error("boom"), "unknown"],
+  ])("%#: maps the failure to %s", (err, code) => {
+    expect(describeModelError(err, false).code).toBe(code);
+  });
+
+  it("gives the category sentence alone, in development too", () => {
+    const err = apiError(401, "Invalid API Key");
+    const sentence = "The AI provider rejected the server's API key, so the assistant can't answer right now.";
+    expect(describeModelError(err, false).sentence).toBe(sentence);
+    expect(describeModelError(err, true).sentence).toBe(sentence);
+    expect(describeModelError(err, true).message).toBe(`${sentence} (401 Invalid API Key)`);
+  });
+
+  it("adds a detail in development only: the status and the provider's text", () => {
+    const err = apiError(401, "Invalid API Key");
+    expect(describeModelError(err, true).detail).toBe("401 Invalid API Key");
+    expect(describeModelError(err, false).detail).toBeUndefined();
+    expect(describeModelError(new Error("boom"), true).detail).toBe("boom");
+    expect(describeModelError(new Error("boom"), false).detail).toBeUndefined();
+  });
+
+  it("redacts the sentence and the detail", () => {
+    const KEY = "sk-proj-0123456789abcdefghijklmnop";
+    const description = describeModelError(apiError(401, `Incorrect API key provided: ${KEY}`), true, createRedactor());
+    expect(description.detail).toContain("[REDACTED]");
+    expect(`${description.sentence}${description.detail}`).not.toContain(KEY);
   });
 });

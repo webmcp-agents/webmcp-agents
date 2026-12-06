@@ -49,7 +49,7 @@ An `AgentChatState`:
 |---|---|---|
 | `messages` | `UIMessage[]` | The conversation for rendering. `text` and `reasoning` parts carry `state` (`streaming` on the last part while the run streams); tool calls are `dynamic-tool` parts with `input-available` (running or parked), `output-available` or `output-error` (`errorText`; a cancelled call carries `Error [cancelled]: …`). Messages left empty are kept. |
 | `status` | `"submitted" \| "streaming" \| "ready" \| "error"` | AI SDK `ChatStatus` names: `submitted` until the reply's first part, then `streaming`, then `ready`; `error` after a failed run. |
-| `error` | `AgentChatError` | The last run's failure: `text` (the catalog's words for it, in `messages` and `locale`), `code` (a [`ChatErrorCode`](./chat-error-codes.md); `unknown` when the adapter gave none) and `message` (the adapter's own words, for logs). |
+| `error` | `AgentChatError` | The last run's failure: `text` (the catalog's words for it, in `messages` and `locale`), `code` (a [`ChatErrorCode`](./chat-error-codes.md); `unknown` when the adapter gave none), `message` (the adapter's own words, for logs) and `detail` (the server's explanation, shown as is under `text`: a model error's status and provider message; only a development server sends it, so a page needs no check of its own). |
 | `t` | `Translate` | The translate function for `messages` and `locale` ([`createTranslator`](./create-translator.md)), for your UI's own strings. |
 | `sendMessage({ text })` | `(input: { text: string }) => void` | Send a message. Ignored when empty or while streaming. |
 | `stop()` | `() => void` | Stop the run; open tool calls become `cancelled`. |

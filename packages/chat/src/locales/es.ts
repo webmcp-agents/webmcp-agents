@@ -87,6 +87,11 @@ export const es = {
     network: "No se pudo conectar con el asistente. Revisa tu conexión y vuelve a intentarlo.",
     session: "No se pudo iniciar una sesión de chat. Recarga la página y vuelve a intentarlo.",
     busy: "El asistente está ocupado. Vuelve a intentarlo en un momento.",
+    provider_auth: "El proveedor de IA rechazó la clave del servidor, así que el asistente no puede responder ahora.",
+    model_unavailable: "El proveedor de IA no ofrece el modelo que este sitio tiene configurado.",
+    provider_limit: "La cuenta del proveedor de IA alcanzó su límite de uso, así que el asistente no puede responder ahora.",
+    request_too_large:
+      "Esta conversación es demasiado grande para el proveedor de IA. Empieza una conversación nueva o vuelve a intentarlo en un momento.",
     max_steps: "El asistente se detuvo en su límite de pasos sin terminar. Reintenta para que continúe.",
     aborted: "Se interrumpió la ejecución del agente.",
     run_failed: "La ejecución del agente falló.",

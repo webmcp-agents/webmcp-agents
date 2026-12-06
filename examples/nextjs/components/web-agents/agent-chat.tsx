@@ -418,6 +418,15 @@ export function AgentChatBlock({
                 >
                   <ItemContent>
                     <ItemDescription data-wa-part="errorText">{chat.error.text}</ItemDescription>
+                    {/* the server's own words, development only: shown as is, not catalog text */}
+                    {chat.error.detail && (
+                      <p
+                        data-wa-part="errorDetail"
+                        className={cn("text-xs text-muted-foreground whitespace-pre-wrap break-words select-text", classNames.errorDetail)}
+                      >
+                        {chat.error.detail}
+                      </p>
+                    )}
                   </ItemContent>
                   {chat.error.code !== "chat_disabled" && (
                     <ItemActions>
