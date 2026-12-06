@@ -23,9 +23,9 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 3. `packages/chat/src/server/model-error.ts`
 
-- [ ] 3.1 Add the usage-limit and 413 sentences; order the checks as in D6
-- [ ] 3.2 Match categories against `message` plus `responseBody`
-- [ ] 3.3 Append the sanitised request id to `log` (D7)
+- [x] 3.1 Add the usage-limit and 413 sentences; order the checks as in D6
+- [x] 3.2 Match categories against `message` plus `responseBody`
+- [x] 3.3 Append the sanitised request id to `log` (D7)
 
 ## 4. `packages/chat/src/server/handler.ts`
 
@@ -91,7 +91,7 @@ All unit tests mock the SDK packages with `vi.doMock`, as `models.test.ts` does 
 - [ ] 12.4 `test/models.test.ts`, `providerOptionsFor`: Every row of the D4 table, for all four levels; `groq` without an id; `humain` with any id; the existing seven providers with and without an id; the gateway branch unchanged
 - [x] 12.5 `test/models.test.ts`, `displayName`: Every row of the D5 table; the six existing expectations untouched; `claude-3-5-sonnet-20241022` joins `3-5` only
 - [ ] 12.6 `test/models.test.ts`, `maskProviderKeys`: A key inside a sentence; two different keys; a key appearing twice; a short value left alone; unset variables ignored
-- [ ] 12.7 `test/model-error.test.ts`: 429 with each of the three cap codes in the body only, and in the message only; 429 `rate_limit_exceeded`; bare 429; 413; a non-JSON body; request id appended to `log` and absent from `message` in dev and production; no header; an over-long header; a header with a newline; the `request-id` spelling
+- [x] 12.7 `test/model-error.test.ts`: 429 with each of the three cap codes in the body only, and in the message only; 429 `rate_limit_exceeded`; bare 429; 413; a non-JSON body; request id appended to `log` and absent from `message` in dev and production; no header; an over-long header; a header with a newline; the `request-id` spelling
 - [ ] 12.8 `test/handler.test.ts`: `WEB_AGENTS_MODEL=humain/…` and `groq/…` with no key: `GET` reports `enabled: false` and the right `provider`, `POST` answers 503 naming the variable; with the key and a mocked package: `GET` reports `provider: "humain"` or `"groq"`; an agent whose `model` is a `groq/` id with the key missing answers 503 while the default stays enabled; a provider error that echoes the key is masked in the stream's error text
 - [ ] 12.9 `test/cloud-adapter.test.ts`: The label for a `groq/` and a `humain/` model reported by `GET`
 - [ ] 12.10 `test/vite-plugin.test.ts`: `HUMAIN_NODE_API_KEY` and `GROQ_API_KEY` pass the default `envKeys`; their `VITE_` forms trip the secret guard

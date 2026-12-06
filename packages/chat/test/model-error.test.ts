@@ -4,8 +4,17 @@ import { describe, expect, it, vi } from "vitest";
 import { createChatHandler } from "../src/server/handler";
 import { describeModelError } from "../src/server/model-error";
 
-const apiError = (statusCode: number, message: string) =>
-  new APICallError({ message, url: "https://api.example.com/v1/responses", requestBodyValues: {}, statusCode, isRetryable: false });
+const URL = "https://api.example.com/v1/responses";
+
+const apiError = (
+  statusCode: number,
+  message: string,
+  { responseBody, responseHeaders }: { responseBody?: string; responseHeaders?: Record<string, string> } = {},
+) => new APICallError({ message, url: URL, requestBodyValues: {}, statusCode, isRetryable: false, responseBody, responseHeaders });
+
+const USAGE_LIMIT = "reached its usage limit";
+const RATE_LIMIT = "rate-limiting requests";
+const TOO_LARGE = "The request is too large for the AI provider's limits. Start a new conversation or try again in a moment.";
 
 describe("describeModelError", () => {
   it.each([
@@ -33,6 +42,78 @@ describe("describeModelError", () => {
     expect(describeModelError(retried, false).message).toContain("API key");
     expect(describeModelError(new Error("boom"), false).message).toBe("The assistant had a problem answering. Try again.");
     expect(describeModelError(new Error("boom"), true).message).toContain("(boom)");
+  });
+
+  describe("usage caps, rate limits and request size", () => {
+    const envelope = (code: string) => JSON.stringify({ error: { message: "Request refused.", code } });
+
+    it.each(["weekly_cap_exceeded", "quota_exceeded", "partner_credit_limit_exceeded"])(
+      "429 %s is a usage limit, not a rate limit",
+      (code) => {
+        const inBody = describeModelError(apiError(429, "Request refused.", { responseBody: envelope(code) }), false);
+        expect(inBody.message).toBe("The AI provider account has reached its usage limit, so the assistant can't answer right now.");
+        const inMessage = describeModelError(apiError(429, `Request refused (${code}).`), false);
+        expect(inMessage.message).toContain(USAGE_LIMIT);
+        expect(inMessage.message).not.toContain(RATE_LIMIT);
+      },
+    );
+
+    it("429 rate_limit_exceeded keeps the rate-limit sentence, even when the text links to billing", () => {
+      const groq = apiError(
+        429,
+        "Rate limit reached for model `llama-3.3-70b-versatile`. Upgrade at https://console.groq.com/settings/billing",
+        {
+          responseBody: envelope("rate_limit_exceeded"),
+        },
+      );
+      expect(describeModelError(groq, false).message).toContain(RATE_LIMIT);
+    });
+
+    it("a bare 429 is a rate limit", () => {
+      expect(describeModelError(apiError(429, ""), false).message).toContain(RATE_LIMIT);
+    });
+
+    it("413 is too large, with the provider's text in development only", () => {
+      const err = apiError(413, "Request too large for model: tokens per minute limit");
+      expect(describeModelError(err, false).message).toBe(TOO_LARGE);
+      expect(describeModelError(err, true).message).toBe(`${TOO_LARGE} (413 Request too large for model: tokens per minute limit)`);
+    });
+
+    it("a body that is not JSON falls back to the status category", () => {
+      const err = apiError(502, "", { responseBody: "<html>Bad gateway</html>" });
+      expect(() => describeModelError(err, true)).not.toThrow();
+      expect(describeModelError(err, false).message).toContain("having trouble");
+      expect(describeModelError(err, false).log).toBe(`502 from ${URL}: <html>Bad gateway</html>`);
+    });
+  });
+
+  describe("the provider's request id", () => {
+    const failed = (responseHeaders?: Record<string, string>) => apiError(500, "Internal error", { responseHeaders });
+
+    it.each([true, false])("goes in the log only (dev: %s)", (dev) => {
+      const description = describeModelError(failed({ "x-request-id": "req_123" }), dev);
+      expect(description.log).toBe(`500 from ${URL}: Internal error  (request id req_123)`);
+      expect(description.message).not.toContain("req_123");
+    });
+
+    it("reads the request-id spelling", () => {
+      expect(describeModelError(failed({ "request-id": "01HX.abc:9-z" }), false).log).toMatch(/\(request id 01HX\.abc:9-z\)$/);
+    });
+
+    it.each([
+      ["no header", undefined],
+      ["an over-long header", { "x-request-id": "a".repeat(129) }],
+      ["a header with a newline", { "x-request-id": "req_1\n500 from elsewhere: forged" }],
+      ["a header with a space", { "x-request-id": "req 1" }],
+    ])("adds nothing for %s", (_, headers) => {
+      const description = describeModelError(failed(headers), false);
+      expect(description.log).toBe(`500 from ${URL}: Internal error`);
+    });
+
+    it("accepts a 128-character id", () => {
+      const id = "a".repeat(128);
+      expect(describeModelError(failed({ "x-request-id": id }), false).log).toContain(`(request id ${id})`);
+    });
   });
 
   it("the handler streams the description as the error part", async () => {
