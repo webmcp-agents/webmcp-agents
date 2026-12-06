@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Resolves a `<provider>/<model>` id to a language model on the chat server, says which key or package is missing, sends each model the options it accepts, names it like a product, describes its failures, keeps provider keys on the server, and helps a developer find and correct a model id.
+Resolves a `<provider>/<model>` id to a language model on the chat server, says which key or package is missing, sends each model the options it accepts, names it like a product, describes its failures, keeps provider keys on the server, and helps a developer find and correct a model id. After the manual checks it also serves models that cannot stream (simulated) and gives the chat a code for each model failure, so the person reads it in the page's language.
 
 ## ADDED Requirements
 
@@ -331,3 +331,80 @@ For providers with a catalog (`groq` and `humain` in this change), the system SH
 
 - **WHEN** `NODE_ENV` is `production`
 - **THEN** the check is never awaited before a model call, and no suggestion or catalog entry appears in any response body or stream
+
+### Requirement: R-MODEL-15 A model that cannot stream still answers
+
+A model whose provider cannot stream it SHALL be served through the AI SDK's simulated streaming, so the chat works with it; the chat's stream to the browser SHALL keep its shape (decision D16).
+
+#### Scenario: The catalog says the model does not stream
+
+- **WHEN** the provider's cached catalog lists the model with `streaming: false` and `resolveModel` is called for it
+- **THEN** the model returned is wrapped with `simulateStreamingMiddleware()`, keeps its `provider` and `modelId`, and `resolveModel` makes no catalog request of its own
+
+#### Scenario: The catalog is not known yet
+
+- **WHEN** a `humain/` or `groq/` model's `doStream` fails with 400 and `non_stream_required` or `Streaming is not supported` in its message or body
+- **THEN** the same step is served once more through `doGenerate`, simulated, and its text, tool calls and reasoning reach the stream as parts; later requests for that provider and model are simulated from the start
+
+#### Scenario: Any other failure
+
+- **WHEN** `doStream` fails with any other error, or the simulated retry fails
+- **THEN** that error is described as before (R-MODEL-7) and no further retry is made
+
+#### Scenario: Streaming models are untouched
+
+- **WHEN** the model streams, or its provider has no `models` function (the seven existing providers)
+- **THEN** nothing about the call changes
+
+#### Scenario: The catalog check
+
+- **WHEN** `checkModel` reads a HUMAIN entry with `supports_streaming: false`
+- **THEN** `problems` holds the note that streaming is simulated and the text arrives in one piece, not a sentence saying the model cannot be used, and `status` stays `"ok"`
+
+### Requirement: R-MODEL-16 A 400 for an unknown model is the model-not-offered case
+
+A 400 whose text matches `unsupported model` or `model_not_found` (case-insensitive) SHALL be described like a 404 (decision D17).
+
+#### Scenario: Node's answer for a model the key cannot use
+
+- **WHEN** the provider answers 400 with `Unsupported model: humain-m3`
+- **THEN** the description is the model-not-offered category, with code `model_unavailable`
+
+#### Scenario: The suggestion, in development
+
+- **WHEN** that 400 arrives, `NODE_ENV` is not `production`, and the catalog check has a suggestion
+- **THEN** the chat's error text ends with `Did you mean <first suggestion>?`
+
+#### Scenario: Other 400s
+
+- **WHEN** the provider answers 400 with any other text
+- **THEN** the generic category and code `unknown` apply, as before
+
+### Requirement: R-MODEL-17 The chat shows each model failure in the page's language
+
+A failed model call SHALL reach the browser with an error code, and the widget SHALL show the message catalog's text for that code (decision D18).
+
+#### Scenario: The code in the stream
+
+- **WHEN** a model call fails in the handler
+- **THEN** the stream's error text is `Error [<code>]: <sentence>`, where the code is `provider_auth` for 401 or 403, `model_unavailable` for 404 or R-MODEL-16's 400, `provider_limit` for a usage cap, 402 or an empty account, `request_too_large` for 413, `rate_limited` for 429, `busy` for 5xx, and `unknown` otherwise
+
+#### Scenario: The wire reads the code
+
+- **WHEN** the cloud adapter reads an `error` chunk whose text starts with `Error [<code>]: `
+- **THEN** the error part has that code (through `chatErrorCode`), `error` holds the first line, and `detail` holds anything after the first newline; text without the prefix gives a part with no code, as before
+
+#### Scenario: A translated page
+
+- **WHEN** the chat runs with the Arabic or Spanish catalog and the provider rejects the key
+- **THEN** the widget shows that catalog's `errors.provider_auth`, not the server's English and not "Something went wrong"
+
+#### Scenario: Detail in development only
+
+- **WHEN** the server runs with `NODE_ENV` not `production`
+- **THEN** the stream's error text has a second line with the status, the provider's text and any suggestion, and the widget shows it under the translated message; in production there is no second line and that detail is in the server log only
+
+#### Scenario: Every catalog has the new codes
+
+- **WHEN** `en`, `ar` and `es` are checked against `CHAT_ERROR_CODES`
+- **THEN** each has text for `provider_auth`, `model_unavailable`, `provider_limit` and `request_too_large`

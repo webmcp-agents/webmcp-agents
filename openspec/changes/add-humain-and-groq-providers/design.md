@@ -12,6 +12,11 @@ No call was made to either live API (HUMAIN Node or Groq) while writing the plan
 See `proposal.md` (Why) for motivation, `specs/model-providers/spec.md` for the requirements, and
 `notes/discrepancies.md` for the places where the plan and the repo at v0.5.0 disagree.
 
+D16 to D18 (after D15) were added after the manual checks with a real HUMAIN key (task group 15; evidence in
+`notes/phase-15-findings.md`). They are not in `source/plan.md`, and where they disagree with it they decide; the
+table "Plan statements that D16 to D18 supersede" lists each such place. Their requirements are R-MODEL-15 to
+R-MODEL-17 and their tasks are group 17.
+
 ## Provider facts the change relies on
 
 Both hosts speak OpenAI Chat Completions with a Bearer key, stream, and carry tool calls. They differ in how model ids look, which errors they return and how reasoning is controlled.
@@ -245,6 +250,115 @@ Rules that keep it safe and predictable:
 - In development the first use of an id waits up to 2 seconds for the check, so the suggestion is ready if the provider answers 404. In production the check runs in the background and is never awaited.
 - The catalog is cached per provider and key for 10 minutes. A failed or slow fetch yields `unverified` and prints nothing.
 - The key is sent only to its own provider's models endpoint, and is masked in anything logged (D9).
+
+### D16. A model that cannot stream gets simulated streaming
+
+Added after the manual checks (`notes/phase-15-findings.md`): the only HUMAIN model a real key listed,
+`humain-m3-preview`, reports `supports_streaming: false`, and Node answers a streamed request with 400
+`non_stream_required` ("Streaming is not supported"). The handler always streams, so every chat turn failed. A
+non-streamed call to the same model works and returns tool calls and `reasoning_content`.
+
+`resolveModel` (`server/models.ts`) wraps such a model with the AI SDK's simulated streaming:
+
+```ts
+import { simulateStreamingMiddleware, wrapLanguageModel } from "ai";
+
+wrapLanguageModel({ model, middleware: simulateStreamingMiddleware() });
+```
+
+- **Known from the catalog.** When the provider's cached catalog (the one `checkModel` and `listModels` read, D15)
+  has an entry for the model with `streaming: false`, the model is wrapped before it is returned. Only the cache is
+  read: `resolveModel` never fetches the catalog and never waits for it.
+- **Fallback, when the catalog is not known yet.** Production never awaits the check (D15), so the first request may
+  come before the catalog. For a provider with a `models` function (`groq`, `humain`), the returned model carries a
+  middleware whose `wrapStream` calls `doStream`; when that throws an `APICallError` with status 400 whose message or
+  body matches `non_stream_required` or `Streaming is not supported` (case-insensitive), it remembers
+  `<provider>:<model>` for the life of the process and serves the same step once more through `doGenerate`, simulated.
+  Later requests for that model are simulated from the start. Any other error is rethrown unchanged, and the fallback
+  never runs twice for one step.
+- **What the person sees.** The answer's text arrives in one piece instead of word by word. Tool calls and reasoning
+  still arrive as their own parts, so the cursor, the tool cards and the reasoning disclosure work as with a streaming
+  model. Stop still aborts the call (`req.signal` reaches `doGenerate`).
+- **The catalog check.** The D15 problem line "`<id>` does not support streaming, which the chat needs" becomes a note:
+  "`<id>` does not stream; the chat simulates streaming, so its text arrives in one piece." It stays in `problems`
+  (it is still a capability the catalog reports missing) and `status` stays `"ok"`.
+- The other seven providers are not wrapped. `wrapLanguageModel` keeps `provider` and `modelId`, so labels, telemetry
+  and `GET` are unchanged.
+
+Rejected: a non-streaming code path in the handler (two response shapes to keep in step with the AI SDK's UI stream),
+and refusing the model (the key's only model would be unusable).
+
+### D17. A 400 "Unsupported model" is the model-not-offered case
+
+Node answers an id the key cannot use with **400** `Unsupported model: <id>`, not the 404 `model_not_found` this plan
+assumed. `category()` in `model-error.ts` treats a 400 whose matched text (message plus body, D6) contains
+`unsupported model` or `model_not_found` (case-insensitive) exactly like a 404: the model-not-offered sentence, and in
+development the `Did you mean <id>?` suggestion (D15). Every other 400 keeps the generic sentence.
+
+### D18. Model errors reach the widget as a code
+
+The widget chooses what it shows by error code only (`customize/errors.ts`), but the handler's stream `onError` sent
+plain text and `adapter/wire.ts` yielded the error part without a code, so every model failure read "Something went
+wrong" (`unknown`). The fix follows the repo's tool-error convention, `Error [<code>]: <text>`:
+
+- **The code.** `describeModelError` gains three additive fields, `code`, `sentence` (the category sentence) and
+  `detail` (development only); `message` and `log` keep their current text. `code` is chosen with the sentence:
+
+  | Category (D6, D17) | `code` |
+  | --- | --- |
+  | Usage cap, 402, out of credits | `provider_limit` (new) |
+  | 401, 403 | `provider_auth` (new) |
+  | 404, and D17's 400 | `model_unavailable` (new) |
+  | 413 | `request_too_large` (new) |
+  | 429 | `rate_limited` (existing) |
+  | 5xx | `busy` (existing) |
+  | Anything else, and a failure that is not an `APICallError` | `unknown` (existing) |
+
+- **The stream text.** The handler's `onError` returns `Error [<code>]: <sentence>`. In development, and only there,
+  a newline and `detail` follow: the status and the provider's text, then `Did you mean <id>?` when there is a
+  suggestion. Production sends the sentence alone; the detail is in the server log only, as today. The text is still
+  masked (D9). The two tool-call branches of `onError` (`NoSuchToolError`, `InvalidToolInputError`) are unchanged.
+- **The wire.** `adapter/wire.ts` parses `^Error \[([a-z_]+)\]: ` from an `error` chunk: the code goes through
+  `chatErrorCode` into the part's `code`, the first line is `error`, and anything after the first newline is a new
+  optional `detail` on the error part, carried through the session to `AgentChatError`. Text without the prefix
+  (an older server) keeps today's behaviour: no code, so `unknown`.
+- **The widget.** It shows the catalog's text for the code, translated (`errors.<code>`); when the error has a
+  `detail`, it shows it under that text, smaller. There is no browser-side development check: the server only sends a
+  detail in development. `<AgentChat>` and the registry's `agent-chat` block both do this.
+- **The catalog.** `ChatErrorCode` and `CHAT_ERROR_CODES` gain the four codes, with English (`customize/en.ts`),
+  Arabic (`locales/ar.ts`) and Spanish (`locales/es.ts`) text:
+
+  | Code | English |
+  | --- | --- |
+  | `provider_auth` | The AI provider rejected the server's API key, so the assistant can't answer right now. |
+  | `model_unavailable` | The AI provider doesn't offer the model this site is set to use. |
+  | `provider_limit` | The AI provider account has reached its usage limit, so the assistant can't answer right now. |
+  | `request_too_large` | This conversation is too large for the AI provider. Start a new conversation or try again in a moment. |
+
+- **Docs.** `docs/reference/chat/chat-error-codes.md` and `docs/more/chat-localization.mdx` list the four codes;
+  `docs/reference/chat/adapter-types.md` (the error part) and `use-agent-chat.md` (`AgentChatError`) gain `detail`.
+- **Compatibility.** Additive for clients: an older widget reading a newer server gets a code it may not know, which
+  `chatErrorCode` maps to `unknown`. A page that passes a full custom `errors` catalog gets English for the four new
+  codes until it adds them (`ChatMessagesInput` is partial). The handler's stream error text changes shape (the
+  prefix); an existing test asserting the exact old text is updated, and that is the one intended exception to
+  R-MODEL-10.
+
+### Plan statements that D16 to D18 supersede
+
+The plan's text above is kept verbatim (the coverage check compares it with `source/plan.md`). Where it now
+disagrees with D16 to D18, these decide:
+
+| Plan statement | Where | Now |
+| --- | --- | --- |
+| "The handler runs one model step per request and always streams" | Where providers are wired today | Still streams to the browser; a model that cannot stream is simulated (D16) |
+| "The chat needs streaming and function calling" | Provider facts, HUMAIN Node | The chat needs function calling; a non-streaming model is simulated (D16) |
+| "A model without streaming … The request fails; the handler always streams \| Documented limit" | Edge cases, Requests and streaming | Works, simulated; its text arrives in one piece (D16) |
+| D15 problem line: the model "lacks streaming" | D15, Edge cases (Model id guidance) | A note that streaming is simulated, not a failure (D16) |
+| "Node answers 404 `model_not_found`" for an id the key may not use | Edge cases, Model ids; Provider facts | Node answers 400 `Unsupported model: <id>`; same category (D17) |
+| The development suggestion appears "when the provider answers 404" | D15 surfaces table | 404, or D17's 400 |
+| "These are server-written English strings … no message-catalog key is added" | D6 | The sentences stay server-side (log, `error`, the stream's text); the widget shows catalog text by code (D18) |
+| "the chat shows the key-rejected / model-not-offered / usage-limit / too-large / rate-limit / provider-trouble sentence" | R-MODEL-7, tasks 15.8, 15.9 | The widget shows `errors.<code>` for that category, translated (D18) |
+| Task 8.2: "the model must support tool calling and streaming" | Tasks | Tool calling only; a model that does not stream works, with its text in one piece (task 17.4) |
 
 ## Requirements and scenarios
 

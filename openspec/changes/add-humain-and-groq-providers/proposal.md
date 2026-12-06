@@ -45,6 +45,14 @@ Out of scope, each a possible follow-up:
 | A server-side model picker in the chat UI | `agent-model-selector` lists on-device models only; unchanged. |
 | `HUMAIN_API_KEY` as an alias | Node's own instructions name `HUMAIN_NODE_API_KEY`. One name per provider, like every other spec. |
 
+### After the manual checks
+
+Added after the manual checks with a real HUMAIN key (`notes/phase-15-findings.md`; decisions D16 to D18, task group 17):
+
+- A model that cannot stream (HUMAIN's `humain-m3-preview`) is served through the AI SDK's simulated streaming, so the chat works with it; its text arrives in one piece.
+- A 400 `Unsupported model` is described like a 404: the model-not-offered sentence and the development suggestion.
+- Model errors reach the widget with a code (`Error [<code>]: …`) and four new codes (`provider_auth`, `model_unavailable`, `provider_limit`, `request_too_large`), translated in English, Arabic and Spanish; development adds the server's detail under the message.
+
 ## Capabilities
 
 ### New Capabilities

@@ -27,6 +27,9 @@ resolves `@ai-sdk/provider@4.0.36`; Biome restricts `@ai-sdk/*` and `@openrouter
 `capture/chat.capture.ts` detects any `*_API_KEY` in `.env.local`; every other file path the plan names exists, except
 `packages/chat/src/model-ids.ts`, which the plan creates.
 
+The manual checks with a real HUMAIN key found three more places where the plan is wrong about the live service or
+the widget; they are in `phase-15-findings.md` and resolved by D16 to D18.
+
 ## Format changes OpenSpec required
 
 - `specs/model-providers/spec.md`: R-MODEL-8, R-MODEL-9 and R-MODEL-10 have no requirement sentence in the plan, and
