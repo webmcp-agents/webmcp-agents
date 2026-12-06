@@ -138,7 +138,7 @@ pnpm --filter @webmcp-agents/chat build
 
 Keys go in `examples/ecommerce/.env.local` or the shell environment. They are never pasted into a chat, a commit or a log.
 
-- [ ] 15.1 **Catalog.** List what each key can use, and pick a model that supports tools and streaming.
+- [x] 15.1 **Catalog.** List what each key can use, and pick a model that supports tools and streaming.
   - Revised (D16): pick a model that supports tools; streaming is no longer required. Done for HUMAIN in phase 15: the key lists only `humain-m3-preview`, `supports_streaming: false`.
 
   ```bash
@@ -146,11 +146,14 @@ Keys go in `examples/ecommerce/.env.local` or the shell environment. They are ne
     | jq '.data[] | {id, node: (.node | {api_interface, supported_formats, supports_streaming, supports_function_calling, max_output_tokens})}'
   curl -s https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY" | jq '.data[].id'
   ```
-- [ ] 15.2 **Endpoint.** Set `WEB_AGENTS_MODEL` to a `humain/` id, run `pnpm dev`, and check `curl -s localhost:5174/api/chat`: `enabled: true`, `provider: "humain"`. Repeat with a `groq/` id.
+- [x] 15.2 **Endpoint.** Set `WEB_AGENTS_MODEL` to a `humain/` id, run `pnpm dev`, and check `curl -s localhost:5174/api/chat`: `enabled: true`, `provider: "humain"`. Repeat with a `groq/` id.
 - [x] 15.3 **A tool turn.** In Field Store, ask "what is in my cart?": the `get_cart` call shows under the cursor and the answer names the item. Then a two-step turn ("add the Ocean Tee and open the cart") to exercise history with a tool result.
   - Revised (D16): blocked on HUMAIN until task 17.1 lands (every streamed request answered 400 `non_stream_required`). After it, the turn works and the answer's text arrives in one piece.
 - [x] 15.4 **Label.** The adapter switcher reads `<Model> via Groq (cloud)` or `HUMAIN M3 (cloud)`.
-- [ ] 15.5 **Reasoning on Groq.** With `groq/openai/gpt-oss-120b` and with `groq/qwen/qwen3.8-27b`: thinking appears in the reasoning disclosure, never as `<think>` text; a second step after a tool result does not fail. With `groq/llama-3.3-70b-versatile`: no reasoning option is sent and the turn works.
+- [x] 15.5 **Reasoning on Groq.** With `groq/openai/gpt-oss-120b` and with `groq/qwen/qwen3.8-27b`: thinking appears in the reasoning disclosure, never as `<think>` text; a second step after a tool result does not fail. With `groq/llama-3.3-70b-versatile`: no reasoning option is sent and the turn works.
+  - Done 2026-12-06 on the Next.js example (Field Store's `<AgentChat>` has no `Reasoning` part). The key's Groq catalog has no
+    `llama-3.3-70b-versatile` (404 `does not exist or you do not have access`) and no non-reasoning tool model, so the
+    "any other model" case used `groq/openai/gpt-oss-safeguard-20b`: no `reasoning_effort` / `reasoning_format` in the body.
 - [x] 15.6 **Reasoning on HUMAIN.** A multi-step turn with a model that emits reasoning does not fail on the second step.
   - Revised (D16): blocked on HUMAIN until task 17.1, as 15.3. After it, the reasoning disclosure shows the model's `reasoning_content`.
 - [x] 15.7 **Missing key.** Remove the key: the widget shows "Chat isn't configured" and the server log names the variable.
@@ -164,11 +167,11 @@ Keys go in `examples/ecommerce/.env.local` or the shell environment. They are ne
 
 ## 16. Verification: manual, model id guidance
 
-- [ ] 16.1 In an editor, type `model: "` inside `createChatHandler({ … })`: the `groq/` ids are offered.
+- [x] 16.1 In an editor, type `model: "` inside `createChatHandler({ … })`: the `groq/` ids are offered.
 - [x] 16.2 Set `WEB_AGENTS_MODEL=groq/llama-3.3-70b` and start `pnpm dev`: the terminal names `groq/llama-3.3-70b-versatile`. Send a message: the chat's error ends with the same suggestion.
   - Revised (D18): the widget shows `errors.model_unavailable`; the suggestion is on the detail line under it (development only).
-- [ ] 16.3 Set `WEB_AGENTS_MODEL=humian/humain-m3`: the server log and the 503 say `Did you mean "humain"?`.
-- [ ] 16.4 Run a one-off script that prints `await listModels("humain", process.env)`: the ids match the curl output from step 1 of the previous list.
+- [x] 16.3 Set `WEB_AGENTS_MODEL=humian/humain-m3`: the server log and the 503 say `Did you mean "humain"?`.
+- [x] 16.4 Run a one-off script that prints `await listModels("humain", process.env)`: the ids match the curl output from step 1 of the previous list.
 - [x] 16.5 Build an example for production and repeat step 2: the chat shows only the model-not-offered sentence; the suggestion is in the server log.
   - Revised (D18): the widget shows only `errors.model_unavailable`; no detail line.
 
