@@ -64,10 +64,10 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 10. OpenSpec artifacts
 
-- [ ] 10.1 `openspec/changes/add-humain-and-groq-providers/proposal.md` (Why, What Changes, from Summary and Scope)
-- [ ] 10.2 `design.md` (from Design decisions and Edge cases)
-- [ ] 10.3 `specs/model-providers/spec.md` (from Requirements and scenarios, under `## ADDED Requirements`)
-- [ ] 10.4 `tasks.md` (this section)
+- [x] 10.1 `openspec/changes/add-humain-and-groq-providers/proposal.md` (Why, What Changes, from Summary and Scope)
+- [x] 10.2 `design.md` (from Design decisions and Edge cases)
+- [x] 10.3 `specs/model-providers/spec.md` (from Requirements and scenarios, under `## ADDED Requirements`)
+- [x] 10.4 `tasks.md` (this section)
 
 ## 11. Model id guidance (D12 to D15)
 

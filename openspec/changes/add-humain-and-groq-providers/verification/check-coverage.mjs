@@ -80,9 +80,9 @@ count("wired-today rows", tableRows(between("## Where providers", "## Design dec
 count("decision table rows", tableRows(between("## Design decisions", "## Requirements")), (r) => files.design.includes(r));
 count("open-question rows", tableRows(between("### To confirm", "### Risks")), (r) => files.design.includes(r));
 
-// 6. tasks: each plan checkbox → "- [ ] <g>.<n> <text>" in tasks.md, in order
+// 6. tasks: each plan checkbox → "- [ ] or - [x] <g>.<n> <text>" in tasks.md, in order
 const ptasks = [...taskSection.matchAll(/^- \[ \] (.+)$/gm)].map((m) => m[1]);
-const ttasks = [...files.tasks.matchAll(/^- \[ \] (\d+)\.(\d+) (.+)$/gm)];
+const ttasks = [...files.tasks.matchAll(/^- \[[ x]\] (\d+)\.(\d+) (.+)$/gm)];
 count("plan tasks (groups 1-11)", ptasks, (t) => ttasks.some((m) => +m[1] <= 11 && m[3] === t));
 const groups = [...taskSection.matchAll(/^### (\d+)\. (.+)$/gm)].map((m) => `## ${m[1]}. ${m[2]}`);
 count("task groups", groups, (g) => files.tasks.includes(g));
@@ -104,8 +104,12 @@ count("test rows (guidance)", t2, (r) => ttasks.some((m) => m[1] === "13" && m[3
 const ver = between("## Verification", "## Open questions");
 const [, , real, guide] = ver.split(/^### /m);
 const steps = (t, g) => [...t.matchAll(/^(\d+)\. (.+)$/gm)].map((m) => [g, m[1], m[2]]);
-count("manual steps (real keys)", steps(real, "15"), ([g, n, s]) => files.tasks.includes(`- [ ] ${g}.${n} ${s}`));
-count("manual steps (guidance)", steps(guide, "16"), ([g, n, s]) => files.tasks.includes(`- [ ] ${g}.${n} ${s}`));
+count("manual steps (real keys)", steps(real, "15"), ([g, n, s]) =>
+  ["- [ ]", "- [x]"].some((b) => files.tasks.includes(`${b} ${g}.${n} ${s}`)),
+);
+count("manual steps (guidance)", steps(guide, "16"), ([g, n, s]) =>
+  ["- [ ]", "- [x]"].some((b) => files.tasks.includes(`${b} ${g}.${n} ${s}`)),
+);
 const cmds = ver
   .split("```bash")[1]
   .split("```")[0]
