@@ -10,7 +10,9 @@ Turns one string, `"<provider>/<model>"`, into an AI SDK `LanguageModel` for any
 
 ```ts
 import {
+  checkModel,
   displayName,
+  listModels,
   ModelUnavailableError,
   modelAvailability,
   parseModelId,
@@ -24,13 +26,20 @@ The types:
 
 ```ts
 import type {
+  CheckModelOptions,
+  KnownModelId,
   ModelAvailability,
+  ModelCatalogEntry,
+  ModelCheck,
+  ModelId,
   ParsedModelId,
   ProviderOptions,
   ProviderSpec,
   ReasoningLevel,
 } from "@webmcp-agents/chat/server";
 ```
+
+`ModelId` and `KnownModelId` are also exported from `@webmcp-agents/chat/agent`.
 
 ## Example
 
@@ -51,7 +60,7 @@ OPENROUTER_API_KEY=sk-or-…
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `id` | `string` | required | The model, `"<provider>/<model>"` (for example `openai/gpt-5.5`), or a bare `claude-…` id for Anthropic. |
+| `id` | `ModelId` | required | The model, `"<provider>/<model>"` (for example `openai/gpt-5.5`), or a bare `claude-…` id for Anthropic. The prefix ignores case and surrounding whitespace is trimmed; the rest is sent unchanged. |
 | `env` | `Record<string, string \| undefined>` | required | Where the keys are read, usually `process.env`. |
 
 ### Providers
@@ -80,6 +89,7 @@ Option names were checked against the installed SDKs on 2026-11-08 (`@ai-sdk/ope
 | `id`, `pkg`, `envKey`, `label` | The prefix, the optional peer package, the key's env var and a readable name. |
 | `gateway` | Whether a slash id with this prefix may fall back to the AI Gateway when the provider's key is missing. Default `true`; `openrouter`, `groq` and `humain` set `false`, because their ids name models in their own catalogs. |
 | `load(apiKey)` | Loads the package and returns a `(modelId) => LanguageModel` factory. |
+| `models(apiKey, signal)` | Optional. The provider's model list for this key, as `ModelCatalogEntry[]` (`{ id, tools?, streaming?, chat?, maxOutputTokens? }`, the provider's own ids), for `listModels` and `checkModel`. Set for `groq` and `humain`; without it a provider's ids are `unverified`. |
 | `reasoning(level, model?)` | The `providerOptions` entry for a `ReasoningLevel`, or `undefined` to send nothing. `model` is the provider-side id (`openai/gpt-oss-120b` for `groq/openai/gpt-oss-120b`), `undefined` when the caller passed no id: a host that serves many model families can answer per model, and one that can't tell sends nothing, so the provider's default applies. A spec that ignores `model` is still valid. |
 
 #### Limits
@@ -91,10 +101,27 @@ Option names were checked against the installed SDKs on 2026-11-08 (`@ai-sdk/ope
 
 | Function | Description |
 |---|---|
-| `modelAvailability(id, env)` | `ModelAvailability`, synchronously and without loading an SDK: `{ enabled, provider, missingEnv, message, viaGateway }`. `message` names the env var(s) that would enable the id (`"Set OPENAI_API_KEY or AI_GATEWAY_API_KEY on the server to use openai/gpt-5.5."`). With only `OPENROUTER_API_KEY` set and a bare vendor id, it suggests the `openrouter/` form. A bare id that is not Claude's adds that a bare id is read as an Anthropic model. A `groq/` or `humain/` id names only its own key (`"Set GROQ_API_KEY on the server to use groq/openai/gpt-oss-120b."`). |
-| `parseModelId(id)` | `ParsedModelId`: `{ provider, model, id }`. Splits at the **first** slash, so `openrouter/anthropic/claude-opus-5.5` is provider `openrouter`, model `anthropic/claude-opus-5.5`. A bare id is Anthropic's; an unknown prefix is provider `"gateway"`. Throws a `TypeError` when nothing follows the slash. |
+| `modelAvailability(id, env)` | `ModelAvailability`, synchronously, without loading an SDK or calling the network: `{ enabled, provider, missingEnv, message, viaGateway, hint }`. `message` names the env var(s) that would enable the id (`"Set OPENAI_API_KEY or AI_GATEWAY_API_KEY on the server to use openai/gpt-5.5."`). With only `OPENROUTER_API_KEY` set and a bare vendor id, it suggests the `openrouter/` form. A bare id that is not Claude's adds that a bare id is read as an Anthropic model. A `groq/` or `humain/` id names only its own key (`"Set GROQ_API_KEY on the server to use groq/openai/gpt-oss-120b."`). `hint` says what the id probably meant, or is empty: a prefix within two typos of a provider (`humian/…`: `Unknown provider "humian". Did you mean "humain"? (humain/humain-m3)`), `grok/…` (both `groq` and `xai`), a model family as the prefix (`claude/`, `gpt/`, `gemini/`, `llama/`), or a bare id that isn't Claude's. When disabled, `message` ends with it; when a gateway key enables the id anyway, `createChatHandler` logs it once. |
+| `listModels(provider, env)` | The ids `env`'s key can use with `provider` (`"groq"` or `"humain"`), each in `<provider>/<id>` form, read from the provider's own list (cached for 10 minutes per key; the key goes only to that provider). Rejects with a readable error for an unknown provider, a provider without a list, a missing key, or a list that can't be read. |
+| `checkModel(id, env, options?)` | `ModelCheck`: `{ status, suggestions, problems, models }`. `status` is `"ok"` (in the list), `"unknown"` (not in it: `suggestions` holds up to three listed ids, closest first) or `"unverified"` (no list to check against: another provider, no key, a failed or slow fetch). `problems` holds one sentence per capability the list says is missing (HUMAIN Node: tool calling, streaming, Chat Completions, an output cap below `options.maxOutputTokens`). `options.timeoutMs` caps the fetch (default 5000). Never throws, never refuses anything. |
+| `parseModelId(id)` | `ParsedModelId`: `{ provider, model, id }`, `id` trimmed with the prefix lower-cased. Splits at the **first** slash, so `openrouter/anthropic/claude-opus-5.5` is provider `openrouter`, model `anthropic/claude-opus-5.5`. A bare id is Anthropic's; an unknown prefix is provider `"gateway"`. Throws a `TypeError` when nothing follows the slash. |
 | `providerOptionsFor(provider, level, id?)` | The `providerOptions` for a `ReasoningLevel` (`"off"`, `"low"`, `"medium"` or `"high"`), spelled the provider's way and keyed by its id; `undefined` when the provider has no such knob. Through the gateway (`provider` is `"gateway"`), pass `id`: the upstream provider's object is keyed by the id's prefix. |
 | `displayName(id)` | A readable name: `anthropic/claude-opus-5-5` is "Claude Opus 5.5", `openai/gpt-5.5` is "GPT-5.5", `openrouter/deepseek/deepseek-v4` is "DeepSeek V4 via OpenRouter", `groq/llama-3.3-70b-versatile` is "Llama 3.3 70B Versatile via Groq", `groq/openai/gpt-oss-120b` is "GPT-OSS 120B via Groq", `humain/humain-m3` is "HUMAIN M3" (no suffix when the name already starts with the host's). Also exported from `@webmcp-agents/chat`; the cloud adapter labels itself with it. |
+
+### Finding a model id
+
+Ask the provider's own list for the ids your key can use, and check an id against it:
+
+<include meta='title="list-models.ts"'>/_examples/shared/reference/chat/list-models.ts</include>
+
+`ModelId` is `KnownModelId | (string & {})`: an editor offers the known ids (the default model, the ids these docs use,
+Groq's production chat models) and any other string still type-checks. HUMAIN Node ids are per key, so none is known;
+`listModels("humain", env)` lists yours.
+
+The check explains, it never refuses: `createChatHandler` runs it the first time it uses an id with a key (waiting up to
+2 s in development, in the background in production) and logs a miss or a problem once; the request goes to the
+provider either way. In development, the chat's error for the provider's 404 ends with `Did you mean <first suggestion>?`.
+`webAgentsChatDev` checks the default model and every agent's when `vite dev` starts.
 
 ## Returns
 
@@ -104,7 +131,7 @@ Option names were checked against the installed SDKs on 2026-11-08 (`@ai-sdk/ope
 
 - The provider's key wins. Without it, a gateway key serves any slash id, except `openrouter/`, `groq/` and `humain/` ids (each host's own catalog, `gateway: false`) and bare ids: gateway ids use dots (`anthropic/claude-opus-5.5`) and SDK ids use dashes (`claude-opus-5-5`), so an id is never rerouted between the two catalogs.
 - `resolveModel` loads a provider's package with a literal `import()` once per key and caches the factory, so a bundler and Vercel's tracer follow it.
-- `createChatHandler` reports the resolved `provider` in its `GET` answer.
+- `createChatHandler` reports the resolved `provider` in its `GET` answer, and the id as normalized (`Groq/…` → `groq/…`).
 
 ## See also
 

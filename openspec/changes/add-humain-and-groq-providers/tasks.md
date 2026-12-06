@@ -78,8 +78,8 @@ Ordered so that each group leaves `pnpm check` green.
 - [x] 11.5 `handler.ts`: check each id once per key (awaited up to 2 seconds in development, background in production); log warnings through the masked logger; log a gateway-prefix hint once
 - [x] 11.6 `model-error.ts`: accept an optional suggestion and append it to the development message for a 404
 - [x] 11.7 `vite/index.ts`: at `configureServer`, check the default model and each registered agent's model, and print warnings with Vite's logger
-- [ ] 11.8 Docs: a "Finding a model id" part in `docs/build/add-the-chat.mdx` (the naming rule, a `listModels` snippet, what the warnings look like); `listModels`, `checkModel`, `ModelId` and `hint` in `docs/reference/chat/resolve-model.md`; a type-checked snippet under `docs/_examples/shared/reference/chat/`
-- [ ] 11.9 `CLAUDE.md`: the naming rule and "the catalog check explains, it never refuses"
+- [x] 11.8 Docs: a "Finding a model id" part in `docs/build/add-the-chat.mdx` (the naming rule, a `listModels` snippet, what the warnings look like); `listModels`, `checkModel`, `ModelId` and `hint` in `docs/reference/chat/resolve-model.md`; a type-checked snippet under `docs/_examples/shared/reference/chat/`
+- [x] 11.9 `CLAUDE.md`: the naming rule and "the catalog check explains, it never refuses"
 
 ## 12. Test plan: providers
 

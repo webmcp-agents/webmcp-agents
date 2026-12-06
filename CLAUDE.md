@@ -126,8 +126,9 @@ packages/chat/         @webmcp-agents/chat: <AgentChat> (components/), AgentAdap
                         useAgentSession, useWebAgent and agent.invoke; reducer; nested delegate runs),
                         /server (createChatHandler on an AI SDK ToolLoopAgent: server/web-agent.ts; server/models.ts resolves
                         "<provider>/<model>" ids: PROVIDERS, one ProviderSpec per host (anthropic, openai, google, deepseek,
-                        xai, mistral, openrouter, humain, groq), maskProviderKeys; server/model-error.ts words a provider's
-                        failure), /vite (webAgentsChatDev), chat.css
+                        xai, mistral, openrouter, humain, groq), maskProviderKeys, listModels/checkModel (the groq and
+                        humain model lists); model-ids.ts (type-only ModelId/KnownModelId, for /agent and /server);
+                        server/model-error.ts words a provider's failure), /vite (webAgentsChatDev), chat.css
 packages/local-agent/   @webmcp-agents/local-agent: createLocalAdapter (index.ts), loop.ts (shared on-device agent loop),
                         tool-call-parser.ts, tools.ts (rank/compact/validate), providers/transformers (worker + engine +
                         main-thread provider), providers/prompt-api (Chrome LanguageModel)
@@ -389,6 +390,12 @@ mid-run (the cursor must vanish and the tool still complete).
   Reasoning options are model-aware (`reasoning(level, model)`): Groq's GPT-OSS gets `reasoningEffort` only, Qwen
   `reasoningFormat: "parsed"` too (`"none"` for off), any other Groq model and HUMAIN get nothing: the default effort is
   `"low"`, so a value a model rejects would fail every turn.
+- One naming rule for model ids: the prefix, then the id exactly as the provider's own list shows it
+  (`groq/openai/gpt-oss-120b`); the prefix ignores case, whitespace is trimmed, the model part is never altered. The
+  catalog check (`checkModel`, D15) explains, it never refuses: a miss is logged once with suggestions and the request
+  still goes to the provider; production never awaits it and never shows a suggestion in a response. Tests that use a
+  `groq/` or `humain/` id with a key stub `fetch` (the first request checks the model list). `KnownModelId`
+  (`packages/chat/src/model-ids.ts`) is hand-kept: refresh it when the docs' ids change.
 - `webAgentsChatDev` refuses to start `vite dev` when a `VITE_*` variable is named like a secret (`*_API_KEY`,
   `*_SECRET`, `*_TOKEN`): Vite inlines every `VITE_` variable into the client bundle. Keys stay server-side, unprefixed.
 - The on-device model's "is it cached?" answer comes from transformers.js in the worker
