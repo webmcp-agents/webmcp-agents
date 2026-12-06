@@ -71,13 +71,13 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 11. Model id guidance (D12 to D15)
 
-- [ ] 11.1 `models.ts`: lower-case the prefix and trim the id in `parseModelId`; trim `WEB_AGENTS_MODEL` where the handler and `createVercelChatRoute` read it
-- [ ] 11.2 New `packages/chat/src/model-ids.ts` (type-only, importable by `/agent` and `/server`): `KnownModelId` and `ModelId`; use `ModelId` in `ChatHandlerOptions.model`, `WebAgent.model`, `resolveModel`, `modelAvailability`, `parseModelId` and the Vercel route's `model`
-- [ ] 11.3 `models.ts`: `hint` on `ModelAvailability`; the nearest-provider lookup with the family-name table (D14); fold the hint into `message` when disabled
-- [ ] 11.4 `models.ts`: `ProviderSpec.models?`; the Groq and HUMAIN implementations; a per-provider-and-key cache with a 10-minute lifetime; `listModels`, `checkModel` and the suggestion ranking; export both from `server/index.ts`
-- [ ] 11.5 `handler.ts`: check each id once per key (awaited up to 2 seconds in development, background in production); log warnings through the masked logger; log a gateway-prefix hint once
-- [ ] 11.6 `model-error.ts`: accept an optional suggestion and append it to the development message for a 404
-- [ ] 11.7 `vite/index.ts`: at `configureServer`, check the default model and each registered agent's model, and print warnings with Vite's logger
+- [x] 11.1 `models.ts`: lower-case the prefix and trim the id in `parseModelId`; trim `WEB_AGENTS_MODEL` where the handler and `createVercelChatRoute` read it
+- [x] 11.2 New `packages/chat/src/model-ids.ts` (type-only, importable by `/agent` and `/server`): `KnownModelId` and `ModelId`; use `ModelId` in `ChatHandlerOptions.model`, `WebAgent.model`, `resolveModel`, `modelAvailability`, `parseModelId` and the Vercel route's `model`
+- [x] 11.3 `models.ts`: `hint` on `ModelAvailability`; the nearest-provider lookup with the family-name table (D14); fold the hint into `message` when disabled
+- [x] 11.4 `models.ts`: `ProviderSpec.models?`; the Groq and HUMAIN implementations; a per-provider-and-key cache with a 10-minute lifetime; `listModels`, `checkModel` and the suggestion ranking; export both from `server/index.ts`
+- [x] 11.5 `handler.ts`: check each id once per key (awaited up to 2 seconds in development, background in production); log warnings through the masked logger; log a gateway-prefix hint once
+- [x] 11.6 `model-error.ts`: accept an optional suggestion and append it to the development message for a 404
+- [x] 11.7 `vite/index.ts`: at `configureServer`, check the default model and each registered agent's model, and print warnings with Vite's logger
 - [ ] 11.8 Docs: a "Finding a model id" part in `docs/build/add-the-chat.mdx` (the naming rule, a `listModels` snippet, what the warnings look like); `listModels`, `checkModel`, `ModelId` and `hint` in `docs/reference/chat/resolve-model.md`; a type-checked snippet under `docs/_examples/shared/reference/chat/`
 - [ ] 11.9 `CLAUDE.md`: the naming rule and "the catalog check explains, it never refuses"
 
@@ -100,12 +100,12 @@ All unit tests mock the SDK packages with `vi.doMock`, as `models.test.ts` does 
 
 Model id guidance adds these, with `fetch` stubbed:
 
-- [ ] 13.1 `test/models.test.ts`, `parseModelId`: Mixed-case prefixes; surrounding whitespace; the model part left byte for byte
-- [ ] 13.2 `test/models.test.ts`, hints: Each row of the D14 table; a distant prefix gives no hint; the hint is in `message` when disabled and only in `hint` when a gateway key enables the id
-- [ ] 13.3 `test/models.test.ts`, `listModels` and `checkModel`: Groq and HUMAIN list parsing; ids returned with the prefix; each suggestion rank, in order; at most three suggestions; the no-close-match case; each HUMAIN problem line; malformed catalog entries; 401, 500, a timeout and a thrown `fetch` all give `unverified`; one fetch for two checks within the cache lifetime; a different key fetches again; the key appears only in the `Authorization` header of the provider's own URL
-- [ ] 13.4 `test/handler.test.ts`: One warning for an unknown id across several requests; no warning for a listed id; production never awaits the check (a never-resolving `fetch` does not delay the response); development 404 carries the suggestion in the stream's error text; production 404 does not
-- [ ] 13.5 `test/vite-plugin.test.ts`: A warning at server start for an unknown default model and for an agent's model; silence when the check is `ok` or `unverified`
-- [ ] 13.6 A type test (`expectTypeOf` or a `// @ts-expect-error` file): `ModelId` accepts a known id and an arbitrary string; the built `.d.ts` imports no provider package
+- [x] 13.1 `test/models.test.ts`, `parseModelId`: Mixed-case prefixes; surrounding whitespace; the model part left byte for byte
+- [x] 13.2 `test/models.test.ts`, hints: Each row of the D14 table; a distant prefix gives no hint; the hint is in `message` when disabled and only in `hint` when a gateway key enables the id
+- [x] 13.3 `test/models.test.ts`, `listModels` and `checkModel`: Groq and HUMAIN list parsing; ids returned with the prefix; each suggestion rank, in order; at most three suggestions; the no-close-match case; each HUMAIN problem line; malformed catalog entries; 401, 500, a timeout and a thrown `fetch` all give `unverified`; one fetch for two checks within the cache lifetime; a different key fetches again; the key appears only in the `Authorization` header of the provider's own URL
+- [x] 13.4 `test/handler.test.ts`: One warning for an unknown id across several requests; no warning for a listed id; production never awaits the check (a never-resolving `fetch` does not delay the response); development 404 carries the suggestion in the stream's error text; production 404 does not
+- [x] 13.5 `test/vite-plugin.test.ts`: A warning at server start for an unknown default model and for an agent's model; silence when the check is `ok` or `unverified`
+- [x] 13.6 A type test (`expectTypeOf` or a `// @ts-expect-error` file): `ModelId` accepts a known id and an arbitrary string; the built `.d.ts` imports no provider package
 
 Not covered by automated tests, by design: tool calling, streaming and reasoning against the real services. Those are the manual checks in the next section.
 

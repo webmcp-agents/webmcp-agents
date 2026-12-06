@@ -7,9 +7,10 @@
  */
 import type { Plugin } from "vite";
 import { loadEnv } from "vite";
-import type { WebAgent } from "../agent";
+import { flattenWebAgents, type WebAgent } from "../agent";
 import type { AllowedTool } from "../server/allowlist";
-import { createChatHandler } from "../server/handler";
+import { createChatHandler, DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_MODEL } from "../server/handler";
+import { checkModel, maskProviderKeys, reportModelCheck } from "../server/models";
 import type { ChatSessionOptions } from "../server/session";
 import { sendWebResponse, toWebRequest } from "./node-bridge";
 
@@ -61,6 +62,8 @@ export function webAgentsChatDev({
   envKeys = (key) => SERVER_ENV.test(key),
 }: WebAgentsChatDevOptions = {}): Plugin {
   let serve = handler;
+  /** The env the default handler reads; unset with a custom `handler` (its model is its own business). */
+  let served: Record<string, string | undefined> | undefined;
   return {
     name: "web-agents-chat-dev",
     apply: "serve",
@@ -82,8 +85,25 @@ export function webAgentsChatDev({
       // Turnstile gates new sessions as soon as its secret is in the .env files, as in production
       const sessions = session === false ? false : { turnstile: Boolean(env.TURNSTILE_SECRET_KEY), ...session };
       serve = createChatHandler({ env, agents, tools, session: sessions, requireAgent: (agents?.length ?? 0) > 0 });
+      served = env;
     },
     configureServer(server) {
+      // the default model and every agent's, against the provider's own list: a warning now beats a 404 mid-chat.
+      // In the background: the dev server never waits for a provider, and a failed check prints nothing.
+      if (served) {
+        const env = served;
+        const ids = new Set([env.WEB_AGENTS_MODEL?.trim() || DEFAULT_MODEL]);
+        for (const agent of flattenWebAgents(agents ?? []).values()) if (agent.model) ids.add(agent.model.trim());
+        for (const id of ids) {
+          void checkModel(id, env, { maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS })
+            .then((check) =>
+              reportModelCheck(id, env, check, (line) =>
+                server.config.logger.warn(`[web-agents/chat] ${maskProviderKeys(line, env)}`, { timestamp: true }),
+              ),
+            )
+            .catch(() => {});
+        }
+      }
       server.middlewares.use(path, (req, res, next) => {
         const original = (req as { originalUrl?: string }).originalUrl ?? req.url ?? path;
         // Connect matches prefixes: /api/chat-other isn't ours.

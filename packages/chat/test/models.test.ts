@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   _resetModelCache,
+  checkModel,
   displayName,
+  listModels,
   maskProviderKeys,
   modelAvailability,
   ModelUnavailableError,
@@ -17,6 +19,7 @@ afterEach(() => {
   vi.doUnmock("@ai-sdk/openai-compatible");
   vi.doUnmock("@ai-sdk/groq");
   vi.resetModules();
+  vi.unstubAllGlobals();
   _resetModelCache();
 });
 
@@ -185,7 +188,14 @@ describe("modelAvailability: humain and groq", () => {
   ] as const;
 
   it.each(cases)("%s is enabled with its key", (id, provider, key) => {
-    expect(modelAvailability(id, { [key]: "k" })).toEqual({ enabled: true, provider, missingEnv: [], message: "", viaGateway: false });
+    expect(modelAvailability(id, { [key]: "k" })).toEqual({
+      enabled: true,
+      provider,
+      missingEnv: [],
+      message: "",
+      viaGateway: false,
+      hint: "",
+    });
   });
 
   it.each(cases)("%s without its key names only that key", (id, provider, key) => {
@@ -196,6 +206,7 @@ describe("modelAvailability: humain and groq", () => {
       missingEnv: [key],
       message: `Set ${key} on the server to use ${id}.`,
       viaGateway: false,
+      hint: "",
     });
     expect(off.message).not.toMatch(/gateway|openrouter/i);
   });
@@ -233,6 +244,7 @@ describe("modelAvailability: humain and groq", () => {
       missingEnv: [],
       message: "",
       viaGateway: true,
+      hint: "",
     });
     expect(modelAvailability("openai/gpt-5.5", {})).toMatchObject({
       enabled: false,
@@ -245,6 +257,7 @@ describe("modelAvailability: humain and groq", () => {
       missingEnv: ["OPENROUTER_API_KEY"],
       message: "Set OPENROUTER_API_KEY on the server to use openrouter/openai/gpt-5.5.",
       viaGateway: false,
+      hint: "",
     });
   });
 });
@@ -386,5 +399,292 @@ describe("maskProviderKeys", () => {
     expect(maskProviderKeys("key abc1234 here", { GROQ_API_KEY: "abc1234" })).toBe("key abc1234 here");
     expect(maskProviderKeys("nothing to hide", { GROQ_API_KEY: undefined, HUMAIN_NODE_API_KEY: "" })).toBe("nothing to hide");
     expect(maskProviderKeys(`not a key: ${GROQ}`, { SOME_OTHER_VAR: GROQ })).toBe(`not a key: ${GROQ}`);
+  });
+});
+
+// ---------- model id guidance (D12 to D15) ----------
+
+describe("parseModelId: one naming rule", () => {
+  it("reads the prefix case-insensitively", () => {
+    expect(parseModelId("Groq/openai/gpt-oss-120b")).toEqual({
+      provider: "groq",
+      model: "openai/gpt-oss-120b",
+      id: "groq/openai/gpt-oss-120b",
+    });
+    expect(parseModelId("HUMAIN/humain-m3")).toMatchObject({ provider: "humain", model: "humain-m3" });
+    expect(parseModelId("OpenAI/gpt-5.5")).toMatchObject({ provider: "openai", model: "gpt-5.5" });
+    expect(parseModelId("Acme/Zed-1")).toEqual({ provider: "gateway", model: "acme/Zed-1", id: "acme/Zed-1" });
+  });
+
+  it("trims surrounding whitespace", () => {
+    expect(parseModelId(" Groq/openai/gpt-oss-120b ")).toEqual({
+      provider: "groq",
+      model: "openai/gpt-oss-120b",
+      id: "groq/openai/gpt-oss-120b",
+    });
+    expect(parseModelId("\tclaude-opus-5-5\n")).toMatchObject({ provider: "anthropic", model: "claude-opus-5-5" });
+    expect(() => parseModelId(" groq/ ")).toThrow(/no model/);
+  });
+
+  it("leaves the model part byte for byte", () => {
+    expect(parseModelId("groq/Meta-Llama/Llama-4.Scout_17B").model).toBe("Meta-Llama/Llama-4.Scout_17B");
+    expect(parseModelId("humain/Vendor/Model.X/v2").model).toBe("Vendor/Model.X/v2");
+  });
+});
+
+describe("modelAvailability: hints (D14)", () => {
+  it.each([
+    ["humian/humain-m3", 'Unknown provider "humian". Did you mean "humain"? (humain/humain-m3)'],
+    ["gorq/llama-3.3-70b-versatile", 'Unknown provider "gorq". Did you mean "groq"? (groq/llama-3.3-70b-versatile)'],
+    ["opena/gpt-5.5", 'Unknown provider "opena". Did you mean "openai"? (openai/gpt-5.5)'],
+    ["grok/grok-4", 'Unknown provider "grok". Did you mean "groq" (Groq) or "xai" (Grok models)?'],
+    ["claude/opus-5-5", 'Unknown provider "claude". Did you mean "anthropic"?'],
+    ["gpt/5.5", 'Unknown provider "gpt". Did you mean "openai"?'],
+    ["gemini/3-pro", 'Unknown provider "gemini". Did you mean "google"?'],
+    ["llama/3.3-70b", 'Unknown provider "llama". Did you mean "groq"?'],
+    ["humain-m3", "A bare id is read as an Anthropic model; write `<provider>/<model>` for another provider."],
+  ])("%s", (id, hint) => {
+    const off = modelAvailability(id, {});
+    expect(off.enabled).toBe(false);
+    expect(off.hint).toContain(hint);
+    expect(off.message).toContain(hint);
+  });
+
+  it("gives no hint for a distant prefix, a real gateway vendor, a provider or a Claude id", () => {
+    for (const id of ["meta/llama-4", "acme/zed-1", "zai/glm-5", "groq/llama-3.3-70b-versatile", "claude-opus-5-5", "x/y"]) {
+      expect(modelAvailability(id, {}).hint).toBe("");
+    }
+    expect(modelAvailability("meta/llama-4", {}).message).toBe(
+      "Set AI_GATEWAY_API_KEY on the server to use meta/llama-4 through the AI Gateway, or pick a provider: anthropic, openai, google, deepseek, xai, mistral, openrouter, humain, groq.",
+    );
+  });
+
+  it("keeps the hint out of message when a gateway key enables the id", () => {
+    const on = modelAvailability("humian/humain-m3", { AI_GATEWAY_API_KEY: "g" });
+    expect(on).toMatchObject({ enabled: true, provider: "gateway", viaGateway: true, message: "" });
+    expect(on.hint).toContain('Did you mean "humain"?');
+  });
+
+  it("reads a mixed-case prefix as the provider", () => {
+    expect(modelAvailability(" GROQ/llama-3.3-70b-versatile ", { GROQ_API_KEY: "k" })).toMatchObject({
+      enabled: true,
+      provider: "groq",
+      hint: "",
+    });
+  });
+});
+
+/** A stubbed `fetch` answering each URL from `routes`; records every call. */
+function stubFetch(routes: Record<string, () => Response | Promise<Response>>) {
+  const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    const route = routes[url];
+    if (!route) throw new Error(`unexpected fetch ${url}`);
+    void init;
+    return route();
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+const GROQ_MODELS = "https://api.groq.com/openai/v1/models";
+const HUMAIN_MODELS = "https://api.node.humain.com/v1/models";
+const list = (data: unknown[]) => () => Response.json({ object: "list", data });
+const groqList = list([
+  { id: "llama-3.3-70b-versatile", object: "model", max_completion_tokens: 32768 },
+  { id: "llama-3.1-8b-instant", object: "model" },
+  { id: "openai/gpt-oss-120b", object: "model" },
+  { id: "openai/gpt-oss-20b", object: "model" },
+  { id: "qwen/qwen3.8-27b", object: "model" },
+]);
+const node = (over: Record<string, unknown> = {}) => ({
+  api_interface: "chat_completions",
+  supported_formats: ["chat_completions"],
+  supports_streaming: true,
+  supports_function_calling: true,
+  max_context_tokens: 128000,
+  max_output_tokens: 16384,
+  ...over,
+});
+
+describe("listModels", () => {
+  it("lists Groq's ids with the prefix, the key only in the Authorization header of Groq's own URL", async () => {
+    const fetch = stubFetch({ [GROQ_MODELS]: groqList });
+    const KEY = "gsk_list0123456789";
+    expect(await listModels("groq", { GROQ_API_KEY: KEY, HUMAIN_NODE_API_KEY: "other-key-123" })).toEqual([
+      "groq/llama-3.3-70b-versatile",
+      "groq/llama-3.1-8b-instant",
+      "groq/openai/gpt-oss-120b",
+      "groq/openai/gpt-oss-20b",
+      "groq/qwen/qwen3.8-27b",
+    ]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0]!;
+    expect(url).toBe(GROQ_MODELS);
+    expect(init?.headers).toEqual({ authorization: `Bearer ${KEY}` });
+    expect(JSON.stringify({ url, body: init?.body })).not.toContain(KEY);
+  });
+
+  it("lists HUMAIN Node's ids for the key, skipping malformed entries", async () => {
+    stubFetch({
+      [HUMAIN_MODELS]: list([{ id: "humain-m3", node: node() }, { id: "vendor/model-x" }, { id: 42 }, null, "humain-x", { name: "no id" }]),
+    });
+    expect(await listModels("HUMAIN", { HUMAIN_NODE_API_KEY: "hk_0123456789" })).toEqual(["humain/humain-m3", "humain/vendor/model-x"]);
+  });
+
+  it("rejects with a readable error for an unknown provider, a provider without a list, a missing key or a failed fetch", async () => {
+    await expect(listModels("humian", {})).rejects.toThrow(/Unknown provider "humian"/);
+    await expect(listModels("openai", { OPENAI_API_KEY: "k" })).rejects.toThrow(/not read in this release/);
+    await expect(listModels("groq", {})).rejects.toThrow(/Set GROQ_API_KEY/);
+    stubFetch({ [GROQ_MODELS]: () => new Response("nope", { status: 401 }) });
+    await expect(listModels("groq", { GROQ_API_KEY: "k" })).rejects.toThrow(/answered 401/);
+  });
+});
+
+describe("checkModel", () => {
+  const groq = { GROQ_API_KEY: "gsk_check0123456789" };
+
+  it("is ok for a listed id, with no suggestions", async () => {
+    stubFetch({ [GROQ_MODELS]: groqList });
+    expect(await checkModel("groq/openai/gpt-oss-120b", groq)).toMatchObject({ status: "ok", suggestions: [], problems: [] });
+    expect(await checkModel(" Groq/llama-3.3-70b-versatile ", groq)).toMatchObject({ status: "ok" });
+  });
+
+  it.each([
+    ["case and punctuation", "groq/Llama_3.3-70B-Versatile", "groq/llama-3.3-70b-versatile"],
+    ["the vendor segment left out", "groq/gpt-oss-120b", "groq/openai/gpt-oss-120b"],
+    ["a prefix of a listed id", "groq/llama-3.3-70b", "groq/llama-3.3-70b-versatile"],
+    ["edit distance", "groq/llama-3.1-8b-instnt", "groq/llama-3.1-8b-instant"],
+  ])("suggests by %s", async (_, id, first) => {
+    stubFetch({ [GROQ_MODELS]: groqList });
+    const check = await checkModel(id, groq);
+    expect(check.status).toBe("unknown");
+    expect(check.suggestions[0]).toBe(first);
+  });
+
+  it("ranks in order, at most three", async () => {
+    // listed in reverse rank order, so only the ranking can put them right
+    const ranked = [
+      { id: "zeta-1c" }, // edit distance 1
+      { id: "vendor/zeta-1b-chat" }, // starts with the name (after the vendor segment)
+      { id: "vendor/zeta-1b" }, // the vendor segment left out
+      { id: "Zeta_1B" }, // case and punctuation
+    ];
+    stubFetch({ [GROQ_MODELS]: list(ranked) });
+    expect((await checkModel("groq/zeta-1b", groq)).suggestions).toEqual([
+      "groq/Zeta_1B",
+      "groq/vendor/zeta-1b",
+      "groq/vendor/zeta-1b-chat",
+    ]);
+    _resetModelCache();
+    stubFetch({ [GROQ_MODELS]: list(ranked.slice(0, 3)) });
+    expect((await checkModel("groq/zeta-1b", groq)).suggestions).toEqual([
+      "groq/vendor/zeta-1b",
+      "groq/vendor/zeta-1b-chat",
+      "groq/zeta-1c",
+    ]);
+  });
+
+  it("suggests nothing when nothing is close, and still lists the models", async () => {
+    stubFetch({ [GROQ_MODELS]: groqList });
+    const check = await checkModel("groq/mixtral-8x7b-32768", groq);
+    expect(check).toMatchObject({ status: "unknown", suggestions: [], problems: [] });
+    expect(check.models).toHaveLength(5);
+  });
+
+  it("names each HUMAIN capability problem, one sentence each, and stays ok", async () => {
+    stubFetch({
+      [HUMAIN_MODELS]: list([
+        { id: "no-tools", node: node({ supports_function_calling: false }) },
+        { id: "no-stream", node: node({ supports_streaming: false }) },
+        { id: "responses-only", node: node({ supported_formats: ["responses"], api_interface: "responses" }) },
+        { id: "short", node: node({ max_output_tokens: 4096 }) },
+        { id: "fine", node: node() },
+        { id: "odd", node: { supports_function_calling: "yes", max_output_tokens: "lots", supported_formats: [1] } },
+      ]),
+    });
+    const env = { HUMAIN_NODE_API_KEY: "hk_0123456789" };
+    const at = (id: string) => checkModel(`humain/${id}`, env, { maxOutputTokens: 8192 });
+    expect(await at("no-tools")).toMatchObject({
+      status: "ok",
+      problems: [expect.stringMatching(/^humain\/no-tools does not support tool calling.*pick another model\.$/)],
+    });
+    expect(await at("no-stream")).toMatchObject({
+      status: "ok",
+      problems: [expect.stringMatching(/does not support streaming.*pick another model\.$/)],
+    });
+    expect((await at("responses-only")).problems).toEqual([
+      "humain/responses-only is not served over Chat Completions, the only API this release reaches HUMAIN through: pick another model.",
+    ]);
+    expect((await at("short")).problems).toEqual([expect.stringContaining("caps output at 4096 tokens, below the configured 8192")]);
+    expect((await at("short")).problems[0]).toContain("WEB_AGENTS_MAX_OUTPUT_TOKENS");
+    expect((await checkModel("humain/short", env)).problems).toEqual([]); // no configured cap: not checked
+    expect((await at("fine")).problems).toEqual([]);
+    expect((await at("odd")).problems).toEqual([]); // fields shaped differently: used for the id only
+  });
+
+  it.each([
+    ["401", () => new Response("unauthorized", { status: 401 })],
+    ["500", () => new Response("oops", { status: 500 })],
+    ["a non-list body", () => Response.json({ error: "x" })],
+    ["a thrown fetch", () => Promise.reject(new TypeError("fetch failed"))],
+  ])("is unverified on %s, and never throws", async (_, route) => {
+    stubFetch({ [GROQ_MODELS]: route as () => Promise<Response> });
+    expect(await checkModel("groq/llama-3.3-70b", groq)).toEqual({ status: "unverified", suggestions: [], problems: [], models: [] });
+  });
+
+  it("is unverified on a timeout, aborting the fetch", async () => {
+    let signal: AbortSignal | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_: string, init?: RequestInit) => {
+        signal = init?.signal ?? undefined;
+        return new Promise<Response>(() => {}); // never answers
+      }),
+    );
+    expect((await checkModel("groq/llama-3.3-70b", groq, { timeoutMs: 20 })).status).toBe("unverified");
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("is unverified without a key, without a list, or for an id that doesn't parse, with no fetch", async () => {
+    const fetch = stubFetch({});
+    expect((await checkModel("groq/llama-3.3-70b", {})).status).toBe("unverified");
+    expect((await checkModel("openai/gpt-5.5", { OPENAI_API_KEY: "k" })).status).toBe("unverified");
+    expect((await checkModel("acme/zed-1", { AI_GATEWAY_API_KEY: "g" })).status).toBe("unverified");
+    expect((await checkModel("groq/", groq)).status).toBe("unverified");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("fetches once for two checks within the cache lifetime; a different key fetches again; a failure is not kept", async () => {
+    const fetch = stubFetch({ [GROQ_MODELS]: groqList });
+    await Promise.all([checkModel("groq/a", groq), checkModel("groq/b", groq)]);
+    await checkModel("groq/c", groq);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await checkModel("groq/a", { GROQ_API_KEY: "gsk_other0123456789" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+
+    _resetModelCache();
+    let fail = true;
+    const flaky = stubFetch({ [GROQ_MODELS]: () => (fail ? new Response("", { status: 503 }) : groqList()) });
+    expect((await checkModel("groq/a", groq)).status).toBe("unverified");
+    fail = false;
+    expect((await checkModel("groq/a", groq)).status).toBe("unknown");
+    expect(flaky).toHaveBeenCalledTimes(2);
+  });
+
+  it("refetches after ten minutes", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const fetch = stubFetch({ [GROQ_MODELS]: groqList });
+      await checkModel("groq/a", groq);
+      vi.setSystemTime(Date.now() + 9 * 60 * 1000);
+      await checkModel("groq/a", groq);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(Date.now() + 2 * 60 * 1000);
+      await checkModel("groq/a", groq);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

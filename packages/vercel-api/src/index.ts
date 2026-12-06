@@ -7,7 +7,7 @@
  * Env is read when the route is created (at the function's cold start), never at import time. Telemetry: see
  * `createVercelTelemetryRoute` (`api/telemetry.ts`); both routes share one observability layer per instance.
  */
-import { type AllowedTool, type ChatSessionOptions, createChatHandler, type WebAgent } from "@webmcp-agents/chat/server";
+import { type AllowedTool, type ChatSessionOptions, createChatHandler, type ModelId, type WebAgent } from "@webmcp-agents/chat/server";
 import type { LanguageModel } from "ai";
 import { budgetGuard, composeGuards, originGuard, rateLimitGuard, secretMissingGuard, sessionGuard } from "./guards";
 import { createLimiter, type Env } from "./limiter";
@@ -28,7 +28,7 @@ export interface VercelChatRouteOptions {
   /** Default `process.env`. */
   env?: Env;
   /** A model instance, or a `"<provider>/<model>"` id, instead of `WEB_AGENTS_MODEL` (default `anthropic/claude-sonnet-5-5`). */
-  model?: LanguageModel | string;
+  model?: LanguageModel | ModelId;
   /**
    * The page's agents (`defineWebAgent`): the same list the page passes to `<AgentChat>`. With agents, a request must
    * name one of them (`requireAgent`): nobody gets the model without the site's instructions.
@@ -87,7 +87,7 @@ export function createVercelChatRoute({
   const budget = budgetGuard(createLimiter({ env, prefix: `${app}:global`, limit: globalDaily, window: "1 d", failOpen: false }));
   const handler = createChatHandler({
     env,
-    model: model ?? env.WEB_AGENTS_MODEL ?? "anthropic/claude-sonnet-5-5",
+    model: model ?? (env.WEB_AGENTS_MODEL?.trim() || "anthropic/claude-sonnet-5-5"),
     agents,
     maxOutputTokens: num(env.WEB_AGENTS_MAX_OUTPUT_TOKENS, 4096),
     maxSteps: num(env.WEB_AGENTS_MAX_STEPS, 6),

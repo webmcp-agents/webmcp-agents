@@ -10,6 +10,7 @@
  * unchanged, slashes included (`groq/openai/gpt-oss-120b` sends `openai/gpt-oss-120b` to Groq).
  */
 import { createGateway, type JSONValue, type LanguageModel, type ToolLoopAgentSettings } from "ai";
+import type { ModelId } from "../model-ids";
 import { displayName } from "../shared";
 
 export { displayName };
@@ -43,6 +44,25 @@ export interface ProviderSpec {
    * that cannot tell returns undefined and the provider's default applies. A spec that ignores it is still valid.
    */
   reasoning(level: ReasoningLevel, model?: string): Record<string, JSONValue> | undefined;
+  /**
+   * The provider's model list for this key (its own ids, without the prefix), for `listModels` and `checkModel`.
+   * Optional: without it a provider's ids are reported as unverified. Rejects when the list can't be read.
+   */
+  models?(apiKey: string, signal: AbortSignal): Promise<ModelCatalogEntry[]>;
+}
+
+/** One model in a provider's list: its id, plus what the provider says it can do (undefined: not reported). */
+export interface ModelCatalogEntry {
+  /** The provider's own id (`openai/gpt-oss-120b`), without our prefix. */
+  id: string;
+  /** Takes tool (function) calls. */
+  tools?: boolean;
+  /** Streams its answer. */
+  streaming?: boolean;
+  /** Served over Chat Completions, the API the chat reaches the host through. */
+  chat?: boolean;
+  /** Its output token cap. */
+  maxOutputTokens?: number;
 }
 
 /** Groq's GPT-OSS models: no `none` effort and no `reasoning_format`, so neither is ever sent. */
@@ -59,6 +79,31 @@ function groqReasoning(level: ReasoningLevel, model?: string): Record<string, JS
   if (GROQ_GPT_OSS.has(model)) return { reasoningEffort: level === "off" ? "low" : level };
   if (model.startsWith("qwen/")) return { reasoningEffort: level === "off" ? "none" : level, reasoningFormat: "parsed" };
   return undefined;
+}
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
+const bool = (value: unknown): boolean | undefined => (typeof value === "boolean" ? value : undefined);
+const positive = (value: unknown): number | undefined => (typeof value === "number" && value > 0 ? value : undefined);
+
+/**
+ * GET an OpenAI-style `{ data: [...] }` model list with the key as a Bearer token (the only place the key goes), one
+ * entry per item that has a string `id`. Anything else in an item is read by `entry` when it has the expected shape.
+ */
+async function fetchCatalog(url: string, apiKey: string, signal: AbortSignal, entry: (item: Json) => ModelCatalogEntry) {
+  const res = await fetch(url, { headers: { authorization: `Bearer ${apiKey}` }, signal });
+  if (!res.ok) throw new Error(`${url} answered ${res.status}.`);
+  const body: unknown = await res.json();
+  if (!isObject(body) || !Array.isArray(body.data)) throw new Error(`${url} did not answer with a model list.`);
+  return body.data.filter((item): item is Json => isObject(item) && typeof item.id === "string" && item.id !== "").map(entry);
+}
+
+/** Whether a HUMAIN Node model is reachable over Chat Completions, from its `node` object; undefined when it can't tell. */
+function humainChat(node: Json): boolean | undefined {
+  const formats = node.supported_formats;
+  if (Array.isArray(formats) && formats.length && formats.every((f) => typeof f === "string"))
+    return formats.some((f) => /chat/i.test(f as string));
+  return typeof node.api_interface === "string" && node.api_interface ? /chat/i.test(node.api_interface) : undefined;
 }
 
 // Option names checked against the installed SDKs on 2026-11-08 (@ai-sdk/openai 4.0, google 4.0, xai 5.0, deepseek 3.0,
@@ -141,6 +186,18 @@ export const PROVIDERS: Record<string, ProviderSpec> = {
       }),
     // Node documents no reasoning field and forwards unknown ones upstream: send nothing. Streamed reasoning still shows.
     reasoning: () => undefined,
+    // per key: the list holds only what this key may use, each with a `node` object of capabilities
+    models: (apiKey, signal) =>
+      fetchCatalog("https://api.node.humain.com/v1/models", apiKey, signal, (item) => {
+        const node = isObject(item.node) ? item.node : {};
+        return {
+          id: item.id as string,
+          tools: bool(node.supports_function_calling),
+          streaming: bool(node.supports_streaming),
+          chat: humainChat(node),
+          maxOutputTokens: positive(node.max_output_tokens),
+        };
+      }),
   },
   groq: {
     id: "groq",
@@ -150,6 +207,11 @@ export const PROVIDERS: Record<string, ProviderSpec> = {
     gateway: false,
     load: async (apiKey) => (await import("@ai-sdk/groq")).createGroq({ apiKey }),
     reasoning: (level, model) => groqReasoning(level, model),
+    models: (apiKey, signal) =>
+      fetchCatalog("https://api.groq.com/openai/v1/models", apiKey, signal, (item) => ({
+        id: item.id as string,
+        maxOutputTokens: positive(item.max_completion_tokens),
+      })),
   },
 };
 
@@ -163,18 +225,63 @@ export interface ParsedModelId {
   provider: string;
   /** What the provider receives (`openrouter/anthropic/claude-opus-5.5` → `anthropic/claude-opus-5.5`). */
   model: string;
-  /** The id as given. */
+  /** The id as used: trimmed, with the prefix lower-cased (`" Groq/openai/gpt-oss-120b "` → `groq/openai/gpt-oss-120b`). */
   id: string;
 }
 
-/** Split `"<provider>/<model>"` at the first slash; a bare id is Anthropic's (the historical default). */
-export function parseModelId(id: string): ParsedModelId {
+/**
+ * Split `"<provider>/<model>"` at the first slash; a bare id is Anthropic's (the historical default). Surrounding
+ * whitespace is trimmed and the prefix is case-insensitive (`Groq/…`, `HUMAIN/…`); the model part is kept byte for byte.
+ */
+export function parseModelId(id: ModelId): ParsedModelId {
+  const trimmed = id.trim();
+  const slash = trimmed.indexOf("/");
+  if (slash === -1) return { provider: "anthropic", model: trimmed, id: trimmed };
+  const prefix = trimmed.slice(0, slash).toLowerCase();
+  const rest = trimmed.slice(slash + 1);
+  if (!rest) throw new TypeError(`Model id "${trimmed}" has no model after the provider prefix.`);
+  const normalized = `${prefix}/${rest}`;
+  return { provider: prefix in PROVIDERS ? prefix : "gateway", model: prefix in PROVIDERS ? rest : normalized, id: normalized };
+}
+
+/** Levenshtein distance, for near-miss prefixes and model names (short strings only). */
+function distance(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++)
+      current[j] = Math.min(previous[j]! + 1, current[j - 1]! + 1, previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    previous = current;
+  }
+  return previous[b.length]!;
+}
+
+/** Model families people type as a prefix, and the provider that serves them (D14). */
+const FAMILIES: Record<string, string> = { claude: "anthropic", gpt: "openai", gemini: "google", llama: "groq" };
+
+/** Real AI Gateway prefixes within edit distance 2 of a provider: never a typo (`zai/…` is Z.ai, not `xai`). */
+const GATEWAY_VENDORS = new Set(["zai"]);
+
+const BARE_HINT = "A bare id is read as an Anthropic model; write `<provider>/<model>` for another provider.";
+
+/** The offline hint for an id (D10, D14): a bare id that isn't Claude's, or a prefix that looks like a mistyped provider. */
+function modelIdHint(id: string): string {
   const slash = id.indexOf("/");
-  if (slash === -1) return { provider: "anthropic", model: id, id };
+  if (slash === -1) return id.startsWith("claude") ? "" : BARE_HINT;
   const prefix = id.slice(0, slash);
   const rest = id.slice(slash + 1);
-  if (!rest) throw new TypeError(`Model id "${id}" has no model after the provider prefix.`);
-  return { provider: prefix in PROVIDERS ? prefix : "gateway", model: prefix in PROVIDERS ? rest : id, id };
+  if (prefix in PROVIDERS || GATEWAY_VENDORS.has(prefix)) return "";
+  if (prefix === "grok") return `Unknown provider "grok". Did you mean "groq" (Groq) or "xai" (Grok models)?`;
+  const family = FAMILIES[prefix];
+  if (family)
+    return `Unknown provider "${prefix}". Did you mean "${family}"? It serves the ${prefix} models: write ${family}/<id as ${PROVIDERS[family]!.label} lists it>.`;
+  let nearest = "";
+  let best = 3;
+  for (const name of Object.keys(PROVIDERS)) {
+    const d = distance(prefix, name);
+    if (d < best && d < prefix.length) [nearest, best] = [name, d];
+  }
+  return nearest ? `Unknown provider "${prefix}". Did you mean "${nearest}"? (${nearest}/${rest})` : "";
 }
 
 /** Why a model can't run (sync, no SDK loaded): which env var(s) would make it work. */
@@ -187,32 +294,43 @@ export interface ModelAvailability {
   message: string;
   /** True when the gateway will serve this id (no provider key, a gateway key, a slash id). */
   viaGateway: boolean;
+  /**
+   * What the id probably meant, found offline: a mistyped provider (`humian/…`: `Did you mean "humain"?`), a model
+   * family used as a prefix (`claude/…`), or a bare id that isn't Claude's. Empty when nothing looks wrong. Part of
+   * `message` when disabled; when a gateway key enables the id anyway, the handler logs it once.
+   */
+  hint: string;
 }
 
-/** Whether `id` can run with `env`, and what to set when it can't. Never imports an SDK. */
-export function modelAvailability(id: string, env: Env): ModelAvailability {
-  const { provider, model } = parseModelId(id);
+/** Whether `id` can run with `env`, and what to set when it can't. Never imports an SDK, never calls the network. */
+export function modelAvailability(id: ModelId, env: Env): ModelAvailability {
+  const parsed = parseModelId(id);
+  const { provider, model } = parsed;
+  id = parsed.id;
   const spec = PROVIDERS[provider];
   const gateway = gatewayKey(env);
-  if (spec && env[spec.envKey]) return { enabled: true, provider, missingEnv: [], message: "", viaGateway: false };
+  const hint = modelIdHint(id);
+  if (spec && env[spec.envKey]) return { enabled: true, provider, missingEnv: [], message: "", viaGateway: false, hint };
   // the gateway takes any "a/b" id, except a hosted catalog's (gateway: false) and bare ids (a dash-vs-dot mismatch)
   const gatewayOk = id.includes("/") && spec?.gateway !== false;
   if (gateway && (gatewayOk || !spec))
-    return { enabled: true, provider: spec ? provider : "gateway", missingEnv: [], message: "", viaGateway: true };
+    return { enabled: true, provider: spec ? provider : "gateway", missingEnv: [], message: "", viaGateway: true, hint };
   const missing = spec ? [spec.envKey, ...(gatewayOk ? [GATEWAY_KEYS[0]] : [])] : [GATEWAY_KEYS[0]];
   const alt =
     spec && provider !== "openrouter" && env.OPENROUTER_API_KEY && !id.includes("/")
       ? ` (or use openrouter/${provider}/${model.replace(/-(\d)-(\d)$/, "-$1.$2")} with your OPENROUTER_API_KEY)`
       : "";
-  // a bare id is Anthropic's by rule; one that isn't Claude's was most likely meant for another provider (D10)
-  const bareHint =
-    !id.includes("/") && !id.startsWith("claude")
-      ? " A bare id is read as an Anthropic model; write `<provider>/<model>` for another provider."
-      : "";
   const message = spec
-    ? `Set ${missing.join(" or ")} on the server to use ${id}${alt}.${bareHint}`
+    ? `Set ${missing.join(" or ")} on the server to use ${id}${alt}.`
     : `Set AI_GATEWAY_API_KEY on the server to use ${id} through the AI Gateway, or pick a provider: ${Object.keys(PROVIDERS).join(", ")}.`;
-  return { enabled: false, provider: spec ? provider : "gateway", missingEnv: missing, message, viaGateway: false };
+  return {
+    enabled: false,
+    provider: spec ? provider : "gateway",
+    missingEnv: missing,
+    message: hint ? `${message} ${hint}` : message,
+    viaGateway: false,
+    hint,
+  };
 }
 
 /** A model that can't be built: the handler answers 503 with `message`. */
@@ -241,11 +359,11 @@ const factories = new Map<string, Promise<(modelId: string) => LanguageModel>>()
  * A `LanguageModel` for `id`: the provider's package with its key, else the AI Gateway. Rejects with
  * `ModelUnavailableError` when the key is missing or the package isn't installed.
  */
-export async function resolveModel(id: string, env: Env): Promise<{ model: LanguageModel; provider: string }> {
+export async function resolveModel(id: ModelId, env: Env): Promise<{ model: LanguageModel; provider: string }> {
   const availability = modelAvailability(id, env);
   if (!availability.enabled)
     throw new ModelUnavailableError(availability.message, availability.provider === "gateway" ? "unknown_provider" : "missing_env");
-  const { provider, model } = parseModelId(id);
+  const { provider, model, id: normalized } = parseModelId(id);
   if (availability.viaGateway) {
     const key = gatewayKey(env)!;
     let factory = factories.get(`gateway:${key}`);
@@ -253,7 +371,7 @@ export async function resolveModel(id: string, env: Env): Promise<{ model: Langu
       factory = Promise.resolve((modelId: string) => createGateway({ apiKey: env.AI_GATEWAY_API_KEY })(modelId));
       factories.set(`gateway:${key}`, factory);
     }
-    return { model: (await factory)(id), provider: availability.provider };
+    return { model: (await factory)(normalized), provider: availability.provider };
   }
   const spec = PROVIDERS[provider]!;
   const apiKey = env[spec.envKey]!;
@@ -262,7 +380,10 @@ export async function resolveModel(id: string, env: Env): Promise<{ model: Langu
     factory = spec.load(apiKey).catch((err: unknown) => {
       factories.delete(`${provider}:${apiKey}`);
       if (isModuleNotFound(err)) {
-        throw new ModelUnavailableError(`Install ${spec.pkg} on the server to use ${id} (pnpm add ${spec.pkg}).`, "missing_package");
+        throw new ModelUnavailableError(
+          `Install ${spec.pkg} on the server to use ${normalized} (pnpm add ${spec.pkg}).`,
+          "missing_package",
+        );
       }
       throw err;
     });
@@ -279,7 +400,7 @@ export async function resolveModel(id: string, env: Env): Promise<{ model: Langu
  */
 export function providerOptionsFor(provider: string, level: ReasoningLevel, id?: string): ProviderOptions | undefined {
   if (provider === "gateway") {
-    const target = id ? id.slice(0, id.indexOf("/")) : provider;
+    const target = id ? parseModelId(id).id.split("/")[0]! : provider;
     const options = PROVIDERS[target]?.reasoning(level);
     return options ? { [target]: options } : undefined;
   }
@@ -307,5 +428,191 @@ export function maskProviderKeys(text: string, env: Env): string {
   return masked;
 }
 
-/** Test seam: forget loaded providers (a changed mock, a changed key). */
-export const _resetModelCache = (): void => factories.clear();
+// ---------- model lists: listModels, checkModel (D15) ----------
+
+/** How long a provider's model list is reused, per provider and key. */
+const CATALOG_TTL_MS = 10 * 60 * 1000;
+/** How long a model list may take before the check gives up (`unverified`). */
+const CATALOG_TIMEOUT_MS = 5000;
+
+/** Model lists per `provider:key`: the request in flight or done, and when it goes stale. Failures are not kept. */
+const catalogs = new Map<string, { expires: number; entries: Promise<ModelCatalogEntry[]> }>();
+
+/** `spec.models`, cached for 10 minutes per key, given up after `timeoutMs` (the fetch is aborted). */
+function catalogFor(spec: ProviderSpec, apiKey: string, timeoutMs = CATALOG_TIMEOUT_MS): Promise<ModelCatalogEntry[]> {
+  const key = `${spec.id}:${apiKey}`;
+  const cached = catalogs.get(key);
+  if (cached && cached.expires > Date.now()) return cached.entries;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`${spec.label}'s model list took longer than ${timeoutMs} ms.`));
+    }, timeoutMs);
+  });
+  const entries = Promise.race([spec.models!(apiKey, controller.signal), late]).finally(() => clearTimeout(timer));
+  entries.catch(() => {
+    if (catalogs.get(key)?.entries === entries) catalogs.delete(key);
+  });
+  catalogs.set(key, { expires: Date.now() + CATALOG_TTL_MS, entries });
+  return entries;
+}
+
+/**
+ * The model ids `env`'s key can use with `provider` (`"groq"`, `"humain"`), each in `<provider>/<id>` form, ready for
+ * `WEB_AGENTS_MODEL`. Read from the provider's own list (cached for 10 minutes per key); the key goes only to that
+ * provider. Rejects with a readable error when the provider has no list in this release, the key is not set, or the
+ * list can't be read.
+ *
+ * @example
+ * console.log(await listModels("humain", process.env)); // ["humain/humain-m3", …]
+ */
+export async function listModels(provider: string, env: Env): Promise<string[]> {
+  const name = provider.trim().toLowerCase();
+  const spec = PROVIDERS[name];
+  if (!spec) throw new TypeError(`Unknown provider "${provider}". Pick one of: ${Object.keys(PROVIDERS).join(", ")}.`);
+  if (!spec.models) throw new Error(`${spec.label}'s model list is not read in this release; see its own docs for model ids.`);
+  const apiKey = env[spec.envKey];
+  if (!apiKey) throw new Error(`Set ${spec.envKey} to list ${spec.label}'s models.`);
+  return (await catalogFor(spec, apiKey)).map((entry) => `${name}/${entry.id}`);
+}
+
+/** What `checkModel` found. */
+export interface ModelCheck {
+  /** `ok`: in the provider's list; `unknown`: not in it; `unverified`: no list to check against (no catalog, no key, a failed or slow fetch). */
+  status: "ok" | "unknown" | "unverified";
+  /** For `unknown`: up to three listed ids, closest first, each in `<provider>/<id>` form. */
+  suggestions: string[];
+  /** For `ok`: what the list says the chat can't do with this model, one sentence each, naming the fix. */
+  problems: string[];
+  /** Every id the list holds, in `<provider>/<id>` form (empty when `unverified`). */
+  models: string[];
+}
+
+/** Options for `checkModel`. */
+export interface CheckModelOptions {
+  /** The output cap the handler sends; a model whose list entry caps output lower gets a problem line. Default: not checked. */
+  maxOutputTokens?: number;
+  /** How long the model list may take, in ms. Default 5000. */
+  timeoutMs?: number;
+}
+
+const loose = (id: string): string => id.toLowerCase().replace(/[^a-z0-9]/g, "");
+const tail = (id: string): string => id.slice(id.indexOf("/") + 1);
+
+/**
+ * Up to three listed ids close to `wanted`, ranked: the same id ignoring case and punctuation; the same name with the
+ * vendor segment missing (`gpt-oss-120b` → `openai/gpt-oss-120b`); a listed id that starts with it
+ * (`llama-3.3-70b` → `llama-3.3-70b-versatile`); then edit distance, within about a third of the name.
+ */
+function suggest(wanted: string, listed: readonly string[]): string[] {
+  const w = loose(wanted);
+  const ranks: ((id: string) => boolean)[] = [
+    (id) => loose(id) === w,
+    (id) => id.includes("/") && loose(tail(id)) === w,
+    (id) => loose(id).startsWith(w) || (id.includes("/") && loose(tail(id)).startsWith(w)),
+  ];
+  const picked: string[] = [];
+  for (const rank of ranks) for (const id of listed) if (rank(id) && !picked.includes(id)) picked.push(id);
+  const limit = Math.max(2, Math.ceil(wanted.length / 3));
+  const near = listed
+    .filter((id) => !picked.includes(id))
+    .map((id) => ({
+      id,
+      d: Math.min(distance(wanted.toLowerCase(), id.toLowerCase()), distance(wanted.toLowerCase(), tail(id).toLowerCase())),
+    }))
+    .filter(({ d }) => d <= limit)
+    .sort((a, b) => a.d - b.d);
+  return [...picked, ...near.map(({ id }) => id)].slice(0, 3);
+}
+
+/** What the list says the chat can't do with `entry`, one sentence per mismatch. */
+function problemsOf(id: string, entry: ModelCatalogEntry, label: string, maxOutputTokens?: number): string[] {
+  const problems: string[] = [];
+  if (entry.tools === false)
+    problems.push(`${id} does not support tool calling, which the chat needs to use the page: pick another model.`);
+  if (entry.streaming === false) problems.push(`${id} does not support streaming, which the chat needs: pick another model.`);
+  if (entry.chat === false)
+    problems.push(`${id} is not served over Chat Completions, the only API this release reaches ${label} through: pick another model.`);
+  if (entry.maxOutputTokens && maxOutputTokens && entry.maxOutputTokens < maxOutputTokens)
+    problems.push(
+      `${id} caps output at ${entry.maxOutputTokens} tokens, below the configured ${maxOutputTokens}: set maxOutputTokens (WEB_AGENTS_MAX_OUTPUT_TOKENS where the route reads it) to ${entry.maxOutputTokens} or less.`,
+    );
+  return problems;
+}
+
+/**
+ * Checks `id` against its provider's own model list for `env`'s key: `ok` with any capability problems, `unknown` with
+ * up to three suggestions, or `unverified` when there is nothing to check against (a provider without a list in this
+ * release, no key, a failed or slow fetch). Never throws, never refuses anything: the provider's answer to the model
+ * call is the truth; this only explains it. The list is cached for 10 minutes per provider and key.
+ *
+ * @example
+ * const { status, suggestions } = await checkModel("groq/llama-3.3-70b", process.env);
+ * // "unknown", ["groq/llama-3.3-70b-versatile"]
+ */
+export async function checkModel(id: ModelId, env: Env, options: CheckModelOptions = {}): Promise<ModelCheck> {
+  const unverified: ModelCheck = { status: "unverified", suggestions: [], problems: [], models: [] };
+  let parsed: ParsedModelId;
+  try {
+    parsed = parseModelId(id);
+  } catch {
+    return unverified;
+  }
+  const spec = PROVIDERS[parsed.provider];
+  const apiKey = spec ? env[spec.envKey] : undefined;
+  if (!spec?.models || !apiKey) return unverified;
+  let entries: ModelCatalogEntry[];
+  try {
+    entries = await catalogFor(spec, apiKey, options.timeoutMs);
+  } catch {
+    return unverified;
+  }
+  const models = entries.map((entry) => `${spec.id}/${entry.id}`);
+  const entry = entries.find((e) => e.id === parsed.model);
+  if (entry) return { status: "ok", suggestions: [], problems: problemsOf(parsed.id, entry, spec.label, options.maxOutputTokens), models };
+  const suggestions = suggest(
+    parsed.model,
+    entries.map((e) => e.id),
+  ).map((m) => `${spec.id}/${m}`);
+  return { status: "unknown", suggestions, problems: [], models };
+}
+
+/** The warning for a check (one line, then one per problem), or undefined when there is nothing to say. */
+export function modelCheckWarning(id: string, check: ModelCheck): string | undefined {
+  if (check.status === "unverified" || (check.status === "ok" && !check.problems.length)) return undefined;
+  const parsed = parseModelId(id);
+  const label = PROVIDERS[parsed.provider]?.label ?? parsed.provider;
+  if (check.status === "ok") return [`${parsed.id} may not work with the chat:`, ...check.problems.map((p) => `  - ${p}`)].join("\n");
+  const head = `${parsed.id} is not in ${label}'s model list for this key.`;
+  const still = `The request still goes to ${label}, whose answer decides.`;
+  if (check.suggestions.length) return `${head} Did you mean ${check.suggestions.join(", ")}? ${still}`;
+  const shown = check.models.slice(0, 10).join(", ");
+  return `${head} Nothing there is close; it lists ${check.models.length} model(s): ${shown}${check.models.length > 10 ? ", …" : ""}. ${still}`;
+}
+
+/** Ids already warned about, per key: the dev server and the handler print a check once between them. */
+const warnedChecks = new Set<string>();
+
+/**
+ * Prints the check's warning through `log`, once per id and key in this process (the Vite plugin warns at start, the
+ * handler on first use: whichever comes first).
+ */
+export function reportModelCheck(id: string, env: Env, check: ModelCheck, log: (line: string) => void): void {
+  const warning = modelCheckWarning(id, check);
+  if (!warning) return;
+  const parsed = parseModelId(id);
+  const spec = PROVIDERS[parsed.provider];
+  const once = `${parsed.id}\n${spec ? (env[spec.envKey] ?? "") : ""}`;
+  if (warnedChecks.has(once)) return;
+  warnedChecks.add(once);
+  log(warning);
+}
+
+/** Test seam: forget loaded providers, model lists and printed warnings (a changed mock, a changed key). */
+export const _resetModelCache = (): void => {
+  factories.clear();
+  catalogs.clear();
+  warnedChecks.clear();
+};

@@ -1,6 +1,6 @@
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineWebAgent } from "../src/agent";
 import { createChatHandler } from "../src/server/handler";
 import { _resetModelCache } from "../src/server/models";
@@ -278,10 +278,19 @@ describe("createChatHandler: humain and groq", () => {
     ["groq/openai/gpt-oss-120b", "groq", "GROQ_API_KEY", "@ai-sdk/groq", "createGroq"],
   ] as const;
 
+  // the first request with an id checks the provider's model list: never the network in a test
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 503 })),
+    );
+  });
+
   afterEach(() => {
     vi.doUnmock("@ai-sdk/openai-compatible");
     vi.doUnmock("@ai-sdk/groq");
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     _resetModelCache();
   });
 
@@ -348,5 +357,136 @@ describe("createChatHandler: humain and groq", () => {
     expect(logged).toContain("model error: 401");
     expect(logged).toContain("[REDACTED]");
     expect(logged).not.toContain(KEY);
+  });
+});
+
+describe("createChatHandler: model id guidance", () => {
+  const GROQ_MODELS = "https://api.groq.com/openai/v1/models";
+  const KEY = "gsk_guide0123456789";
+  const groqList = () =>
+    Response.json({ data: [{ id: "llama-3.3-70b-versatile" }, { id: "llama-3.1-8b-instant" }, { id: "openai/gpt-oss-120b" }] });
+  const stubFetch = (answer: () => Response | Promise<Response>) => {
+    const fetch = vi.fn(async (url: string) => {
+      if (url !== GROQ_MODELS) throw new Error(`unexpected fetch ${url}`);
+      return answer();
+    });
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+  const groqModel = (model: MockLanguageModelV4 | ReturnType<typeof mockModel>) =>
+    vi.doMock("@ai-sdk/groq", () => ({ createGroq: () => () => model }));
+  const warnings = (spy: { mock: { calls: unknown[][] } }, text: string) =>
+    spy.mock.calls.map((c) => c.join(" ")).filter((line) => line.includes(text));
+  const notFound = () =>
+    new MockLanguageModelV4({
+      doStream: async () => {
+        throw new APICallError({
+          message: "The model `llama-3.3-70b` does not exist or you do not have access to it.",
+          url: "https://api.groq.com/openai/v1/chat/completions",
+          requestBodyValues: {},
+          statusCode: 404,
+          isRetryable: false,
+        });
+      },
+    });
+
+  afterEach(() => {
+    vi.doUnmock("@ai-sdk/groq");
+    vi.doUnmock("@ai-sdk/anthropic");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    _resetModelCache();
+  });
+
+  it("warns once for an unknown id across several requests, with the suggestion, and still calls the model", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetch = stubFetch(groqList);
+    groqModel(mockModel([{ text: "ok" }, { text: "ok" }, { text: "ok" }]));
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b", GROQ_API_KEY: KEY } });
+    for (let i = 0; i < 3; i++) {
+      const res = await handler(post({ messages: [user], tools: [] }));
+      expect(res.status).toBe(200);
+      await res.text();
+    }
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const lines = warnings(warn, "model list");
+    expect(lines).toEqual([
+      "[web-agents/chat] groq/llama-3.3-70b is not in Groq's model list for this key. Did you mean groq/llama-3.3-70b-versatile? The request still goes to Groq, whose answer decides.",
+    ]);
+    expect(lines.join("")).not.toContain(KEY);
+  });
+
+  it("says nothing for a listed id", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stubFetch(groqList);
+    groqModel(mockModel([{ text: "ok" }]));
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: " Groq/llama-3.3-70b-versatile ", GROQ_API_KEY: KEY } });
+    const res = await handler(post({ messages: [user], tools: [] }));
+    expect(res.status).toBe(200);
+    await res.text();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("in production never waits for the check: a model list that never answers does not delay the response", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const fetch = stubFetch(() => new Promise<Response>(() => {}));
+    groqModel(mockModel([{ text: "fast" }]));
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b", GROQ_API_KEY: KEY } });
+    const started = Date.now();
+    const res = await handler(post({ messages: [user], tools: [] }));
+    expect((await res.text()).replace(/\s/g, "")).toContain('"delta":"fast"');
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("in development, a 404's error text ends with the closest listed id", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    stubFetch(groqList);
+    groqModel(notFound());
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b", GROQ_API_KEY: KEY } });
+    const parts = await readChatStream(await handler(post({ messages: [user], tools: [] })));
+    const error = parts.find((p) => p.type === "error");
+    expect(error?.type === "error" && error.error).toMatch(/doesn't offer the model.*Did you mean groq\/llama-3\.3-70b-versatile\?$/);
+  });
+
+  it("in production, a 404's error text has no suggestion; the server log has it", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    stubFetch(groqList);
+    groqModel(notFound());
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b", GROQ_API_KEY: KEY } });
+    const parts = await readChatStream(await handler(post({ messages: [user], tools: [] })));
+    const error = parts.find((p) => p.type === "error");
+    expect(error?.type === "error" && error.error).toBe("The AI provider doesn't offer the model this server is set to use.");
+    expect(JSON.stringify(parts)).not.toContain("llama-3.3-70b-versatile");
+    await vi.waitFor(() => expect(warnings(warn, "Did you mean groq/llama-3.3-70b-versatile?")).toHaveLength(1));
+  });
+
+  it("logs a prefix hint once when a gateway key enables a mistyped provider", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetch = stubFetch(groqList);
+    const handler = createChatHandler({
+      env: { WEB_AGENTS_MODEL: "humian/humain-m3", AI_GATEWAY_API_KEY: "g" },
+      // the gateway's model is built but never called: the step runs on a mock
+      prepareAgent: (settings) => ({ ...settings, model: mockModel([{ text: "ok" }, { text: "ok" }]) }),
+    });
+    for (let i = 0; i < 2; i++) await (await handler(post({ messages: [user], tools: [] }))).text();
+    expect(warnings(warn, "Did you mean")).toEqual([
+      '[web-agents/chat] humian/humain-m3: Unknown provider "humian". Did you mean "humain"? (humain/humain-m3)',
+    ]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("logs nothing for a genuine gateway prefix", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const handler = createChatHandler({
+      env: { WEB_AGENTS_MODEL: "meta/llama-4", AI_GATEWAY_API_KEY: "g" },
+      prepareAgent: (settings) => ({ ...settings, model: mockModel([{ text: "ok" }]) }),
+    });
+    await (await handler(post({ messages: [user], tools: [] }))).text();
+    expect(warn).not.toHaveBeenCalled();
   });
 });

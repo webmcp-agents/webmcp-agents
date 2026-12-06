@@ -2,10 +2,23 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createServer, type ViteDevServer } from "vite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createLogger, createServer, type ViteDevServer } from "vite";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineWebAgent } from "../src/agent";
+import { _resetModelCache } from "../src/server/models";
 import { webAgentsChatDev } from "../src/vite";
+
+const realFetch = globalThis.fetch;
+const PROVIDER_URL = /^https:\/\/api\.(groq\.com|node\.humain\.com)\//;
+/** `fetch` with the providers' model lists answered by `answer`; every other URL (the dev server) goes through. */
+function stubProviderFetch(answer: (url: string) => Response | Promise<Response>) {
+  const calls = vi.fn(answer);
+  vi.stubGlobal("fetch", (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    return PROVIDER_URL.test(url) ? calls(url) : realFetch(input, init);
+  });
+  return calls;
+}
 
 let server: ViteDevServer;
 let base: string;
@@ -130,6 +143,13 @@ describe("webAgentsChatDev default handler", () => {
 });
 
 describe("webAgentsChatDev default handler: humain and groq keys", () => {
+  // the dev server checks the model against the provider's list at start: never the network in a test
+  beforeEach(() => void stubProviderFetch(() => new Response("", { status: 503 })));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    _resetModelCache();
+  });
+
   it.each([
     ["HUMAIN_NODE_API_KEY", "humain/humain-m3", "humain"],
     ["GROQ_API_KEY", "groq/openai/gpt-oss-120b", "groq"],
@@ -147,5 +167,79 @@ describe("webAgentsChatDev default handler: humain and groq keys", () => {
     const port = (dev.httpServer!.address() as AddressInfo).port;
     expect(await (await fetch(`http://127.0.0.1:${port}/api/chat`)).json()).toEqual({ enabled: true, model, provider, agents: [] });
     await dev.close();
+  });
+});
+
+describe("webAgentsChatDev: the model check at start", () => {
+  const groqList = () => Response.json({ data: [{ id: "llama-3.3-70b-versatile" }, { id: "openai/gpt-oss-120b" }] });
+  const servers: ViteDevServer[] = [];
+
+  afterEach(async () => {
+    await Promise.all(servers.splice(0).map((s) => s.close()));
+    vi.unstubAllGlobals();
+    _resetModelCache();
+  });
+
+  /** A dev server whose logger records warnings; `.env.local` holds `env`. */
+  const start = async (env: string, agents: NonNullable<Parameters<typeof webAgentsChatDev>[0]>["agents"] = []) => {
+    const root = mkdtempSync(join(tmpdir(), "wa-chat-check-"));
+    writeFileSync(join(root, ".env.local"), env);
+    const warnings: string[] = [];
+    const customLogger = createLogger("silent");
+    customLogger.warn = (msg) => void warnings.push(msg);
+    servers.push(
+      await createServer({
+        configFile: false,
+        root,
+        customLogger,
+        server: { port: 0, host: "127.0.0.1" },
+        plugins: [webAgentsChatDev({ agents })],
+      }),
+    );
+    return warnings;
+  };
+
+  it("warns about an unknown default model and an agent's, with suggestions, from one model list", async () => {
+    const fetch = stubProviderFetch(groqList);
+    const sub = defineWebAgent({ id: "fast", instructions: "f", model: "groq/gpt-oss-120b" });
+    const warnings = await start("GROQ_API_KEY=gsk_vite0123456789\nWEB_AGENTS_MODEL=groq/llama-3.3-70b\n", [
+      defineWebAgent({ id: "shopper", instructions: "s", agents: [sub] }),
+    ]);
+    await vi.waitFor(() => expect(warnings).toHaveLength(2));
+    expect(warnings).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("groq/llama-3.3-70b is not in Groq's model list for this key. Did you mean groq/llama-3.3-70b-versatile?"),
+        expect.stringContaining("groq/gpt-oss-120b is not in Groq's model list for this key. Did you mean groq/openai/gpt-oss-120b?"),
+      ]),
+    );
+    expect(warnings.join("")).not.toContain("gsk_vite0123456789");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["ok", groqList],
+    ["unverified", () => new Response("", { status: 500 })],
+  ])("is silent when the check is %s", async (_, answer) => {
+    const fetch = stubProviderFetch(answer);
+    const warnings = await start("GROQ_API_KEY=gsk_vite0123456789\nWEB_AGENTS_MODEL=groq/llama-3.3-70b-versatile\n");
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(warnings).toEqual([]);
+  });
+
+  it("checks nothing for a custom handler", async () => {
+    const fetch = stubProviderFetch(groqList);
+    const root = mkdtempSync(join(tmpdir(), "wa-chat-check-"));
+    writeFileSync(join(root, ".env.local"), "GROQ_API_KEY=k\nWEB_AGENTS_MODEL=groq/nope\n");
+    servers.push(
+      await createServer({
+        configFile: false,
+        root,
+        logLevel: "silent",
+        plugins: [webAgentsChatDev({ handler: async () => new Response("ok") })],
+      }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

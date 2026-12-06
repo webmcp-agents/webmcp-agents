@@ -15,14 +15,19 @@ import { toUIMessages } from "../adapter/wire";
 import { flattenWebAgents, type WebAgent } from "../agent";
 import type { AgentMessage } from "../types";
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
-import { describeModelError } from "./model-error";
+import type { ModelId } from "../model-ids";
+import { describeModelError, isDev } from "./model-error";
 import {
+  checkModel,
+  type ModelCheck,
   maskProviderKeys,
   modelAvailability,
   ModelUnavailableError,
   parseModelId,
+  PROVIDERS,
   providerOptionsFor,
   type ReasoningLevel,
+  reportModelCheck,
   resolveModel,
 } from "./models";
 import { DEFAULT_SYSTEM_PROMPT } from "./system-prompt";
@@ -47,6 +52,12 @@ import { validTraceparent } from "../shared";
 /** Claude Opus 5.5 through its own SDK: the roadmap's default. Override with WEB_AGENTS_MODEL (e.g. anthropic/claude-sonnet-5-5). */
 export const DEFAULT_MODEL = "anthropic/claude-opus-5-5";
 
+/** The handler's output cap per step when `maxOutputTokens` is not set (the dev server checks models against it). */
+export const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
+
+/** How long the first request with an id waits for its model-list check in development, in ms (never in production). */
+const MODEL_CHECK_WAIT_MS = 2000;
+
 /** @deprecated Anthropic-only effort levels; use `reasoning` ("off" | "low" | "medium" | "high"). */
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -56,8 +67,13 @@ export interface ChatHandlerOptions {
    * (`anthropic/…`, `openai/…`, `google/…`, `deepseek/…`, `xai/…`, `mistral/…`, `groq/…` (the rest as Groq lists it,
    * e.g. `groq/openai/gpt-oss-120b`), `humain/…` (HUMAIN Node), `openrouter/<vendor>/<model>`, or any `a/b` id through
    * the AI Gateway). A bare `claude-…` id is Anthropic's. Default: env WEB_AGENTS_MODEL ?? `DEFAULT_MODEL`.
+   *
+   * The prefix is case-insensitive and whitespace around the id is ignored. The first time an id is used with a key,
+   * it is checked against the provider's own model list where there is one (`groq/`, `humain/`; see `checkModel`): a
+   * miss or a capability problem is logged once, with the closest ids. The check never refuses or delays a production
+   * request; in development the first request waits up to 2 s for it, so a 404's message can name the closest id.
    */
-  model?: LanguageModel | string;
+  model?: LanguageModel | ModelId;
   /** System prompt. Default `DEFAULT_SYSTEM_PROMPT` (acting on a live page, confirmations, short replies). */
   system?: string;
   /**
@@ -233,7 +249,15 @@ async function readBody(req: Request): Promise<{ ok: true; value: unknown } | { 
 /** Create the `/api/chat` handler. GET reports whether chat is configured; POST runs one model step. */
 export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request, ...host: unknown[]) => Promise<Response> {
   const env = opts.env ?? (typeof process === "undefined" ? {} : process.env);
-  const modelId = typeof opts.model === "string" ? opts.model : (env.WEB_AGENTS_MODEL ?? DEFAULT_MODEL);
+  const configured = typeof opts.model === "string" ? opts.model.trim() : env.WEB_AGENTS_MODEL?.trim() || DEFAULT_MODEL;
+  // reported and resolved as normalized (`Groq/…` → `groq/…`); an id that doesn't parse fails on use, as before
+  const modelId = ((): string => {
+    try {
+      return parseModelId(configured).id;
+    } catch {
+      return configured;
+    }
+  })();
   const instance = typeof opts.model === "object" ? opts.model : undefined;
   const registry = flattenWebAgents(opts.agents ?? []);
   const level: ReasoningLevel = opts.effort
@@ -329,14 +353,51 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
 
   /** The default model's availability (an instance is always available). */
   const availability = () =>
-    instance ? { enabled: true, provider: "custom", message: "", missingEnv: [], viaGateway: false } : modelAvailability(modelId, env);
+    instance
+      ? { enabled: true, provider: "custom", message: "", missingEnv: [], viaGateway: false, hint: "" }
+      : modelAvailability(modelId, env);
+
+  // ---------- model id guidance: an offline hint and the provider's model list, once per id and key ----------
+  const checks = new Map<string, { pending: Promise<ModelCheck>; result?: ModelCheck }>();
+  /** The model-list check for `id` with this env's key: started (and its hint logged) on first use, then reused. */
+  const guide = (id: string): { pending: Promise<ModelCheck>; result?: ModelCheck } => {
+    const spec = PROVIDERS[parseModelId(id).provider];
+    const once = `${parseModelId(id).id}\n${spec ? (env[spec.envKey] ?? "") : ""}`;
+    const check = checks.get(once);
+    if (check) return check;
+    const { hint } = modelAvailability(id, env);
+    // a disabled id already says its hint in the 503; an enabled one (a gateway key, a bare id) says it here, once
+    if (hint) console.warn(`[web-agents/chat] ${mask(redactor().text(`${parseModelId(id).id}: ${hint}`))}`);
+    const entry: { pending: Promise<ModelCheck>; result?: ModelCheck } = {
+      pending: checkModel(id, env, { maxOutputTokens: opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS }).then((result) => {
+        entry.result = result;
+        try {
+          reportModelCheck(id, env, result, (line) => console.warn(`[web-agents/chat] ${mask(redactor().text(line))}`));
+        } catch {
+          // a log line never fails a request
+        }
+        return result;
+      }),
+    };
+    checks.set(once, entry);
+    return entry;
+  };
+  /** In development, wait up to 2 s for the check; in production return at once (it runs in the background). */
+  const settle = async (check: { pending: Promise<ModelCheck> }): Promise<void> => {
+    if (!isDev()) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([check.pending, new Promise<void>((resolve) => (timer = setTimeout(resolve, MODEL_CHECK_WAIT_MS)))]);
+    clearTimeout(timer);
+  };
 
   /** The model for a request: the agent's own id, else the handler's (an instance wins over ids). */
-  const modelFor = async (agent: WebAgent | undefined): Promise<{ model: LanguageModel; provider: string; id: string }> => {
+  const modelFor = async (
+    agent: WebAgent | undefined,
+  ): Promise<{ model: LanguageModel; provider: string; id: string; check?: ReturnType<typeof guide> }> => {
     if (instance && !agent?.model) return { model: instance, provider: "custom", id: instance.modelId ?? "custom" };
-    const id = agent?.model ?? modelId;
+    const id = parseModelId(agent?.model ?? modelId).id;
     const resolved = await resolveModel(id, env);
-    return { ...resolved, id };
+    return { ...resolved, id, check: guide(id) };
   };
 
   return async (req, ...host) => {
@@ -444,7 +505,9 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
     // ---------- the model call, inside the layer's trace context when there is one ----------
     const serve = async (): Promise<Response> => {
       try {
-        const { model, provider, id } = await modelFor(agent);
+        const { model, provider, id, check } = await modelFor(agent);
+        // never refuses: the provider's answer decides; the check only explains a 404
+        if (check) await settle(check);
         let settings = toToolLoopAgentSettings(agent, {
           model,
           tools: pageTools,
@@ -452,8 +515,8 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
           base: opts.system ?? DEFAULT_SYSTEM_PROMPT,
           extraInstructions: budgetSpent ? text.toolBudget : undefined,
           toolSet: budgetSpent ? {} : undefined,
-          maxOutputTokens: opts.maxOutputTokens ?? 8192,
-          providerOptions: provider === "custom" ? undefined : providerOptionsFor(provider, level, parseModelId(id).id),
+          maxOutputTokens: opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+          providerOptions: provider === "custom" ? undefined : providerOptionsFor(provider, level, id),
         });
         if (telemetry) settings = { ...settings, ...(await requestTelemetry(telemetry, req, context)) };
         if (opts.prepareAgent) settings = opts.prepareAgent(settings, { agent, request: req, session: session?.id, trace });
@@ -482,7 +545,7 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
             // A bad tool call goes back to the model as that call's error: say exactly what was wrong.
             if (NoSuchToolError.isInstance(err)) return text.notOnPage(err.toolName);
             if (InvalidToolInputError.isInstance(err)) return `Error [invalid_input]: Invalid input for "${err.toolName}": ${err.message}`;
-            const { message, log } = describeModelError(err, undefined, redactor());
+            const { message, log } = describeModelError(err, undefined, redactor(), check?.result?.suggestions[0]);
             console.error(`[web-agents/chat] model error: ${mask(log)}`);
             const upstream = (err as { statusCode?: unknown } | null)?.statusCode;
             report({ status: 502, error: "model_error", ...(typeof upstream === "number" && { reason: String(upstream) }), trace }, req);

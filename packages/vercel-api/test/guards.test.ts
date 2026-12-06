@@ -185,6 +185,13 @@ describe("createVercelChatRoute", () => {
     expect((await route.POST(post({ origin: "https://evil.example" }, body))).status).toBe(403);
   });
 
+  it("reads WEB_AGENTS_MODEL trimmed, with the prefix in any case", async () => {
+    const route = createVercelChatRoute({ app: "trim", env: { WEB_AGENTS_MODEL: "  Groq/openai/gpt-oss-120b\n" } });
+    expect(await (await route.GET(get())).json()).toMatchObject({ model: "groq/openai/gpt-oss-120b", provider: "groq" });
+    const blank = createVercelChatRoute({ app: "trim", env: { WEB_AGENTS_MODEL: "  " } });
+    expect(await (await blank.GET(get())).json()).toMatchObject({ model: "anthropic/claude-sonnet-5-5" });
+  });
+
   it("sessions are on: a POST without the GET's cookie is 401, with it 200", async () => {
     const route = createVercelChatRoute({ app: "session", env: {}, model: okModel() });
     expect((await route.POST(post({ origin: "https://demo.example" }, hi))).status).toBe(401);

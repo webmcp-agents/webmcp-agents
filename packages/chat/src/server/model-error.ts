@@ -74,13 +74,20 @@ function category(err: APICallError, text: string): string {
  * chat's text, so a misconfigured server says why in the page; production keeps it to the category. Both texts pass
  * through `redact` (default: the process's redactor, `getRedactor()`): a provider's message can echo an API key.
  * The provider's request id (`x-request-id` or `request-id` header) is appended to `log` only, never to `message`.
+ * `suggestion` (a model id from the provider's own list, `checkModel`) ends the development message for a 404
+ * (`Did you mean groq/llama-3.3-70b-versatile?`); production never shows it, a key's model list is account information.
  */
-export function describeModelError(err: unknown, dev = isDev(), redact: Redactor = getRedactor()): ModelErrorDescription {
-  const raw = describe(err, dev);
+export function describeModelError(
+  err: unknown,
+  dev = isDev(),
+  redact: Redactor = getRedactor(),
+  suggestion?: string,
+): ModelErrorDescription {
+  const raw = describe(err, dev, suggestion);
   return { message: redact.text(raw.message), log: redact.text(raw.log) };
 }
 
-function describe(err: unknown, dev: boolean): ModelErrorDescription {
+function describe(err: unknown, dev: boolean, suggestion?: string): ModelErrorDescription {
   const cause = unwrap(err);
   if (!APICallError.isInstance(cause)) {
     const text = cause instanceof Error ? cause.message : String(cause);
@@ -90,12 +97,14 @@ function describe(err: unknown, dev: boolean): ModelErrorDescription {
   const message = category(cause, matchText(cause));
   const status = cause.statusCode ? `${cause.statusCode} ` : "";
   const id = requestId(cause);
+  const detailed = dev && text ? `${message} (${status}${text})` : message;
   return {
-    message: dev && text ? `${message} (${status}${text})` : message,
+    message: dev && suggestion && cause.statusCode === 404 ? `${detailed} Did you mean ${suggestion}?` : detailed,
     log: `${status}${cause.url ? `from ${cause.url}: ` : ""}${text}${id ? `  (request id ${id})` : ""}`,
   };
 }
 
-function isDev(): boolean {
+/** Development unless NODE_ENV is "production": what decides whether a page sees detail (provider text, suggestions). */
+export function isDev(): boolean {
   return typeof process !== "undefined" && process.env?.NODE_ENV !== "production";
 }

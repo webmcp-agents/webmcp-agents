@@ -137,3 +137,21 @@ describe("describeModelError", () => {
     error.mockRestore();
   });
 });
+
+describe("describeModelError: a model-list suggestion", () => {
+  const notFound = apiError(404, "The model `llama-3.3-70b` does not exist");
+
+  it("ends the development message for a 404 with the suggestion, never the log", () => {
+    const dev = describeModelError(notFound, true, undefined, "groq/llama-3.3-70b-versatile");
+    expect(dev.message).toMatch(/doesn't offer the model.*Did you mean groq\/llama-3\.3-70b-versatile\?$/);
+    expect(dev.log).not.toContain("Did you mean");
+  });
+
+  it("is left out in production, for other statuses, and without one", () => {
+    expect(describeModelError(notFound, false, undefined, "groq/llama-3.3-70b-versatile").message).toBe(
+      "The AI provider doesn't offer the model this server is set to use.",
+    );
+    expect(describeModelError(apiError(401, "Invalid API Key"), true, undefined, "groq/x").message).not.toContain("Did you mean");
+    expect(describeModelError(notFound, true).message).not.toContain("Did you mean");
+  });
+});
