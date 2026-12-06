@@ -42,9 +42,9 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 7. Examples
 
-- [ ] 7.1 `examples/playground/.env.example`, `examples/ecommerce/.env.example`, `examples/flights/.env.example`: add a commented pair for each host, with its install command, for example `# WEB_AGENTS_MODEL=groq/openai/gpt-oss-120b   # pnpm add @ai-sdk/groq` and `# WEB_AGENTS_MODEL=humain/<id from GET /models>   # pnpm add @ai-sdk/openai-compatible`
-- [ ] 7.2 `examples/nextjs/lib/env.server.ts`: taint the active provider's key (D11); keep the `server-only` import
-- [ ] 7.3 `examples/nextjs`: mirror the env example lines if the app has an env example file
+- [x] 7.1 `examples/playground/.env.example`, `examples/ecommerce/.env.example`, `examples/flights/.env.example`: add a commented pair for each host, with its install command, for example `# WEB_AGENTS_MODEL=groq/openai/gpt-oss-120b   # pnpm add @ai-sdk/groq` and `# WEB_AGENTS_MODEL=humain/<id from GET /models>   # pnpm add @ai-sdk/openai-compatible`
+- [x] 7.2 `examples/nextjs/lib/env.server.ts`: taint the active provider's key (D11); keep the `server-only` import
+- [x] 7.3 `examples/nextjs`: mirror the env example lines if the app has an env example file
 
 ## 8. Docs
 
