@@ -494,6 +494,25 @@ describe("createChatHandler: model id guidance", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("checks again after a minute when the model list could not be read", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let up = false;
+    const fetch = stubFetch(() => (up ? groqList() : new Response("down", { status: 503 })));
+    groqModel(mockModel([{ text: "ok" }, { text: "ok" }, { text: "ok" }]));
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b", GROQ_API_KEY: KEY } });
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    await (await handler(post({ messages: [user], tools: [] }))).text();
+    await (await handler(post({ messages: [user], tools: [] }))).text();
+    expect(fetch).toHaveBeenCalledTimes(1); // within the minute: the failed check is reused
+    expect(warnings(warn, "model list")).toEqual([]);
+    up = true;
+    clock.mockReturnValue(now + 61_000);
+    await (await handler(post({ messages: [user], tools: [] }))).text();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(warnings(warn, "Did you mean groq/llama-3.3-70b-versatile?")).toHaveLength(1);
+  });
+
   it("in development, a 404's error text ends its detail line with the closest listed id", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});

@@ -148,6 +148,10 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `errors.network` | "Couldn't reach the assistant. Check your connection and try again." |
 | `errors.session` | "Couldn't start a chat session. Reload the page and try again." |
 | `errors.busy` | "The assistant is busy. Try again in a moment." |
+| `errors.provider_auth` | "The AI provider rejected the server's API key, so the assistant can't answer right now." |
+| `errors.model_unavailable` | "The AI provider doesn't offer the model this site is set to use." |
+| `errors.provider_limit` | "The AI provider account has reached its usage limit, so the assistant can't answer right now." |
+| `errors.request_too_large` | "This conversation is too large for the AI provider. Start a new conversation or try again in a moment." |
 | `errors.max_steps` | "The assistant stopped at its step limit before finishing. Try again to let it continue." |
 | `errors.aborted` | "The agent run was aborted." |
 | `errors.run_failed` | "The agent run failed." |

@@ -58,6 +58,9 @@ export const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
 /** How long the first request with an id waits for its model-list check in development, in ms (never in production). */
 const MODEL_CHECK_WAIT_MS = 2000;
 
+/** How long a model-list check that could not read the list (`unverified`) is kept before it runs again, in ms. */
+const MODEL_CHECK_RETRY_MS = 60_000;
+
 /** @deprecated Anthropic-only effort levels; use `reasoning` ("off" | "low" | "medium" | "high"). */
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
@@ -358,19 +361,30 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
       : modelAvailability(modelId, env);
 
   // ---------- model id guidance: an offline hint and the provider's model list, once per id and key ----------
-  const checks = new Map<string, { pending: Promise<ModelCheck>; result?: ModelCheck }>();
-  /** The model-list check for `id` with this env's key: started (and its hint logged) on first use, then reused. */
-  const guide = (id: string): { pending: Promise<ModelCheck>; result?: ModelCheck } => {
+  type GuideEntry = { pending: Promise<ModelCheck>; result?: ModelCheck; retryAt?: number };
+  const checks = new Map<string, GuideEntry>();
+  const hinted = new Set<string>();
+  /**
+   * The model-list check for `id` with this env's key: started (and its hint logged) on first use, then reused. A
+   * check that could not read the provider's list (`unverified`: slow, down) runs again after `MODEL_CHECK_RETRY_MS`,
+   * so one blip on the first request doesn't silence the check for the life of the process.
+   */
+  const guide = (id: string): GuideEntry => {
     const spec = PROVIDERS[parseModelId(id).provider];
     const once = `${parseModelId(id).id}\n${spec ? (env[spec.envKey] ?? "") : ""}`;
     const check = checks.get(once);
-    if (check) return check;
-    const { hint } = modelAvailability(id, env);
-    // a disabled id already says its hint in the 503; an enabled one (a gateway key, a bare id) says it here, once
-    if (hint) console.warn(`[web-agents/chat] ${mask(redactor().text(`${parseModelId(id).id}: ${hint}`))}`);
-    const entry: { pending: Promise<ModelCheck>; result?: ModelCheck } = {
+    if (check && !(check.retryAt !== undefined && check.retryAt <= Date.now())) return check;
+    if (!hinted.has(once)) {
+      hinted.add(once);
+      const { hint } = modelAvailability(id, env);
+      // a disabled id already says its hint in the 503; an enabled one (a gateway key, a bare id) says it here, once
+      if (hint) console.warn(`[web-agents/chat] ${mask(redactor().text(`${parseModelId(id).id}: ${hint}`))}`);
+    }
+    const entry: GuideEntry = {
       pending: checkModel(id, env, { maxOutputTokens: opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS }).then((result) => {
         entry.result = result;
+        // a provider with a list that couldn't be read: try again later (one without a list stays unverified)
+        if (result.status === "unverified" && spec?.models && spec && env[spec.envKey]) entry.retryAt = Date.now() + MODEL_CHECK_RETRY_MS;
         try {
           reportModelCheck(id, env, result, (line) => console.warn(`[web-agents/chat] ${mask(redactor().text(line))}`));
         } catch {

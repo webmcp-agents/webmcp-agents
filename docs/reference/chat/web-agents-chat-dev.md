@@ -55,6 +55,11 @@ A Vite `Plugin` named `web-agents-chat-dev`, with `apply: "serve"`: it does noth
 - The env is loaded with `loadEnv(mode, envDir || root, "")` into a private object; `process.env` is not changed.
 - Closing the browser request (Stop, a navigation) aborts the model call.
 - A handler error is logged through Vite's logger and answered with `500` if headers were not sent yet.
+- With the default handler, `vite dev` checks the default model (`WEB_AGENTS_MODEL`) and every agent's `model` against
+  the provider's own list when it starts ([`checkModel`](./resolve-model.md#finding-a-model-id); `groq/` and `humain/`
+  ids), in the background. An id that is not listed, or one the list says lacks tool calling, Chat Completions or a
+  high enough output cap, gets one warning in the terminal, with the closest ids. A list that can't be read prints
+  nothing, and the check never stops the server or a request. With your own `handler`, nothing is checked here.
 - `vite` is an optional peer dependency of `@webmcp-agents/chat`.
 - In dev, `/api/chat` never goes through `api/chat.ts`: pass `agents` here as well as to `createChatHandler` in production.
 

@@ -48,7 +48,7 @@ built-in part has content.
 | `DownloadCard` | `{ status, bytes, start(), cancel(), useOther, otherLabel }` | the card | The on-device model's offer, progress or failure. |
 | `ModelPicker` | `{ models, select(id), disabled }` | a native select | Shown when the adapter offers more than one model. |
 | `Empty` | `{}` | the hint | `children` are the suggestions and the download card. |
-| `Error` | `{ code, retry? }` | the alert | `retry` is absent when retrying cannot help (`chat_disabled`). Word it with the catalog's `errors.<code>`. |
+| `Error` | `{ code, retry?, detail? }` | the alert | `retry` is absent when retrying cannot help (`chat_disabled`). Word it with the catalog's `errors.<code>`. `detail` is the server's explanation (a model error's status and provider message, then a suggested model id), sent by a development server only: show it as is, under the text. |
 | `Icon` | `{ name, size? }` | line icons | Every icon: `chat`, `close`, `send`, `stop`, `reset`, `down`, `restore`, `check`, `cancel`. |
 | `Restore` | `{ message, confirming, ask(), confirm(), cancel() }` | an icon chip | The restore control under one user message. |
 

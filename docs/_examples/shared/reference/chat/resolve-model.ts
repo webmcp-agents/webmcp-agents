@@ -14,7 +14,7 @@ if (!check.enabled) throw new Error(check.message);
 // Loads @ai-sdk/openai once and builds the model.
 const { model, provider } = await resolveModel(id, process.env);
 
-// The reasoning level, spelled the provider's way.
-console.log(providerOptionsFor(provider, "low"));
+// The reasoning level, spelled the provider's way, for this model.
+console.log(providerOptionsFor(provider, "low", id));
 // { openai: { reasoningEffort: "low", reasoningSummary: "auto" } }
 console.log(provider, model);
