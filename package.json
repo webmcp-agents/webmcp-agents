@@ -27,6 +27,7 @@
     "release:status": "node scripts/release.mjs status",
     "release:version": "node scripts/release.mjs version",
     "release:publish": "node scripts/release.mjs publish",
+    "release:push": "node scripts/release.mjs push",
     "release:snapshot": "node scripts/release.mjs snapshot",
     "knip": "knip",
     "konsistent": "konsistent"

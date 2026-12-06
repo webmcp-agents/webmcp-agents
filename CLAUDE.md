@@ -41,8 +41,9 @@ pnpm typecheck | pnpm test | pnpm build    # via turbo
 pnpm lint / pnpm format                    # biome
 pnpm turbo run check-exports               # publint + are-the-types-wrong on every package (CI runs it)
 pnpm changeset                             # describe a change to a published package
-pnpm release [patch|minor|major]           # local release (scripts/release.mjs): bump + gate + npm publish + push; no CI job
-                                           # publishes. --dry-run, release:version / :publish / :snapshot / :status
+pnpm release [patch|minor|major]           # local release (scripts/release.mjs): bump + gate + npm publish + tags + main via an
+                                           # auto-merged release/v<version> PR (main takes PRs only); no CI job publishes.
+                                           # --dry-run, release:version / :publish / :push / :snapshot / :status
 pnpm e2e                                   # Playwright e2e of examples/ecommerce, examples/flights and examples/nextjs (not part of pnpm check)
 pnpm registry:build                        # shadcn build → apps/docs/public/r/*.json (the docs build runs it; pnpm check adds registry:typecheck + registry:test)
 pnpm capture                               # docs/media/**: stills + clips of the four apps via Playwright's Chromium + ffmpeg (not in pnpm check)
@@ -288,6 +289,9 @@ mid-run (the cursor must vanish and the tool still complete).
 
 ## Gotchas
 
+- Releases: never `pnpm publish` / `changeset publish` (pnpm turns npm's 2FA challenge into `E404 Not Found - PUT`, even
+  with `--otp`), and never a direct push to `main` ("Protect main" requires a PR; `--tags` doesn't get a branch past it).
+  `scripts/release.mjs` packs with pnpm, publishes with npm, and lands `main` through an auto-merged release PR.
 - Install with pnpm only. `bun install`/`bun add` ignore `pnpm-workspace.yaml` (overrides, allowBuilds), fill
   `node_modules/.bun` and write a `bun.lock` that then wins lockfile detection (shadcn, ni) over `pnpm-lock.yaml`;
   Vite's dep scan then crawls packages' own tests ("@testing-library/react … could not be resolved"). `bunfig.toml`
