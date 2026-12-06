@@ -22,7 +22,7 @@ export const FAQ = [
     id: "models",
     question: "Which models can the chat use?",
     answer:
-      "Any frontier model through the Vercel AI SDK: set WEB_AGENTS_MODEL to provider/model (anthropic, openai, google, deepseek, xai, mistral, openrouter) with that provider's key, or route any id through the AI Gateway. Or run a small model in the visitor's browser with no server at all.",
+      "Any frontier model through the Vercel AI SDK: set WEB_AGENTS_MODEL to provider/model (anthropic, openai, google, deepseek, xai, mistral, openrouter, groq, humain for HUMAIN Node) with that provider's key, or route any id through the AI Gateway. Or run a small model in the visitor's browser with no server at all.",
     action: { href: `${DOCS}/build/add-the-chat`, label: "Pick a model" },
   },
   {

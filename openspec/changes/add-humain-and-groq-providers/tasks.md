@@ -48,13 +48,13 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 8. Docs
 
-- [ ] 8.1 `docs/reference/chat/resolve-model.md`: two rows in the Providers table; the `ProviderSpec` field list (`gateway`, `reasoning(level, model?)`); the gateway note ("except `openrouter/`, `groq/` and `humain/` ids"); new `displayName` examples; the checked-on line
-- [ ] 8.2 `docs/build/add-the-chat.mdx`: two rows in "Pick a model", plus one short paragraph per host: where the model ids come from (Node: `GET /models` for your key; Groq: the models page), and that the model must support tool calling and streaming
-- [ ] 8.3 `docs/reference/chat/create-chat-handler.md`: the `model` row and the optional-peers note
-- [ ] 8.4 `docs/reference/chat/README.md`, `packages/chat/README.md`, root `README.md`: provider lists
-- [ ] 8.5 `docs/more/deploy.md` and `docs/reference/vercel-api/create-vercel-chat-route.md`: key variable rows
-- [ ] 8.6 `apps/docs/components/landing/faq-data.ts`: the "Which models can the chat use?" answer
-- [ ] 8.7 A "Limits" note where the hosts are introduced: HUMAIN models that require the Responses or Messages API are not supported yet; Groq low-tier token limits can return 413 with large tool lists
+- [x] 8.1 `docs/reference/chat/resolve-model.md`: two rows in the Providers table; the `ProviderSpec` field list (`gateway`, `reasoning(level, model?)`); the gateway note ("except `openrouter/`, `groq/` and `humain/` ids"); new `displayName` examples; the checked-on line
+- [x] 8.2 `docs/build/add-the-chat.mdx`: two rows in "Pick a model", plus one short paragraph per host: where the model ids come from (Node: `GET /models` for your key; Groq: the models page), and that the model must support tool calling and streaming
+- [x] 8.3 `docs/reference/chat/create-chat-handler.md`: the `model` row and the optional-peers note
+- [x] 8.4 `docs/reference/chat/README.md`, `packages/chat/README.md`, root `README.md`: provider lists
+- [x] 8.5 `docs/more/deploy.md` and `docs/reference/vercel-api/create-vercel-chat-route.md`: key variable rows
+- [x] 8.6 `apps/docs/components/landing/faq-data.ts`: the "Which models can the chat use?" answer
+- [x] 8.7 A "Limits" note where the hosts are introduced: HUMAIN models that require the Responses or Messages API are not supported yet; Groq low-tier token limits can return 413 with large tool lists
 
 ## 9. Repo guidance and release
 
