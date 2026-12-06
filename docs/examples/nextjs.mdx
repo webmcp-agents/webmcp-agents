@@ -91,7 +91,7 @@ call arrive as a trace.
   </Step>
   <Step title="See that the key stays put">
     View source: no key. The route answers `GET /api/chat` with `{ enabled, model, provider, agents }` and nothing
-    else. Pass `env.anthropicKey` from `lib/env.server.ts` as a prop to a client component: React throws, because the
+    else. Pass `env.apiKey` from `lib/env.server.ts` as a prop to a client component: React throws, because the
     key is tainted.
   </Step>
 </Steps>
