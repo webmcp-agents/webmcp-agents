@@ -628,8 +628,8 @@ function problemsOf(id: string, entry: ModelCatalogEntry, label: string, maxOutp
  * call is the truth; this only explains it. The list is cached for 10 minutes per provider and key.
  *
  * @example
- * const { status, suggestions } = await checkModel("groq/llama-3.3-70b", process.env);
- * // "unknown", ["groq/llama-3.3-70b-versatile"]
+ * const { status, suggestions } = await checkModel("groq/gpt-oss-120b", process.env);
+ * // "unknown", ["groq/openai/gpt-oss-120b", "groq/openai/gpt-oss-20b"]
  */
 export async function checkModel(id: ModelId, env: Env, options: CheckModelOptions = {}): Promise<ModelCheck> {
   const unverified: ModelCheck = { status: "unverified", suggestions: [], problems: [], models: [] };

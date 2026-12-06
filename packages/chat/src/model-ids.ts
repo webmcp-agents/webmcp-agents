@@ -7,8 +7,8 @@
  */
 
 /**
- * Ids an editor suggests while a `model` string is typed: the handler's default, the ids the docs use and Groq's
- * production chat models. Hand-kept, never imported from a provider package (they are optional peers, and a type import
+ * Ids an editor suggests while a `model` string is typed: the handler's default, the ids the docs use and Groq's chat
+ * models with tool calling (Groq's list, checked on 2026-12-06; the Llama models were gone from it). Hand-kept, never imported from a provider package (they are optional peers, and a type import
  * from one that is not installed breaks the consumer's type-check). HUMAIN Node ids are per key, so none is listed:
  * `listModels("humain", env)` gives yours. A stale entry blocks nobody: `ModelId` takes any string.
  */
@@ -21,10 +21,9 @@ export type KnownModelId =
   | "anthropic/claude-opus-5.5"
   | "openrouter/anthropic/claude-opus-5.5"
   | "openrouter/deepseek/deepseek-v4"
-  | "groq/llama-3.3-70b-versatile"
-  | "groq/llama-3.1-8b-instant"
   | "groq/openai/gpt-oss-120b"
-  | "groq/openai/gpt-oss-20b";
+  | "groq/openai/gpt-oss-20b"
+  | "groq/qwen/qwen3.8-27b";
 
 /**
  * A model id: a known one (offered by the editor) or any other `"<provider>/<model>"` string. `(string & {})` keeps the

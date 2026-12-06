@@ -113,7 +113,7 @@ function category(err: APICallError, text: string): { code: ModelErrorCode; sent
  * through `redact` (default: the process's redactor, `getRedactor()`): a provider's message can echo an API key.
  * The provider's request id (`x-request-id` or `request-id` header) is appended to `log` only, never to `message`.
  * `suggestion` (a model id from the provider's own list, `checkModel`) ends the development message and `detail` when
- * the model is not offered (a 404, or HUMAIN's 400 "Unsupported model") (`Did you mean groq/llama-3.3-70b-versatile?`);
+ * the model is not offered (a 404, or HUMAIN's 400 "Unsupported model") (`Did you mean groq/openai/gpt-oss-120b?`);
  * production never shows it, a key's model list is account information. `code` and `sentence` are what the stream
  * sends (`Error [<code>]: <sentence>`), `detail` the line after it in development.
  */
