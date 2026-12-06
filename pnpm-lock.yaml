@@ -85,7 +85,7 @@ importers:
         version: link:../../packages/tools
       blume:
         specifier: ^2.2.7
-        version: 2.2.7(@ai-sdk/anthropic@4.0.97(zod@4.6.7))(@ai-sdk/google@4.0.113(zod@4.6.7))(@ai-sdk/openai@4.0.110(zod@4.6.7))(@ai-sdk/xai@5.0.39(zod@4.6.7))(@emnapi/runtime@2.0.0-beta.2)(@openrouter/ai-sdk-provider@3.1.0(ai@7.0.163(zod@4.6.7))(zod@4.6.7))(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.5(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.0)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.10)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)(yaml@2.9.1)
+        version: 2.2.7(@ai-sdk/anthropic@4.0.97(zod@4.6.7))(@ai-sdk/google@4.0.113(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.86(zod@4.6.7))(@ai-sdk/openai@4.0.110(zod@4.6.7))(@ai-sdk/xai@5.0.39(zod@4.6.7))(@emnapi/runtime@2.0.0-beta.2)(@openrouter/ai-sdk-provider@3.1.0(ai@7.0.163(zod@4.6.7))(zod@4.6.7))(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.5(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.0)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.10)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)(yaml@2.9.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -418,7 +418,7 @@ importers:
         version: 0.0.1
       streamdown:
         specifier: latest
-        version: 2.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.8.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -591,12 +591,18 @@ importers:
       '@ai-sdk/google':
         specifier: ^4.0.113
         version: 4.0.113(zod@4.6.7)
+      '@ai-sdk/groq':
+        specifier: ^4.0.77
+        version: 4.0.77(zod@4.6.7)
       '@ai-sdk/mistral':
         specifier: ^4.0.80
         version: 4.0.80(zod@4.6.7)
       '@ai-sdk/openai':
         specifier: ^4.0.110
         version: 4.0.110(zod@4.6.7)
+      '@ai-sdk/openai-compatible':
+        specifier: ^3.0.86
+        version: 3.0.86(zod@4.6.7)
       '@ai-sdk/xai':
         specifier: ^5.0.39
         version: 5.0.39(zod@4.6.7)
@@ -936,6 +942,12 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
+  '@ai-sdk/groq@4.0.77':
+    resolution: {integrity: sha512-tujXFIwdguV+Jgk7vf36Dxyw2fVb/Loezbt1Prd+0EY/rccpcdlkGkYbLjvnF7t2BKxLIvha0qBbHJ7FLQe2Fw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
   '@ai-sdk/mistral@4.0.80':
     resolution: {integrity: sha512-LEvUk/Cy7pCZoMrJHTVgAGovULi7OORh7WW8yR7TYewi5EY/cY8iRTDk5uNw8aoL4CltgnhhZl2GT3LpoPLKfA==}
     engines: {node: '>=22'}
@@ -945,6 +957,12 @@ packages:
     peerDependenciesMeta:
       livekit-client:
         optional: true
+
+  '@ai-sdk/openai-compatible@3.0.86':
+    resolution: {integrity: sha512-yZ/opPIih5uaisLhjY6FT1uI94VcC0bDE7LLhhKMeOMVFCSEWwrN+WGOmoTo8CxRjLBUflvrnUExwLLdJrArmA==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
 
   '@ai-sdk/openai@4.0.110':
     resolution: {integrity: sha512-NIehl+lMI21kTFYM692tBMUiWVhwMZc/pVttnrRYkwc4Y8J9l4aN67F8Ld3exY8Uwa3o+lTb0zCu9KhLdAzDHg==}
@@ -6433,8 +6451,8 @@ packages:
   remark-stringify@11.0.0:
     resolution: {integrity: sha512-1OSmLd3awB/t8qdoEOMazZkNsfVTeY4fTsgzcQFdXNq8ToTN4ZGwrMnlda4K6smTFKD+GRV6O48i6Z4iKgPPpw==}
 
-  remend@1.5.0:
-    resolution: {integrity: sha512-A65+1l1jPGiZZsLD6QqL7foG8KBK2xMIjlr5Vm8R3kGAnVinjxFhdhHf3/zU5wPHrrsC87KqHztG7p1TD5i1HQ==}
+  remend@1.5.1:
+    resolution: {integrity: sha512-Mvum2BFoAlLukpqIb5bCzzvjdNQk4w9OasdKEUuVkXTEPlWpiN3pRCbbSgOXWZIxbQFB16YL/s4D7PMnQ3oU5Q==}
 
   request-light@0.5.8:
     resolution: {integrity: sha512-3Zjgh+8b5fhRJBQZoy+zbVKpAQGLyka0MPgW3zruTF4dFFJ8Fqcfu9YsAvi/rvdcaTeWG3MkbZv4WKxAn/84Lg==}
@@ -6732,8 +6750,8 @@ packages:
     resolution: {integrity: sha512-UhDfHmA92YAlNnCfhmq0VeNL5bDbiZGg7sZ2IvPsXubGkiNa9EC+tUTsjBRsYUAz87btI6/1wf4XoVvQ3uRnmQ==}
     engines: {node: '>=18'}
 
-  streamdown@2.8.0:
-    resolution: {integrity: sha512-ZO5YW0GNYJQGUXpypc3dOpYttvMH5TpRz0lK3kHT78/AqCf3b5qct77V+Ku2qMWHMW7zgvaGW3med+wuKoqPVg==}
+  streamdown@2.8.1:
+    resolution: {integrity: sha512-upkaPZx6gZpQcZWKQdDU/AJxqlMNWykDCwZqr0H8iGk2u/qGgwZoZxAIrSKz/E2wYW2+6XxiTkv+kRPDn7AoHw==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -7628,7 +7646,19 @@ snapshots:
       '@ai-sdk/provider-utils': 5.0.75(zod@4.6.7)
       zod: 4.6.7
 
+  '@ai-sdk/groq@4.0.77(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.36
+      '@ai-sdk/provider-utils': 5.0.75(zod@4.6.7)
+      zod: 4.6.7
+
   '@ai-sdk/mistral@4.0.80(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.36
+      '@ai-sdk/provider-utils': 5.0.75(zod@4.6.7)
+      zod: 4.6.7
+
+  '@ai-sdk/openai-compatible@3.0.86(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.36
       '@ai-sdk/provider-utils': 5.0.75(zod@4.6.7)
@@ -10742,7 +10772,7 @@ snapshots:
     dependencies:
       file-uri-to-path: 1.0.0
 
-  blume@2.2.7(@ai-sdk/anthropic@4.0.97(zod@4.6.7))(@ai-sdk/google@4.0.113(zod@4.6.7))(@ai-sdk/openai@4.0.110(zod@4.6.7))(@ai-sdk/xai@5.0.39(zod@4.6.7))(@emnapi/runtime@2.0.0-beta.2)(@openrouter/ai-sdk-provider@3.1.0(ai@7.0.163(zod@4.6.7))(zod@4.6.7))(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.5(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.0)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.10)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)(yaml@2.9.1):
+  blume@2.2.7(@ai-sdk/anthropic@4.0.97(zod@4.6.7))(@ai-sdk/google@4.0.113(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.86(zod@4.6.7))(@ai-sdk/openai@4.0.110(zod@4.6.7))(@ai-sdk/xai@5.0.39(zod@4.6.7))(@emnapi/runtime@2.0.0-beta.2)(@openrouter/ai-sdk-provider@3.1.0(ai@7.0.163(zod@4.6.7))(zod@4.6.7))(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.5(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.0)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.10)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)(yaml@2.9.1):
     dependencies:
       '@astrojs/check': 0.9.12(@emnapi/runtime@2.0.0-beta.2)(prettier@3.9.10)(typescript@6.0.3)
       '@astrojs/markdown-satteri': 0.4.7
@@ -10830,6 +10860,7 @@ snapshots:
       '@ai-sdk/anthropic': 4.0.97(zod@4.6.7)
       '@ai-sdk/google': 4.0.113(zod@4.6.7)
       '@ai-sdk/openai': 4.0.110(zod@4.6.7)
+      '@ai-sdk/openai-compatible': 3.0.86(zod@4.6.7)
       '@ai-sdk/xai': 5.0.39(zod@4.6.7)
       '@openrouter/ai-sdk-provider': 3.1.0(ai@7.0.163(zod@4.6.7))(zod@4.6.7)
     transitivePeerDependencies:
@@ -13452,7 +13483,7 @@ snapshots:
       mdast-util-to-markdown: 2.2.3
       unified: 11.0.5
 
-  remend@1.5.0: {}
+  remend@1.5.1: {}
 
   request-light@0.5.8: {}
 
@@ -13879,9 +13910,10 @@ snapshots:
 
   stdin-discarder@0.2.2: {}
 
-  streamdown@2.8.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  streamdown@2.8.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       clsx: 2.1.1
+      decode-named-character-reference: 1.3.0
       hast-util-to-jsx-runtime: 2.3.7
       html-url-attributes: 3.0.1
       marked: 18.3.0
@@ -13893,7 +13925,7 @@ snapshots:
       remark-gfm: 4.0.1
       remark-parse: 11.0.0
       remark-rehype: 11.1.2
-      remend: 1.5.0
+      remend: 1.5.1
       tailwind-merge: 3.7.0
       unified: 11.0.5
       unist-util-visit: 5.2.0

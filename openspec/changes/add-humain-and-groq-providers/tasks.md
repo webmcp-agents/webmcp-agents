@@ -7,9 +7,9 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 1. Dependencies and env plumbing
 
-- [ ] 1.1 `packages/chat/package.json`: add `@ai-sdk/openai-compatible` (`>=3`) and `@ai-sdk/groq` (`>=4`) to `peerDependencies`, mark both `optional` in `peerDependenciesMeta`, add both to `devDependencies` (`^3.0.x`, `^4.0.x`)
-- [ ] 1.2 `pnpm install`; confirm one resolved copy of `@ai-sdk/provider` (`pnpm why @ai-sdk/provider`), bumping `ai` and the sibling SDKs together if not
-- [ ] 1.3 `turbo.json`: add `HUMAIN_NODE_API_KEY` and `GROQ_API_KEY` to `globalPassThroughEnv`
+- [x] 1.1 `packages/chat/package.json`: add `@ai-sdk/openai-compatible` (`>=3`) and `@ai-sdk/groq` (`>=4`) to `peerDependencies`, mark both `optional` in `peerDependenciesMeta`, add both to `devDependencies` (`^3.0.x`, `^4.0.x`)
+- [x] 1.2 `pnpm install`; confirm one resolved copy of `@ai-sdk/provider` (`pnpm why @ai-sdk/provider`), bumping `ai` and the sibling SDKs together if not
+- [x] 1.3 `turbo.json`: add `HUMAIN_NODE_API_KEY` and `GROQ_API_KEY` to `globalPassThroughEnv`
 
 ## 2. `packages/chat/src/server/models.ts`
 
