@@ -1,11 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { APICallError } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineWebAgent } from "../src/agent";
 import { createChatHandler } from "../src/server/handler";
 import { _resetModelCache } from "../src/server/models";
 import { DEFAULT_SYSTEM_PROMPT } from "../src/server/system-prompt";
 import { LIMITS } from "../src/shared";
 import type { AgentMessage } from "../src/types";
-import { mockModel } from "@webmcp-agents/testing/server";
+import { mockModel, readChatStream } from "@webmcp-agents/testing/server";
 
 const user: AgentMessage = { id: "u1", role: "user", parts: [{ type: "text", text: "Add a mug" }] };
 const tool = {
@@ -266,5 +268,85 @@ describe("createChatHandler", () => {
       vi.doUnmock("@ai-sdk/openai");
       _resetModelCache();
     });
+  });
+});
+
+describe("createChatHandler: humain and groq", () => {
+  const get = () => new Request("http://localhost/api/chat");
+  const hosts = [
+    ["humain/humain-m3", "humain", "HUMAIN_NODE_API_KEY", "@ai-sdk/openai-compatible", "createOpenAICompatible"],
+    ["groq/openai/gpt-oss-120b", "groq", "GROQ_API_KEY", "@ai-sdk/groq", "createGroq"],
+  ] as const;
+
+  afterEach(() => {
+    vi.doUnmock("@ai-sdk/openai-compatible");
+    vi.doUnmock("@ai-sdk/groq");
+    vi.restoreAllMocks();
+    _resetModelCache();
+  });
+
+  it.each(hosts)("WEB_AGENTS_MODEL=%s without its key: GET disabled, POST 503 naming the variable", async (id, provider, key) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: id, AI_GATEWAY_API_KEY: "g" } });
+    expect(await (await handler(get())).json()).toEqual({ enabled: false, model: id, provider, agents: [] });
+    const res = await handler(post({ messages: [user], tools: [] }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "chat_disabled", message: `Set ${key} on the server to use ${id}.` });
+  });
+
+  it.each(hosts)("WEB_AGENTS_MODEL=%s with its key and the package: GET enabled, POST streams", async (id, provider, key, pkg, factory) => {
+    const create = vi.fn(() => () => mockModel([{ text: `from ${provider}` }]));
+    vi.doMock(pkg, () => ({ [factory]: create }));
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: id, [key]: "k" } });
+    expect(await (await handler(get())).json()).toEqual({ enabled: true, model: id, provider, agents: [] });
+    const res = await handler(post({ messages: [user], tools: [] }));
+    expect(res.status).toBe(200);
+    expect((await res.text()).replace(/\s/g, "")).toContain(`"delta":"${provider}"`);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("an agent on a groq/ id without GROQ_API_KEY answers 503 while the default model stays enabled", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const fast = defineWebAgent({ id: "fast", instructions: "f", model: "groq/llama-3.3-70b-versatile" });
+    const handler = createChatHandler({ env: { ANTHROPIC_API_KEY: "a" }, agents: [fast] });
+    expect(await (await handler(get())).json()).toEqual({
+      enabled: true,
+      model: "anthropic/claude-opus-5-5",
+      provider: "anthropic",
+      agents: ["fast"],
+    });
+    const res = await handler(post({ messages: [user], tools: [], agent: "fast" }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error: "chat_disabled",
+      message: "Set GROQ_API_KEY on the server to use groq/llama-3.3-70b-versatile.",
+    });
+  });
+
+  it("a provider error that echoes the key is masked in the stream's error text and the log", async () => {
+    const KEY = "gsk_test0123456789abcdef";
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = new MockLanguageModelV4({
+      doStream: async () => {
+        throw new APICallError({
+          message: `Invalid API Key: ${KEY}`,
+          url: "https://api.groq.com/openai/v1/chat/completions",
+          requestBodyValues: {},
+          statusCode: 401,
+          isRetryable: false,
+        });
+      },
+    });
+    vi.doMock("@ai-sdk/groq", () => ({ createGroq: () => () => failing }));
+    const handler = createChatHandler({ env: { WEB_AGENTS_MODEL: "groq/llama-3.3-70b-versatile", GROQ_API_KEY: KEY } });
+    const parts = await readChatStream(await handler(post({ messages: [user], tools: [] })));
+    const error = parts.find((p) => p.type === "error");
+    expect(error?.type === "error" && error.error).toContain("rejected the server's API key");
+    expect(error?.type === "error" && error.error).toContain("[REDACTED]");
+    expect(JSON.stringify(parts)).not.toContain(KEY);
+    const logged = errors.mock.calls.map((c) => c.join(" ")).join("\n");
+    expect(logged).toContain("model error: 401");
+    expect(logged).toContain("[REDACTED]");
+    expect(logged).not.toContain(KEY);
   });
 });

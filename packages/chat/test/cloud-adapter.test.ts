@@ -232,4 +232,18 @@ describe("createCloudAdapter", () => {
     expect(createCloudAdapter({ label: "Mine", id: "mine" })).toMatchObject({ id: "mine", label: "Mine" });
     vi.unstubAllGlobals();
   });
+
+  it.each([
+    ["groq/openai/gpt-oss-120b", "groq", "GPT-OSS 120B via Groq (cloud)"],
+    ["groq/llama-3.3-70b-versatile", "groq", "Llama 3.3 70B Versatile via Groq (cloud)"],
+    ["humain/humain-m3", "humain", "HUMAIN M3 (cloud)"],
+    ["humain/meta-llama/llama-3.3-70b-instruct", "humain", "Llama 3.3 70B Instruct via HUMAIN (cloud)"],
+  ])("labels a %s model reported by GET", async (model, provider, label) => {
+    const adapter = createCloudAdapter({ fetch: vi.fn(async () => Response.json({ enabled: true, model, provider })) });
+    vi.stubGlobal("window", {});
+    adapter.status!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(adapter.label).toBe(label);
+    vi.unstubAllGlobals();
+  });
 });

@@ -38,7 +38,7 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 6. Tests (see Test plan)
 
-- [ ] 6.1 `packages/chat/test/models.test.ts`, `model-error.test.ts`, `handler.test.ts`, `cloud-adapter.test.ts`, `vite-plugin.test.ts`
+- [x] 6.1 `packages/chat/test/models.test.ts`, `model-error.test.ts`, `handler.test.ts`, `cloud-adapter.test.ts`, `vite-plugin.test.ts`
 
 ## 7. Examples
 
@@ -85,16 +85,16 @@ Ordered so that each group leaves `pnpm check` green.
 
 All unit tests mock the SDK packages with `vi.doMock`, as `models.test.ts` does today for `@ai-sdk/openai`. No test calls a live API or needs a key.
 
-- [ ] 12.1 `test/models.test.ts`, `parseModelId`: `humain/humain-m3`; `groq/llama-3.3-70b-versatile`; `groq/openai/gpt-oss-120b` (provider `groq`, model `openai/gpt-oss-120b`); `humain/` and `groq/` throw
-- [ ] 12.2 `test/models.test.ts`, `modelAvailability`: Enabled with each key; disabled without, with the exact message and `missingEnv` of one name; disabled with only a gateway key; disabled with only `VERCEL_OIDC_TOKEN`; provider wins when both keys are set; empty-string key is missing; no OpenRouter suggestion for slash ids; the bare-id hint for `humain-m3`, and its absence for `claude-opus-5-5`; `openai/gpt-5.5` and `openrouter/…` results unchanged
-- [ ] 12.3 `test/models.test.ts`, `resolveModel`: `createOpenAICompatible` called once per key with `{ name, baseURL, apiKey, includeUsage: true }`; `createGroq` called with `{ apiKey }`; the vendor-qualified id reaches Groq intact; `missing_package` for each package, with the failed load not cached (a second call retries the import); `missing_env` for each
-- [ ] 12.4 `test/models.test.ts`, `providerOptionsFor`: Every row of the D4 table, for all four levels; `groq` without an id; `humain` with any id; the existing seven providers with and without an id; the gateway branch unchanged
+- [x] 12.1 `test/models.test.ts`, `parseModelId`: `humain/humain-m3`; `groq/llama-3.3-70b-versatile`; `groq/openai/gpt-oss-120b` (provider `groq`, model `openai/gpt-oss-120b`); `humain/` and `groq/` throw
+- [x] 12.2 `test/models.test.ts`, `modelAvailability`: Enabled with each key; disabled without, with the exact message and `missingEnv` of one name; disabled with only a gateway key; disabled with only `VERCEL_OIDC_TOKEN`; provider wins when both keys are set; empty-string key is missing; no OpenRouter suggestion for slash ids; the bare-id hint for `humain-m3`, and its absence for `claude-opus-5-5`; `openai/gpt-5.5` and `openrouter/…` results unchanged
+- [x] 12.3 `test/models.test.ts`, `resolveModel`: `createOpenAICompatible` called once per key with `{ name, baseURL, apiKey, includeUsage: true }`; `createGroq` called with `{ apiKey }`; the vendor-qualified id reaches Groq intact; `missing_package` for each package, with the failed load not cached (a second call retries the import); `missing_env` for each
+- [x] 12.4 `test/models.test.ts`, `providerOptionsFor`: Every row of the D4 table, for all four levels; `groq` without an id; `humain` with any id; the existing seven providers with and without an id; the gateway branch unchanged
 - [x] 12.5 `test/models.test.ts`, `displayName`: Every row of the D5 table; the six existing expectations untouched; `claude-3-5-sonnet-20241022` joins `3-5` only
-- [ ] 12.6 `test/models.test.ts`, `maskProviderKeys`: A key inside a sentence; two different keys; a key appearing twice; a short value left alone; unset variables ignored
+- [x] 12.6 `test/models.test.ts`, `maskProviderKeys`: A key inside a sentence; two different keys; a key appearing twice; a short value left alone; unset variables ignored
 - [x] 12.7 `test/model-error.test.ts`: 429 with each of the three cap codes in the body only, and in the message only; 429 `rate_limit_exceeded`; bare 429; 413; a non-JSON body; request id appended to `log` and absent from `message` in dev and production; no header; an over-long header; a header with a newline; the `request-id` spelling
-- [ ] 12.8 `test/handler.test.ts`: `WEB_AGENTS_MODEL=humain/…` and `groq/…` with no key: `GET` reports `enabled: false` and the right `provider`, `POST` answers 503 naming the variable; with the key and a mocked package: `GET` reports `provider: "humain"` or `"groq"`; an agent whose `model` is a `groq/` id with the key missing answers 503 while the default stays enabled; a provider error that echoes the key is masked in the stream's error text
-- [ ] 12.9 `test/cloud-adapter.test.ts`: The label for a `groq/` and a `humain/` model reported by `GET`
-- [ ] 12.10 `test/vite-plugin.test.ts`: `HUMAIN_NODE_API_KEY` and `GROQ_API_KEY` pass the default `envKeys`; their `VITE_` forms trip the secret guard
+- [x] 12.8 `test/handler.test.ts`: `WEB_AGENTS_MODEL=humain/…` and `groq/…` with no key: `GET` reports `enabled: false` and the right `provider`, `POST` answers 503 naming the variable; with the key and a mocked package: `GET` reports `provider: "humain"` or `"groq"`; an agent whose `model` is a `groq/` id with the key missing answers 503 while the default stays enabled; a provider error that echoes the key is masked in the stream's error text
+- [x] 12.9 `test/cloud-adapter.test.ts`: The label for a `groq/` and a `humain/` model reported by `GET`
+- [x] 12.10 `test/vite-plugin.test.ts`: `HUMAIN_NODE_API_KEY` and `GROQ_API_KEY` pass the default `envKeys`; their `VITE_` forms trip the secret guard
 
 ## 13. Test plan: model id guidance
 

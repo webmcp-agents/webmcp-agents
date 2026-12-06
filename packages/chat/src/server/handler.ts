@@ -16,7 +16,15 @@ import { flattenWebAgents, type WebAgent } from "../agent";
 import type { AgentMessage } from "../types";
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import { describeModelError } from "./model-error";
-import { maskProviderKeys, modelAvailability, ModelUnavailableError, parseModelId, providerOptionsFor, type ReasoningLevel, resolveModel } from "./models";
+import {
+  maskProviderKeys,
+  modelAvailability,
+  ModelUnavailableError,
+  parseModelId,
+  providerOptionsFor,
+  type ReasoningLevel,
+  resolveModel,
+} from "./models";
 import { DEFAULT_SYSTEM_PROMPT } from "./system-prompt";
 import { type ChatRequest, chatRequestSchema, chatTraceSchema, isCrossSite, LIMITS, readCappedText, samePagePath } from "./validate";
 import { type AllowedTool, applyAllowlist, buildAllowlist } from "./allowlist";

@@ -28,7 +28,10 @@ const tableRows = (t) => t.split("\n").filter((l) => l.startsWith("|") && !/^\|[
 const taskSection = between("## Tasks, file by file", "## Test plan");
 // three headings are renamed to OpenSpec's proposal sections; each must be there under its new name
 const renamed = {
-  "# Plan: HUMAIN Node and Groq as model providers in @webmcp-agents/chat": ["proposal", "Plan: HUMAIN Node and Groq as model providers in @webmcp-agents/chat"],
+  "# Plan: HUMAIN Node and Groq as model providers in @webmcp-agents/chat": [
+    "proposal",
+    "Plan: HUMAIN Node and Groq as model providers in @webmcp-agents/chat",
+  ],
   "## Summary": ["proposal", "## Why"],
   "## Scope": ["proposal", "## What Changes"],
 };
@@ -45,9 +48,21 @@ if (order.some((v, i) => i && v < order[i - 1])) missing.push("decisions out of 
 const reqs = lines.filter((l) => l.startsWith("### Requirement: "));
 count("requirements", reqs, (r) => files.spec.includes(r));
 const scen = between("## Requirements and scenarios", "## Edge cases");
-count("scenarios", scen.split("\n").filter((l) => l.startsWith("#### Scenario: ")), (s) => files.spec.includes(s));
-count("WHEN/THEN lines", scen.split("\n").filter((l) => /^- \*\*(WHEN|THEN)\*\*/.test(l)), (s) => files.spec.includes(s));
-count("SHALL statements", scen.split("\n").filter((l) => / SHALL /.test(l)), (s) => files.spec.includes(s));
+count(
+  "scenarios",
+  scen.split("\n").filter((l) => l.startsWith("#### Scenario: ")),
+  (s) => files.spec.includes(s),
+);
+count(
+  "WHEN/THEN lines",
+  scen.split("\n").filter((l) => /^- \*\*(WHEN|THEN)\*\*/.test(l)),
+  (s) => files.spec.includes(s),
+);
+count(
+  "SHALL statements",
+  scen.split("\n").filter((l) => / SHALL /.test(l)),
+  (s) => files.spec.includes(s),
+);
 
 // 4. code blocks, byte for byte
 const blocks = [...src.matchAll(/^ *```[^\n]*\n[\s\S]*?^ *```/gm)].map((m) => m[0]);
@@ -74,8 +89,14 @@ count("task groups", groups, (g) => files.tasks.includes(g));
 
 // 7. test-plan rows → one task each, cell text intact
 const tp = between("## Test plan", "## Verification");
-const [t1, t2] = tp.split("Model id guidance adds these").map(tableRows).map((r) => r.slice(1));
-const asTask = (r) => { const [f, c] = r.slice(2, -2).split(" | "); return `${f}: ${c}`; };
+const [t1, t2] = tp
+  .split("Model id guidance adds these")
+  .map(tableRows)
+  .map((r) => r.slice(1));
+const asTask = (r) => {
+  const [f, c] = r.slice(2, -2).split(" | ");
+  return `${f}: ${c}`;
+};
 count("test rows (providers)", t1, (r) => ttasks.some((m) => m[1] === "12" && m[3] === asTask(r)));
 count("test rows (guidance)", t2, (r) => ttasks.some((m) => m[1] === "13" && m[3] === asTask(r)));
 
@@ -85,13 +106,25 @@ const [, , real, guide] = ver.split(/^### /m);
 const steps = (t, g) => [...t.matchAll(/^(\d+)\. (.+)$/gm)].map((m) => [g, m[1], m[2]]);
 count("manual steps (real keys)", steps(real, "15"), ([g, n, s]) => files.tasks.includes(`- [ ] ${g}.${n} ${s}`));
 count("manual steps (guidance)", steps(guide, "16"), ([g, n, s]) => files.tasks.includes(`- [ ] ${g}.${n} ${s}`));
-const cmds = ver.split("```bash")[1].split("```")[0].split("\n").filter((l) => /^(!|pnpm)/.test(l));
+const cmds = ver
+  .split("```bash")[1]
+  .split("```")[0]
+  .split("\n")
+  .filter((l) => /^(!|pnpm)/.test(l));
 count("automated commands (tasks)", cmds, (c) => files.tasks.includes(c.split(/\s{2,}#/)[0].trim()));
 
 // 9. risks and follow-ups
-count("risks", [...between("### Risks", "### Follow-up").matchAll(/^- (.+)$/gm)].map((m) => m[0]), (r) => files.design.includes(r));
+count(
+  "risks",
+  [...between("### Risks", "### Follow-up").matchAll(/^- (.+)$/gm)].map((m) => m[0]),
+  (r) => files.design.includes(r),
+);
 const fu = between("### Follow-up", undefined);
-count("follow-ups", [...fu.matchAll(/^\d+\. .+$/gm), ...fu.matchAll(/^A sixth.+$/gm)].map((m) => m[0]), (r) => files.design.includes(r));
+count(
+  "follow-ups",
+  [...fu.matchAll(/^\d+\. .+$/gm), ...fu.matchAll(/^A sixth.+$/gm)].map((m) => m[0]),
+  (r) => files.design.includes(r),
+);
 
 if (missing.length) {
   console.error(`\nMISSING (${missing.length}):\n${missing.join("\n")}`);

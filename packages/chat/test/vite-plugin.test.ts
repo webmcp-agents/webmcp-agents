@@ -94,6 +94,10 @@ describe("webAgentsChatDev secret guard", () => {
     await expect(start(rootWith("VITE_OPENAI_API_KEY=sk-test\nVITE_PUBLIC_FLAG=1\n"))).rejects.toThrow(/VITE_OPENAI_API_KEY/);
   });
 
+  it.each(["VITE_HUMAIN_NODE_API_KEY", "VITE_GROQ_API_KEY"])("refuses to start with %s", async (name) => {
+    await expect(start(rootWith(`${name}=k\n`))).rejects.toThrow(new RegExp(name));
+  });
+
   it("lets public VITE_ variables and server-side keys through, and can be switched off", async () => {
     const ok = await start(rootWith("VITE_PUBLIC_FLAG=1\nANTHROPIC_API_KEY=sk-test\n"));
     await ok.close();
@@ -121,6 +125,27 @@ describe("webAgentsChatDev default handler", () => {
       provider: "openai",
       agents: ["shopper"],
     });
+    await dev.close();
+  });
+});
+
+describe("webAgentsChatDev default handler: humain and groq keys", () => {
+  it.each([
+    ["HUMAIN_NODE_API_KEY", "humain/humain-m3", "humain"],
+    ["GROQ_API_KEY", "groq/openai/gpt-oss-120b", "groq"],
+  ])("passes %s from .env.local to the handler", async (key, model, provider) => {
+    const root = mkdtempSync(join(tmpdir(), "wa-chat-hosts-"));
+    writeFileSync(join(root, ".env.local"), `${key}=k\nWEB_AGENTS_MODEL=${model}\n`);
+    const dev = await createServer({
+      configFile: false,
+      root,
+      logLevel: "silent",
+      server: { port: 0, host: "127.0.0.1" },
+      plugins: [webAgentsChatDev()],
+    });
+    await dev.listen();
+    const port = (dev.httpServer!.address() as AddressInfo).port;
+    expect(await (await fetch(`http://127.0.0.1:${port}/api/chat`)).json()).toEqual({ enabled: true, model, provider, agents: [] });
     await dev.close();
   });
 });
