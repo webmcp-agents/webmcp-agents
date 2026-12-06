@@ -29,8 +29,8 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 4. `packages/chat/src/server/handler.ts`
 
-- [ ] 4.1 Apply `maskProviderKeys` to the model-error message and log, the `ModelUnavailableError` log and 503 body, and the generic catch's log
-- [ ] 4.2 Update the `model` option's doc comment to list `groq/…` and `humain/…`
+- [x] 4.1 Apply `maskProviderKeys` to the model-error message and log, the `ModelUnavailableError` log and 503 body, and the generic catch's log
+- [x] 4.2 Update the `model` option's doc comment to list `groq/…` and `humain/…`
 
 ## 5. `packages/chat/src/shared.ts`
 

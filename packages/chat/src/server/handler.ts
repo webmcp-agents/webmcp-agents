@@ -16,7 +16,7 @@ import { flattenWebAgents, type WebAgent } from "../agent";
 import type { AgentMessage } from "../types";
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import { describeModelError } from "./model-error";
-import { modelAvailability, ModelUnavailableError, parseModelId, providerOptionsFor, type ReasoningLevel, resolveModel } from "./models";
+import { maskProviderKeys, modelAvailability, ModelUnavailableError, parseModelId, providerOptionsFor, type ReasoningLevel, resolveModel } from "./models";
 import { DEFAULT_SYSTEM_PROMPT } from "./system-prompt";
 import { type ChatRequest, chatRequestSchema, chatTraceSchema, isCrossSite, LIMITS, readCappedText, samePagePath } from "./validate";
 import { type AllowedTool, applyAllowlist, buildAllowlist } from "./allowlist";
@@ -45,8 +45,9 @@ export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 export interface ChatHandlerOptions {
   /**
    * A LanguageModel instance, or a `"<provider>/<model>"` id resolved with the provider's key from `env`
-   * (`anthropic/…`, `openai/…`, `google/…`, `deepseek/…`, `xai/…`, `mistral/…`, `openrouter/<vendor>/<model>`, or
-   * any `a/b` id through the AI Gateway). A bare `claude-…` id is Anthropic's. Default: env WEB_AGENTS_MODEL ?? `DEFAULT_MODEL`.
+   * (`anthropic/…`, `openai/…`, `google/…`, `deepseek/…`, `xai/…`, `mistral/…`, `groq/…` (the rest as Groq lists it,
+   * e.g. `groq/openai/gpt-oss-120b`), `humain/…` (HUMAIN Node), `openrouter/<vendor>/<model>`, or any `a/b` id through
+   * the AI Gateway). A bare `claude-…` id is Anthropic's. Default: env WEB_AGENTS_MODEL ?? `DEFAULT_MODEL`.
    */
   model?: LanguageModel | string;
   /** System prompt. Default `DEFAULT_SYSTEM_PROMPT` (acting on a live page, confirmations, short replies). */
@@ -237,6 +238,8 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
   // its own rules when given; otherwise the process's, read at each line so a later configureRedaction applies
   const own = opts.redact === undefined || typeof opts.redact === "function" ? opts.redact : createRedactor(opts.redact);
   const redactor = (): Redactor => own ?? getRedactor();
+  // on top of the redactor: its patterns miss some keys (a Groq `gsk_…`, HUMAIN's), so this server's own key values go too
+  const mask = (line: string): string => maskProviderKeys(line, env);
   const sessions = opts.session ? createSessionKeeper(opts.session === true ? {} : opts.session, env, own) : undefined;
   const allowlist = opts.tools ? buildAllowlist(opts.tools, registry.values()) : undefined;
   const telemetry: ChatTelemetryOptions | false =
@@ -472,10 +475,10 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
             if (NoSuchToolError.isInstance(err)) return text.notOnPage(err.toolName);
             if (InvalidToolInputError.isInstance(err)) return `Error [invalid_input]: Invalid input for "${err.toolName}": ${err.message}`;
             const { message, log } = describeModelError(err, undefined, redactor());
-            console.error(`[web-agents/chat] model error: ${log}`);
+            console.error(`[web-agents/chat] model error: ${mask(log)}`);
             const upstream = (err as { statusCode?: unknown } | null)?.statusCode;
             report({ status: 502, error: "model_error", ...(typeof upstream === "number" && { reason: String(upstream) }), trace }, req);
-            return message;
+            return mask(message);
           },
         });
         const res = withCookie(streamed, renewal);
@@ -491,15 +494,15 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
         );
       } catch (err) {
         if (err instanceof ModelUnavailableError) {
-          console.error(`[web-agents/chat] ${redactor().error(err)}`);
-          return refuse(json({ error: "chat_disabled", message: err.message }, 503), req, host, {
+          console.error(`[web-agents/chat] ${mask(redactor().error(err))}`);
+          return refuse(json({ error: "chat_disabled", message: mask(err.message) }, 503), req, host, {
             error: "chat_disabled",
             reason: "model_unavailable",
             trace,
           });
         }
         // the message only, redacted: never the request (its body holds the conversation) nor a provider's echo of a key
-        console.error(`[web-agents/chat] request failed: ${redactor().error(err)}`);
+        console.error(`[web-agents/chat] request failed: ${mask(redactor().error(err))}`);
         return refuse(json({ error: "server_error", message: text.serverError }, 500), req, host, { error: "server_error", trace });
       }
     };
