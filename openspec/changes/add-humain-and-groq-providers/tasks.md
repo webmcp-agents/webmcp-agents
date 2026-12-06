@@ -143,13 +143,13 @@ Keys go in `examples/ecommerce/.env.local` or the shell environment. They are ne
   ```
 - [ ] 15.2 **Endpoint.** Set `WEB_AGENTS_MODEL` to a `humain/` id, run `pnpm dev`, and check `curl -s localhost:5174/api/chat`: `enabled: true`, `provider: "humain"`. Repeat with a `groq/` id.
 - [ ] 15.3 **A tool turn.** In Field Store, ask "what is in my cart?": the `get_cart` call shows under the cursor and the answer names the item. Then a two-step turn ("add the Ocean Tee and open the cart") to exercise history with a tool result.
-- [ ] 15.4 **Label.** The adapter switcher reads `<Model> via Groq (cloud)` or `HUMAIN M3 (cloud)`.
+- [x] 15.4 **Label.** The adapter switcher reads `<Model> via Groq (cloud)` or `HUMAIN M3 (cloud)`.
 - [ ] 15.5 **Reasoning on Groq.** With `groq/openai/gpt-oss-120b` and with `groq/qwen/qwen3.8-27b`: thinking appears in the reasoning disclosure, never as `<think>` text; a second step after a tool result does not fail. With `groq/llama-3.3-70b-versatile`: no reasoning option is sent and the turn works.
 - [ ] 15.6 **Reasoning on HUMAIN.** A multi-step turn with a model that emits reasoning does not fail on the second step.
-- [ ] 15.7 **Missing key.** Remove the key: the widget shows "Chat isn't configured" and the server log names the variable.
+- [x] 15.7 **Missing key.** Remove the key: the widget shows "Chat isn't configured" and the server log names the variable.
 - [ ] 15.8 **Bad key.** Set a wrong key: the chat shows the key-rejected sentence; the log line carries the status and, when the provider sends one, the request id; the key's value appears nowhere.
 - [ ] 15.9 **Wrong model.** Set an id the key cannot use: the model-not-offered sentence.
-- [ ] 15.10 **Only a gateway key.** With `AI_GATEWAY_API_KEY` set and the provider key removed, a `groq/` or `humain/` id stays disabled.
+- [x] 15.10 **Only a gateway key.** With `AI_GATEWAY_API_KEY` set and the provider key removed, a `groq/` or `humain/` id stays disabled.
 - [ ] 15.11 **Next.js example.** Repeat steps 2 and 3 on port 5176 to confirm the built `dist` path and the taint.
 
 ## 16. Verification: manual, model id guidance
