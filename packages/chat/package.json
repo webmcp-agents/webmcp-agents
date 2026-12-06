@@ -1,6 +1,6 @@
 {
   "name": "@webmcp-agents/chat",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "A chat widget whose agent operates the live page through its WebMCP tools: defineWebAgent (instructions, tool subsets, sub-agents), a cloud adapter for any frontier model, a server handler on the AI SDK and a Vite dev plugin.",
   "license": "MIT",
@@ -53,7 +53,7 @@
     "dev": "tsdown --watch",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./chat.css"
+    "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./chat.css && node scripts/check-build.mjs"
   },
   "peerDependencies": {
     "@ai-sdk/anthropic": ">=4",

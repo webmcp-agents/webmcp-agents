@@ -1,5 +1,12 @@
 # @webmcp-agents/tools
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @webmcp-agents/core@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
