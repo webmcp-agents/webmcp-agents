@@ -9,7 +9,16 @@
  * rerouted from one catalog to the other behind the user's back. Everything after the prefix goes to the provider
  * unchanged, slashes included (`groq/openai/gpt-oss-120b` sends `openai/gpt-oss-120b` to Groq).
  */
-import { createGateway, type JSONValue, type LanguageModel, type ToolLoopAgentSettings } from "ai";
+import {
+  APICallError,
+  createGateway,
+  type JSONValue,
+  type LanguageModel,
+  type LanguageModelMiddleware,
+  simulateStreamingMiddleware,
+  type ToolLoopAgentSettings,
+  wrapLanguageModel,
+} from "ai";
 import type { ModelId } from "../model-ids";
 import { displayName } from "../shared";
 
@@ -389,7 +398,59 @@ export async function resolveModel(id: ModelId, env: Env): Promise<{ model: Lang
     });
     factories.set(`${provider}:${apiKey}`, factory);
   }
-  return { model: (await factory)(model), provider };
+  return { model: withStreaming(spec, apiKey, model, (await factory)(model)), provider };
+}
+
+// ---------- models that cannot stream (D16) ----------
+
+/** `<provider>:<model>` pairs that answered a streamed request with "streaming not supported", for this process. */
+const nonStreaming = new Set<string>();
+
+/** The provider's answer to a streamed request for a model that only answers whole (HUMAIN Node: 400 `non_stream_required`). */
+const STREAMING_REFUSED = /non_stream_required|streaming is not supported/i;
+
+const isStreamingRefused = (err: unknown): boolean =>
+  APICallError.isInstance(err) && err.statusCode === 400 && STREAMING_REFUSED.test(`${err.message}\n${err.responseBody ?? ""}`);
+
+/**
+ * Streams when the model can, and otherwise serves the step through `doGenerate` with simulated streaming. Used when the
+ * catalog has not said yet whether the model streams: production never waits for the catalog (D15), so the first
+ * request may come first. A 400 "streaming is not supported" marks the model for the rest of the process and the same
+ * step is served once more, whole; any other error is rethrown unchanged, and a failing `doGenerate` is not retried.
+ */
+function streamingFallback(key: string): LanguageModelMiddleware {
+  const simulated = simulateStreamingMiddleware();
+  return {
+    specificationVersion: "v4",
+    wrapStream: async (options) => {
+      if (nonStreaming.has(key)) return simulated.wrapStream!(options);
+      try {
+        return await options.doStream();
+      } catch (err) {
+        if (!isStreamingRefused(err)) throw err;
+        nonStreaming.add(key);
+        return simulated.wrapStream!(options);
+      }
+    },
+  };
+}
+
+/**
+ * `model`, wrapped so a model that cannot stream still answers (D16): the handler always streams, and a host such as
+ * HUMAIN Node refuses a streamed request for some models (400 `non_stream_required`) while answering the same request
+ * whole. A model the cached catalog lists with `streaming: false`, or one that refused earlier in this process, gets
+ * the AI SDK's simulated streaming (its text arrives in one piece; tool calls and reasoning are still their own parts).
+ * Any other model of a provider with a catalog gets the fallback, which streams until the provider refuses. Only the
+ * cache is read: building a model never fetches the catalog or waits for it. Providers without a catalog are returned
+ * as they are. `wrapLanguageModel` keeps `provider` and `modelId`, so labels, telemetry and `GET` are unchanged.
+ */
+function withStreaming(spec: ProviderSpec, apiKey: string, modelId: string, model: LanguageModel): LanguageModel {
+  if (!spec.models || typeof model === "string") return model;
+  const key = `${spec.id}:${modelId}`;
+  const listed = cachedCatalog(spec, apiKey)?.find((entry) => entry.id === modelId);
+  if (listed?.streaming === false || nonStreaming.has(key))
+    return wrapLanguageModel({ model, middleware: simulateStreamingMiddleware() });
+  return wrapLanguageModel({ model, middleware: streamingFallback(key) });
 }
 
 /**
@@ -435,8 +496,18 @@ const CATALOG_TTL_MS = 10 * 60 * 1000;
 /** How long a model list may take before the check gives up (`unverified`). */
 const CATALOG_TIMEOUT_MS = 5000;
 
-/** Model lists per `provider:key`: the request in flight or done, and when it goes stale. Failures are not kept. */
-const catalogs = new Map<string, { expires: number; entries: Promise<ModelCatalogEntry[]> }>();
+/**
+ * Model lists per `provider:key`: the request in flight or done (`resolved` once it is, for `resolveModel`, which
+ * reads it without waiting), and when it goes stale. Failures are not kept.
+ */
+type CachedCatalog = { expires: number; entries: Promise<ModelCatalogEntry[]>; resolved?: ModelCatalogEntry[] };
+const catalogs = new Map<string, CachedCatalog>();
+
+/** The provider's model list for this key if it is cached, fresh and already answered; never fetches. */
+function cachedCatalog(spec: ProviderSpec, apiKey: string): ModelCatalogEntry[] | undefined {
+  const cached = catalogs.get(`${spec.id}:${apiKey}`);
+  return cached && cached.expires > Date.now() ? cached.resolved : undefined;
+}
 
 /** `spec.models`, cached for 10 minutes per key, given up after `timeoutMs` (the fetch is aborted). */
 function catalogFor(spec: ProviderSpec, apiKey: string, timeoutMs = CATALOG_TIMEOUT_MS): Promise<ModelCatalogEntry[]> {
@@ -452,10 +523,16 @@ function catalogFor(spec: ProviderSpec, apiKey: string, timeoutMs = CATALOG_TIME
     }, timeoutMs);
   });
   const entries = Promise.race([spec.models!(apiKey, controller.signal), late]).finally(() => clearTimeout(timer));
-  entries.catch(() => {
-    if (catalogs.get(key)?.entries === entries) catalogs.delete(key);
-  });
-  catalogs.set(key, { expires: Date.now() + CATALOG_TTL_MS, entries });
+  const record: CachedCatalog = { expires: Date.now() + CATALOG_TTL_MS, entries };
+  entries.then(
+    (list) => {
+      record.resolved = list;
+    },
+    () => {
+      if (catalogs.get(key) === record) catalogs.delete(key);
+    },
+  );
+  catalogs.set(key, record);
   return entries;
 }
 
@@ -484,7 +561,10 @@ export interface ModelCheck {
   status: "ok" | "unknown" | "unverified";
   /** For `unknown`: up to three listed ids, closest first, each in `<provider>/<id>` form. */
   suggestions: string[];
-  /** For `ok`: what the list says the chat can't do with this model, one sentence each, naming the fix. */
+  /**
+   * For `ok`: what the list says this model lacks, one sentence each: a fix to make (no tool calling, not over Chat
+   * Completions, a lower output cap), or a note for what the chat works around (no streaming: simulated, D16).
+   */
   problems: string[];
   /** Every id the list holds, in `<provider>/<id>` form (empty when `unverified`). */
   models: string[];
@@ -527,12 +607,12 @@ function suggest(wanted: string, listed: readonly string[]): string[] {
   return [...picked, ...near.map(({ id }) => id)].slice(0, 3);
 }
 
-/** What the list says the chat can't do with `entry`, one sentence per mismatch. */
+/** What the list says `entry` lacks, one sentence per mismatch (streaming is a note: the chat simulates it, D16). */
 function problemsOf(id: string, entry: ModelCatalogEntry, label: string, maxOutputTokens?: number): string[] {
   const problems: string[] = [];
   if (entry.tools === false)
     problems.push(`${id} does not support tool calling, which the chat needs to use the page: pick another model.`);
-  if (entry.streaming === false) problems.push(`${id} does not support streaming, which the chat needs: pick another model.`);
+  if (entry.streaming === false) problems.push(`${id} does not stream; the chat simulates streaming, so its text arrives in one piece.`);
   if (entry.chat === false)
     problems.push(`${id} is not served over Chat Completions, the only API this release reaches ${label} through: pick another model.`);
   if (entry.maxOutputTokens && maxOutputTokens && entry.maxOutputTokens < maxOutputTokens)
@@ -610,9 +690,10 @@ export function reportModelCheck(id: string, env: Env, check: ModelCheck, log: (
   log(warning);
 }
 
-/** Test seam: forget loaded providers, model lists and printed warnings (a changed mock, a changed key). */
+/** Test seam: forget loaded providers, model lists, models that refused to stream and printed warnings. */
 export const _resetModelCache = (): void => {
   factories.clear();
   catalogs.clear();
+  nonStreaming.clear();
   warnedChecks.clear();
 };

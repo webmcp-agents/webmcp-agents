@@ -138,12 +138,14 @@ OPENAI_API_KEY=sk-…
 
 Groq and HUMAIN Node host many models, so the id is the prefix, then the model's id exactly as the host lists it
 (`groq/openai/gpt-oss-120b` sends `openai/gpt-oss-120b`). Neither goes through the AI Gateway: each needs its own key.
-Whichever model you pick must support **tool calling and streaming**, or the chat cannot act on the page.
+Whichever model you pick must support **tool calling**, or the chat cannot act on the page. A model that does not
+stream still works: its text arrives in one piece instead of word by word, and tool calls and reasoning show as usual.
 
 - **Groq:** the ids are on Groq's [models page](https://console.groq.com/docs/models), split into production and
   preview models.
 - **HUMAIN Node:** the catalog depends on your key: `GET https://api.node.humain.com/v1/models` lists the models it may
-  use, and each entry's `node` object says whether the model supports function calling and streaming.
+  use, and each entry's `node` object says whether the model supports function calling and streaming. A model that
+  doesn't stream is served whole, with the chat simulating the stream.
 
 **Limits.** HUMAIN Node is reached over Chat Completions only: a model that requires the Responses or Messages API is
 not supported yet. Groq's lower tiers cap tokens per minute, so a page with many tools can get a 413 ("the request is
@@ -178,8 +180,9 @@ tells you why it failed:
   every agent's), and by the server the first time it uses an id with a key, once. In development the chat's error for
   the provider's 404 also ends with `Did you mean …?`; in production it never does (your key's list is account
   information), and the check never delays a request.
-- For HUMAIN Node the list also says what a model can do: a model without tool calling or streaming, one not served over
-  Chat Completions, or one whose output cap is below the handler's gets a line naming the fix.
+- For HUMAIN Node the list also says what a model can do: a model without tool calling, one not served over Chat
+  Completions, or one whose output cap is below the handler's gets a line naming the fix. A model that doesn't stream
+  gets a note instead: the chat simulates streaming for it, so its text arrives in one piece.
 - When the list can't be read (no key, a wrong key, the endpoint slow or down), nothing is printed and the chat works.
 
 ## How a turn runs

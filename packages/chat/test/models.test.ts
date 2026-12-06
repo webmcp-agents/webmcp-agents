@@ -1,3 +1,5 @@
+import { APICallError, jsonSchema, type LanguageModel, streamText, tool } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   _resetModelCache,
@@ -609,9 +611,12 @@ describe("checkModel", () => {
       status: "ok",
       problems: [expect.stringMatching(/^humain\/no-tools does not support tool calling.*pick another model\.$/)],
     });
-    expect(await at("no-stream")).toMatchObject({
+    // a note, not a fix to make: the chat simulates streaming for it (D16)
+    expect(await at("no-stream")).toEqual({
       status: "ok",
-      problems: [expect.stringMatching(/does not support streaming.*pick another model\.$/)],
+      suggestions: [],
+      problems: ["humain/no-stream does not stream; the chat simulates streaming, so its text arrives in one piece."],
+      models: expect.any(Array),
     });
     expect((await at("responses-only")).problems).toEqual([
       "humain/responses-only is not served over Chat Completions, the only API this release reaches HUMAIN through: pick another model.",
@@ -686,5 +691,152 @@ describe("checkModel", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("resolveModel: simulated streaming (D16)", () => {
+  const HUMAIN = { HUMAIN_NODE_API_KEY: "hk_stream0123456789" };
+  const GROQ = { GROQ_API_KEY: "gsk_stream0123456789" };
+  const generated = {
+    content: [
+      { type: "reasoning" as const, text: "The cart tool answers this." },
+      { type: "text" as const, text: "Checking your cart." },
+      { type: "tool-call" as const, toolCallId: "call-1", toolName: "get_cart", input: "{}" },
+    ],
+    finishReason: { unified: "tool-calls" as const, raw: "tool_calls" },
+    usage: {
+      inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: 5, text: 5, reasoning: 0 },
+    },
+    warnings: [],
+  };
+  const apiError = (statusCode: number, message: string, responseBody?: string) =>
+    new APICallError({ message, url: "https://api.node.humain.com/v1/chat/completions", requestBodyValues: {}, statusCode, responseBody });
+  /** A HUMAIN model whose streamed call answers with `streamError` (or streams nothing when undefined). */
+  type MockOptions = NonNullable<ConstructorParameters<typeof MockLanguageModelV4>[0]>;
+  const humainModel = (streamError?: unknown, doGenerate: MockOptions["doGenerate"] = generated) => {
+    const model = new MockLanguageModelV4({
+      provider: "humain.chat",
+      modelId: "humain-m3-preview",
+      doGenerate,
+      doStream: async () => {
+        throw streamError;
+      },
+    });
+    vi.spyOn(model, "doGenerate");
+    vi.spyOn(model, "doStream");
+    vi.doMock("@ai-sdk/openai-compatible", () => ({ createOpenAICompatible: () => () => model }));
+    return model;
+  };
+  /** Every part `streamText` yields for one step over `model`, with a `get_cart` tool the model may call. */
+  const run = async (model: LanguageModel) => {
+    const result = streamText({
+      model,
+      prompt: "What is in my cart?",
+      tools: { get_cart: tool({ inputSchema: jsonSchema({ type: "object", properties: {} }) }) },
+      maxRetries: 0,
+    });
+    const parts: { type: string; [key: string]: unknown }[] = [];
+    for await (const part of result.fullStream) parts.push(part as (typeof parts)[number]);
+    return parts;
+  };
+  const summary = (parts: { type: string; [key: string]: unknown }[]) => ({
+    reasoning: parts.filter((p) => p.type === "reasoning-delta").map((p) => p.text),
+    text: parts.filter((p) => p.type === "text-delta").map((p) => p.text),
+    calls: parts.filter((p) => p.type === "tool-call").map((p) => p.toolName),
+    errors: parts.filter((p) => p.type === "error").map((p) => p.error),
+  });
+  const expected = { reasoning: ["The cart tool answers this."], text: ["Checking your cart."], calls: ["get_cart"], errors: [] };
+
+  it("wraps a model the cached catalog lists with streaming: false, from the cache only", async () => {
+    const fetch = stubFetch({ [HUMAIN_MODELS]: list([{ id: "humain-m3-preview", node: node({ supports_streaming: false }) }]) });
+    await checkModel("humain/humain-m3-preview", HUMAIN);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const model = humainModel(new Error("doStream must not be called"));
+    const resolved = await resolveModel("humain/humain-m3-preview", HUMAIN);
+    expect(fetch).toHaveBeenCalledTimes(1); // resolveModel reads the cache, never the network
+    expect(resolved.model).not.toBe(model);
+    expect(resolved.model).toMatchObject({ provider: "humain.chat", modelId: "humain-m3-preview" });
+    expect(summary(await run(resolved.model))).toEqual(expected);
+    expect(model.doStream).not.toHaveBeenCalled();
+    expect(model.doGenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it("never fetches or waits for the catalog itself", async () => {
+    const fetch = stubFetch({});
+    humainModel();
+    await resolveModel("humain/humain-m3-preview", HUMAIN);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["non_stream_required in the body only", apiError(400, "Bad Request", '{"code":"non_stream_required","message":"x"}')],
+    ["non_stream_required in the message only", apiError(400, "non_stream_required")],
+    ["Streaming is not supported", apiError(400, "Streaming is not supported")],
+  ])("falls back once on a 400 with %s, then simulates that model from the start", async (_, refusal) => {
+    const inner = humainModel(refusal);
+    const { model } = await resolveModel("humain/humain-m3-preview", HUMAIN);
+    expect(model).toMatchObject({ provider: "humain.chat", modelId: "humain-m3-preview" });
+    expect(summary(await run(model))).toEqual(expected);
+    expect(inner.doStream).toHaveBeenCalledTimes(1);
+    expect(inner.doGenerate).toHaveBeenCalledTimes(1);
+
+    // the next request's model: simulated from the start, no streamed attempt
+    const again = await resolveModel("humain/humain-m3-preview", HUMAIN);
+    expect(summary(await run(again.model))).toEqual(expected);
+    expect(inner.doStream).toHaveBeenCalledTimes(1);
+    expect(inner.doGenerate).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["a 400 with other text", apiError(400, "Invalid request: messages is required")],
+    ["a 401", apiError(401, "Streaming is not supported")],
+    ["a 500", apiError(500, "non_stream_required")],
+    ["a plain error", new Error("Streaming is not supported")],
+  ])("rethrows %s unchanged and never calls doGenerate", async (_, failure) => {
+    const model = humainModel(failure);
+    const resolved = await resolveModel("humain/humain-m3-preview", HUMAIN);
+    expect(summary(await run(resolved.model)).errors).toEqual([failure]);
+    expect(model.doGenerate).not.toHaveBeenCalled();
+  });
+
+  it("does not retry a failing doGenerate after the fallback", async () => {
+    const failure = apiError(400, "Invalid tool schema");
+    const model = humainModel(apiError(400, "Streaming is not supported"), async () => {
+      throw failure;
+    });
+    const resolved = await resolveModel("humain/humain-m3-preview", HUMAIN);
+    expect(summary(await run(resolved.model)).errors).toEqual([failure]);
+    expect(model.doStream).toHaveBeenCalledTimes(1);
+    expect(model.doGenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it("streams a groq/ model as before, and leaves an openai/ model unwrapped", async () => {
+    const streaming = new MockLanguageModelV4({
+      provider: "groq.chat",
+      modelId: "llama-3.3-70b-versatile",
+      doStream: {
+        stream: new ReadableStream({
+          start(controller) {
+            controller.enqueue({ type: "text-start", id: "t" });
+            controller.enqueue({ type: "text-delta", id: "t", delta: "Hel" });
+            controller.enqueue({ type: "text-delta", id: "t", delta: "lo" });
+            controller.enqueue({ type: "text-end", id: "t" });
+            controller.enqueue({ type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage: generated.usage });
+            controller.close();
+          },
+        }),
+      },
+    });
+    vi.spyOn(streaming, "doGenerate");
+    vi.doMock("@ai-sdk/groq", () => ({ createGroq: () => () => streaming }));
+    const groq = await resolveModel("groq/llama-3.3-70b-versatile", GROQ);
+    expect(groq.model).toMatchObject({ provider: "groq.chat", modelId: "llama-3.3-70b-versatile" });
+    expect(summary(await run(groq.model)).text).toEqual(["Hel", "lo"]);
+    expect(streaming.doGenerate).not.toHaveBeenCalled();
+
+    const openai = new MockLanguageModelV4({ provider: "openai.responses", modelId: "gpt-5.5" });
+    vi.doMock("@ai-sdk/openai", () => ({ createOpenAI: () => () => openai }));
+    expect((await resolveModel("openai/gpt-5.5", { OPENAI_API_KEY: "k" })).model).toBe(openai);
   });
 });

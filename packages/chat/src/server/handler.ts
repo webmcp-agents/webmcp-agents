@@ -396,8 +396,12 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
   ): Promise<{ model: LanguageModel; provider: string; id: string; check?: ReturnType<typeof guide> }> => {
     if (instance && !agent?.model) return { model: instance, provider: "custom", id: instance.modelId ?? "custom" };
     const id = parseModelId(agent?.model ?? modelId).id;
-    const resolved = await resolveModel(id, env);
-    return { ...resolved, id, check: guide(id) };
+    // The check settles (in development) before the model is built: never refuses, the provider's answer decides, but
+    // it explains a 404, and its cached list tells resolveModel a model can't stream on the first request (D16). A
+    // disabled id is not checked: resolveModel throws for it, and its 503 already says the hint.
+    const check = modelAvailability(id, env).enabled ? guide(id) : undefined;
+    if (check) await settle(check);
+    return { ...(await resolveModel(id, env)), id, check };
   };
 
   return async (req, ...host) => {
@@ -506,8 +510,6 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
     const serve = async (): Promise<Response> => {
       try {
         const { model, provider, id, check } = await modelFor(agent);
-        // never refuses: the provider's answer decides; the check only explains a 404
-        if (check) await settle(check);
         let settings = toToolLoopAgentSettings(agent, {
           model,
           tools: pageTools,
