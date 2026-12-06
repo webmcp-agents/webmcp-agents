@@ -1,5 +1,3 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { WebAgentConfig } from "../src/agent";
 import type { KnownModelId, ModelId } from "../src/model-ids";
@@ -32,21 +30,4 @@ describe("ModelId", () => {
   });
 });
 
-// The build is not a test dependency: these run where `dist` exists (after `pnpm build`), and are skipped otherwise.
-const dist = join(import.meta.dirname, "../dist");
-const files = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
-
-describe.skipIf(!existsSync(dist))("the build", () => {
-  it("has no .d.ts that imports a provider package (they are optional peers)", () => {
-    for (const file of files(dist).filter((f) => f.endsWith(".d.ts"))) {
-      expect(readFileSync(file, "utf8"), file).not.toMatch(/["'](@ai-sdk\/(?!provider)[^"']+|@openrouter\/[^"']+)["']/);
-    }
-  });
-
-  it("keeps provider code out of the client and /agent entries", () => {
-    for (const entry of ["index.js", "agent.js"]) {
-      expect(readFileSync(join(dist, entry), "utf8"), entry).not.toMatch(/@ai-sdk|@openrouter|api\.node\.humain\.com|api\.groq\.com/);
-    }
-  });
-});
+// What the build must not contain is checked by scripts/check-build.mjs (`check-exports`, after `build`).

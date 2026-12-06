@@ -53,7 +53,7 @@
     "dev": "tsdown --watch",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./chat.css"
+    "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./chat.css && node scripts/check-build.mjs"
   },
   "peerDependencies": {
     "@ai-sdk/anthropic": ">=4",
