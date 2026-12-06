@@ -396,6 +396,14 @@ mid-run (the cursor must vanish and the tool still complete).
   still goes to the provider; production never awaits it and never shows a suggestion in a response. Tests that use a
   `groq/` or `humain/` id with a key stub `fetch` (the first request checks the model list). `KnownModelId`
   (`packages/chat/src/model-ids.ts`) is hand-kept: refresh it when the docs' ids change.
+- A `groq/` or `humain/` model that cannot stream is simulated (`simulateStreamingMiddleware`, D16): known from the
+  cached catalog (`streaming: false`; `resolveModel` reads the cache, never fetches), else the first 400
+  `non_stream_required` reruns that step once through `doGenerate` and the id is remembered for the process. Its text
+  arrives in one piece; tool calls and reasoning as usual. HUMAIN's 400 "Unsupported model" counts as a 404 (D17).
+- Model errors reach the widget as `Error [<code>]: <sentence>` (the handler's stream `onError`, D18; codes from
+  `describeModelError`), parsed by `adapter/wire.ts` into the error part's `code`; in development only a second line,
+  the error's `detail` (status, provider text, `Did you mean …?`), follows and the widget shows it under the text. A new
+  code goes in `CHAT_ERROR_CODES`, `en`, `ar` and `es`.
 - `webAgentsChatDev` refuses to start `vite dev` when a `VITE_*` variable is named like a secret (`*_API_KEY`,
   `*_SECRET`, `*_TOKEN`): Vite inlines every `VITE_` variable into the client bundle. Keys stay server-side, unprefixed.
 - The on-device model's "is it cached?" answer comes from transformers.js in the worker

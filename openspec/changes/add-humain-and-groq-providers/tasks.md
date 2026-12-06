@@ -206,5 +206,5 @@ the session, `customize/`, `locales/`, the widget, the registry block and their 
 
 ### After both
 
-- [ ] 17.15 `.changeset/`: extend this change's changeset with simulated streaming, the 400 unknown-model case and the four error codes; `CLAUDE.md` gotchas: a model that cannot stream is simulated (D16), and model errors reach the widget as `Error [<code>]: …` (D18); `pnpm check`
+- [x] 17.15 `.changeset/`: extend this change's changeset with simulated streaming, the 400 unknown-model case and the four error codes; `CLAUDE.md` gotchas: a model that cannot stream is simulated (D16), and model errors reach the widget as `Error [<code>]: …` (D18); `pnpm check`
 - [ ] 17.16 Re-run the blocked manual checks with the real HUMAIN key: 15.3, 15.6, 15.8, 15.9, 15.11, 16.2, 16.5, against their "Revised" notes; tick them only when they pass

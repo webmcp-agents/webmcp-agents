@@ -120,7 +120,8 @@ Groq's production chat models) and any other string still type-checks. HUMAIN No
 
 The check explains, it never refuses: `createChatHandler` runs it the first time it uses an id with a key (waiting up to
 2 s in development, in the background in production) and logs a miss or a problem once; the request goes to the
-provider either way. In development, the chat's error for the provider's 404 ends with `Did you mean <first suggestion>?`.
+provider either way. In development, the chat's error for a model the provider doesn't offer (a 404, or HUMAIN's 400
+"Unsupported model") ends its detail line with `Did you mean <first suggestion>?`.
 `webAgentsChatDev` checks the default model and every agent's when `vite dev` starts.
 
 ## Returns

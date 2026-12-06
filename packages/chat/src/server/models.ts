@@ -448,8 +448,7 @@ function withStreaming(spec: ProviderSpec, apiKey: string, modelId: string, mode
   if (!spec.models || typeof model === "string") return model;
   const key = `${spec.id}:${modelId}`;
   const listed = cachedCatalog(spec, apiKey)?.find((entry) => entry.id === modelId);
-  if (listed?.streaming === false || nonStreaming.has(key))
-    return wrapLanguageModel({ model, middleware: simulateStreamingMiddleware() });
+  if (listed?.streaming === false || nonStreaming.has(key)) return wrapLanguageModel({ model, middleware: simulateStreamingMiddleware() });
   return wrapLanguageModel({ model, middleware: streamingFallback(key) });
 }
 

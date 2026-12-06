@@ -178,8 +178,9 @@ tells you why it failed:
 - A **mistyped prefix** is caught offline, in the server log and in the "Chat isn't configured" answer.
 - A **mistyped model** is checked against the provider's list: by `vite dev` when it starts (the default model and
   every agent's), and by the server the first time it uses an id with a key, once. In development the chat's error for
-  the provider's 404 also ends with `Did you mean …?`; in production it never does (your key's list is account
-  information), and the check never delays a request.
+  a model the provider doesn't offer (its 404, or HUMAIN's 400 "Unsupported model") ends its detail line with
+  `Did you mean …?`; in production it never does (your key's list is account information), and the check never delays
+  a request.
 - For HUMAIN Node the list also says what a model can do: a model without tool calling, one not served over Chat
   Completions, or one whose output cap is below the handler's gets a line naming the fix. A model that doesn't stream
   gets a note instead: the chat simulates streaming for it, so its text arrives in one piece.
