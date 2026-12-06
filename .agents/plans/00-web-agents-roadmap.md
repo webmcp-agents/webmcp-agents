@@ -50,7 +50,7 @@ Execute each phase with: `/prime` → `/execute .agents/plans/0N-….md` → `/c
 | Tests | **Vitest 5** — `node` env for pure logic, **browser mode (`@vitest/browser-playwright`, chromium)** for DOM/layout/animation; **Playwright 1.65** e2e per app (Phase 4+) | jsdom has no layout, fake rAF, partial `SubmitEvent.submitter` |
 | Schemas | **Standard Schema** (`@standard-schema/spec` 1.1) + Standard JSON Schema; zod 4 in examples | same contract Mastra `createTool` uses → library-agnostic |
 | Agent runtime | pluggable `AgentAdapter`; the server runs an **AI SDK v7 `ToolLoopAgent`** built per request from a `defineWebAgent` definition (instructions, tool subset, sub-agents as `delegate_to_<id>` client-executed tools, model); any provider SDK (`@ai-sdk/*`, `@openrouter/ai-sdk-provider`, optional peers) or the AI Gateway; browser executes tools | user decision (2026-11-08: build on the ecosystem, not hand-rolled); key stays server-side |
-| Default model | `anthropic/claude-opus-5-5` (`WEB_AGENTS_MODEL` overrides with any `<provider>/<model>` id: `openai/…`, `deepseek/…`, `openrouter/<vendor>/<model>`, …; `anthropic/claude-sonnet-5-5` for public demos) | current recommended default; one string + one env var for any model |
+| Default model | `anthropic/claude-opus-5-5` (`WEB_AGENTS_MODEL` overrides with any `<provider>/<model>` id: `openai/…`, `deepseek/…`, `openrouter/<vendor>/<model>`, `groq/<vendor>/<model>` (`GROQ_API_KEY`), `humain/<model>` (`HUMAIN_NODE_API_KEY`), …; `anthropic/claude-sonnet-5-5` for public demos) | current recommended default; one string + one env var for any model |
 | In-browser agent | **transformers.js v4** (WebGPU or WASM, Qwen3 0.6B ONNX by default; 1.7B opt-in) in a Worker; Chrome Prompt API provider when available | WebLLM tool calling still "WIP" |
 | Devtools host | standalone panel **and** optional TanStack Devtools plugin (`@tanstack/devtools` 0.16, still 0.x) | don't force TanStack on users |
 | Schema form | hand-rolled ~200-line JSON-schema renderer | WebMCP schemas are shallow; RJSF ≥100 KB with ajv |
@@ -403,7 +403,8 @@ export interface AgentRunRequest {
 // "@webmcp-agents/chat/server": createChatHandler({ model: LanguageModel | "<provider>/<model>", agents?, system?, reasoning?: "off"|"low"|"medium"|"high",
 //    maxOutputTokens?, maxSteps?, guard?, beforeModel?, prepareAgent?, env? }): (req: Request) => Promise<Response>; per POST an AI SDK
 //    ToolLoopAgent via toToolLoopAgentSettings(agent, …) + createAgentUIStreamResponse; resolveModel / modelAvailability / providerOptionsFor
-//    (PROVIDERS: anthropic, openai, google, deepseek, xai, mistral, openrouter; gateway fallback for slash ids); GET → { enabled, model, provider, agents }
+//    (PROVIDERS: anthropic, openai, google, deepseek, xai, mistral, openrouter, humain, groq; gateway fallback for slash ids, except
+//    the hosted catalogs openrouter/groq/humain, `gateway: false`; reasoning(level, model) per model); GET → { enabled, model, provider, agents }
 //    GET → { enabled, model }; POST → one model step as an AI SDK UI message stream; 503 chat_disabled without a key;
 //    guard(req) may return a Response (e.g. 429) to short-circuit; cross-site browser requests are refused (403), POST must be
 //    application/json. Defaults: claude-opus-5-5, effort "low", 8192 output tokens (thinking counts), fallbacks: "default".

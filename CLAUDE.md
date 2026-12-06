@@ -125,7 +125,9 @@ packages/chat/         @webmcp-agents/chat: <AgentChat> (components/), AgentAdap
                         adapter/wire.ts: AI SDK UI message stream), session/ (run-agent.ts: the one model ↔ tool run behind
                         useAgentSession, useWebAgent and agent.invoke; reducer; nested delegate runs),
                         /server (createChatHandler on an AI SDK ToolLoopAgent: server/web-agent.ts; server/models.ts resolves
-                        "<provider>/<model>" ids), /vite (webAgentsChatDev), chat.css
+                        "<provider>/<model>" ids: PROVIDERS, one ProviderSpec per host (anthropic, openai, google, deepseek,
+                        xai, mistral, openrouter, humain, groq), maskProviderKeys; server/model-error.ts words a provider's
+                        failure), /vite (webAgentsChatDev), chat.css
 packages/local-agent/   @webmcp-agents/local-agent: createLocalAdapter (index.ts), loop.ts (shared on-device agent loop),
                         tool-call-parser.ts, tools.ts (rank/compact/validate), providers/transformers (worker + engine +
                         main-thread provider), providers/prompt-api (Chrome LanguageModel)
@@ -381,8 +383,12 @@ mid-run (the cursor must vanish and the tool still complete).
   goes through `api/chat.ts`). Sub-agents are client-executed `delegate_to_<id>` tools run by the session on the same
   adapter; never a server-side loop (page tools must run in the browser).
 - Model ids are `<provider>/<model>`; a provider's `@ai-sdk/*` package is an optional peer loaded with a literal
-  `import()` only when its key is set; `openrouter/<vendor>/<model>` ids split at the first slash; bare `claude-…` ids
-  never reroute to the gateway (dash vs dot catalogs).
+  `import()` only when its key is set; `openrouter/<vendor>/<model>` and `groq/<vendor>/<model>` ids split at the first
+  slash; bare `claude-…` ids never reroute to the gateway (dash vs dot catalogs), nor do the hosted catalogs'
+  prefixes `openrouter/`, `groq/`, `humain/` (`ProviderSpec.gateway: false`: their ids mean nothing to the gateway).
+  Reasoning options are model-aware (`reasoning(level, model)`): Groq's GPT-OSS gets `reasoningEffort` only, Qwen
+  `reasoningFormat: "parsed"` too (`"none"` for off), any other Groq model and HUMAIN get nothing: the default effort is
+  `"low"`, so a value a model rejects would fail every turn.
 - `webAgentsChatDev` refuses to start `vite dev` when a `VITE_*` variable is named like a secret (`*_API_KEY`,
   `*_SECRET`, `*_TOKEN`): Vite inlines every `VITE_` variable into the client bundle. Keys stay server-side, unprefixed.
 - The on-device model's "is it cached?" answer comes from transformers.js in the worker

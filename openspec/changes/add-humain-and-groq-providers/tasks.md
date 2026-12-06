@@ -58,9 +58,9 @@ Ordered so that each group leaves `pnpm check` green.
 
 ## 9. Repo guidance and release
 
-- [ ] 9.1 `CLAUDE.md`: the model-id gotcha (hosted prefixes never reroute to the gateway; reasoning is model-aware) and the `packages/chat` line in Project Structure
-- [ ] 9.2 `.agents/plans/00-web-agents-roadmap.md`: the provider lists in the default-model row and the handler sketch
-- [ ] 9.3 `.changeset/<name>.md`: minor for `@webmcp-agents/chat`, naming both hosts and the ride-along fixes
+- [x] 9.1 `CLAUDE.md`: the model-id gotcha (hosted prefixes never reroute to the gateway; reasoning is model-aware) and the `packages/chat` line in Project Structure
+- [x] 9.2 `.agents/plans/00-web-agents-roadmap.md`: the provider lists in the default-model row and the handler sketch
+- [x] 9.3 `.changeset/<name>.md`: minor for `@webmcp-agents/chat`, naming both hosts and the ride-along fixes
 
 ## 10. OpenSpec artifacts
 
