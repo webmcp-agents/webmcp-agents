@@ -5,6 +5,7 @@
  *   pnpm release [patch|minor|major]   version + gate + publish + push (the whole thing)
  *   pnpm release:version [bump]        bump versions + CHANGELOGs from the pending changesets, commit
  *   pnpm release:publish               gate, publish what is not on npm yet, tag, push (re-run it after a failed publish)
+ *   pnpm release:push                  land the release commit on main and push its tags (re-run it after a failed push)
  *   pnpm release:snapshot [tag]        publish a throwaway prerelease (default tag `next`), leaves no commit
  *   pnpm release:status                what the pending changesets would release
  *
@@ -12,12 +13,22 @@
  * subjects since the last release tag. The public packages are `fixed` (.changeset/config.json), so one bump moves
  * all of them to the same version.
  *
+ * Publishing: each package is packed by pnpm (it rewrites `workspace:` versions) and published by npm. pnpm's own
+ * publish turns npm's 2FA challenge into "E404 Not Found - PUT", with or without --otp; npm opens the browser
+ * (`--auth-type=web`) or takes --otp. npm answers 202 and makes the version live a few minutes later.
+ *
+ * Pushing: the "Protect main" ruleset (since 2026-11-24) refuses direct pushes to main and requires a pull request
+ * with 0 approvals. The script tries a direct push first (it works again if the ruleset gets a bypass), then pushes
+ * `release/v<version>`, opens a PR and merges it with a merge commit (squash or rebase would leave the tagged commit
+ * off main), and fast-forwards the local main. Needs `gh auth login`.
+ *
  * Flags: --dry-run (change nothing, show the plan and the tarballs), --skip-checks (no biome/typecheck/test/build gate),
- * --no-push, --allow-branch (release from a branch other than main), --otp=<code> (npm 2FA; otherwise npm prompts),
+ * --no-push, --allow-branch (release from a branch other than main), --otp=<code> (npm 2FA; otherwise the browser),
  * --message="…" (the generated changeset's summary).
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -31,7 +42,7 @@ const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(`--${name}`);
 const option = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const positional = argv.filter((a) => !a.startsWith("--"));
-const command = ["version", "publish", "snapshot", "status", "all"].includes(positional[0]) ? positional.shift() : "all";
+const command = ["version", "publish", "push", "snapshot", "status", "all"].includes(positional[0]) ? positional.shift() : "all";
 const bump = positional.find((a) => BUMPS.includes(a));
 const dryRun = flag("dry-run");
 
@@ -67,12 +78,40 @@ function read(cmd, args) {
   }
 }
 
+/** Runs a command, its output captured: `{ ok, out }` (stdout + stderr). For steps whose failure has a fallback. */
+function attempt(cmd, args) {
+  console.log(`  $ ${cmd} ${args.join(" ")}`);
+  const result = spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8" });
+  const out = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
+  if (out) console.log(out.replace(/^/gm, "    "));
+  return { ok: result.status === 0, out };
+}
+
+/** The public packages, each with its folder, dependencies first (a package is published after the ones it needs). */
 function publicPackages() {
-  return readdirSync(join(ROOT, "packages"))
-    .map((dir) => join(ROOT, "packages", dir, "package.json"))
-    .filter(existsSync)
-    .map((file) => JSON.parse(readFileSync(file, "utf8")))
+  const pkgs = readdirSync(join(ROOT, "packages"))
+    .map((dir) => ({ dir: join(ROOT, "packages", dir), file: join(ROOT, "packages", dir, "package.json") }))
+    .filter(({ file }) => existsSync(file))
+    .map(({ dir, file }) => ({ ...JSON.parse(readFileSync(file, "utf8")), dir }))
     .filter((pkg) => !pkg.private);
+  const byName = new Map(pkgs.map((pkg) => [pkg.name, pkg]));
+  const ordered = [];
+  const seen = new Set();
+  const visit = (pkg) => {
+    if (seen.has(pkg)) return;
+    seen.add(pkg);
+    for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })) {
+      const inner = byName.get(dep);
+      if (inner && inner !== pkg) visit(inner);
+    }
+    ordered.push(pkg);
+  };
+  for (const pkg of pkgs) visit(pkg);
+  return ordered;
+}
+
+function releaseVersion() {
+  return JSON.parse(readFileSync(join(ROOT, "packages/core/package.json"), "utf8")).version;
 }
 
 function pendingChangesets() {
@@ -163,7 +202,7 @@ function bumpVersions() {
 }
 
 function commitVersions() {
-  const next = JSON.parse(readFileSync(join(ROOT, "packages/core/package.json"), "utf8")).version;
+  const next = releaseVersion();
   log(`Commit v${next}`);
   run("git", ["add", "-A"]);
   run("git", ["commit", "-m", `chore: version packages (v${next})`]);
@@ -174,7 +213,84 @@ function showPlan() {
   runSoft("pnpm", ["changeset", "status", "--verbose"]);
 }
 
-/** Publishes every public package whose version is not on npm yet, tags it, and pushes. */
+/**
+ * Packs each public package with pnpm and publishes the tarball with npm, dependencies first, skipping versions
+ * already on npm. `distTag` is npm's dist-tag (`latest`, or a snapshot's).
+ */
+function npmPublish(distTag = "latest") {
+  const dir = mkdtempSync(join(tmpdir(), "web-agents-release-"));
+  const otp = option("otp");
+  try {
+    for (const pkg of publicPackages()) {
+      if (read("npm", ["view", `${pkg.name}@${pkg.version}`, "version"])) {
+        console.log(`  ${pkg.name}@${pkg.version} is already on npm: skipped`);
+        continue;
+      }
+      run("pnpm", ["--dir", pkg.dir, "pack", "--pack-destination", dir]);
+      const tarball = join(dir, `${pkg.name.replace(/^@/, "").replace("/", "-")}-${pkg.version}.tgz`);
+      const auth = otp ? ["--otp", otp] : ["--auth-type=web"];
+      // provenance needs a CI OIDC token; a laptop publish has none
+      run("npm", ["publish", tarball, "--access", "public", "--tag", distTag, ...auth], { NPM_CONFIG_PROVENANCE: "false" });
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** One annotated tag per public package, `<name>@<version>`, as Changesets names them; existing tags are kept. */
+function tagRelease() {
+  log("Tag");
+  for (const pkg of publicPackages()) {
+    const tag = `${pkg.name}@${pkg.version}`;
+    if (read("git", ["rev-parse", "--verify", "--quiet", `refs/tags/${tag}`])) console.log(`  ${tag} exists`);
+    else run("git", ["tag", "-a", tag, "-m", tag]);
+  }
+}
+
+/**
+ * Pushes the release tags, then lands HEAD on main: directly when the branch rules allow it, else through
+ * `release/v<version>` and a pull request this script merges (merge commit, so the tagged commit is on main).
+ */
+function land() {
+  const version = releaseVersion();
+  const tags = publicPackages().map((pkg) => `refs/tags/${pkg.name}@${pkg.version}`);
+  log("Push the tags");
+  run("git", ["push", "origin", ...tags]);
+
+  log(`Land v${version} on ${MAIN}`);
+  if (attempt("git", ["push", "origin", `HEAD:refs/heads/${MAIN}`]).ok) return;
+
+  // "Protect main" requires a pull request (0 approvals): open one and merge it
+  if (!read("gh", ["auth", "token"])) {
+    fail(`${MAIN} needs a pull request and gh is not logged in: run \`gh auth login\`, then \`pnpm release:push\`.`);
+  }
+  const branch = `release/v${version}`;
+  console.log(`  ${MAIN} takes pull requests only: landing it through ${branch}`);
+  run("git", ["push", "--force-with-lease", "origin", `HEAD:refs/heads/${branch}`]);
+  const existing = read("gh", ["pr", "view", branch, "--json", "url,state", "--jq", 'select(.state == "OPEN") | .url']);
+  const url =
+    existing ||
+    read("gh", [
+      "pr",
+      "create",
+      "--base",
+      MAIN,
+      "--head",
+      branch,
+      "--title",
+      `chore: version packages (v${version})`,
+      "--body",
+      `Release v${version}: versions and CHANGELOGs, already published to npm and tagged. Opened and merged by \`scripts/release.mjs\` (${MAIN} takes pull requests only).`,
+    ]);
+  if (!url) fail(`Could not open a pull request for ${branch}: open it on GitHub and merge it with a merge commit.`);
+  console.log(`  pull request: ${url}`);
+  if (!attempt("gh", ["pr", "merge", url, "--merge", "--delete-branch"]).ok) {
+    fail(`Could not merge ${url} (a check or review it waits for?): merge it with a merge commit, then \`git pull\`.`);
+  }
+  run("git", ["pull", "--ff-only", "origin", MAIN]);
+}
+
+/** Publishes every public package whose version is not on npm yet, tags the release, and lands it on main. */
 function publishPackages() {
   if (dryRun) {
     log("Publish (dry run): the tarballs, at today's versions (a dry run does not apply the bump above)");
@@ -187,16 +303,23 @@ function publishPackages() {
   }
 
   log("Publish to npm");
-  const otp = option("otp");
-  // provenance needs a CI OIDC token; a laptop publish has none
-  run("pnpm", ["changeset", "publish", ...(otp ? ["--otp", otp] : [])], { NPM_CONFIG_PROVENANCE: "false" });
+  npmPublish();
+  tagRelease();
 
-  if (flag("no-push")) {
-    console.log("\n  Not pushed (--no-push): run `git push --follow-tags` when ready.");
-  } else {
-    log("Push commit + tags");
-    run("git", ["push", "--follow-tags", "origin", "HEAD"]);
+  if (flag("no-push")) console.log("\n  Not pushed (--no-push): run `pnpm release:push` when ready.");
+  else land();
+}
+
+/** `pnpm release:push`: lands a published, tagged release on main (after a push or merge that failed). */
+function push() {
+  preflight({ npm: false });
+  if (dryRun) {
+    log("Push (dry run)");
+    console.log(`  would push the v${releaseVersion()} tags, then land HEAD on ${MAIN} (directly, else release/v${releaseVersion()} + PR)`);
+    return;
   }
+  tagRelease();
+  land();
 }
 
 /** `pnpm release:version`: bump + commit, no gate, no publish. */
@@ -255,10 +378,7 @@ function snapshot() {
     run("pnpm", ["changeset", "version", "--snapshot", tag], changelogEnv());
     gate();
     log(`Publish to npm under "${tag}"`);
-    const otp = option("otp");
-    run("pnpm", ["changeset", "publish", "--tag", tag, "--no-git-tag", ...(otp ? ["--otp", otp] : [])], {
-      NPM_CONFIG_PROVENANCE: "false",
-    });
+    npmPublish(tag);
   } finally {
     // the tree was clean before: put it back (versions, CHANGELOGs, consumed and generated changesets)
     log("Restore the working tree");
@@ -279,6 +399,9 @@ switch (command) {
     break;
   case "publish":
     publish();
+    break;
+  case "push":
+    push();
     break;
   case "snapshot":
     snapshot();

@@ -235,14 +235,30 @@ curl -s $D/llms.txt | head -5
 ## Publishing the packages
 
 Releases are local, run by the maintainer from a clean, up-to-date `main` (`scripts/release.mjs`; no CI job publishes).
-One-time setup: own the `@webmcp-agents` scope on npm and `npm login`; `gh auth login` (the changelog links PRs).
+One-time setup: own the `@webmcp-agents` scope on npm and `npm login`; `gh auth login` (the changelog links PRs, and
+the release lands on `main` through a pull request).
 
 ```bash
 pnpm release --dry-run         # the plan, the gate, and the tarballs; nothing is written
-pnpm release                   # pending changesets → versions + CHANGELOGs → gate → commit → npm publish → push tags
+pnpm release                   # pending changesets → versions + CHANGELOGs → gate → commit → npm publish → tags → main
 pnpm release patch             # no changeset written? one is generated from the commits since the last release
 pnpm release:snapshot          # a throwaway prerelease under the `next` dist-tag, no commit
 ```
 
 `pnpm release:version` and `pnpm release:publish` split the release in two; `release:publish` again after a publish that
-failed half-way skips the versions already on npm. The seven public packages share one version (`fixed`). `pnpm turbo run check-exports` runs publint and are-the-types-wrong on every package.
+failed half-way skips the versions already on npm. `pnpm release:push` lands a published release on `main` again after
+a push or merge that failed. The public packages share one version (`fixed`).
+
+How a release reaches npm and `main`:
+
+- **npm, with 2FA.** Each package is packed by pnpm (which rewrites `workspace:` versions) and published by `npm publish`,
+  dependencies first. npm opens the browser for the account's 2FA, or takes `--otp=<code>`. pnpm's own publish can't:
+  it reports npm's 2FA challenge as `E404 Not Found - PUT`, with or without `--otp`. npm accepts each upload (202) and
+  the version goes live a few minutes later.
+- **Tags.** One annotated tag per package, `@webmcp-agents/<package>@<version>`, pushed to GitHub. No ruleset covers tags.
+- **`main` takes pull requests only.** The "Protect main" ruleset (since 2026-11-24; v0.4.0 was the last release pushed
+  straight to `main`) refuses direct pushes, for everyone, and requires a pull request with 0 approvals. `git push
+  --tags` doesn't get past it either: GitHub checks each ref on its own. So after the tags, the script tries a direct push,
+  then pushes `release/v<version>`, opens a pull request and merges it with a merge commit (a squash or rebase would
+  leave the tagged commit off `main`), and fast-forwards the local `main`. To push directly again, add a bypass actor to
+  the ruleset (repository Settings → Rules → Rulesets → Protect main): the script then lands the commit without a PR. `pnpm turbo run check-exports` runs publint and are-the-types-wrong on every package.
