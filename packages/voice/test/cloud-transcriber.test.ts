@@ -125,7 +125,9 @@ describe("createCloudTranscriber", () => {
       },
     });
     const stop = transcriber.subscribe!(() => {});
-    await expect.poll(() => transcriber.status!(), { timeout: 10_000 }).toMatchObject({ state: "unavailable", code: "voice_not_configured" });
+    await expect
+      .poll(() => transcriber.status!(), { timeout: 10_000 })
+      .toMatchObject({ state: "unavailable", code: "voice_not_configured" });
     stop();
     expect(sent).toEqual(["GET"]);
   });
