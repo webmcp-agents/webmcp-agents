@@ -96,3 +96,6 @@ downloading.
   ([Confirm before it runs](/build/confirm-before-it-runs)).
 - **The agent** (`concierge`) lives in `src/webmcp-agents/agents.ts` and is shared by the chat, the Vite dev plugin and `api/chat.ts`
   ([Define an agent](/build/define-an-agent)).
+- **Knowledge as a skill.** The baggage rules are `skills/baggage-allowance/SKILL.md`, with odd-sized items in a
+  reference file the model reads only when asked about one. `skillsFrom` reads the folder in `vite.config.ts` and
+  `api/chat.ts`; the page never holds the text ([Agent skills](/more/agent-skills)).

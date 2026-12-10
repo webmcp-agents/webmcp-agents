@@ -17,6 +17,9 @@ Turbopack) with **shadcn/ui** (Tailwind v4). It exists to show five things the V
   shadcn/ui's AI patterns: Message Scroller, Tool (Trace), Subagent, Reasoning, Prompt Input, Model Selector.
 - **The key never reaches the client**: it lives in a `server-only` module and is tainted with React's
   `experimental_taintUniqueValue`, so a Server Component can't pass it to a client component by accident.
+- **A skill on the server.** `skills/returns-policy/SKILL.md` holds the returns policy; `app/api/chat/route.ts` reads
+  the folder with `skillsFrom` and `next.config.ts` traces it into the function
+  ([Agent skills](/more/agent-skills)).
 - **Observability that is off until you point it somewhere.** `lib/observability.ts` is one `defineObservability()`;
   the chat route exports each model step through it, `app/api/telemetry/route.ts` relays the page's spans
   (`<ObserveAgents>` in `providers.tsx`) through the same layer. With no `OTEL_*` variable nothing is exported and the app

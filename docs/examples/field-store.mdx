@@ -66,6 +66,11 @@ Promo code `WELCOME10` takes 10% off; shipping is free from $100.
 (`delegate_to_checkout`) that sees only the cart and checkout tools, and the order is still confirmed by the person's click
 on the page. [Define an agent](/build/define-an-agent) teaches both shapes.
 
+The store's returns policy is a skill, not part of the instructions: `skills/returns-policy/SKILL.md`, read by
+`skillsFrom` in `vite.config.ts` (the dev plugin) and in `api/chat.ts` (the deployed route, with the folder shipped by
+`includeFiles` in `vercel.json`). Ask "can I return a mug?" and the chat shows the skill being loaded before the answer
+([Agent skills](/more/agent-skills)).
+
 ## The chat: themed, in Arabic, and masked
 
 - **Themed.** `src/lib/chat-theme.ts` is a `defineChatTheme({ light, dark })` in the shop's green, passed as `theme` to `<AgentChat>`

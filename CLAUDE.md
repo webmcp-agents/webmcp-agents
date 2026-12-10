@@ -71,15 +71,17 @@ examples/ui/            @webmcp-agents/examples-ui (private, source only): the s
                         app's CSS imports it + `@source "../"`). Components import each other relatively; `shadcn add` from
                         examples/ui writes `@/` imports that must be made relative.
 examples/playground/    demo storefront; every action is a WebMCP tool (useWebTool + React Hook Form, an app-wide catalog with `match`,
-                        one declarative form as the alternative); voice mode on device (createCascadeVoice, Whisper + Supertonic)
+                        one declarative form as the alternative); voice mode on device (createCascadeVoice, Whisper + Supertonic);
+                        skills/shipping (a skill with no agent defined)
 examples/ecommerce/     "Field Store" example (React Router 7): an app-wide catalog, component tools (the cart drawer's exist only
                         while it is open), confirm-gated checkout; data/ (mock JSON + pure queries), store/ (module stores: cart,
                         ui, cart-rules, chat-locale), lib/navigate.ts (the router's navigate for module tools), lib/chat-theme.ts (the themed
                         chat), the footer's Arabic toggle (RTL chat), a `sensitive` card number on checkout, e2e/ (Playwright);
-                        checkout confirms in the chat too, the `ui` catalog (`ask_choice` for sizes) and `textSelection`
+                        checkout confirms in the chat too, the `ui` catalog (`ask_choice` for sizes) and `textSelection`;
+                        skills/returns-policy (skillsFrom in vite.config.ts and api/chat.ts, `includeFiles` in vercel.json)
 examples/flights/       "Skyline" example: search in the URL, results tools with `match` on the results route, forms on React Hook
                         Form (traveler details on TanStack Form), confirm-gated booking; dictation (createBrowserTranscriber)
-                        and read-aloud (createLocalSpeaker) in src/webmcp-agents/voice.ts
+                        and read-aloud (createLocalSpeaker) in src/webmcp-agents/voice.ts; skills/baggage-allowance
 examples/nextjs/        "Field Store on Next.js" (App Router, port 5176): Server Components render pages, client components hold
                         the tools, the chat is the registry's agent-chat block, lib/env.server.ts taints the key. tsconfig maps
                         `@/components/ui/*` to examples/ui for the registry blocks. Consumes the packages' dist (predev builds

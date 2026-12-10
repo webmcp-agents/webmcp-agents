@@ -79,6 +79,9 @@ below from a sentence: "add three mugs and check out with code 123".
   router. [Tools across your app](/build/tools-across-your-app).
 - **One declarative form,** labelled as the alternative in the UI, with `useToolAnswer` so it can hide itself after applying
   a code. [Declarative forms](/more/declarative-forms).
+- **A skill without an agent.** `skills/shipping/SKILL.md` holds the delivery rules; `vite.config.ts` and `api/chat.ts`
+  pass `skillsFrom(…)` to the chat endpoint. The playground defines no agent, so the default assistant sees every
+  skill. [Agent skills](/more/agent-skills).
 
 ## Try it
 

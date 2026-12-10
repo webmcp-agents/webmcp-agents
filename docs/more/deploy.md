@@ -228,7 +228,9 @@ of yours); with your own, test what your guards promise.
   `same-origin` plus COEP `require-corp`) makes WASM several times faster but breaks third-party embeds, so the
   `vercel.json` files do not set it.
 - **Skills on disk.** `skillsFrom(dir)` reads the folder when the route loads, so a serverless function needs the files
-  with it: in Next.js, `outputFileTracingIncludes: { "/api/chat": ["./skills/**/*"] }` in `next.config.ts`
+  with it: in Next.js, `outputFileTracingIncludes: { "/api/chat": ["./skills/**/*"] }` in `next.config.ts`; for a
+  Vercel function outside Next.js, `"includeFiles": "skills/**"` on `api/chat.ts` in `vercel.json`, with the folder
+  read next to the function (`skillsFrom(new URL("../skills/", import.meta.url))`), as the Vite examples do
   ([Agent skills](/more/agent-skills), [Remote skills](/security/remote-skills) for skills fetched at runtime).
 - **ONNX Runtime's WASM** (about 27 MB) is a static asset of the build; it is fetched only after a visitor chooses On-device
   and clicks Download.
