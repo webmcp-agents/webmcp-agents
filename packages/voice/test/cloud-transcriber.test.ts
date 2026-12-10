@@ -56,7 +56,8 @@ describe("createCloudTranscriber", () => {
     })();
 
     audio.push(...phrase(1));
-    await expect.poll(() => chunks.length).toBe(1);
+    // the first request loads the handler and its model stand-in: slower than a poll's default second on a cold runner
+    await expect.poll(() => chunks.length, { timeout: 10_000 }).toBe(1);
     expect(chunks[0]).toEqual({ text: "Add two mugs.", final: true });
 
     audio.push(...phrase(1));
@@ -124,7 +125,7 @@ describe("createCloudTranscriber", () => {
       },
     });
     const stop = transcriber.subscribe!(() => {});
-    await expect.poll(() => transcriber.status!()).toMatchObject({ state: "unavailable", code: "voice_not_configured" });
+    await expect.poll(() => transcriber.status!(), { timeout: 10_000 }).toMatchObject({ state: "unavailable", code: "voice_not_configured" });
     stop();
     expect(sent).toEqual(["GET"]);
   });
