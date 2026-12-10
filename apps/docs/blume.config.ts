@@ -52,6 +52,8 @@ export default defineConfig({
   // One site: the landing page (pages/index.astro) is the home, every docs route mounts under /docs.
   basePath: "/docs",
   github: { owner: "mustafaskyer", repo: "web-agents", dir: "apps/docs" },
+  // The mark beside the title in the docs header. The file paints in currentColor and Blume inlines it, so it follows the theme.
+  logo: { image: "/logo.svg" },
   theme: {
     // the landing page's typefaces, so both halves of the site read as one
     fonts: { display: "ibm-plex-sans", body: "ibm-plex-sans", mono: "ibm-plex-mono" },
@@ -70,8 +72,8 @@ export default defineConfig({
   deployment: { site: SITE_URL },
   variables: { "site-url": SITE_URL },
   seo: {
-    // Per-page social cards for the docs, in the landing's dark palette with the agent cursor as the mark. The home and
-    // Demos pages use metadata-gen's card instead (public/metadata/og.png, components/social-meta.astro).
+    // Per-page social cards for the docs, in the landing's dark palette with the site's mark. The home and Demos pages
+    // use the brand's own card instead (public/metadata/og.png, from brand/og.svg; components/social-meta.astro).
     og: {
       logo: "./public/logo.svg",
       palette: { background: "#0a0a0a", foreground: "#fafafa", muted: "#a3a3a3", border: "#262626", accent: "#fafafa" },
