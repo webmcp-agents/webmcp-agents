@@ -987,26 +987,28 @@
   }
 }
 
-/* ---------- the site's brand: the agent cursor beside the wordmark ---------- */
+/* ---------- the site's brand: the W A mark, its cursor in the agent's colour, beside the wordmark ---------- */
 .brand-mark {
   flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: auto;
+  height: 1.0625rem;
+  overflow: visible;
+  fill: currentColor;
+}
+.brand-cursor {
   fill: var(--agent);
-  stroke: var(--background);
-  stroke-width: 1.4;
-  filter: drop-shadow(0 1px 2px color-mix(in oklab, var(--agent) 45%, transparent));
+  /* in the mark's own units (48 tall): about a pixel on screen */
   transition: transform 0.2s ease;
 }
-a:hover .brand-mark {
-  transform: translate(1px, 1px) rotate(-6deg);
+a:hover .brand-cursor {
+  transform: translate(3px, 3px);
 }
 .brand-name {
   font-size: 0.9375rem;
   letter-spacing: -0.01em;
 }
 @media (prefers-reduced-motion: reduce) {
-  .brand-mark {
+  .brand-cursor {
     transition: none;
   }
 }

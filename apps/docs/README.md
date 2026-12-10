@@ -55,13 +55,13 @@ control the tool found (`[data-agent-active]`), holds it 2.5 s, then makes the t
 
 ### Social cards and icons
 
-The home and Demos pages share one social card, `public/metadata/og.png`, made with
-[metadata-gen](https://metadata-gen.micka.design) from `metadata.config.json` (the agent cursor, `public/logo.svg`, on the
-landing's dark palette). Re-run `npx metadata-gen` in this folder to change it; it also writes the favicon set and
-`site.webmanifest` to `public/metadata/`. Copy `favicon.svg`, `favicon.ico` and `apple-touch-icon.png` from there to
-`public/`, where Blume picks them up by name; metadata-gen's own `favicon.svg` is a lettermark, so ours is drawn by hand
-from the cursor's path. `components/social-meta.astro` writes the two pages' OG and Twitter tags. Docs pages get Blume's
-per-page cards (`seo.og` in `blume.config.ts`, same palette and mark). `og:image` must be absolute, so every image tag
+Every icon and card is a picture of the brand in `brand/` at the repo root (`brand/README.md` lists the files and how
+each one here is made from them). The home and Demos pages share one social card, `public/metadata/og.png`, a raster
+of `brand/og.svg`; the favicon set in `public/metadata/` and the three files Blume picks up by name from `public/`
+(`favicon.svg`, `favicon.ico`, `apple-touch-icon.png`) come from `brand/icon.svg` and `brand/avatar.svg`.
+`public/logo.svg` is the mark in `currentColor`: Blume inlines it in the docs header (`logo` in `blume.config.ts`) and
+paints it on the docs pages' per-page cards (`seo.og`, same palette). The landing draws the same paths in
+`components/ui/opendesigns-logo.tsx`. `components/social-meta.astro` writes the two pages' OG and Twitter tags. `og:image` must be absolute, so every image tag
 builds for `https://webmcp-agents.dev`; set `SITE_URL` only for a preview build on another origin.
 
 ### The site is an example app
