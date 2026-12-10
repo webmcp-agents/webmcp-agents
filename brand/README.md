@@ -17,8 +17,8 @@ The mark is the letters W and A and the agent cursor, read left to right: **W A 
 | `logo-light.svg`, `logo-dark.svg` | the mark and the name on one line | READMEs, slides, press |
 | `icon.svg` | the small-size cut on a rounded dark tile, 32 × 32 | favicons |
 | `avatar.svg` | the mark on a full-bleed dark square, 512 × 512 | app icons and avatars (the platform rounds the corners) |
-| `github-avatar.png` | `avatar.svg` at 512 px, the mark a little smaller | the GitHub organization's picture |
-| `social-preview.svg`, `github-social-preview.png` | the logo and the pitch, 1280 × 640 | the repository's social preview |
+| `github-avatar.svg`, `github-avatar.png` | the mark in ink on a paper square, 512 × 512 | the GitHub organization's picture |
+| `social-preview.svg`, `github-social-preview.png` | the logo and the pitch in ink on paper, 1280 × 640 | the repository's social preview |
 | `og.svg` | the site's social card, 1200 × 630 | `apps/docs/public/metadata/og.png` |
 
 `light` and `dark` name the background a file is for: `-light` is dark ink for a light page, `-dark` is light ink for a
@@ -64,7 +64,7 @@ path constants in `opendesigns-logo.tsx` together, then render the PNGs again wi
 
 ## GitHub
 
-GitHub's pictures are uploaded by hand; nothing in the repository sets them.
+GitHub's pictures are the light version, ink on paper, and are uploaded by hand; nothing in the repository sets them.
 
 - Organization picture: `github-avatar.png` (Organization settings, Profile picture).
 - Repository card: `github-social-preview.png` (Repository settings, Social preview).
