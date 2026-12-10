@@ -20,8 +20,27 @@ for (const entry of ["index.js", "agent.js"]) {
   if (hit) problems.push(`dist/${entry} holds provider code (${hit[0]})`);
 }
 
+// The UI catalog is opt-in (R-UI-1): the main entry and every chunk it loads hold no catalog component and no
+// checker; they live in `ui.js` (and chunks only it loads), so a page that never imports `/ui` ships none of it.
+// string literals, not names: comments in the main entry may mention the components
+const CATALOG =
+  /["'`](?:ask_confirmation|ask_choice|ask_form|show_list|show_card|show_table|show_details|show_notice)["'`]|the catalog does not support/;
+const loaded = new Set();
+const visit = (file) => {
+  if (loaded.has(file)) return;
+  loaded.add(file);
+  const code = readFileSync(file, "utf8");
+  for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+\.js)["']/g)) visit(join(file, "..", m[1]));
+};
+visit(join(dist, "index.js"));
+for (const file of loaded) {
+  const hit = readFileSync(file, "utf8").match(CATALOG);
+  if (hit) problems.push(`${file} (loaded by dist/index.js) holds catalog code (${hit[0]})`);
+}
+if (!readFileSync(join(dist, "ui.js"), "utf8").match(/["'`]ask_choice["'`]/)) problems.push("dist/ui.js does not hold the catalog");
+
 if (problems.length) {
   console.error(`check-build: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
-console.log("check-build: no provider code in the client entries or the types");
+console.log("check-build: no provider code in the client entries or the types, no catalog code in the main entry");

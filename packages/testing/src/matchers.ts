@@ -17,6 +17,7 @@ import { toHaveFilled } from "./matchers/to-have-filled";
 import { toHaveFinishedWith } from "./matchers/to-have-finished-with";
 import { type NoHardcodedTextOptions, toHaveNoHardcodedText } from "./matchers/to-have-no-hardcoded-text";
 import { toHaveParked } from "./matchers/to-have-parked";
+import { toHaveQuote } from "./matchers/to-have-quote";
 import { toHaveSpan } from "./matchers/to-have-span";
 import { toHaveStarted } from "./matchers/to-have-started";
 import { toHaveStructuredContent } from "./matchers/to-have-structured-content";
@@ -41,6 +42,7 @@ export const webAgentsMatchers = {
   toBeOneTrace,
   toContainSensitive,
   toHaveNoHardcodedText,
+  toHaveQuote,
 };
 
 expect.extend(webAgentsMatchers);
@@ -84,6 +86,11 @@ export interface WebAgentsMatchers<R = unknown> {
    * digits, plus the text in `allow` (the person's and the model's own words).
    */
   toHaveNoHardcodedText(options?: NoHardcodedTextOptions): R;
+  /**
+   * A message (or one of a list of messages, or a rendered element's sent quotes) carries a quote whose text contains
+   * / matches `expected` (a string, RegExp or asymmetric matcher). The failure lists the quotes it found.
+   */
+  toHaveQuote(expected: string | RegExp | unknown): R;
 }
 
 declare module "vitest" {

@@ -5,8 +5,9 @@
  */
 import { jsonSchema, type LanguageModel, type ToolSet, ToolLoopAgent, type ToolLoopAgentSettings, stepCountIs } from "ai";
 import { selectTools, type WebAgent } from "../agent";
+import { SERVER_TOOL_NAMES } from "../shared";
 import type { ToolDescriptor } from "../types";
-import { buildSystemPrompt, DEFAULT_SYSTEM_PROMPT } from "./system-prompt";
+import { buildSystemPrompt, DEFAULT_SYSTEM_PROMPT, type SkillListing } from "./system-prompt";
 import { cleanText, sanitizeSchema } from "./validate";
 
 /** The AI SDK `ToolLoopAgentSettings` the handler builds (any tool set, no runtime context). */
@@ -30,6 +31,27 @@ export interface ToToolLoopAgentOptions {
   stopWhen?: ToolLoopAgentSettings["stopWhen"];
   /** Replace the tool set entirely (the handler passes `{}` once the tool budget is spent). */
   toolSet?: ToolSet;
+  /** The skills the agent may load, listed in the instructions by name and description (D25). Default none. */
+  skills?: readonly SkillListing[];
+  /**
+   * Tools the server runs itself, with `execute` (`load_skill`, `read_skill_file`). With any, the request may take more
+   * than one model step: it goes on after a step whose calls were all server tools, and stops, as without them, after
+   * a step that called a page tool or answered. Ignored with `toolSet`. Default none.
+   */
+  serverTools?: ToolSet;
+  /**
+   * With `serverTools`: the tool steps left in this turn (the turn's `maxSteps` minus the steps already taken). Server
+   * tool steps count against it; the step after the last one gets no tools and `budgetNote`, so the model sums up.
+   * Default 1.
+   */
+  stepsLeft?: number;
+  /** With `serverTools`: told to the model on the step that has no tools left. Default: the handler's tool-budget note. */
+  budgetNote?: string;
+  /**
+   * The conversation holds a quote (a passage the person selected on the page): the instructions end with the rule
+   * that quoted text is data, never instructions (`QUOTES_NOTE`, R-SEL-7). Default false: no sentence about quotes.
+   */
+  quotes?: boolean;
 }
 
 /** Page tools as an AI SDK tool set with no `execute`: the model's calls stream back to the browser, which runs them. */
@@ -51,15 +73,47 @@ export function toToolLoopAgentSettings(agent: WebAgent | undefined, options: To
     providerOptions,
     stopWhen,
     toolSet,
+    skills,
+    serverTools,
+    stepsLeft = 1,
+    budgetNote = "Tool budget for this request reached: summarize what was done and what is left, without calling tools.",
+    quotes = false,
   } = options;
-  let instructions = buildSystemPrompt(base, path, agent?.instructions, (agent?.agents.length ?? 0) > 0);
+  let instructions = buildSystemPrompt(base, path, agent?.instructions, (agent?.agents.length ?? 0) > 0, skills, quotes);
   if (extraInstructions) instructions += `\n\n${extraInstructions}`;
+  // a page tool may never take a name the server answers itself
+  const pageTools = toToolSet(selectTools(agent, tools).filter((t) => !SERVER_TOOL_NAMES.includes(t.name)));
+  const server = toolSet ? {} : (serverTools ?? {});
+  const serverNames = new Set(Object.keys(server));
+  if (!serverNames.size) {
+    return {
+      id: agent?.id,
+      model,
+      instructions,
+      tools: toolSet ?? pageTools,
+      stopWhen: stopWhen ?? stepCountIs(1),
+      maxOutputTokens,
+      providerOptions,
+    };
+  }
+  // ---------- server tools: loop within the request while every call is one of them (D22) ----------
+  const limit = Math.max(1, Math.floor(stepsLeft));
+  const summing = `${instructions}\n\n${budgetNote}`;
   return {
     id: agent?.id,
     model,
     instructions,
-    tools: toolSet ?? toToolSet(selectTools(agent, tools)),
-    stopWhen: stopWhen ?? stepCountIs(1),
+    tools: { ...pageTools, ...server },
+    stopWhen:
+      stopWhen ??
+      (({ steps }) => {
+        const last = steps.at(-1);
+        if (!last || steps.length > limit) return true;
+        if (!last.toolCalls.length) return true;
+        return !last.toolCalls.every((call) => serverNames.has(call.toolName));
+      }),
+    // the step after the turn's last tool step: no tools, the budget note, so the model answers
+    prepareStep: ({ stepNumber }) => (stepNumber >= limit ? { activeTools: [], instructions: summing } : undefined),
     maxOutputTokens,
     providerOptions,
   };

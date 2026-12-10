@@ -2,13 +2,16 @@
 /**
  * A WebMCP tool call as shadcn/ui's Tool pattern (a Trace line with its input and output). One state the AI SDK has
  * no word for: a call **parked on the page**, waiting for the person's own click (an order, a booking). It renders as
- * an Item without approve/deny buttons: the click happens on the page, not in the chat, so a script can never confirm
- * on the person's behalf.
+ * an Item with the prompt and, when core's confirm gate is the one waiting, Confirm and Decline buttons. The buttons
+ * have no handler: they spread `phase.confirmProps` / `phase.declineProps` (a marker naming the tool, and an
+ * accessible name), and core itself accepts only the person's trusted click on such a marker inside library UI (the
+ * chat block's `data-web-agents-ui` root). A script's click, or the agent, can never confirm on the person's behalf.
  */
 import { createTranslator, redactToolCall, type ToolPhase, type Translate } from "@webmcp-agents/chat";
 import type { UIMessage } from "ai";
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
-import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { Button } from "@/components/ui/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import {
   Trace,
   TraceCollapsible,
@@ -64,6 +67,16 @@ export function AgentTool({ part, phase, t = english }: { part: AgentToolPart; p
           <ItemTitle>{t("trace.confirmTitle")}</ItemTitle>
           <ItemDescription>{phase?.prompt ?? t("trace.confirmFallback", { tool: words })}</ItemDescription>
         </ItemContent>
+        {phase?.confirmProps && phase.declineProps && (
+          <ItemActions>
+            <Button size="sm" {...phase.confirmProps} data-wa-part="toolConfirm">
+              {t("tool.confirm")}
+            </Button>
+            <Button size="sm" variant="outline" {...phase.declineProps} data-wa-part="toolDecline">
+              {t("tool.decline")}
+            </Button>
+          </ItemActions>
+        )}
       </Item>
     );
   }

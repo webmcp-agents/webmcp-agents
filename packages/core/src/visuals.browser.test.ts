@@ -13,7 +13,7 @@ import {
 } from "@webmcp-agents/testing";
 import { onAgentEvent } from "./events";
 import { type AgentVisuals, installAgentVisuals } from "./visuals";
-import { CONFIRM, TARGET } from "./confirm";
+import { CONFIRM, CONFIRM_ATTR, DECLINE_ATTR, TARGET } from "./confirm";
 import { UI_HOST_ATTR } from "./user-yield";
 import { defineWebTool, registerWebTool, toModelContextTool } from "./web-tool";
 
@@ -92,6 +92,8 @@ describe("installAgentVisuals", () => {
     expect(button.hasAttribute("data-tool-submit-active")).toBe(true);
     const park = rec.events.find((e) => e.type === "park");
     expect(park && "prompt" in park && park.prompt).toContain("Go");
+    // a paused declarative form is not the confirm gate: nothing in the chat can answer it
+    expect(park).not.toHaveProperty("confirm");
 
     await userEvent.click(button);
     expect(resultText(await pending)).toContain("placed");
@@ -320,5 +322,62 @@ describe("installAgentVisuals", () => {
     expect(pageHandler).toBe(0);
     expect(rec.types().filter((t) => t === "park")).toHaveLength(1);
     expect(rec.types()).toContain("result");
+  }, 10_000);
+
+  /** A requireConfirmation tool on a page control, parked by the cursor, and the chat's two buttons for it. */
+  async function parkedForChat(): Promise<{
+    name: string;
+    button: HTMLButtonElement;
+    confirm: HTMLButtonElement;
+    decline: HTMLButtonElement;
+    pending: ReturnType<ReturnType<typeof modelContext>["executeTool"]>;
+    counts: { page: number; executed: number };
+    off: () => void;
+  }> {
+    const name = uniqueName("t_order");
+    const button = fixture(`<button type="button" toolname="${name}">Place order</button>`).querySelector("button") as HTMLButtonElement;
+    const counts = { page: 0, executed: 0 };
+    button.addEventListener("click", () => counts.page++);
+    const off = registerWebTool(
+      defineWebTool({
+        id: name,
+        description: "d",
+        requireConfirmation: true,
+        execute: () => {
+          counts.executed++;
+          return "placed";
+        },
+      }),
+    );
+    const chat = fixture(
+      `<div ${UI_HOST_ATTR}><button type="button" ${CONFIRM_ATTR}="${name}">Confirm</button><button type="button" ${DECLINE_ATTR}="${name}">Decline</button></div>`,
+    );
+    const [confirm, decline] = chat.querySelectorAll("button") as unknown as [HTMLButtonElement, HTMLButtonElement];
+    const pending = modelContext().executeTool(name, {});
+    await until(() => !!document.querySelector(".agent-cursor.is-waiting"), 4000, "parked");
+    const park = rec.events.find((e) => e.type === "park");
+    expect(park).toMatchObject({ type: "park", tool: name, confirm: true });
+    return { name, button, confirm, decline, pending, counts, off };
+  }
+
+  it("runs the tool once after a Confirm in the chat; no click reaches the page control", async () => {
+    const { confirm, pending, counts, off } = await parkedForChat();
+    await userEvent.click(confirm);
+    expect(resultText(await pending)).toBe("placed");
+    off();
+    expect(counts.executed).toBe(1);
+    expect(counts.page).toBe(0);
+    expect(rec.types()).toContain("result");
+  }, 10_000);
+
+  it("leaves the control after a Decline in the chat, without running the tool", async () => {
+    const { decline, pending, counts, off } = await parkedForChat();
+    await userEvent.click(decline);
+    const text = resultText(await pending);
+    off();
+    expect(text).toMatch(/^Error \[cancelled\]: .*the user declined/);
+    expect(counts.executed).toBe(0);
+    expect(counts.page).toBe(0);
+    await until(() => !document.querySelector(".agent-cursor.is-waiting"), 2000, "the cursor left the control");
   }, 10_000);
 });

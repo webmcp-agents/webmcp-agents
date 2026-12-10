@@ -38,12 +38,21 @@ ANTHROPIC_API_KEY=…
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `path` | `string` | `"/api/chat"` | Where to mount the endpoint. Only that exact path (or with a trailing `/`) is served. |
-| `handler` | `(req: Request) => Promise<Response>` | `createChatHandler({ env, agents, tools, session, requireAgent })` | The handler to serve. The default reads the provider keys and `WEB_AGENTS_*` from the project's `.env` files, falling back to `process.env`. Pass your own to serve the same handler as production. |
+| `handler` | `(req: Request) => Promise<Response>` | `createChatHandler({ env, agents, tools, skills, session, requireAgent })` | The handler to serve. The default reads the provider keys and `WEB_AGENTS_*` from the project's `.env` files, falling back to `process.env`. Pass your own to serve the same handler as production. |
 | `secretGuard` | `boolean` | `true` | Refuse to start `vite dev` when a `VITE_*` variable is named like a secret (`*_API_KEY`, `*_SECRET`, `*_TOKEN`): Vite inlines every `VITE_` variable into the browser bundle. The error names the variable. |
 | `agents` | `readonly WebAgent[]` | not set | The page's agents ([`defineWebAgent`](./define-web-agent.md)) for the default handler: the same list the page passes to `<AgentChat>`. Without it, a request naming an agent is refused; with it, a request naming none is (`requireAgent`, as in production). |
 | `tools` | `readonly (string \| WebTool)[]` | not set (all) | The tools the page may offer the model, for the default handler: see [`createChatHandler`](./create-chat-handler.md)'s `tools`. Pass the list production uses. |
 | `session` | `false \| ChatSessionOptions` | `{}` (on) | Chat sessions for the default handler, so dev runs the production path. The secret is `WEB_AGENTS_SESSION_SECRET` from the `.env` files, else random per dev server. With `TURNSTILE_SECRET_KEY` in the `.env` files, a session needs a solved [Turnstile](./create-chat-handler.md#turnstile) challenge. See [Sessions](./create-chat-handler.md#sessions). |
-| `envKeys` | `(key: string) => boolean` | `*_API_KEY`, `AI_GATEWAY_*`, `VERCEL_OIDC_TOKEN`, `WEB_AGENTS_*` | Which variables from the `.env` files (and `process.env`) reach the default handler. |
+| `skills` | `SkillSources` | not set | The [agent skills](../../more/agent-skills.mdx) for the default handler: pass the same list as production ([`createChatHandler`](./create-chat-handler.md)'s `skills`), so `vite dev` lists and loads the same skills. The agents' skill names are checked when the dev server starts. |
+| `transcriptionPath` | `string \| false` | `"/api/transcribe"` | Where the dictation endpoint ([`createTranscriptionHandler`](./create-transcription-handler.md)) is served, with the same `.env` keys; `false` serves none. |
+| `transcription` | `TranscriptionHandlerOptions` | the handler's defaults | Options for that endpoint (`model`, `maxDurationMs`, `guard`…). |
+| `speechPath` | `string \| false` | `"/api/speech"` | Where read-aloud's speech endpoint ([`createSpeechHandler`](./create-speech-handler.md)) is served, with the same `.env` keys; `false` serves none. |
+| `speech` | `SpeechHandlerOptions` | the handler's defaults | Options for that endpoint (`model`, `voice`, `maxChars`, `guard`…). |
+| `realtimePath` | `string \| false` | `"/api/realtime"` | Where voice mode's realtime endpoint ([`createRealtimeHandler`](./create-realtime-handler.md), what `createRealtimeVoice` asks for a session credential) is served. It gets the same `agents` and `tools` as the chat, and its provider key comes from the same `.env` files; `false` serves none. |
+| `realtime` | `RealtimeHandlerOptions` | the handler's defaults | Options for that endpoint (`model`, `voice`, `maxDurationMs`, `guard`…). |
+| `elevenlabsPath` | `string \| false` | `"/api/elevenlabs"` | Where voice mode's ElevenLabs endpoint ([`createElevenLabsHandler`](./create-eleven-labs-handler.md)) is served. Served only when an agent id is known (`elevenlabs.agentId`, or `ELEVENLABS_AGENT_ID` in the `.env` files); `ELEVENLABS_API_KEY` comes from the same files. `false` serves none. |
+| `elevenlabs` | `Partial<ElevenLabsHandlerOptions>` | the chat's `tools`, the `.env` files' env | Options for that endpoint (`agentId`, `maxDurationMs`, `idleMs`, `guard`…). |
+| `envKeys` | `(key: string) => boolean` | `*_API_KEY`, `AI_GATEWAY_*`, `VERCEL_OIDC_TOKEN`, `WEB_AGENTS_*`, `TURNSTILE_SECRET_KEY`, `ELEVENLABS_AGENT_ID` | Which variables from the `.env` files (and `process.env`) reach the default handler. |
 
 ## Returns
 

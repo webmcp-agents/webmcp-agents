@@ -6,6 +6,10 @@
     // "@/" alias): src and shared are one folder
     "rootDirs": ["./src", "../shared"],
     "paths": {
+      // the vendor package voice mode loads, as a type stand-in (not installed here)
+      "@elevenlabs/client": [
+        "../shared/vendors/elevenlabs-client.d.ts"
+      ],
       "@/components/ui/*": ["../../../examples/ui/src/components/*"],
       "@/*": ["./src/*", "../shared/*"]
     }

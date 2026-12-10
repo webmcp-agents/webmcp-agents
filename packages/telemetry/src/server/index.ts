@@ -12,7 +12,7 @@
 export { resolveTarget } from "./config";
 export { defineObservability, otlp } from "./observability";
 export { RELAY_MAX_BYTES } from "./relay";
-export type { CustomSpanOptions, Observability, ObservabilityConfig, TelemetryRelayOptions } from "./types";
+export type { CustomSpanOptions, Observability, ObservabilityConfig, TelemetryRelayOptions, VoiceRequestInfo } from "./types";
 export * from "../semconv";
 export type {
   Attributes,

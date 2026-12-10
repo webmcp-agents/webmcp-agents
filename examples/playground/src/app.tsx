@@ -1,5 +1,7 @@
 import { AgentChat, createCloudAdapter, turnstileHeaders } from "@webmcp-agents/chat";
 import { createLocalAdapter, DEFAULT_MODEL } from "@webmcp-agents/local-agent";
+import { createCascadeVoice } from "@webmcp-agents/voice";
+import { createLocalSpeaker, createLocalTranscriber } from "@webmcp-agents/voice/local";
 import { WebAgentsProvider } from "@webmcp-agents/react";
 import { lazy, Suspense } from "react";
 import { CartPanel } from "./components/cart-panel";
@@ -23,6 +25,11 @@ const SITE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 const cloud = createCloudAdapter({ sessionHeaders: SITE_KEY ? turnstileHeaders({ siteKey: SITE_KEY }) : undefined });
 const ADAPTERS = [cloud, createLocalAdapter({ models: [DEFAULT_MODEL, "onnx-community/Qwen3-1.7B-ONNX"] })];
 
+// Voice mode: the chat's voice button. The person's words are heard and the replies spoken on the device (Whisper base
+// and Supertonic 3, downloaded only after the person agrees); the agent is whichever adapter the chat runs, the cloud
+// one by default. With the on-device agent picked too, a spoken turn makes no network request.
+const voice = createCascadeVoice({ transcriber: createLocalTranscriber(), speaker: createLocalSpeaker() });
+
 export default function App() {
   const { page } = usePage();
 
@@ -37,6 +44,7 @@ export default function App() {
 
       <AgentChat
         adapters={ADAPTERS}
+        voice={voice}
         position={import.meta.env.DEV ? "bottom-left" : "bottom-right"}
         getSnapshot={exportSnapshot}
         applySnapshot={({ app }) => {

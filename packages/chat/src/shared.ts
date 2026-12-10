@@ -70,7 +70,19 @@ export const LIMITS = {
   tools: 48,
   description: 1024,
   schemaBytes: 8192,
+  /** Quoted passages on one message (`QuotePart`): the composer adds no ninth, the server refuses one. */
+  quotes: 8,
+  /** Characters in one quote: longer selections are cut to this and marked `shortened`. */
+  quote: 2000,
+  /** A tool result's `structuredContent`, serialised (JSON characters): the data a catalog answer carries. */
+  structuredContentBytes: 8192,
 } as const;
+
+/**
+ * Tool names the chat server answers itself (agent skills): a page tool with one of these names is never offered or
+ * called, and a call to one is answered by the server within its own response (`tool-output-available`).
+ */
+export const SERVER_TOOL_NAMES: readonly string[] = ["load_skill", "read_skill_file"];
 
 /** The W3C `traceparent` format; an all-zero trace or span id is invalid too. */
 const TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;

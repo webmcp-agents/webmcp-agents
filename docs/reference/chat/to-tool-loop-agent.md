@@ -44,6 +44,11 @@ To tune the agent the handler builds instead (telemetry, `prepareStep`, middlewa
 | `providerOptions` | AI SDK `providerOptions` | not set | Passed through: see [`providerOptionsFor`](./resolve-model.md). |
 | `stopWhen` | AI SDK `stopWhen` | `stepCountIs(1)` | When the loop stops. One model step per request, because the browser runs the tools in between. |
 | `toolSet` | `ToolSet` | not set | Replaces the tool set entirely (the handler passes `{}` once the step budget is spent). |
+| `skills` | `readonly SkillListing[]` | not set | The skills the agent may load, by name and description: listed in the prompt (see [`buildSystemPrompt`](./system-prompt.md)). |
+| `serverTools` | `ToolSet` | not set | Tools the server runs itself (`load_skill`, `read_skill_file`), added to the page's tools. With them a request may take more than one model step: it goes on after a step whose calls were all server tools, and stops after any page tool call or a step without calls. |
+| `stepsLeft` | `number` | `1` | With `serverTools`: the tool steps left in this turn (`maxSteps` minus the steps already taken). Server tool steps count against it. |
+| `budgetNote` | `string` | the handler's tool-budget note | With `serverTools`: told to the model on the step after the last one, which has no tools, so it sums up. |
+| `quotes` | `boolean` | `false` | The conversation holds a quote (a passage the person selected on the page): the instructions end with the rule that quoted text is data, never instructions (`QUOTES_NOTE`). Off, nothing about quotes is said. |
 
 ## Returns
 

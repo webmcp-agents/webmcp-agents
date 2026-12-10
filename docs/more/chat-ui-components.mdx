@@ -1,0 +1,82 @@
+---
+title: Show UI in the chat
+description: "Let the agent ask questions and show cards, lists, tables and notices in the chat's thread, from a catalog of components you choose, and add your own."
+related:
+  - /more/ask-the-person
+  - /reference/chat/chat-ui-catalog
+  - /reference/chat/define-chat-component
+---
+
+Text is not always the clearest answer. With a UI catalog, the agent can show a product as a card, compare options in
+a table, or ask the person to pick a shipping speed, and read their answer back. Each component is a tool the model
+calls; the chat renders it in the thread.
+
+## Turn it on
+
+Pass the catalog to `<AgentChat>`. Without `ui`, the model is offered none of these tools.
+
+<include meta='title="chat.tsx"'>/_examples/chat/ui-catalog.tsx</include>
+
+`catalog` holds all eight built-ins. Each one is a tool in every request, so list only the ones your assistant needs:
+
+<include meta='title="chat.tsx"'>/_examples/chat/ui-subset.tsx</include>
+
+The components go through the agent's `tools` filter like page tools, and count toward the request's tool limit. A
+page tool with the same name wins. Nothing from `@webmcp-agents/chat/ui` is in your bundle unless you import it.
+
+## The built-in components
+
+Three ask, and wait for the person:
+
+- [`ask_confirmation`](/reference/chat/ask-confirmation): a yes-or-no question with two buttons.
+- [`ask_choice`](/reference/chat/ask-choice): one option, or several, from a list.
+- [`ask_form`](/reference/chat/ask-form): a few fields (text, number, yes/no, choice, date, email).
+
+Five show, and answer at once:
+
+- [`show_list`](/reference/chat/show-list): items with links and thumbnails (with `selectable`, it asks for a pick).
+- [`show_card`](/reference/chat/show-card): one thing, with an image, facts and up to four actions (with actions, it
+  asks which).
+- [`show_table`](/reference/chat/show-table), [`show_details`](/reference/chat/show-details) and
+  [`show_notice`](/reference/chat/show-notice).
+
+## What the agent gets back
+
+The answer is the call's result: a sentence the model reads, and `{ outcome, value }` (or `values` for a form) in
+`structuredContent`. `outcome` is `accept`, `decline`, or `cancel` when the person moved on. A question has no time
+limit and never locks the chat: a message sent, Stop, a restore or a reload dismisses it, and the component stays in
+the thread as a record of what was asked.
+
+## Safe by default
+
+- Everything the model writes is shown as text, never as markup.
+- A link or an image is used only for an https or same-origin URL; a link to another site opens in a new tab.
+- There is no password field: never ask for a secret in the chat.
+- Answering runs nothing on the page. To gate a tool on the person's own click, use
+  [confirm before it runs](/build/confirm-before-it-runs).
+
+## Add your own
+
+`defineChatComponent` takes an id, a description, an input schema and a render function. Put it in `ui` next to the
+built-ins.
+
+<include meta='title="chat.tsx"'>/_examples/chat/ui-custom.tsx</include>
+
+`answer` ends the call; only the first answer counts, and only while the call waits. Put `data-answer` on the controls
+that answer, so `user.answer` finds them in tests. See [`defineChatComponent`](/reference/chat/define-chat-component).
+
+## Style and words
+
+The components use the chat's theme tokens, so a [theme](/more/chat-theming) styles them too. Every element carries a
+`ui*` [part](/reference/chat/chat-parts) for `classNames`, `styles` and CSS; `components.UIComponent` wraps each one
+([`ChatComponents`](/reference/chat/chat-components)). Their words are the catalog's `ui.*` entries, in English, Arabic
+and Spanish ([localization](/more/chat-localization)).
+
+On shadcn/ui, the registry's `agent-ui` block renders the same components with your primitives
+([Use your shadcn components](/more/shadcn-chat-blocks)).
+
+## Test it
+
+`user.answer(component, value)` answers as the person, with trusted clicks and typing:
+
+<include meta='title="shipping.browser.test.tsx"'>/_examples/testing/ask-in-chat.browser.test.tsx</include>

@@ -57,7 +57,16 @@ kept, so selectors written for 0.4.0 still match).
 | `toolCard` | | | `data-state`: `running`, `awaiting-confirmation`, `done`, `error`, `cancelled` (and the 0.4.0 `data-status`); `data-agent` for a sub-agent. |
 | `toolHead`, `toolName`, `toolState`, `toolInput`, `toolOutput` | | | Inside a card; `toolState` carries `data-state` too. |
 | `toolPrompt`, `toolPromptText`, `showOnPage` | | | While the call waits for the person's click on the page. |
+| `toolActions`, `toolConfirm`, `toolDecline` | | | While core's confirm gate waits on the call: the row of the card's Confirm and Decline buttons, and each button. |
 | `subagent` | | | A sub-agent's run, nested in its card. |
+| `uiComponent` | `<div>` | | One [UI catalog](./chat-ui-catalog.md) call in the thread: `data-component` (its id), `data-state` (`waiting`, `answered`, `dismissed`, `shown`). |
+| `uiGroup`, `uiTitle`, `uiSubtitle`, `uiText`, `uiHint`, `uiStatus`, `uiActions`, `uiButton` | | | A component's frame, its model-written title and text, a hint, the line that says how it ended (`role="status"`, `data-outcome`), and its buttons (`data-answer` names what a button answers). |
+| `uiOptions`, `uiOption`, `uiOptionLabel`, `uiOptionHint` | `<fieldset>`, `<label>` | | `ask_choice`'s options. |
+| `uiFields`, `uiField`, `uiLabel`, `uiRequired`, `uiInput`, `uiSelectOption`, `uiError` | | | `ask_form`'s fields (`data-type`, `data-invalid` on `uiField`) and their errors. |
+| `uiList`, `uiItem`, `uiItemButton`, `uiItemTitle`, `uiItemText`, `uiItemMeta`, `uiLink`, `uiImage` | | | `show_list`'s items (`data-chosen` on the picked one), links and images. |
+| `uiTableScroll`, `uiTable`, `uiTableHead`, `uiTableBody`, `uiRow`, `uiHeader`, `uiCell` | | | `show_table` (`data-align` on a header and its cells). |
+| `uiDetails`, `uiDetail`, `uiTerm`, `uiValue` | `<dl>` | | Label and value pairs (`show_details`, a card's facts). |
+| `uiNotice` | | | `show_notice`; `data-tone`: `info`, `success`, `warning`, `error`. |
 | `working`, `workingDot`, `workingLabel` | | | The "working" indicator (`role="status"`). |
 | `jumpToLatest` | `<button>` | | Shown when you scrolled up and something new arrived. |
 | `restore`, `restoreAsk`, `restoreActions`, `restoreConfirm`, `restoreCancel` | | | Restore to before a message; `data-state` on `restore`: `idle` / `confirming`. |
@@ -68,6 +77,13 @@ kept, so selectors written for 0.4.0 still match).
 | `composer`, `field`, `input`, `send`, `stop`, `status` | | | The message box; `data-busy` on `composer`; `status` says why it is disabled. |
 | `announcer` | `<p aria-live="polite">` | | Screen-reader announcements (a tool waiting for you). |
 | `icon` | `<svg>` | | `data-icon` is its name. The drawing inside belongs to the icon. |
+| `mic`, `micButton`, `micLevel`, `micStatus` | `<span>`, `<button>`, `<span>`, `<span role="alert">` | | Dictation: the wrapper and the button (`data-state`: `idle`, `preparing`, `listening`, `stopping`; `aria-pressed`), the level ring (`--wa-chat-mic-level`, 0–1), and why a press failed. |
+| `voice`, `voiceButton`, `voiceLevel`, `voiceState`, `voiceMute`, `voiceStatus` | `<span>`, `<button>`, `<span>`, `<span>`, `<button>`, `<span role="alert">` | | Voice mode: the wrapper (`data-state`, `data-muted`), the button (`data-state`: `idle`, `connecting`, `listening`, `thinking`, `speaking`; `aria-pressed`), the level ring (`--wa-chat-mic-level`, 0–1), the state in words, mute (`aria-pressed`), and why the last session ended. |
+| `cutShort` | `<span>` | | Under a reply the person talked over in voice mode ("Cut short"); the message carries `data-interrupted`. |
+| `quoteButton` | `<button popover="manual">` | | The "Quote in chat" button at the end of a selection (`textSelection`); `data-touch` for a touch selection. In the top layer, so it is not inside the panel. |
+| `quotes`, `quoteChip`, `quoteText`, `quoteShortened`, `quoteRemove` | `<ul>`, `<li>`, `<span>`, `<span>`, `<button>` | | Quotes above the message box, and above the person's words on a sent message (`data-sent` on its chips); `data-shortened` on a chip the chat cut to 2,000 characters. |
+| `quoteNotice` | `<p>` | | Why the last quote was not added (the limit, a repeat). |
+| `readAloud`, `readAloudButton`, `readAloudStatus` | `<span>`, `<button>`, `<span role="alert">` | | Read-aloud, under a finished reply: the wrapper and the button (`data-state`: `idle`, `preparing`, `playing`; `aria-pressed`), and why a press failed. |
 
 ## Notes
 

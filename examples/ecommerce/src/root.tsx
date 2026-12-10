@@ -3,6 +3,7 @@
  * itself, so it needs nothing from React Router, and installs the devtools panel in development.
  */
 import { AgentChat, createCloudAdapter, turnstileHeaders } from "@webmcp-agents/chat";
+import { askChoice, showCard } from "@webmcp-agents/chat/ui";
 import { createLocalAdapter, DEFAULT_MODEL } from "@webmcp-agents/local-agent";
 import { WebAgentsProvider } from "@webmcp-agents/react";
 import { Outlet, ScrollRestoration } from "react-router";
@@ -26,6 +27,9 @@ import { tools } from "./webmcp-agents/tools";
 const SITE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 const cloud = createCloudAdapter({ sessionHeaders: SITE_KEY ? turnstileHeaders({ siteKey: SITE_KEY }) : undefined });
 const ADAPTERS = [cloud, createLocalAdapter({ models: [DEFAULT_MODEL, "onnx-community/Qwen3-1.7B-ONNX"] })];
+// What the assistant may show in the thread besides text: a question with options (a size, a shipping speed) and a
+// product card. Only these two, so the model has two more tools to choose from, not eight.
+const CHAT_UI = [askChoice, showCard];
 
 export function Root() {
   const { cartOpen } = useUi();
@@ -56,6 +60,9 @@ export function Root() {
       <AgentChat
         adapters={ADAPTERS}
         agent={shopper}
+        ui={CHAT_UI}
+        // select a product description (or any page text) and ask about it: "Quote in chat" or Alt+Shift+Q
+        textSelection
         title={locale === "ar" ? undefined : "Assistant"}
         theme={chatTheme}
         locale={locale}

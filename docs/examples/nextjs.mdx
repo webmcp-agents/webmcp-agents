@@ -6,20 +6,29 @@ related:
   - /more/shadcn-chat-blocks
   - /build/add-the-chat
   - /observability
+  - /more/voice-mode
 ---
 
 `examples/nextjs` is Field Store again, trimmed to home, product, cart and checkout, on **Next.js 16** (App Router,
-Turbopack) with **shadcn/ui** (Tailwind v4). It exists to show four things the Vite examples can't:
+Turbopack) with **shadcn/ui** (Tailwind v4). It exists to show five things the Vite examples can't:
 
 - **Server Components render the pages**; only the tools that live in a component and the chat are client components (they need the DOM).
 - **The chat is a shadcn block** (`agent-chat` from the `@webmcp-agents` registry), built on `useAgentChat` and
   shadcn/ui's AI patterns: Message Scroller, Tool (Trace), Subagent, Reasoning, Prompt Input, Model Selector.
 - **The key never reaches the client**: it lives in a `server-only` module and is tainted with React's
   `experimental_taintUniqueValue`, so a Server Component can't pass it to a client component by accident.
+- **A skill on the server.** `skills/returns-policy/SKILL.md` holds the returns policy; `app/api/chat/route.ts` reads
+  the folder with `skillsFrom` and `next.config.ts` traces it into the function
+  ([Agent skills](/more/agent-skills)).
 - **Observability that is off until you point it somewhere.** `lib/observability.ts` is one `defineObservability()`;
   the chat route exports each model step through it, `app/api/telemetry/route.ts` relays the page's spans
   (`<ObserveAgents>` in `providers.tsx`) through the same layer. With no `OTEL_*` variable nothing is exported and the app
   behaves as it did without it ([Observability](/observability)).
+- **Voice in the shadcn chat.** The block chat has dictation in the composer (the `agent-speech-input` block, a cloud
+  transcriber posting to `/api/transcribe`) with the `agent-mic-selector` block beside it to pick the microphone,
+  and voice mode above it (the `agent-conversation-bar` block, a hosted
+  realtime session minted by `/api/realtime`). Both run on the chat's hooks, and the keys stay on the server like the
+  chat's ([Voice mode](/more/voice-mode)).
 
 ![Field Store on Next.js: the store front, server-rendered, with the shadcn chat block](../media/examples/nextjs.png)
 
@@ -32,7 +41,9 @@ pnpm --filter @webmcp-agents/example-nextjs dev    # http://localhost:5176; buil
 pnpm --filter @webmcp-agents/example-nextjs e2e    # Playwright, desktop + Pixel 7
 ```
 
-Put a key in `examples/nextjs/.env.local` (see `.env.example`); never with a `NEXT_PUBLIC_` prefix. In development the
+Put a key in `examples/nextjs/.env.local` (see `.env.example`); never with a `NEXT_PUBLIC_` prefix. `OPENAI_API_KEY`
+also turns on dictation and voice mode (`gpt-4o-mini-transcribe`, `gpt-realtime`; `WEB_AGENTS_TRANSCRIPTION_MODEL` and
+`WEB_AGENTS_REALTIME_MODEL` pick others). Without it, the voice buttons say voice isn't set up. In development the
 devtools panel is on **Alt+Shift+A**, and `window.agent.invoke("open_product", { slug: "ocean-tee" })` works from the console.
 
 ## Where things are
@@ -46,14 +57,17 @@ devtools panel is on **Alt+Shift+A**, and `window.agent.invoke("open_product", {
     - cart/, checkout/ (client views; checkout holds `apply_promo` and the confirm-gated `checkout`)
     - api/chat/route.ts (`createVercelChatRoute({ app, agents, model, observability })`, the example's guarded route)
     - api/telemetry/route.ts (`createVercelTelemetryRoute({ app, observability })`: the page's spans, behind the chat's origin rule and a per-IP limit, sent where the server's go)
+    - api/transcribe/route.ts, api/speech/route.ts (`createVercelTranscriptionRoute`, `createVercelSpeechRoute`: dictation's and speech's endpoints, guarded and budgeted like the chat)
+    - api/realtime/route.ts (`createVercelRealtimeRoute({ app, agents, tools })`: mints one realtime session's credential with the same agent and allowlist as /api/chat)
   - webmcp-agents/
     - agents.ts (`shopper` with the `checkout` sub-agent: shared by the client and the route)
     - tools/ (index.ts: the catalog, plain modules, one file per tool)
     - hooks/ (the forms' tools: `useWebTool` with shadcn's `Form` and React Hook Form; the forms' UI is in components/)
-  - lib/env.server.ts (`server-only` + taint)
+    - voice/index.ts (the chat's `transcriber` and `voice`: no key, no microphone until a press)
+  - lib/env.server.ts (`server-only` + taint, the speech providers' keys included)
   - lib/observability.ts (`defineObservability()`, shared by the two routes)
   - lib/catalog.ts, lib/cart-store.ts (the cart, no React), hooks/use-cart.ts (`useCart()`), lib/navigate.ts
-  - components/web-agents/ (the installed registry blocks: agent-chat, agent-tool, agent-subagent, agent-reasoning, agent-model-selector)
+  - components/web-agents/ (the installed registry blocks: agent-chat, agent-tool, agent-subagent, agent-reasoning, agent-model-selector, agent-ui, agent-speech-input, agent-conversation-bar, agent-live-waveform)
 </FileTree>
 
 ## Tools and agents
@@ -87,7 +101,14 @@ call arrive as a trace.
   </Step>
   <Step title="Check out through the sub-agent">
     "Check out with promo WELCOME10 to ada@example.com, 1 Main St". The shopper delegates; the Subagent trace nests
-    `get_cart`, `go_to_page`, `apply_promo` and `checkout`, which parks: "Confirm on the page". Click **Place order**.
+    `get_cart`, `go_to_page`, `apply_promo` and `checkout`, which parks with Confirm and Decline on its card. Click **Confirm** in the chat, or **Place order** on the
+    page.
+  </Step>
+  <Step title="Talk to it">
+    Press the microphone in the composer and say "a ceramic mug": the words land in the box, and you press it again
+    (or Escape to discard). Press **Start voice mode** above the composer and ask for the mug out loud: the agent answers
+    in its voice while the cursor works the page, and the turns stay in the thread when you end it. Checkout still parks
+    for your click; saying "yes" never confirms it.
   </Step>
   <Step title="See that the key stays put">
     View source: no key. The route answers `GET /api/chat` with `{ enabled, model, provider, agents }` and nothing
@@ -99,6 +120,10 @@ call arrive as a trace.
 ## Patterns worth copying
 
 - **`next.config.ts` turns the taint APIs on** (`experimental: { taint: true }`): React's taint APIs exist only behind that flag.
+- **Voice without a key in the page**: `/api/realtime` mints a short-lived credential per session and the browser
+  talks to the provider with it; `/api/transcribe` takes one phrase of audio at a time. Both are guarded, rate limited and
+  budgeted like `/api/chat` ([Limits](/security/limits)). `e2e/voice.spec.ts` drives both buttons with Chromium's fake
+  microphone and stubbed endpoints.
 - **`server-only` + taint** for every model key that is set, the AI Gateway's included (`lib/env.server.ts`); the route handler reads `process.env` itself
   ([Add the chat](/build/add-the-chat#the-key)).
 - **A locked-down route** (`app/api/chat/route.ts`): chat sessions, the tool allowlist (`allowedTools` in

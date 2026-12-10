@@ -9,7 +9,7 @@
       "title": "Agent tool",
       "description": "A WebMCP tool call as a Trace line: running, parked on the page for the person's click, done, failed or cancelled, with its input and output.",
       "dependencies": ["@webmcp-agents/chat", "ai"],
-      "registryDependencies": ["trace", "code-block", "item"],
+      "registryDependencies": ["trace", "code-block", "item", "button"],
       "files": [
         {
           "path": "registry/default/agent-tool/agent-tool.tsx",
@@ -64,6 +64,126 @@
       ]
     },
     {
+      "name": "agent-ui",
+      "type": "registry:component",
+      "title": "Agent UI",
+      "description": "The chat's UI catalog on shadcn/ui: questions (a choice, a form, a confirmation) and cards, lists, tables and notices the model shows in the thread, answered back to the model.",
+      "dependencies": ["@webmcp-agents/chat"],
+      "registryDependencies": ["button", "card", "field", "input", "native-select", "table", "alert"],
+      "files": [
+        {
+          "path": "registry/default/agent-ui/agent-ui.tsx",
+          "type": "registry:component",
+          "target": "@components/web-agents/agent-ui.tsx"
+        }
+      ]
+    },
+    {
+      "name": "agent-live-waveform",
+      "type": "registry:component",
+      "title": "Agent live waveform",
+      "description": "A live input level as bars: the chat's microphone level while the person speaks, a slow wave while the agent works; still under reduced motion. Ported from ElevenLabs UI (MIT).",
+      "dependencies": ["@webmcp-agents/chat", "cn"],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/default/agent-live-waveform/agent-live-waveform.tsx",
+          "type": "registry:component",
+          "target": "@components/web-agents/agent-live-waveform.tsx"
+        }
+      ]
+    },
+    {
+      "name": "agent-waveform",
+      "type": "registry:component",
+      "title": "Agent waveform",
+      "description": "Recorded audio as bars: a waveform from levels, a seeded decorative one, and a scrubber you seek in by pointer or keyboard. Ported from ElevenLabs UI (MIT).",
+      "dependencies": ["cn"],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/default/agent-waveform/agent-waveform.tsx",
+          "type": "registry:component",
+          "target": "@components/web-agents/agent-waveform.tsx"
+        }
+      ]
+    },
+    {
+      "name": "agent-bar-visualizer",
+      "type": "registry:component",
+      "title": "Agent bar visualizer",
+      "description": "Voice mode's state as a row of bars: connecting, listening, thinking, speaking, driven by useVoiceMode. Ported from ElevenLabs UI (MIT).",
+      "dependencies": ["@webmcp-agents/chat", "cn"],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/default/agent-bar-visualizer/agent-bar-visualizer.tsx",
+          "type": "registry:component",
+          "target": "@components/web-agents/agent-bar-visualizer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "agent-voice-button",
+      "type": "registry:component",
+      "title": "Agent voice button",
+      "description": "A button with a live level inside it: idle, recording, processing, then a check or a cross, driven by the chat's dictation. Ported from ElevenLabs UI (MIT).",
+      "dependencies": ["@webmcp-agents/chat", "cn", "lucide-react"],
+      "registryDependencies": ["button", "./agent-live-waveform.json"],
+      "files": [
+        {
+          "path": "registry/default/agent-voice-button/agent-voice-button.tsx",
+          "type": "registry:component",
+          "target": "@components/web-agents/agent-voice-button.tsx"
+        }
+      ]
+    },
+    {
+      "name": "agent-mic-selector",
+      "type": "registry:component",
+      "title": "Agent mic selector",
+      "description": "Which microphone the chat listens to: the audio inputs, mute and a level preview, without opening a microphone itself. Ported from ElevenLabs UI (MIT).",
+      "dependencies": ["@webmcp-agents/chat", "cn", "lucide-react"],
+      "registryDependencies": ["button", "dropdown-menu", "./agent-live-waveform.json"],
+      "files": [
+        {
+          "path": "registry/default/agent-mic-selector/agent-mic-selector.tsx",
+          "type": "registry:component",
+          "target": "@components/web-agents/agent-mic-selector.tsx"
+        }
+      ]
+    },
+    {
+      "name": "agent-speech-input",
+      "type": "registry:component",
+      "title": "Agent speech input",
+      "description": "Dictation for a message box, driven by a Transcriber through the chat's useDictation: record, the live level, discard, the download offer. Ported from ElevenLabs UI (MIT).",
+      "dependencies": ["@webmcp-agents/chat", "cn", "lucide-react"],
+      "registryDependencies": ["button", "item", "./agent-live-waveform.json"],
+      "files": [
+        {
+          "path": "registry/default/agent-speech-input/agent-speech-input.tsx",
+          "type": "registry:component",
+          "target": "@components/web-agents/agent-speech-input.tsx"
+        }
+      ]
+    },
+    {
+      "name": "agent-conversation-bar",
+      "type": "registry:component",
+      "title": "Agent conversation bar",
+      "description": "Voice mode in one bar, driven by a VoiceEngine through the chat's useVoiceMode: the level, the state in words, mute, start and end. Ported from ElevenLabs UI (MIT).",
+      "dependencies": ["@webmcp-agents/chat", "cn", "lucide-react"],
+      "registryDependencies": ["button", "card", "./agent-live-waveform.json", "./agent-speech-input.json"],
+      "files": [
+        {
+          "path": "registry/default/agent-conversation-bar/agent-conversation-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/web-agents/agent-conversation-bar.tsx"
+        }
+      ]
+    },
+    {
       "name": "agent-chat",
       "type": "registry:block",
       "title": "Agent chat",
@@ -80,7 +200,11 @@
         "./agent-tool.json",
         "./agent-subagent.json",
         "./agent-reasoning.json",
-        "./agent-model-selector.json"
+        "./agent-model-selector.json",
+        "./agent-ui.json",
+        "./agent-speech-input.json",
+        "./agent-conversation-bar.json",
+        "./agent-mic-selector.json"
       ],
       "files": [
         {

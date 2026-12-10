@@ -1,5 +1,6 @@
 import { convertToModelMessages } from "ai";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createCloudAdapter } from "../src/adapter/cloud";
 import { MAX_TOOL_TEXT, readParts, toUIMessages } from "../src/adapter/wire";
 import { createChatHandler } from "../src/server/handler";
 import type { AgentMessage, AgentStreamPart } from "../src/types";
@@ -123,5 +124,106 @@ describe("readParts", () => {
         error: "The AI provider is having trouble right now.",
       });
     });
+  });
+});
+
+/** A UI message stream body of these chunks. */
+const stream = (...chunks: object[]): ReadableStream<Uint8Array> =>
+  new Response(`${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`).body!;
+
+const collect = async (body: ReadableStream<Uint8Array>): Promise<AgentStreamPart[]> => {
+  const parts: AgentStreamPart[] = [];
+  for await (const p of readParts(body, "a1")) parts.push(p);
+  return parts;
+};
+
+describe("a quoted message (D1, D19)", () => {
+  const quoted: AgentMessage = {
+    id: "u1",
+    role: "user",
+    parts: [
+      { type: "quote", text: "Stoneware, 350 ml.", source: { path: "/products/mug" } },
+      { type: "quote", text: "Hand wash", shortened: true },
+      { type: "text", text: "is this dishwasher safe?" },
+    ],
+  };
+
+  it("writes each quote as a data-quote part, in order, before the text", () => {
+    const [user] = toUIMessages([quoted]);
+    expect(user!.parts).toEqual([
+      { type: "data-quote", data: { text: "Stoneware, 350 ml.", source: { path: "/products/mug" } } },
+      { type: "data-quote", data: { text: "Hand wash", shortened: true } },
+      { type: "text", text: "is this dishwasher safe?" },
+    ]);
+    expect(toUIMessages([quoted], { forRendering: true })[0]!.parts.map((p) => p.type)).toEqual(["data-quote", "data-quote", "text"]);
+  });
+
+  it("never merges a quote into the person's text for the model", async () => {
+    const [user] = await convertToModelMessages(toUIMessages([quoted]));
+    expect(JSON.stringify(user)).toContain("is this dishwasher safe?");
+    expect(JSON.stringify(user)).not.toContain("Stoneware");
+  });
+});
+
+describe("a call the server answered (D23)", () => {
+  const call = { type: "tool-input-available", toolCallId: "c1", toolName: "load_skill", input: { name: "returns-policy" } };
+  const stub = { content: [{ type: "text", text: "Loaded skill: returns-policy" }] };
+
+  it("follows its tool-call with a tool-result, and a failure with a tool-error", async () => {
+    expect(await collect(stream(call, { type: "tool-output-available", toolCallId: "c1", output: stub }))).toEqual([
+      { type: "tool-call", messageId: "a1", id: "c1", name: "load_skill", input: { name: "returns-policy" } },
+      { type: "tool-result", id: "c1", output: stub },
+    ]);
+    expect(
+      (await collect(stream(call, { type: "tool-output-error", toolCallId: "c1", errorText: "Error [unavailable]: gone" }))).at(-1),
+    ).toEqual({
+      type: "tool-error",
+      id: "c1",
+      error: "Error [unavailable]: gone",
+    });
+  });
+
+  it("wraps a plain output as text, and skips preliminary outputs and calls it never handed over", async () => {
+    const parts = await collect(
+      stream(
+        call,
+        { type: "tool-output-available", toolCallId: "c1", output: "partial", preliminary: true },
+        { type: "tool-output-available", toolCallId: "c1", output: "Loaded skill: returns-policy" },
+        { type: "tool-input-available", toolCallId: "p1", toolName: "web_search", input: {}, providerExecuted: true },
+        { type: "tool-output-available", toolCallId: "p1", output: "results", providerExecuted: true },
+        { type: "tool-output-available", toolCallId: "nope", output: "stray" },
+      ),
+    );
+    expect(parts.slice(1)).toEqual([
+      { type: "tool-result", id: "c1", output: { content: [{ type: "text", text: "Loaded skill: returns-policy" }] } },
+    ]);
+  });
+
+  it("is recorded as done by the cloud adapter and never handed to callTool", async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response(
+          stream(
+            call,
+            { type: "tool-output-available", toolCallId: "c1", output: stub },
+            { type: "text-delta", id: "t", delta: "Returns take 30 days." },
+          ),
+        ),
+    );
+    const callTool = vi.fn();
+    const adapter = createCloudAdapter({ fetch: fetch as typeof globalThis.fetch });
+    const parts: AgentStreamPart[] = [];
+    for await (const p of adapter.run({
+      messages: [{ id: "u1", role: "user", parts: [{ type: "text", text: "how do returns work?" }] }],
+      tools: [],
+      signal: new AbortController().signal,
+      callTool,
+    })) {
+      parts.push(p);
+    }
+    expect(callTool).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(parts).toContainEqual({ type: "tool-result", id: "c1", output: stub });
+    expect(parts.at(-1)).toEqual({ type: "finish", reason: "stop" });
   });
 });

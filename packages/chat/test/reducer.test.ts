@@ -199,4 +199,55 @@ describe("sessionReducer", () => {
     expect(canRestoreTo(s.messages, "u2")).toBe(false); // the order is in it
     expect(canRestoreTo(s.messages, "u3")).toBe(true); // after the order
   });
+
+  it("send with quotes puts each quote part before the text part, in the order given", () => {
+    const s = sessionReducer(initialSession, {
+      type: "send",
+      id: "u1",
+      text: "is this dishwasher safe?",
+      page: "/products/mug",
+      quotes: [{ text: "Stoneware, 350 ml.", source: { path: "/products/mug" } }, { text: "Hand wash recommended." }],
+    });
+    expect(s.messages).toEqual([
+      {
+        id: "u1",
+        role: "user",
+        page: "/products/mug",
+        parts: [
+          { type: "quote", text: "Stoneware, 350 ml.", source: { path: "/products/mug" } },
+          { type: "quote", text: "Hand wash recommended." },
+          { type: "text", text: "is this dishwasher safe?" },
+        ],
+      },
+    ]);
+  });
+
+  it("send caps quotes to the limits: empty ones dropped, at most 8, each cut to 2,000 characters and marked shortened", () => {
+    const quotes = [{ text: "  " }, { text: "x".repeat(5000) }, ...Array.from({ length: 9 }, (_, i) => ({ text: `q${i}` }))];
+    const s = sessionReducer(initialSession, { type: "send", id: "u1", text: "hi", quotes });
+    const parts = s.messages[0]!.parts;
+    expect(parts.filter((p) => p.type === "quote")).toHaveLength(8);
+    expect(parts[0]).toEqual({ type: "quote", text: "x".repeat(2000), shortened: true });
+    expect(parts.at(-1)).toEqual({ type: "text", text: "hi" });
+  });
+
+  it("a call the chat answers goes awaiting-answer by id; stop cancels it like any open call", () => {
+    let s = play([
+      { type: "message-start", messageId: "a1" },
+      { type: "tool-call", messageId: "a1", id: "c1", name: "ask_choice", input: {} },
+      { type: "tool-call", messageId: "a1", id: "c2", name: "ask_choice", input: {} },
+    ]);
+    s = sessionReducer(s, { type: "toolPhase", name: "ask_choice", id: "c1", state: "awaiting-answer" });
+    expect(tools(s).map((p) => p.type === "tool" && p.state)).toEqual(["awaiting-answer", "running"]);
+    expect(tools(sessionReducer(s, { type: "stop" }))[0]).toMatchObject({ state: "cancelled" });
+    const answered = sessionReducer(s, {
+      type: "part",
+      part: {
+        type: "tool-result",
+        id: "c1",
+        output: { content: [{ type: "text", text: "express" }], structuredContent: { outcome: "accept" } },
+      },
+    });
+    expect(tools(answered)[0]).toMatchObject({ state: "done", output: { structuredContent: { outcome: "accept" } } });
+  });
 });

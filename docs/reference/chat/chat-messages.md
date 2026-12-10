@@ -60,16 +60,17 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `adapter` | `{ label, cloud, cloudNamed, onDevice, unavailable }` | | The adapter switcher and the built-in adapters' names. |
 | `model` | `{ label, pick, recommended, cached, onDevice, sizeCached, sizeDownload, size }` | | The model picker. |
 | `download` | 24 keys | | The on-device model: offer, download, load, failure. |
-| `tool` | `{ running, awaitingConfirmation, done, failed, cancelled, confirmOnPage, showOnPage, agent, … }` | | A tool call's card; each state is a function of `{tool}`. |
+| `tool` | `{ running, awaitingConfirmation, awaitingAnswer, done, failed, cancelled, confirmOnPage, showOnPage, confirm, decline, confirmLabel, declineLabel, agent, … }` | | A tool call's card; each state is a function of `{tool}`; Confirm and Decline, and their accessible names (`{tool}`, `{prompt}`). |
 | `subagent`, `reasoning`, `steps` | | | For custom parts (the built-in chat words a sub-agent with `tool.agent` and shows no reasoning). |
 | `errors` | `Record<ChatErrorCode, string>` | | One text per [error code](./chat-error-codes.md). |
 | `retry` | `string` | `"Try again"` | The error's button. |
-| `live` | `{ thinking, answered, toolStarted, waitingForYou }` | | Screen-reader announcements. |
+| `live` | `{ thinking, answered, toolStarted, waitingForYou, waitingToConfirm }` | | Screen-reader announcements. |
 | `conversation` | `{ label, working, jumpToLatest }` | | The message list. |
 | `status` | `{ connecting, needsDownload, notReady }` | | The line above the composer while the adapter gets ready. |
 | `suggestions` | `{ label, fallback }` | | The starter prompts' list, and the one built-in prompt. |
 | `resize` | `string` | `"Resize the assistant"` | The docked panel's resize handle. |
 | `restore` | `{ button, hint, untitled, confirm, confirmQuestion, cancel, done }` | | Restore to before a message (0.4.0). |
+| `voice` | `{ mic: { start, preparing, stop, stopping, started, stopped, discarded }, languageUnsupported, download: { offer, privacy, fallbackModel }, read: { start, preparing, stop, started, stopped, generated, unsupported, offer, privacy } }` | | Dictation: the microphone button's names per state and what it announces, the language it lacks (`{model}`, `{language}`), and the speech model's download offer. See [Voice input](../../more/voice-input.mdx). `read`: read-aloud's button names per state, what it announces, the tooltip that says the voice is generated, the language no voice speaks (`{language}`), and the on-device voice's download offer (`{size}`). See [Read replies aloud](../../more/read-aloud.mdx). |
 | `trace` | 14 keys | | The [registry blocks](../../more/shadcn-chat-blocks.mdx)' trace lines. |
 
 ### Every key
@@ -125,16 +126,43 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `download.ready` | "The model is ready." |
 | `tool.running` | "Working" |
 | `tool.awaitingConfirmation` | "Waiting for you" |
+| `tool.awaitingAnswer` | "Waiting for your answer" |
 | `tool.done` | "Done" |
 | `tool.failed` | "Failed" |
 | `tool.cancelled` | "Cancelled" |
 | `tool.confirmOnPage` | "Confirm on the page to continue." |
 | `tool.showOnPage` | "Show me" |
+| `tool.confirm` | "Confirm" |
+| `tool.decline` | "Decline" |
+| `tool.confirmLabel` | "Confirm {tool}: {prompt}" |
+| `tool.declineLabel` | "Decline {tool}: {prompt}" |
 | `tool.agent` | "{agent} agent" |
 | `tool.input` | "Input" |
 | `tool.output` | "Result" |
 | `tool.showDetails` | "Show details" |
 | `tool.hideDetails` | "Hide details" |
+| `ui.confirm` | "Confirm" |
+| `ui.decline` | "Decline" |
+| `ui.submit` | "Submit" |
+| `ui.skip` | "Not now" |
+| `ui.choose` | "Choose…" |
+| `ui.required` | "required" |
+| `ui.fieldRequired` | "Fill in this field." |
+| `ui.invalidEmail` | "Enter an email address, like name@example.com." |
+| `ui.invalidNumber` | "Enter a number." |
+| `ui.pickOne` | "Pick at least one option." |
+| `ui.yes` | "Yes" |
+| `ui.no` | "No" |
+| `ui.answered` | "Your answer: {answer}" |
+| `ui.confirmed` | "You confirmed." |
+| `ui.declined` | "You declined." |
+| `ui.dismissed` | "Skipped: you moved on without answering." |
+| `ui.untitled` | "From the assistant" |
+| `ui.opensInNewTab` | "opens in a new tab" |
+| `ui.tone.info` | "Note" |
+| `ui.tone.success` | "Done" |
+| `ui.tone.warning` | "Warning" |
+| `ui.tone.error` | "Problem" |
 | `subagent.working` | "The {agent} agent is working" |
 | `subagent.finished` | "The {agent} agent finished" |
 | `reasoning.thinking` | "Thinking" |
@@ -155,12 +183,26 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `errors.max_steps` | "The assistant stopped at its step limit before finishing. Try again to let it continue." |
 | `errors.aborted` | "The agent run was aborted." |
 | `errors.run_failed` | "The agent run failed." |
+| `errors.microphone_blocked` | "Microphone access is blocked. Allow it in the browser's site settings, then try again." |
+| `errors.microphone_missing` | "No microphone was found. Connect one and try again." |
+| `errors.microphone_insecure` | "Dictation needs a secure page (https)." |
+| `errors.microphone_failed` | "The microphone couldn't start. Try again." |
+| `errors.voice_not_configured` | "Voice isn't set up on this site." |
+| `errors.voice_language_unsupported` | "Dictation doesn't support this language here." |
+| `errors.voice_needs_webgpu` | "This speech model needs WebGPU, which this browser doesn't have." |
+| `errors.voice_unavailable` | "Speech recognition isn't available in this browser." |
+| `errors.voice_limit` | "That was too long to transcribe at once. Pause between sentences." |
+| `errors.voice_failed` | "Dictation failed. Try again." |
+| `errors.speech_language` | "No voice here can read this language aloud." |
+| `errors.speech_too_long` | "That passage is too long to read aloud at once." |
+| `errors.speech_failed` | "The reply couldn't be read aloud. Try again." |
 | `errors.unknown` | "Something went wrong. Try again." |
 | `retry` | "Try again" |
 | `live.thinking` | "The assistant is working" |
 | `live.answered` | "The assistant answered" |
 | `live.toolStarted` | "Working: {tool}" |
 | `live.waitingForYou` | "Waiting for you: {tool}. Confirm on the page to continue." |
+| `live.waitingToConfirm` | "Waiting for you: {tool}. Confirm or decline here or on the page." |
 | `conversation.label` | "Conversation" |
 | `conversation.working` | "The assistant is working" |
 | `conversation.jumpToLatest` | "Jump to latest" |
@@ -173,7 +215,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `trace.doneNote` | "done" |
 | `trace.cancelled` | "Cancelled {tool}" |
 | `trace.failed` | "Failed to run {tool}" |
-| `trace.confirmTitle` | "Confirm on the page" |
+| `trace.confirmTitle` | "Waiting for your confirmation" |
 | `trace.confirmFallback` | "{tool}: click to confirm." |
 | `trace.agentRunning` | "Running the {agent} agent…" |
 | `trace.agentDone` | "Ran the {agent} agent" |
@@ -191,6 +233,59 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `restore.confirmQuestion` | "Remove this turn and everything after?" |
 | `restore.cancel` | "Cancel" |
 | `restore.done` | "Restored — edit and send again." |
+| `voice.mic.start` | "Dictate" |
+| `voice.mic.preparing` | "Starting the microphone…" |
+| `voice.mic.stop` | "Stop dictating" |
+| `voice.mic.stopping` | "Finishing the last words…" |
+| `voice.mic.started` | "Listening…" |
+| `voice.mic.stopped` | "Stopped listening." |
+| `voice.mic.discarded` | "Dictation discarded." |
+| `voice.mic.discard` | "Discard dictation" |
+| `voice.languageUnsupported` | "{model} doesn't support {language}." |
+| `voice.download.offer` | "Download {model} to dictate" |
+| `voice.download.privacy` | "Speech is recognised on this device; your voice is never uploaded." |
+| `voice.download.fallbackModel` | "the speech model" |
+| `voice.read.start` | "Read aloud" |
+| `voice.read.preparing` | "Preparing the voice…" |
+| `voice.read.stop` | "Stop reading" |
+| `voice.read.started` | "Reading aloud…" |
+| `voice.read.stopped` | "Stopped reading." |
+| `voice.read.generated` | "Generated voice" |
+| `voice.read.unsupported` | "No voice can read {language} aloud here." |
+| `voice.read.offer` | "Download a voice ({size}) to read replies aloud" |
+| `voice.read.privacy` | "Replies are spoken on this device; their text never leaves it." |
+| `voice.mode.start` | "Start voice mode" |
+| `voice.mode.end` | "End voice mode" |
+| `voice.mode.mute` | "Mute microphone" |
+| `voice.mode.unmute` | "Unmute microphone" |
+| `voice.mode.state.connecting` | "Connecting…" |
+| `voice.mode.state.listening` | "Listening" |
+| `voice.mode.state.thinking` | "Thinking…" |
+| `voice.mode.state.speaking` | "Speaking" |
+| `voice.mode.state.muted` | "Muted" |
+| `voice.mode.ended.user` | "Voice mode ended." |
+| `voice.mode.ended.idle` | "Voice mode ended after a minute of silence." |
+| `voice.mode.ended.max-duration` | "Voice mode ended: it reached its time limit." |
+| `voice.mode.ended.disconnected` | "Voice mode ended: the connection dropped." |
+| `voice.mode.ended.error` | "Voice mode stopped: {reason}" |
+| `voice.mode.needsClick` | "{tool} is waiting for you. Click Confirm on the page or in the chat; I can't confirm it by voice." |
+| `voice.mode.download.offer` | "Voice mode needs to download {models} once." |
+| `voice.mode.download.item` | "{model} ({size})" |
+| `voice.mode.download.privacy` | "Your voice and the replies stay on this device." |
+| `voice.mode.download.fallbackModels` | "its speech models" |
+| `voice.mode.cutShort` | "Cut short" |
+| `voice.device.label` | "Microphone: {device}" |
+| `voice.device.menu` | "Microphones" |
+| `voice.device.default` | "Default microphone" |
+| `voice.device.unnamed` | "Microphone {number}" |
+| `quote.button` | "Quote in chat" |
+| `quote.list` | "Quoted passages" |
+| `quote.remove` | "Remove quote: {quote}" |
+| `quote.shortened` | "Shortened" |
+| `quote.added` | "Quote added." |
+| `quote.removed` | "Quote removed." |
+| `quote.limit` | "You can quote up to {max} passages in one message." |
+| `quote.duplicate` | "That passage is already quoted." |
 
 ## Returns
 

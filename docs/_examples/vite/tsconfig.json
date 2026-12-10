@@ -5,6 +5,10 @@
     // api/chat.ts imports "../src/agents": src and shared are one folder
     "rootDirs": ["./src", "../shared"],
     "paths": {
+      // the vendor package voice mode loads, as a type stand-in (not installed here)
+      "@elevenlabs/client": [
+        "../shared/vendors/elevenlabs-client.d.ts"
+      ],
       // shadcn/ui components: the examples' shared copies (examples/ui) stand in for the reader's own
       "@/components/ui/*": ["../../../examples/ui/src/components/*"],
       // "@/" is src/ in a Vite app; a file that is the same in every framework lives in ../shared

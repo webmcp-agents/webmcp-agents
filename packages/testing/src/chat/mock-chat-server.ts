@@ -1,3 +1,4 @@
+import type { SkillSources } from "@webmcp-agents/chat/server";
 import type { StepInput } from "../script";
 import { requirePeer } from "../peer";
 
@@ -7,6 +8,11 @@ export interface MockChatServerOptions {
   steps: StepInput[];
   /** Require a chat session, as `createChatHandler({ session })`. Default false. */
   session?: boolean;
+  /**
+   * Agent skills the server holds, as `createChatHandler({ skills })` (`defineSkill`, `skillsFrom`, `remoteSkill`): script
+   * a load with `loadSkill("<name>")`. The skill's text reaches the model, never the adapter. Default none.
+   */
+  skills?: SkillSources;
   /** Any other `createChatHandler` option (`agents`, `tools`, `maxSteps`, `beforeModel`…). */
   handler?: Record<string, unknown>;
 }
@@ -76,9 +82,12 @@ export function mockChatServer(options: MockChatServerOptions): MockChatServer {
       requirePeer(() => import("@webmcp-agents/chat/server"), { peer: "@webmcp-agents/chat", by: "mockChatServer()" }),
       import("../server/index"),
     ]);
-    return createChatHandler({ ...options.handler, model: mockModel(options.steps), session: options.session ?? false } as never) as (
-      req: Request,
-    ) => Promise<Response>;
+    return createChatHandler({
+      ...options.handler,
+      ...(options.skills && { skills: options.skills }),
+      model: mockModel(options.steps),
+      session: options.session ?? false,
+    } as never) as (req: Request) => Promise<Response>;
   };
 
   const fakeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {

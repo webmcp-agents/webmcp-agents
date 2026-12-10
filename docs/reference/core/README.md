@@ -48,6 +48,7 @@ The APIs a reader meets first: define a tool, put the catalog on the page, find 
 | [`onAgentEvent`](./on-agent-event.md) | Subscribe to agent activity. Includes `AgentEvent`. |
 | [`waitingForUser`](./waiting-for-user.md) | Say that a tool is waiting for the person. |
 | [`UI_HOST_ATTR`](./ui-host-attr.md) | The attribute that marks library UI, so input there never yields the cursor. |
+| [`CONFIRM_ATTR` / `DECLINE_ATTR`](./confirm-attributes.md) | The markers that let a button inside library UI confirm or decline a waiting tool on the person's click. |
 
 ## Registering tools
 

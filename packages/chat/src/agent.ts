@@ -18,10 +18,18 @@ import type { WebTool } from "@webmcp-agents/core";
 import type { ModelId } from "./model-ids";
 
 export type { KnownModelId, ModelId } from "./model-ids";
+// quotes as a model reads them: the server and the on-device agent write the same blocks from here
+export { escapeQuoted, QUOTES_NOTE, type QuoteData, quoteBlock, quoteBlocks, quotePagePath } from "./quote-format";
 import type { AgentAdapter, AgentMessage, ToolCallState, ToolDescriptor, ToolOutput } from "./types";
 
 /** Agent ids: the tool charset, kept short so `delegate_to_<id>` stays a valid tool name. */
 export const AGENT_ID = /^[a-zA-Z0-9_.-]{1,64}$/;
+/**
+ * A skill's name, as the Agent Skills format has it: 1 to 64 lowercase letters, digits and hyphens, not starting or
+ * ending with a hyphen, no two hyphens in a row (`returns-policy`). Agents name skills by it (`defineWebAgent({ skills })`).
+ * Here, not in `shared.ts`: this file imports nothing at runtime, so `/agent` stays free of the rest of the package.
+ */
+export const SKILL_NAME = /^(?!-)(?!.*--)[a-z0-9-]{1,64}(?<!-)$/;
 /** The prefix of the tool a parent agent calls to hand a task to a sub-agent. */
 export const DELEGATE_PREFIX = "delegate_to_";
 
@@ -52,6 +60,12 @@ export interface WebAgentConfig {
   model?: ModelId;
   /** Model steps per user message for this agent; beats the adapter's and the handler's `maxSteps`. */
   maxSteps?: number;
+  /**
+   * The skills this agent may load, by name (`"returns-policy"`): names only, so the definition stays the same data in
+   * the browser and on the server. The server holds the skills (`createChatHandler({ skills })`) and checks every name
+   * when the handler is created. A sub-agent's list is its own. Default: every skill the handler has.
+   */
+  skills?: readonly string[];
 }
 
 /** A defined agent: frozen data every runtime reads, plus `invoke` to run it from code. */
@@ -99,6 +113,11 @@ export interface WebAgentStep {
   error?: string;
   /** While awaiting confirmation: what the person should click. */
   prompt?: string;
+  /**
+   * While awaiting confirmation: core's confirm gate is waiting, so the person can also confirm or decline it in the
+   * chat (`confirmProps` / `declineProps`). Absent for a tool that only waits on the person (`waitingForUser`).
+   */
+  confirm?: true;
   /** The sub-agent that made this call, when it was not the agent itself. */
   agent?: string;
 }
@@ -125,7 +144,7 @@ const isAgent = (value: unknown): value is WebAgent =>
  * names the fix, like `defineWebTool`.
  */
 export function defineWebAgent(config: WebAgentConfig): WebAgent {
-  const { id, description, tools, model, maxSteps } = config;
+  const { id, description, tools, model, maxSteps, skills } = config;
   if (typeof id !== "string" || !AGENT_ID.test(id)) {
     throw new TypeError(`WebAgent id ${JSON.stringify(id)} is invalid: use 1–64 letters, digits, "_", "." or "-" (e.g. "shopper").`);
   }
@@ -149,6 +168,17 @@ export function defineWebAgent(config: WebAgentConfig): WebAgent {
         throw new TypeError(`WebAgent "${id}": every entry of tools must be a tool id or a tool from defineWebTool().`);
       })
     : undefined;
+  if (skills !== undefined) {
+    if (!Array.isArray(skills)) throw new TypeError(`WebAgent "${id}": skills must be a list of skill names, e.g. ["returns-policy"].`);
+    for (const name of skills) {
+      if (typeof name !== "string" || !SKILL_NAME.test(name)) {
+        throw new TypeError(
+          `WebAgent "${id}": the skill name ${JSON.stringify(name)} is invalid: 1 to 64 lowercase letters, digits and hyphens (e.g. "returns-policy").`,
+        );
+      }
+    }
+    if (new Set(skills).size !== skills.length) throw new TypeError(`WebAgent "${id}": a skill is named twice in skills.`);
+  }
   const agents = [...(config.agents ?? [])];
   for (const sub of agents) {
     // structural, not instanceof: dev resolves this module from source and dist at once, so two copies may coexist
@@ -162,6 +192,7 @@ export function defineWebAgent(config: WebAgentConfig): WebAgent {
     agents: Object.freeze(agents),
     model,
     maxSteps,
+    ...(skills !== undefined && { skills: Object.freeze([...skills]) }),
     invoke: (text: string, options?: WebAgentInvokeOptions) => invokeWebAgent(agent, text, options),
   });
   flattenWebAgents([agent]); // duplicate ids anywhere in the tree are a definition error, found here, not per request

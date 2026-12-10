@@ -1,0 +1,157 @@
+---
+title: Voice mode
+description: "Talk with the agent instead of typing: the person presses the voice button, speaks, and hears the reply, while the page's tools run under the cursor with the same cards and confirm gate as a typed turn."
+related:
+  - /reference/voice/create-cascade-voice
+  - /reference/voice/create-local-transcriber
+  - /reference/voice/create-local-speaker
+  - /reference/chat/agent-chat
+---
+
+Give `<AgentChat>` a `voice` engine and the chat gets a voice button. The person presses it and talks; the agent
+answers out loud and works the page as it does for a typed message: the cursor, the tool cards, the confirm gate. Both
+sides' words are the chat's messages, so the person can end voice mode at any point and go on typing.
+
+## The cascade
+
+The cascade is three pieces you already have: a transcriber turns the person's words into a message, your agent
+answers it (the same adapter, agent, skills and sub-agents as the typed chat), and a speaker reads the reply out loud,
+a sentence at a time while the rest still streams.
+
+<include meta='title="chat.tsx"'>/_examples/shared/reference/voice/create-cascade-voice.tsx</include>
+
+Any transcriber and speaker work: the on-device ones above, the [browser's own recognition](/reference/voice/create-browser-transcriber),
+or the [hosted](/reference/voice/create-cloud-transcriber) [ones](/reference/voice/create-cloud-speaker) behind your
+endpoints. With both pieces on the device and an on-device agent ([`createLocalAdapter`](/more/on-device-agent)), a
+spoken turn makes no network request at all.
+
+### What the person sees
+
+- The microphone is asked for when they press the voice button, never before. Pressing again ends voice mode, and so
+  do Escape, closing the chat, a dropped connection and leaving the page; the microphone is released on every way out.
+- The button says what is happening: connecting, listening, thinking, speaking, or muted. It shows the input level as
+  they speak (no motion when they prefer reduced motion), and each change is said once to screen readers.
+- Mute keeps voice mode open and hears nothing until they unmute.
+- One microphone and one speaker at a time: starting voice mode stops [dictation](/more/voice-input) (the words so
+  far stay in the box) and [read-aloud](/more/read-aloud), and neither is offered until voice mode ends.
+- On-device models download only after they agree: the first press shows one card listing both downloads (the
+  speech model and the voice) with their sizes. Models already on the device just load.
+- Voice mode ends by itself after a minute with nobody speaking, and after ten minutes in all (once the reply under way
+  has finished). The chat says why it ended.
+
+### Talking over the agent
+
+When the person starts talking while the agent speaks, the audio stops at once and the rest of that reply is never
+spoken. The run stops at its next step boundary: a tool already running finishes on the page and its card shows the
+result, but the agent starts nothing new. The reply keeps the words it had, marked as cut short, and the next request
+tells the model the person did not hear the rest.
+
+A cough or a click is not talking: the agent stops after a quarter of a second of speech (`bargeInMs`). The default
+detector measures loudness and downloads nothing; for noisy rooms pass a Silero model as `vad`
+([`loadSileroVad`](/reference/voice/voice-detector)).
+
+:::note
+Without headphones the agent's own voice reaches the microphone. Echo cancellation removes most of it, but a loud
+speaker can still make the agent interrupt itself. Headphones avoid it; `bargeIn: false` turns interrupting off.
+:::
+
+### Confirming by voice
+
+Spoken words never confirm a tool that waits for a click. When a confirm-gated tool parks, the agent says once that it
+needs a click on the page or in the chat. If the person says "yes, confirm", those words go to the conversation as
+their message; the tool keeps waiting until they click the page's control or the chat's Confirm.
+
+## Hosted realtime
+
+A hosted speech-to-speech model (OpenAI or Google) hears the person and answers in its own voice, with less delay
+than a cascade. The browser talks with the provider directly over a WebSocket, using a short-lived credential your
+server mints: the key never leaves the server, and the server sets the session's instructions and tools.
+
+```tsx
+import { openai } from "@ai-sdk/openai";
+import { createRealtimeVoice } from "@webmcp-agents/voice/realtime";
+
+// the model object holds no key: /api/realtime mints a credential for each session
+const voice = createRealtimeVoice({ model: openai.experimental_realtime("gpt-realtime"), endpoint: "/api/realtime" });
+
+<AgentChat agent={shopper} voice={voice} />;
+```
+
+On the server, the endpoint gets the same agents and tools as `/api/chat`:
+
+```ts title="app/api/realtime/route.ts"
+import { createRealtimeHandler } from "@webmcp-agents/chat/server";
+import { agents } from "@/webmcp-agents/agents";
+import { allowedTools } from "@/webmcp-agents/allowed-tools"; // the same list as /api/chat's
+
+const handler = createRealtimeHandler({ model: "openai/gpt-realtime", agents, tools: allowedTools });
+export { handler as GET, handler as POST };
+```
+
+`webAgentsChatDev` serves `/api/realtime` in `vite dev` with the agents and tools you give it, and the key from your
+`.env` files (`OPENAI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY`). Without a key, the voice button says voice isn't
+configured and the server log names the variable.
+
+xAI's realtime model is not supported yet: its credential cannot carry the server's instructions, so an `xai/…` id
+leaves voice off, and the server log says why.
+
+- The browser sends only the agent's id and the page's tools. The instructions are the agent's from the server's list,
+  and the tools go through the server's allowlist and the agent's tool selection, as in a typed chat.
+- The page's tools change as the person moves around; the session's list was fixed when it started. Every session
+  also gets two tools, `page_tools` and `call_page_tool` ([bridge tools](/reference/voice/bridge-tools)), so the agent
+  reaches a tool that appeared after a navigation. Both go through the chat, the allowlist included.
+- Skills and sub-agents do not run in a hosted session: its model runs at the provider, not in the chat's tool loop.
+- Talking over the agent works as in the cascade: the audio stops, the reply is cut to what was heard, and a tool
+  already running finishes.
+- The session ends after a minute of silence and after ten minutes in all; the endpoint's `maxDurationMs` and
+  `idleMs` cap what the page asks for. The page enforces these: a script holding a credential is bounded by the
+  provider's own limits, and by your rate limits and daily budget ([Limits](/security/limits#hosted-realtime-voice)).
+- Settings the server gives in `sessionConfig` (a transcription model, turn detection) stay as the server set them:
+  the page leaves them out of its own setup.
+- Tool results and the tool list keep the typed chat's limits: a long result is cut, at most 48 tools.
+- With a Content Security Policy, allow the provider's WebSocket in `connect-src` (`wss://api.openai.com`).
+
+See [`createRealtimeVoice`](/reference/voice/create-realtime-voice) and
+[`createRealtimeHandler`](/reference/chat/create-realtime-handler).
+
+## ElevenLabs Agents
+
+With ElevenLabs Agents the agent, its model and its prompt live on ElevenLabs, so your chat handler's model,
+instructions and skills do not apply to it: write the agent's prompt on ElevenLabs. What does apply is everything
+on the page: the tools run under the cursor with their cards, the agent's tool selection and your allowlist, and a
+confirmation still needs the person's click.
+
+An ElevenLabs client tool must exist on the agent before a conversation can call it, so the page's tools are reached
+through two tools registered once: `page_tools` lists the page's tools now, `call_page_tool` runs one. Run the setup
+script once (and again after upgrading); a second run changes nothing.
+
+<include meta='title="scripts/setup-elevenlabs.ts"'>/_examples/shared/reference/chat/setup-eleven-labs-agent.ts</include>
+
+Then the endpoint, which answers a conversation token so the API key stays on the server:
+
+<include meta='title="api/elevenlabs.ts"'>/_examples/shared/reference/chat/create-eleven-labs-handler.ts</include>
+
+And the engine, with `@elevenlabs/client` installed next to `@webmcp-agents/voice` (it loads only when voice mode starts):
+
+<include meta='title="chat.tsx"'>/_examples/shared/reference/voice/create-eleven-labs-voice.tsx</include>
+
+- Add a line to the agent's prompt on ElevenLabs: reply in short spoken sentences, and a tool that waits for
+  confirmation needs the person's click on Confirm.
+- A bridge tool call waits up to 120 seconds for its answer. A confirmation answers the agent as soon as it parks (so
+  it can tell the person to click); the click's result reaches the agent afterwards as silent context.
+- Tool results and the tool list keep the typed chat's limits, as in hosted realtime.
+- The session ends after a minute of silence and after ten minutes in all. The page enforces these; the server's own
+  bounds are your rate limits and daily budget of tokens ([Limits](/security/limits#elevenlabs-voice)). Set the
+  agent's maximum conversation duration on ElevenLabs too: it is the one a script holding a token cannot pass.
+- Without `@elevenlabs/client` the engine is unavailable and says which package to install.
+
+See [`createElevenLabsVoice`](/reference/voice/create-eleven-labs-voice),
+[`createElevenLabsHandler`](/reference/chat/create-eleven-labs-handler) and
+[`setupElevenLabsAgent`](/reference/chat/setup-eleven-labs-agent).
+
+## Testing
+
+`mockTranscriber` plays the person's phrases, `mockSpeaker` records what the agent said, and `mockAdapter` scripts the
+model: no microphone, no audio, no model and no network.
+
+<include meta='title="voice-mode.browser.test.tsx"'>/_examples/testing/voice-mode.browser.test.tsx</include>

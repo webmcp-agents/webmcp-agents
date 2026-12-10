@@ -17,7 +17,8 @@
       "@webmcp-agents/local-agent",
       "@webmcp-agents/tools",
       "@webmcp-agents/testing",
-      "@webmcp-agents/telemetry"
+      "@webmcp-agents/telemetry",
+      "@webmcp-agents/voice"
     ]
   ],
   "linked": [],

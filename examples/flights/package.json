@@ -22,6 +22,7 @@
     "@webmcp-agents/react": "workspace:*",
     "@webmcp-agents/tools": "workspace:*",
     "@webmcp-agents/vercel-api": "workspace:*",
+    "@webmcp-agents/voice": "workspace:*",
     "lucide-react": "^1.70.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

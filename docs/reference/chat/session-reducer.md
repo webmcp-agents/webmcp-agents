@@ -38,11 +38,11 @@ A `SessionError` is `{ message: string; code?: "chat_disabled" | "rate_limited" 
 
 | Action | Effect |
 |---|---|
-| `{ type: "send", id, text }` | Appends a user message with one text part; `status` becomes `streaming`; clears `error`. |
+| `{ type: "send", id, text, page?, quotes? }` | Appends a user message: one quote part per entry of `quotes` (`{ text, shortened?, source? }`), in the order given, then one text part. Quotes are capped to `LIMITS` on the way in: empty ones dropped, at most 8, each cut to 2000 characters and then marked `shortened`. `page` is the path the person sent it from. `status` becomes `streaming`; clears `error`. |
 | `{ type: "part", part, within? }` | Applies one [`AgentStreamPart`](./adapter-types.md#agentstreampart) (below). With `within`, the part belongs to a sub-agent's run behind the `delegate_to_*` call with that id: it is applied to that call's nested messages (`AgentPart.agent.messages`) by the same state machine. A nested `finish` or `error` ends only the nested run; the parent stays streaming. |
-| `{ type: "toolPhase", name, state, prompt? }` | A core agent event about a running tool: sets the newest open call of that tool name to `state` (`"running"` or `"awaiting-confirmation"`) and `prompt`. Calls run one at a time, so the name is enough. Reaches nested calls too. |
+| `{ type: "toolPhase", name, id?, state, prompt? }` | A running call changed phase. Without `id` (a core agent event): sets the newest open call of that tool name to `state` (`"running"` or `"awaiting-confirmation"`) and `prompt`; calls run one at a time, so the name is enough. With `id`: that call only, used for `"awaiting-answer"` (a call the chat answers itself, waiting for the person). Reaches nested calls too. |
 | `{ type: "committed", id }` | Marks the `done` call `id` (nested ones too) `committed`: its tool is confirm-gated or `destructive`, so no restore may go to before it (`canRestoreTo`). [`useAgentSession`](./use-agent-session.md) sends it after such a call's result. No-op for a call that is not `done`. |
-| `{ type: "stop" }` | `status` becomes `idle`; every `running` or `awaiting-confirmation` call, nested ones included, becomes `cancelled`. |
+| `{ type: "stop" }` | `status` becomes `idle`; every open call (`running`, `awaiting-confirmation` or `awaiting-answer`), nested ones included, becomes `cancelled`. |
 | `{ type: "retry" }` | No-op without a user message. Otherwise `status` becomes `streaming` and the messages become `resumable(messages)`. |
 | `{ type: "restore", beforeId }` | No-op when `beforeId` is not a user message. Otherwise keeps messages before that id, sets `status` to `idle`, and clears `error`. It does not check `canRestoreTo`: [`useAgentSession.restore`](./use-agent-session.md#restore) does, then sends this action and rewinds the page (fills / `revert` / snapshot). |
 | `{ type: "reset" }` | Back to the empty session. |
@@ -55,7 +55,7 @@ A `SessionError` is `{ message: string; code?: "chat_disabled" | "rate_limited" 
 | `text-delta` | Appends to the message's last text part, or adds one. |
 | `reasoning` | Adds a reasoning part (kept for the next request, not rendered). |
 | `tool-call` | Adds a tool part in state `running`. |
-| `tool-result` | That call becomes `done` with its `output`. |
+| `tool-result` | That call becomes `done` with its `output` (also for a call the server answered itself). |
 | `tool-error` | That call becomes `cancelled` when [`isCancelled(error)`](./call-model-context-tool.md#cancelled-and-iscancelled), else `error`. |
 | `step-finish` | No change. |
 | `finish` | `status` becomes `idle`; with `reason: "aborted"`, open calls become `cancelled`. |

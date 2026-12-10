@@ -39,4 +39,5 @@ What the model was sent on one call (`model.calls`): the tools it was offered an
 ## See also
 
 - [`chatRequest`](./server-requests.md)
+- [`loadSkill`, `readSkillFile`](./skills.md): steps that load a skill
 - [`createChatHandler`](../chat/create-chat-handler.md)

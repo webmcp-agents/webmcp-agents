@@ -7,7 +7,14 @@
  * Env is read when the route is created (at the function's cold start), never at import time. Telemetry: see
  * `createVercelTelemetryRoute` (`api/telemetry.ts`); both routes share one observability layer per instance.
  */
-import { type AllowedTool, type ChatSessionOptions, createChatHandler, type ModelId, type WebAgent } from "@webmcp-agents/chat/server";
+import {
+  type AllowedTool,
+  type ChatSessionOptions,
+  createChatHandler,
+  type ModelId,
+  type SkillSources,
+  type WebAgent,
+} from "@webmcp-agents/chat/server";
 import type { LanguageModel } from "ai";
 import { budgetGuard, composeGuards, originGuard, rateLimitGuard, secretMissingGuard, sessionGuard } from "./guards";
 import { createLimiter, type Env } from "./limiter";
@@ -20,6 +27,13 @@ export type { Env, Limiter, LimiterOptions, LimitResult } from "./limiter";
 export { createLimiter, createMemoryLimiter, redisCredentials } from "./limiter";
 export { createVercelTelemetryRoute, observabilityFor } from "./telemetry";
 export type { VercelTelemetryRouteOptions } from "./telemetry";
+export { createVercelElevenLabsRoute, createVercelRealtimeRoute, createVercelSpeechRoute, createVercelTranscriptionRoute } from "./voice";
+export type {
+  VercelElevenLabsRouteOptions,
+  VercelRealtimeRouteOptions,
+  VercelSpeechRouteOptions,
+  VercelTranscriptionRouteOptions,
+} from "./voice";
 
 /** Options for `createVercelChatRoute`. */
 export interface VercelChatRouteOptions {
@@ -51,6 +65,11 @@ export interface VercelChatRouteOptions {
    * `/api/telemetry` route). Default: the instance's shared layer (`observabilityFor(env)`), off without `OTEL_*`.
    */
   observability?: Observability;
+  /**
+   * Agent skills (`createChatHandler({ skills })`): `skillsFrom(dir)`, `defineSkill(...)`, `remoteSkill(url)`. A
+   * folder read from disk must be traced into the function (Next.js `outputFileTracingIncludes`). Default: none.
+   */
+  skills?: SkillSources;
 }
 
 const num = (value: string | undefined, fallback: number): number => {
@@ -71,6 +90,7 @@ export function createVercelChatRoute({
   tools,
   session = {},
   observability,
+  skills,
 }: VercelChatRouteOptions) {
   // each tool step is one request: a 6-step turn is 7, so a burst limit must fit a few turns
   const perMinute = num(env.RATE_LIMIT_PER_MINUTE, 30);
@@ -92,6 +112,7 @@ export function createVercelChatRoute({
     maxOutputTokens: num(env.WEB_AGENTS_MAX_OUTPUT_TOKENS, 4096),
     maxSteps: num(env.WEB_AGENTS_MAX_STEPS, 6),
     tools,
+    skills,
     requireAgent: (agents?.length ?? 0) > 0,
     // Turnstile gates new sessions once its secret is set (the page sends the token: `turnstileHeaders`)
     session: missingSecret || session === false ? false : { turnstile: Boolean(env.TURNSTILE_SECRET_KEY), ...session },

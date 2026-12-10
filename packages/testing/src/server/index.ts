@@ -15,6 +15,15 @@ provideAiTest(await requirePeer(() => import("ai/test"), { peer: "ai", by: "@web
 export { fail, reasoning, type Step, type StepCall, type StepError, type StepInput, type StepUsage, text, toolCall } from "../script";
 export { type MockModel, type MockModelCall, mockModel } from "./mock-model";
 export {
+  loadSkill,
+  type MockSkillOrigin,
+  mockSkillOrigin,
+  readSkillFile,
+  type SkillOriginAnswer,
+  type SkillOriginRequest,
+  skillMarkdown,
+} from "./skills";
+export {
   CHAT_URL,
   type ChatHandler,
   type ChatRequestBody,

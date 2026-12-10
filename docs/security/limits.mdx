@@ -42,12 +42,59 @@ and a serverless host runs many.
 | Output tokens per step (`maxOutputTokens`) | 4096 | Bounds each answer; thinking counts against it. |
 | Tool steps per message (`maxSteps`) | 6 | Bounds each turn (counted from the conversation the page sends, so the budget is what really bounds it). |
 
+Every request is also capped before it reaches a model ([`chatRequestSchema`](/reference/chat/chat-request-schema#limits)):
+160 messages of at most 40 parts, 8000 characters per text, 48 tools, at most 8 quoted passages per message of at most
+2000 characters each, and 8192 characters of structured data per tool result. A request over any cap is refused (400)
+without a model call.
+
 Per-IP and per-session limits may fail **open** (a store outage shouldn't take the chat down); the daily budget must
 fail closed (an outage shouldn't become an unbounded bill).
 
 `@webmcp-agents/vercel-api`, which the example apps use, is all of this in one line, each limit an environment
 variable: see [`createVercelChatRoute`](/reference/vercel-api/create-vercel-chat-route) and
 [Deploy](/more/deploy#3-guards).
+
+## Hosted realtime voice
+
+`/api/realtime` ([`createRealtimeHandler`](/reference/chat/create-realtime-handler)) mints a credential, and the
+browser then talks with the provider directly: once minted, a session is out of your server's hands. Only two bounds
+run on the server:
+
+- **`guard`**: origin and per-IP limits. Count requests: a session is a `GET` (the page asks whether voice is on) and
+  a `POST`.
+- **`beforeProvider`**: the daily budget of minted credentials. It runs after the request passed every check, right
+  before the provider mints, so a malformed request, an unknown agent or a missing key never spends it.
+
+`maxDurationMs` and `idleMs` (default 10 minutes and 1 minute) are enforced by the page: they end an honest client's
+session, and the page can only ask for less. A script that mints a credential and opens the socket itself is held only
+by the provider's own limits:
+
+| Provider | A session lasts at most | What the credential bounds |
+|---|---|---|
+| OpenAI | 60 minutes ([Realtime conversations](https://developers.openai.com/api/docs/guides/realtime-conversations)) | Starting a session only: "The session itself may continue after that time once started" ([client secrets](https://developers.openai.com/api/reference/resources/realtime/subresources/client_secrets/methods/create)). The client can change the session's instructions and tools with `session.update`. |
+| Google | 15 minutes of audio without context compression; each connection about 10 minutes ([session management](https://aistudio.google.com/docs/live-api/session-management)) | The token's setup (instructions, tools) is locked at mint time. `@ai-sdk/google` mints it with `uses: 0` and a 30-minute expiry, so for `expiresAfterSeconds` it can start any number of sessions; Google's default is one ([ephemeral tokens](https://aistudio.google.com/docs/live-api/ephemeral-tokens)). |
+
+xAI is off for now: its credential cannot carry the server's instructions. So per credential, plan the budget for the
+provider's cap, not the page's ten minutes, keep `expiresAfterSeconds` short on Google, and give the key a spend
+limit at the provider (below).
+
+The request is capped like a chat request (its tools by the same rules: 48 at most) and refused without a provider
+call when it is over a cap (413, 400), names an agent the server does not have (400), or the key is missing (503).
+`createVercelRealtimeRoute` in `@webmcp-agents/vercel-api` sets all of this from environment variables
+([Deploy](/more/deploy#2-environment-variables-server-side-only)).
+
+## ElevenLabs voice
+
+`/api/elevenlabs` ([`createElevenLabsHandler`](/reference/chat/create-eleven-labs-handler)) answers a conversation
+token, and the browser then talks with ElevenLabs directly. As with hosted realtime, two bounds run on the server:
+`guard` (origin and per-IP limits; a session is a `GET` and a `POST`) and `beforeProvider` (the daily budget of tokens,
+spent only by a request that passed every check). `maxDurationMs` and `idleMs` are enforced by the page. What holds a
+script that gets a token and connects itself is the agent's own settings on ElevenLabs: set its maximum conversation
+duration there, and give the key a spend limit. ElevenLabs' docs do not state the token's lifetime.
+
+The bridge tools run in the page, so the allowlist is kept by the page too: `call_page_tool` refuses a tool the
+server did not allow. `createVercelElevenLabsRoute` sets the limits from environment variables
+([Deploy](/more/deploy#2-environment-variables-server-side-only)).
 
 ## The telemetry relay
 

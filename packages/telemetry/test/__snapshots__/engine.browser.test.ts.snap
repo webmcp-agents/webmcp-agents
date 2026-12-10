@@ -35,6 +35,10 @@ exports[`the golden list of span names and attribute keys, per span kind (semcon
     "webmcp.parent.call.id",
   ],
   [
+    "ATTR_PROVIDER_NAME",
+    "gen_ai.provider.name",
+  ],
+  [
     "ATTR_REQUEST_MODEL",
     "gen_ai.request.model",
   ],
@@ -99,6 +103,18 @@ exports[`the golden list of span names and attribute keys, per span kind (semcon
     "gen_ai.usage.output_tokens",
   ],
   [
+    "ATTR_VOICE_AUDIO_BYTES",
+    "webmcp.voice.audio.bytes",
+  ],
+  [
+    "ATTR_VOICE_AUDIO_DURATION_MS",
+    "webmcp.voice.audio.duration_ms",
+  ],
+  [
+    "ATTR_VOICE_CHARACTERS",
+    "webmcp.voice.characters",
+  ],
+  [
     "ATTR_WEBMCP_AGENT_ID",
     "webmcp.agent.id",
   ],
@@ -137,6 +153,14 @@ exports[`the golden list of span names and attribute keys, per span kind (semcon
   [
     "SPAN_INVOKE_AGENT",
     "invoke_agent",
+  ],
+  [
+    "SPAN_SPEECH",
+    "speech",
+  ],
+  [
+    "SPAN_TRANSCRIPTION",
+    "transcription",
   ],
 ]
 `;

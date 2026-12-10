@@ -12,14 +12,17 @@
 import {
   APICallError,
   createGateway,
+  type Experimental_RealtimeFactory,
   type JSONValue,
   type LanguageModel,
   type LanguageModelMiddleware,
+  type SpeechModel,
   simulateStreamingMiddleware,
   type ToolLoopAgentSettings,
+  type TranscriptionModel,
   wrapLanguageModel,
 } from "ai";
-import type { ModelId } from "../model-ids";
+import type { ModelId, RealtimeModelId, SpeechModelId, TranscriptionModelId } from "../model-ids";
 import { displayName } from "../shared";
 
 export { displayName };
@@ -44,8 +47,29 @@ export interface ProviderSpec {
    * catalog, which the gateway's catalog does not share, so a gateway key never enables them.
    */
   gateway?: boolean;
-  /** Load the package and build a `(modelId) => LanguageModel` factory with the key. */
-  load(apiKey: string): Promise<(modelId: string) => LanguageModel>;
+  /**
+   * Load the package and build a `(modelId) => LanguageModel` factory with the key. Absent: the provider has no chat
+   * model (a speech-only provider such as `elevenlabs` or `deepgram`), and a chat id with its prefix is read as before:
+   * an AI Gateway id.
+   */
+  load?(apiKey: string): Promise<(modelId: string) => LanguageModel>;
+  /**
+   * Load the package and build a `(modelId) => TranscriptionModel` factory with the key (`createTranscriptionHandler`
+   * passes the model to `transcribe`). Absent: the provider has no transcription model, and an id naming it is refused
+   * when the handler is created.
+   */
+  transcription?(apiKey: string): Promise<(modelId: string) => ProviderTranscriptionModel>;
+  /**
+   * Load the package and build a `(modelId) => SpeechModel` factory with the key (`createSpeechHandler` passes the model
+   * to `generateSpeech`). Absent: the provider has no speech model.
+   */
+  speech?(apiKey: string): Promise<(modelId: string) => ProviderSpeechModel>;
+  /**
+   * Load the package and return its realtime factory with the key: `getToken({ model, sessionConfig,
+   * expiresAfterSeconds })` mints the short-lived credential `createRealtimeHandler` gives the browser. Absent: the
+   * provider cannot mint a browser credential for a realtime session (Mistral's sessions are server-owned).
+   */
+  realtime?(apiKey: string): Promise<Experimental_RealtimeFactory>;
   /**
    * The `providerOptions` entry for a reasoning level (undefined: send nothing). `model` is the provider-side id
    * (`openai/gpt-oss-120b` for `groq/openai/gpt-oss-120b`), undefined when the caller has no id: a host serving many
@@ -59,6 +83,11 @@ export interface ProviderSpec {
    */
   models?(apiKey: string, signal: AbortSignal): Promise<ModelCatalogEntry[]>;
 }
+
+/** A transcription model as a provider package builds it (`transcribe`'s `model`, never a gateway string). */
+export type ProviderTranscriptionModel = Exclude<TranscriptionModel, string>;
+/** A speech model as a provider package builds it (`generateSpeech`'s `model`, never a gateway string). */
+export type ProviderSpeechModel = Exclude<SpeechModel, string>;
 
 /** One model in a provider's list: its id, plus what the provider says it can do (undefined: not reported). */
 export interface ModelCatalogEntry {
@@ -136,6 +165,9 @@ export const PROVIDERS: Record<string, ProviderSpec> = {
     label: "OpenAI",
     load: async (apiKey) => (await import("@ai-sdk/openai")).createOpenAI({ apiKey }),
     reasoning: (level) => ({ reasoningEffort: level === "off" ? "minimal" : level, reasoningSummary: "auto" }),
+    transcription: async (apiKey) => (await import("@ai-sdk/openai")).createOpenAI({ apiKey }).transcription,
+    speech: async (apiKey) => (await import("@ai-sdk/openai")).createOpenAI({ apiKey }).speech,
+    realtime: async (apiKey) => (await import("@ai-sdk/openai")).createOpenAI({ apiKey }).experimental_realtime,
   },
   google: {
     id: "google",
@@ -144,6 +176,9 @@ export const PROVIDERS: Record<string, ProviderSpec> = {
     label: "Gemini",
     load: async (apiKey) => (await import("@ai-sdk/google")).createGoogleGenerativeAI({ apiKey }),
     reasoning: (level) => ({ thinkingConfig: { thinkingLevel: level === "off" ? "minimal" : level, includeThoughts: true } }),
+    transcription: async (apiKey) => (await import("@ai-sdk/google")).createGoogleGenerativeAI({ apiKey }).transcription,
+    speech: async (apiKey) => (await import("@ai-sdk/google")).createGoogleGenerativeAI({ apiKey }).speech,
+    realtime: async (apiKey) => (await import("@ai-sdk/google")).createGoogleGenerativeAI({ apiKey }).experimental_realtime,
   },
   deepseek: {
     id: "deepseek",
@@ -160,6 +195,9 @@ export const PROVIDERS: Record<string, ProviderSpec> = {
     label: "Grok",
     load: async (apiKey) => (await import("@ai-sdk/xai")).createXai({ apiKey }),
     reasoning: (level) => ({ reasoningEffort: level === "off" ? "none" : level, reasoningSummary: "auto" }),
+    // no speech loader: xAI has one voice model and its factory takes no id, so `xai/<model>` could not mean anything
+    transcription: async (apiKey) => (await import("@ai-sdk/xai")).createXai({ apiKey }).transcription,
+    realtime: async (apiKey) => (await import("@ai-sdk/xai")).createXai({ apiKey }).experimental_realtime,
   },
   mistral: {
     id: "mistral",
@@ -168,6 +206,9 @@ export const PROVIDERS: Record<string, ProviderSpec> = {
     label: "Mistral",
     load: async (apiKey) => (await import("@ai-sdk/mistral")).createMistral({ apiKey }),
     reasoning: (level) => ({ reasoningEffort: level === "off" ? "none" : level }),
+    transcription: async (apiKey) => (await import("@ai-sdk/mistral")).createMistral({ apiKey }).transcription,
+    speech: async (apiKey) => (await import("@ai-sdk/mistral")).createMistral({ apiKey }).speech,
+    // no realtime loader: Mistral's voice sessions are created and closed by the server (LiveKit), with no browser token
   },
   openrouter: {
     id: "openrouter",
@@ -216,13 +257,40 @@ export const PROVIDERS: Record<string, ProviderSpec> = {
     gateway: false,
     load: async (apiKey) => (await import("@ai-sdk/groq")).createGroq({ apiKey }),
     reasoning: (level, model) => groqReasoning(level, model),
+    transcription: async (apiKey) => (await import("@ai-sdk/groq")).createGroq({ apiKey }).transcription,
     models: (apiKey, signal) =>
       fetchCatalog("https://api.groq.com/openai/v1/models", apiKey, signal, (item) => ({
         id: item.id as string,
         maxOutputTokens: positive(item.max_completion_tokens),
       })),
   },
+  // ---------- speech-only providers: no `load`, so a chat id never resolves to them ----------
+  elevenlabs: {
+    id: "elevenlabs",
+    pkg: "@ai-sdk/elevenlabs",
+    envKey: "ELEVENLABS_API_KEY",
+    label: "ElevenLabs",
+    gateway: false,
+    reasoning: () => undefined,
+    transcription: async (apiKey) => (await import("@ai-sdk/elevenlabs")).createElevenLabs({ apiKey }).transcription,
+    speech: async (apiKey) => (await import("@ai-sdk/elevenlabs")).createElevenLabs({ apiKey }).speech,
+  },
+  deepgram: {
+    id: "deepgram",
+    pkg: "@ai-sdk/deepgram",
+    envKey: "DEEPGRAM_API_KEY",
+    label: "Deepgram",
+    gateway: false,
+    reasoning: () => undefined,
+    transcription: async (apiKey) => (await import("@ai-sdk/deepgram")).createDeepgram({ apiKey }).transcription,
+    speech: async (apiKey) => (await import("@ai-sdk/deepgram")).createDeepgram({ apiKey }).speech,
+  },
 };
+
+/** The providers with a chat model (`load`): the only prefixes a chat id resolves to. */
+const isChatProvider = (prefix: string): boolean => PROVIDERS[prefix]?.load !== undefined;
+/** Their ids, in order, for messages that list them (the v0.6.0 list: speech-only providers are not in it). */
+const chatProviderIds = (): string[] => Object.keys(PROVIDERS).filter(isChatProvider);
 
 /** The gateway's key; Vercel also signs functions in with an OIDC token. */
 const GATEWAY_KEYS = ["AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN"] as const;
@@ -250,7 +318,8 @@ export function parseModelId(id: ModelId): ParsedModelId {
   const rest = trimmed.slice(slash + 1);
   if (!rest) throw new TypeError(`Model id "${trimmed}" has no model after the provider prefix.`);
   const normalized = `${prefix}/${rest}`;
-  return { provider: prefix in PROVIDERS ? prefix : "gateway", model: prefix in PROVIDERS ? rest : normalized, id: normalized };
+  const known = isChatProvider(prefix);
+  return { provider: known ? prefix : "gateway", model: known ? rest : normalized, id: normalized };
 }
 
 /** Levenshtein distance, for near-miss prefixes and model names (short strings only). */
@@ -279,14 +348,14 @@ function modelIdHint(id: string): string {
   if (slash === -1) return id.startsWith("claude") ? "" : BARE_HINT;
   const prefix = id.slice(0, slash);
   const rest = id.slice(slash + 1);
-  if (prefix in PROVIDERS || GATEWAY_VENDORS.has(prefix)) return "";
+  if (isChatProvider(prefix) || GATEWAY_VENDORS.has(prefix)) return "";
   if (prefix === "grok") return `Unknown provider "grok". Did you mean "groq" (Groq) or "xai" (Grok models)?`;
   const family = FAMILIES[prefix];
   if (family)
     return `Unknown provider "${prefix}". Did you mean "${family}"? It serves the ${prefix} models: write ${family}/<id as ${PROVIDERS[family]!.label} lists it>.`;
   let nearest = "";
   let best = 3;
-  for (const name of Object.keys(PROVIDERS)) {
+  for (const name of chatProviderIds()) {
     const d = distance(prefix, name);
     if (d < best && d < prefix.length) [nearest, best] = [name, d];
   }
@@ -331,7 +400,7 @@ export function modelAvailability(id: ModelId, env: Env): ModelAvailability {
       : "";
   const message = spec
     ? `Set ${missing.join(" or ")} on the server to use ${id}${alt}.`
-    : `Set AI_GATEWAY_API_KEY on the server to use ${id} through the AI Gateway, or pick a provider: ${Object.keys(PROVIDERS).join(", ")}.`;
+    : `Set AI_GATEWAY_API_KEY on the server to use ${id} through the AI Gateway, or pick a provider: ${chatProviderIds().join(", ")}.`;
   return {
     enabled: false,
     provider: spec ? provider : "gateway",
@@ -347,7 +416,12 @@ export class ModelUnavailableError extends Error {
   override name = "ModelUnavailableError";
   constructor(
     message: string,
-    readonly code: "missing_env" | "missing_package" | "unknown_provider",
+    /**
+     * `missing_env`: the provider's key is not set. `missing_package`: its package is not installed. `unknown_provider`:
+     * the prefix names no provider. `unsupported_kind`: the provider has no model of the asked kind (a transcription,
+     * speech or realtime id naming a provider without one).
+     */
+    readonly code: "missing_env" | "missing_package" | "unknown_provider" | "unsupported_kind",
   ) {
     super(message);
   }
@@ -386,7 +460,7 @@ export async function resolveModel(id: ModelId, env: Env): Promise<{ model: Lang
   const apiKey = env[spec.envKey]!;
   let factory = factories.get(`${provider}:${apiKey}`);
   if (!factory) {
-    factory = spec.load(apiKey).catch((err: unknown) => {
+    factory = spec.load!(apiKey).catch((err: unknown) => {
       factories.delete(`${provider}:${apiKey}`);
       if (isModuleNotFound(err)) {
         throw new ModelUnavailableError(
@@ -546,8 +620,8 @@ function catalogFor(spec: ProviderSpec, apiKey: string, timeoutMs = CATALOG_TIME
  */
 export async function listModels(provider: string, env: Env): Promise<string[]> {
   const name = provider.trim().toLowerCase();
-  const spec = PROVIDERS[name];
-  if (!spec) throw new TypeError(`Unknown provider "${provider}". Pick one of: ${Object.keys(PROVIDERS).join(", ")}.`);
+  const spec = isChatProvider(name) ? PROVIDERS[name] : undefined;
+  if (!spec) throw new TypeError(`Unknown provider "${provider}". Pick one of: ${chatProviderIds().join(", ")}.`);
   if (!spec.models) throw new Error(`${spec.label}'s model list is not read in this release; see its own docs for model ids.`);
   const apiKey = env[spec.envKey];
   if (!apiKey) throw new Error(`Set ${spec.envKey} to list ${spec.label}'s models.`);
@@ -689,8 +763,192 @@ export function reportModelCheck(id: string, env: Env, check: ModelCheck, log: (
   log(warning);
 }
 
+// ---------- transcription, speech and realtime models (D30, D34) ----------
+
+/**
+ * A kind of model besides the chat's language model: `transcription` (speech to text, `transcribe`), `speech` (text to
+ * speech, `generateSpeech`) or `realtime` (a speech-to-speech session the browser joins with a short-lived token).
+ */
+export type VoiceModelKind = "transcription" | "speech" | "realtime";
+
+/** How each kind is named in a sentence. */
+const KIND_WORDS: Record<VoiceModelKind, string> = {
+  transcription: "transcription model",
+  speech: "speech model",
+  realtime: "realtime session credential",
+};
+
+/** An example id per kind, for the messages. */
+const KIND_EXAMPLE: Record<VoiceModelKind, string> = {
+  transcription: "elevenlabs/scribe_v2",
+  speech: "openai/gpt-4o-mini-tts",
+  realtime: "openai/gpt-realtime",
+};
+
+/**
+ * Realtime providers whose loader is kept but whose credential cannot carry the server's session yet, with why. The
+ * endpoint reports them not enabled (the reason in the server log) rather than hand the browser a session without the
+ * server's instructions (R-VOICE-8).
+ *
+ * xAI: `@ai-sdk/xai` 5.0.39 `XaiRealtimeModel.doCreateClientSecret` posts only `{ expires_after }` to
+ * `/realtime/client_secrets` (xAI's endpoint "does not support" a `session` field), so the instructions would have to
+ * come from the browser's `session.update`.
+ */
+const REALTIME_NOT_READY: Readonly<Record<string, string>> = {
+  xai: "xAI realtime is not supported yet: its session credential cannot carry the server's instructions (xAI takes the session configuration only from the browser), so the agent's instructions could not be kept server-side.",
+};
+
+/** Why `provider` cannot run a hosted realtime session yet, or undefined when it can. */
+export function realtimeNotReady(provider: string): string | undefined {
+  return REALTIME_NOT_READY[provider.toLowerCase()];
+}
+
+/**
+ * The providers that offer `kind`, in `PROVIDERS` order: those whose spec has that loader (for `realtime`, not one
+ * kept off by `realtimeNotReady`).
+ *
+ * @example
+ * providersFor("realtime"); // ["openai", "google"]
+ */
+export function providersFor(kind: VoiceModelKind): string[] {
+  return Object.values(PROVIDERS)
+    .filter((spec) => spec[kind] !== undefined && !(kind === "realtime" && realtimeNotReady(spec.id)))
+    .map((spec) => spec.id);
+}
+
+/**
+ * Checks a transcription, speech or realtime id offline and takes it apart: `<provider>/<model>`, the prefix one of
+ * `PROVIDERS` that offers `kind`, the model part sent unchanged. Throws a `ModelUnavailableError` whose message says
+ * what to write instead: `unknown_provider` for a bare id or an unknown prefix (naming the closest provider, as for
+ * chat ids), `unsupported_kind` for a provider without a model of that kind (listing those that have one). There is
+ * no AI Gateway fallback for these kinds: every id resolves through its provider's own key. Handlers call it when they
+ * are created, so a misconfigured endpoint fails at start, not on the first request.
+ *
+ * @example
+ * parseVoiceModelId("elevenlabs/scribe_v2", "transcription"); // { provider: "elevenlabs", model: "scribe_v2", id: "elevenlabs/scribe_v2" }
+ * parseVoiceModelId("anthropic/claude-sonnet-5-5", "transcription"); // throws: Claude (anthropic) has no transcription model …
+ */
+export function parseVoiceModelId(id: string, kind: VoiceModelKind): ParsedModelId {
+  const trimmed = id.trim();
+  const offering = `Providers with a ${KIND_WORDS[kind]}: ${providersFor(kind).join(", ")}.`;
+  const slash = trimmed.indexOf("/");
+  if (slash === -1)
+    throw new ModelUnavailableError(
+      `"${trimmed}" names no provider: write a ${KIND_WORDS[kind].split(" ")[0]} model as <provider>/<model>, e.g. ${KIND_EXAMPLE[kind]}. ${offering}`,
+      "unknown_provider",
+    );
+  const prefix = trimmed.slice(0, slash).toLowerCase();
+  const rest = trimmed.slice(slash + 1);
+  if (!rest) throw new TypeError(`Model id "${trimmed}" has no model after the provider prefix.`);
+  const spec = PROVIDERS[prefix];
+  if (!spec) {
+    let nearest = "";
+    let best = 3;
+    for (const name of Object.keys(PROVIDERS)) {
+      const d = distance(prefix, name);
+      if (d < best && d < prefix.length) [nearest, best] = [name, d];
+    }
+    const guess = nearest ? ` Did you mean "${nearest}"? (${nearest}/${rest})` : "";
+    throw new ModelUnavailableError(`Unknown provider "${prefix}" in ${trimmed}.${guess} ${offering}`, "unknown_provider");
+  }
+  if (!spec[kind])
+    throw new ModelUnavailableError(`${spec.label} (${spec.id}) has no ${KIND_WORDS[kind]}. ${offering}`, "unsupported_kind");
+  return { provider: prefix, model: rest, id: `${prefix}/${rest}` };
+}
+
+/**
+ * Whether a transcription, speech or realtime id can run with `env`: the same shape as `modelAvailability`, so a
+ * handler logs `message` (it names the variable) and answers the browser with its not-configured code only. Throws
+ * like `parseVoiceModelId` for an id no key could enable. Never imports an SDK, never calls the network.
+ */
+export function voiceModelAvailability(id: string, kind: VoiceModelKind, env: Env): ModelAvailability {
+  const parsed = parseVoiceModelId(id, kind);
+  const spec = PROVIDERS[parsed.provider]!;
+  const notReady = kind === "realtime" ? realtimeNotReady(spec.id) : undefined;
+  if (notReady)
+    return {
+      enabled: false,
+      provider: spec.id,
+      missingEnv: [],
+      message: `${notReady} Use ${providersFor("realtime").join(" or ")}.`,
+      viaGateway: false,
+      hint: "",
+    };
+  if (env[spec.envKey]) return { enabled: true, provider: spec.id, missingEnv: [], message: "", viaGateway: false, hint: "" };
+  return {
+    enabled: false,
+    provider: spec.id,
+    missingEnv: [spec.envKey],
+    message: `Set ${spec.envKey} on the server to use ${parsed.id} as a ${KIND_WORDS[kind]}.`,
+    viaGateway: false,
+    hint: "",
+  };
+}
+
+/** Voice factories per kind, provider and key (one module load, one client each). */
+const voiceFactories = new Map<string, Promise<unknown>>();
+
+/** The provider's loader for `kind`, loaded once per key; missing key and missing package become `ModelUnavailableError`. */
+async function loadVoice<T>(id: string, kind: VoiceModelKind, env: Env): Promise<{ loaded: T; parsed: ParsedModelId }> {
+  const availability = voiceModelAvailability(id, kind, env);
+  if (!availability.enabled) throw new ModelUnavailableError(availability.message, "missing_env");
+  const parsed = parseVoiceModelId(id, kind);
+  const spec = PROVIDERS[parsed.provider]!;
+  const apiKey = env[spec.envKey]!;
+  const key = `${kind}:${spec.id}:${apiKey}`;
+  let loaded = voiceFactories.get(key);
+  if (!loaded) {
+    const loader = spec[kind] as (apiKey: string) => Promise<unknown>;
+    loaded = loader(apiKey).catch((err: unknown) => {
+      voiceFactories.delete(key);
+      if (isModuleNotFound(err)) {
+        throw new ModelUnavailableError(`Install ${spec.pkg} on the server to use ${parsed.id} (pnpm add ${spec.pkg}).`, "missing_package");
+      }
+      throw err;
+    });
+    voiceFactories.set(key, loaded);
+  }
+  return { loaded: (await loaded) as T, parsed };
+}
+
+/**
+ * A transcription model for `<provider>/<model>` (`elevenlabs/scribe_v2`, `openai/gpt-4o-transcribe`), built with the
+ * provider's own package and key, for `transcribe({ model, audio })`. Rejects with `ModelUnavailableError`: the key
+ * (`missing_env`) or the package (`missing_package`) is missing; throws for an id no provider of that kind matches.
+ */
+export async function resolveTranscriptionModel(
+  id: TranscriptionModelId,
+  env: Env,
+): Promise<{ model: ProviderTranscriptionModel; provider: string }> {
+  const { loaded, parsed } = await loadVoice<(modelId: string) => ProviderTranscriptionModel>(id, "transcription", env);
+  return { model: loaded(parsed.model), provider: parsed.provider };
+}
+
+/**
+ * A speech model for `<provider>/<model>` (`openai/gpt-4o-mini-tts`, `elevenlabs/eleven_flash_v2_5`), for
+ * `generateSpeech({ model, text, voice })`. Rejects like `resolveTranscriptionModel`.
+ */
+export async function resolveSpeechModel(id: SpeechModelId, env: Env): Promise<{ model: ProviderSpeechModel; provider: string }> {
+  const { loaded, parsed } = await loadVoice<(modelId: string) => ProviderSpeechModel>(id, "speech", env);
+  return { model: loaded(parsed.model), provider: parsed.provider };
+}
+
+/**
+ * The realtime factory for `<provider>/<model>` (`openai/gpt-realtime`) with the server's key, and the provider-side
+ * model id to pass it: `realtime.getToken({ model, sessionConfig, expiresAfterSeconds })` mints the short-lived
+ * credential the browser connects with. The key itself never leaves the server. Rejects like `resolveTranscriptionModel`.
+ */
+export async function resolveRealtimeModel(
+  id: RealtimeModelId,
+  env: Env,
+): Promise<{ realtime: Experimental_RealtimeFactory; model: string; provider: string }> {
+  const { loaded, parsed } = await loadVoice<Experimental_RealtimeFactory>(id, "realtime", env);
+  return { realtime: loaded, model: parsed.model, provider: parsed.provider };
+}
+
 /** Test seam: forget loaded providers, model lists, models that refused to stream and printed warnings. */
 export const _resetModelCache = (): void => {
+  voiceFactories.clear();
   factories.clear();
   catalogs.clear();
   nonStreaming.clear();

@@ -17,7 +17,9 @@
     "MISTRAL_API_KEY",
     "AI_GATEWAY_API_KEY",
     "HUMAIN_NODE_API_KEY",
-    "GROQ_API_KEY"
+    "GROQ_API_KEY",
+    "ELEVENLABS_API_KEY",
+    "DEEPGRAM_API_KEY"
   ],
   "tasks": {
     "build": {

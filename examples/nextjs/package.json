@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.110",
     "@hookform/resolvers": "^7.0.3",
     "@webmcp-agents/chat": "workspace:*",
     "@webmcp-agents/core": "workspace:*",
@@ -19,7 +20,9 @@
     "@webmcp-agents/react": "workspace:*",
     "@webmcp-agents/telemetry": "workspace:*",
     "@webmcp-agents/vercel-api": "workspace:*",
+    "@webmcp-agents/voice": "workspace:*",
     "ai": "^7.0.163",
+    "cn": "^0.5.2",
     "lucide-react": "^1.70.0",
     "next": "16.4.5",
     "react": "^19.3.1",

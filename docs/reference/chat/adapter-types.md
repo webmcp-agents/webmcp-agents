@@ -10,7 +10,7 @@ The contract between the chat widget and the agent that drives it. An adapter ow
 
 ```ts
 import type { AdapterStatus, AgentAdapter, AgentMessage, AgentPart, AgentRunRequest, AgentStreamPart } from "@webmcp-agents/chat";
-import type { ModelChoice, ToolCallState, ToolDescriptor, ToolOutput } from "@webmcp-agents/chat";
+import type { ModelChoice, QuoteInput, QuotePart, SendOptions, ToolCallState, ToolDescriptor, ToolOutput } from "@webmcp-agents/chat";
 import type { RunRef, StepUsage } from "@webmcp-agents/chat"; // run telemetry (0.5.0, experimental)
 ```
 
@@ -102,12 +102,15 @@ One turn of the conversation: `{ id: string; role: "user" | "assistant"; parts: 
 | `type` | Members | Description |
 |---|---|---|
 | `text` | `text` | Plain text. |
+| `quote` | `text`, `shortened?`, `source?` | A passage the person quoted from the page (`QuotePart`), on user messages only, before the text part. `text` is at most 2000 characters; `shortened: true` when the selection was cut to fit; `source` is `{ path }`, the page it came from. The model receives it as quoted data, never merged into the person's words. |
 | `reasoning` | `text`, `providerMetadata?` | The model's reasoning, kept so the next request can send it back (Claude requires its signed thinking alongside its tool calls). Not rendered. |
 | `tool` | `id`, `name`, `input`, `state`, `output?`, `error?`, `prompt?`, `agent?`, `providerMetadata?` | A tool call. `state` is a [`ToolCallState`](#toolcallstate). `prompt` is what the person should click while the call awaits confirmation. `agent` is `{ id, messages }`: a sub-agent's nested run behind a `delegate_to_<id>` call, rendered nested. `providerMetadata` travels with the call like reasoning's. |
 
+`QuoteInput` is a `QuotePart` without its `type`, what a caller passes in `SendOptions` (`{ quotes?: readonly QuoteInput[] }`), the second argument of [`useAgentSession`](./use-agent-session.md)'s `send(text, options)`.
+
 ### `ToolCallState`
 
-`"running" | "awaiting-confirmation" | "done" | "error" | "cancelled"`: where a tool call is. `awaiting-confirmation` means it is parked on a control the person must click.
+`"running" | "awaiting-confirmation" | "awaiting-answer" | "done" | "error" | "cancelled"`: where a tool call is. `awaiting-confirmation` means it is parked on a control the person must click on the page. `awaiting-answer` means the chat itself shows something the person answers (a call the chat answers, not a page tool); its card never offers Confirm or Decline. Stop, a reload and a failed run turn both waiting states into `cancelled`.
 
 ### `ToolDescriptor` and `ToolOutput`
 

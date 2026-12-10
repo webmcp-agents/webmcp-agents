@@ -3,8 +3,11 @@ import { SR_ONLY, slotProps, useChatContext, usePart } from "../customize/contex
 import type { Translate } from "../customize/types";
 import { canRestoreTo } from "../session/reducer";
 import { messageText } from "../session/restore-journal";
-import type { AgentMessage } from "../types";
+import type { AgentMessage, QuotePart } from "../types";
+import { canReadAloud, type ReadAloudControls } from "../voice/read-aloud";
 import { Icon } from "./icons";
+import { SentQuotes } from "./QuoteChip";
+import { ReadAloud } from "./ReadAloud";
 import { Text } from "./Text";
 import { delegateAnswer, ToolCallCard } from "./ToolCallCard";
 
@@ -106,9 +109,16 @@ function Restore({
   );
 }
 
+/** Read-aloud for the list: the controls and the language they read in. */
+interface ReadAloudFor {
+  controls: ReadAloudControls;
+  language: string;
+}
+
 function Message({
   message,
   streaming,
+  readAloud,
   restorable,
   confirming,
   onAskRestore,
@@ -117,6 +127,8 @@ function Message({
 }: {
   message: AgentMessage;
   streaming: boolean;
+  /** Read-aloud, when the chat has a speaker: a finished reply with words gets its button. */
+  readAloud?: ReadAloudFor;
   restorable?: boolean;
   confirming?: boolean;
   onAskRestore?: () => void;
@@ -130,6 +142,8 @@ function Message({
   if (visible.length === 0) return null;
   const body = (
     <div {...part("messageBody", "wa-chat__message-body")}>
+      {/* a person's quotes, above their words (R-SEL-5); the map below renders nothing for them */}
+      <SentQuotes quotes={visible.filter((p): p is QuotePart => p.type === "quote")} />
       {visible.map((p, i) =>
         p.type === "tool" ? (
           <ToolCallCard key={p.id} part={p} />
@@ -143,6 +157,13 @@ function Message({
           <Reasoning key={i} {...slotProps(ctx, "reasoning")} text={p.text} />
         ) : null,
       )}
+      {message.interrupted && (
+        // a reply the person talked over in voice mode: what follows the last word was never heard (R-VOICE-6)
+        <span {...part("cutShort", "wa-chat__cut-short")}>{ctx.t("voice.mode.cutShort")}</span>
+      )}
+      {readAloud && !streaming && canReadAloud(message) && (
+        <ReadAloud read={readAloud.controls} message={message} language={readAloud.language} />
+      )}
       {restorable && (
         <Restore
           message={message}
@@ -154,7 +175,11 @@ function Message({
       )}
     </div>
   );
-  const attrs = { "data-role": message.role, "data-confirming": confirming || undefined };
+  const attrs = {
+    "data-role": message.role,
+    "data-confirming": confirming || undefined,
+    "data-interrupted": message.interrupted || undefined,
+  };
   const Custom = ctx.components.Message;
   if (Custom) {
     const props = slotProps(ctx, "message", "wa-chat__message", body);
@@ -175,12 +200,15 @@ export function MessageList({
   thinking,
   busy = false,
   onRestore,
+  readAloud,
 }: {
   messages: AgentMessage[];
   thinking: boolean;
   /** A run is under way (sending, streaming, calling tools): no restore control shows until it ends. */
   busy?: boolean;
   onRestore?: (messageId: string) => void;
+  /** Read-aloud (the chat's `speaker`): each finished reply with words gets a speaker button. */
+  readAloud?: ReadAloudFor;
 }) {
   const { t, unstyled } = useChatContext();
   const part = usePart();
@@ -238,6 +266,7 @@ export function MessageList({
               key={m.id}
               message={m}
               streaming={busy && m.id === lastId}
+              readAloud={readAloud}
               restorable={canRestore}
               confirming={confirmingId === m.id}
               onAskRestore={canRestore ? () => setConfirmingId(m.id) : undefined}

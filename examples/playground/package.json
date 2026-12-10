@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.3",
@@ -16,13 +17,16 @@
     "@webmcp-agents/local-agent": "workspace:*",
     "@webmcp-agents/react": "workspace:*",
     "@webmcp-agents/vercel-api": "workspace:*",
+    "@webmcp-agents/voice": "workspace:*",
     "lucide-react": "^1.70.0",
+    "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.91.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.0",
     "@tailwindcss/vite": "^4",
     "@tanstack/react-devtools": "^0.10.14",
     "@types/node": "^24.19.2",
@@ -30,6 +34,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
     "@webmcp-agents/devtools": "workspace:*",
+    "@webmcp-agents/testing": "workspace:*",
     "tailwindcss": "^4",
     "vite": "^8.3.6"
   },

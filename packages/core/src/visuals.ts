@@ -605,7 +605,7 @@ function start({
       // the staged input: an async target's control is remembered per call, by that input
       run.where = () => stage?.at(staged?.input ?? args) ?? null;
       park(run, el, prompt);
-      log({ type: "park", tool: tool.name, prompt }); // the gate itself emits it to onAgentEvent
+      log({ type: "park", tool: tool.name, prompt, confirm: true }); // the gate itself emits it to onAgentEvent
     })();
 
     try {

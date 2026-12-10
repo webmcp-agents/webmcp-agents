@@ -35,7 +35,7 @@ pnpm dev                                   # every app with HMR into package sou
 pnpm check                                 # biome ci + konsistent + knip + typecheck + test + build + size (what CI runs)
 pnpm konsistent                            # structural conventions (konsistent.json); `pnpm exec konsistent validate` checks the config
 pnpm knip                                  # unused files, exports and dependencies (knip.json)
-pnpm --filter @webmcp-agents/core size        # core bundle budget (min+gz): visuals-only ≤ 10.55 KB, whole package ≤ 18.6 KB,
+pnpm --filter @webmcp-agents/core size        # core bundle budget (min+gz): visuals-only ≤ 10.55 KB, whole package ≤ 18.95 KB,
                                            # the /redact entry ≤ 2.9 KB (the polyfill chunk, loaded on demand, is reported, not counted)
 pnpm typecheck | pnpm test | pnpm build    # via turbo
 pnpm lint / pnpm format                    # biome
@@ -71,18 +71,24 @@ examples/ui/            @webmcp-agents/examples-ui (private, source only): the s
                         app's CSS imports it + `@source "../"`). Components import each other relatively; `shadcn add` from
                         examples/ui writes `@/` imports that must be made relative.
 examples/playground/    demo storefront; every action is a WebMCP tool (useWebTool + React Hook Form, an app-wide catalog with `match`,
-                        one declarative form as the alternative)
+                        one declarative form as the alternative); voice mode on device (createCascadeVoice, Whisper + Supertonic);
+                        skills/shipping (a skill with no agent defined)
 examples/ecommerce/     "Field Store" example (React Router 7): an app-wide catalog, component tools (the cart drawer's exist only
                         while it is open), confirm-gated checkout; data/ (mock JSON + pure queries), store/ (module stores: cart,
                         ui, cart-rules, chat-locale), lib/navigate.ts (the router's navigate for module tools), lib/chat-theme.ts (the themed
-                        chat), the footer's Arabic toggle (RTL chat), a `sensitive` card number on checkout, e2e/ (Playwright)
+                        chat), the footer's Arabic toggle (RTL chat), a `sensitive` card number on checkout, e2e/ (Playwright);
+                        checkout confirms in the chat too, the `ui` catalog (`ask_choice` for sizes) and `textSelection`;
+                        skills/returns-policy (skillsFrom in vite.config.ts and api/chat.ts, `includeFiles` in vercel.json)
 examples/flights/       "Skyline" example: search in the URL, results tools with `match` on the results route, forms on React Hook
-                        Form (traveler details on TanStack Form), confirm-gated booking
+                        Form (traveler details on TanStack Form), confirm-gated booking; dictation (createBrowserTranscriber)
+                        and read-aloud (createLocalSpeaker) in src/webmcp-agents/voice.ts; skills/baggage-allowance
 examples/nextjs/        "Field Store on Next.js" (App Router, port 5176): Server Components render pages, client components hold
                         the tools, the chat is the registry's agent-chat block, lib/env.server.ts taints the key. tsconfig maps
                         `@/components/ui/*` to examples/ui for the registry blocks. Consumes the packages' dist (predev builds
                         them); app/layout.tsx imports @webmcp-agents/core/cursor.css. lib/observability.ts (defineObservability, off without OTEL_*)
                         feeds app/api/chat and app/api/telemetry (the relay); <ObserveAgents> sits in app/providers.tsx.
+                        skills/ (skillsFrom, traced into the function by `outputFileTracingIncludes`); voice in the block chat:
+                        webmcp-agents/voice/ (cloud transcriber, realtime voice) over app/api/{transcribe,speech,realtime}.
 apps/docs/              @webmcp-agents/docs (private, port 4321): the one website, a Blume site. The docs are ../../docs, mounted
                         under /docs (`basePath`; edit content in docs/). The home page is the landing: pages/index.astro (its own
                         document, not Blume's PageLayout) hydrates components/landing/landing.tsx as one React island, styled by
@@ -103,8 +109,12 @@ apps/docs/              @webmcp-agents/docs (private, port 4321): the one websit
                         re-records public/demo (agent-browser); theme.css gives the docs the landing's dark palette;
                         public/r/ is the built shadcn registry (gitignored; `build` runs `registry` first, so every host serves it)
 registry/               the @webmcp-agents shadcn registry: registry.json + default/<item>/<item>.tsx (agent-chat, agent-tool,
-                        agent-subagent, agent-reasoning, agent-model-selector); copies live in examples/nextjs/components/web-agents
-                        and must stay identical (registry/test checks it)
+                        agent-subagent, agent-reasoning, agent-model-selector, agent-ui (the catalog on examples/ui primitives),
+                        and the voice blocks ported from ElevenLabs UI (MIT notice + upstream commit in each file): agent-voice-button,
+                        agent-live-waveform, agent-waveform, agent-bar-visualizer, agent-mic-selector, agent-speech-input (on
+                        useDictation), agent-conversation-bar (on useVoiceMode)); copies live in examples/nextjs/components/web-agents
+                        and must stay identical (registry/test checks it). The registry has no browser project: block tests are
+                        Node tests (SSR markup + the functions a block exports), with aliases in registry/vitest.config.ts
 packages/core/          @webmcp-agents/core: visuals (cursor.ts, motion.ts, visuals.ts), events.ts, user-yield.ts,
                         webmcp.ts (global WebMCP types), cursor.css (shipped as @webmcp-agents/core/cursor.css; cursor-native.css, optional,
                         holds Chrome's native-pseudo-class rules),
@@ -129,12 +139,33 @@ packages/chat/         @webmcp-agents/chat: <AgentChat> (components/), AgentAdap
                         "<provider>/<model>" ids: PROVIDERS, one ProviderSpec per host (anthropic, openai, google, deepseek,
                         xai, mistral, openrouter, humain, groq), maskProviderKeys, listModels/checkModel (the groq and
                         humain model lists); model-ids.ts (type-only ModelId/KnownModelId, for /agent and /server);
-                        server/model-error.ts words a provider's failure), /vite (webAgentsChatDev), chat.css
+                        server/model-error.ts words a provider's failure), /vite (webAgentsChatDev), chat.css.
+                        types.ts also holds the voice contracts (Transcriber, Speaker, VoiceEngine; voice implements them).
+                        session/: chat-tools.ts (chat-answered tools: a call waits in `awaiting-answer` until the chat answers),
+                        chat-ui.ts (the `ui` catalog as chat tools), confirm-controls.ts (confirmProps/declineProps for a parked
+                        gate), voice-bridge.ts (a voice turn through runAgent). ui/ (/ui entry: defineChatComponent,
+                        createChatCatalog, the eight ask_*/show_* components; never reached from the main entry, check-build.mjs
+                        fails if a catalog id lands in dist/index.js). selection/ (text selection: watcher, capture, place,
+                        highlight `::highlight(wa-quote)`, useTextSelection); quote-format.ts (the `<quote>` blocks, isomorphic,
+                        re-exported from /agent so local-agent shares them). voice/ (useDictation, read-aloud/ useReadAloud,
+                        voice-mode/ useVoiceMode, consent and download state). server/skills/ (skillsFrom, defineSkill,
+                        remoteSkill(s), the load_skill/read_skill_file server tools), server/quotes.ts, and the voice handlers:
+                        transcription-handler.ts, speech-handler.ts, realtime-handler.ts (mints a provider credential; the
+                        session runs in the browser), elevenlabs-handler.ts + elevenlabs-setup.ts (setupElevenLabsAgent)
+packages/voice/         @webmcp-agents/voice (browser; depends on chat, chat never imports it): `.` (audio/ capture, 16 kHz
+                        resampler, worklet, playback, queue; vad/ energy + Silero over an injected kit; browser/ SpeechRecognition
+                        transcriber; cloud/transcriber and cloud/speaker (the app's endpoints; sentence splitting lives in
+                        local/speaker but is exported from `.`); cascade/ (createCascadeVoice)), `/local` (local/transcriber
+                        Whisper/Moonshine/Voxtral and local/speaker Supertonic 3, each in a `*.worker.ts`), `/realtime`
+                        (realtime/ createRealtimeVoice on the AI SDK's experimental realtime session, bridge/ the page-tool
+                        bridge), `/elevenlabs` (createElevenLabsVoice over `@elevenlabs/client`). Optional peers
+                        `@huggingface/transformers`, `onnxruntime-web`, `@elevenlabs/client`, each loaded only by its factory
 packages/local-agent/   @webmcp-agents/local-agent: createLocalAdapter (index.ts), loop.ts (shared on-device agent loop),
                         tool-call-parser.ts, tools.ts (rank/compact/validate), providers/transformers (worker + engine +
                         main-thread provider), providers/prompt-api (Chrome LanguageModel)
 packages/vercel-api/    @webmcp-agents/vercel-api (private): createVercelChatRoute for examples/*/api/chat.ts — origin, per-IP
-                        rate limit (Upstash or in-memory) and daily budget guards around the chat handler
+                        rate limit (Upstash or in-memory) and daily budget guards around the chat handler; voice.ts wraps the
+                        speech handlers the same way (createVercel{Transcription,Speech,Realtime,ElevenLabs}Route)
 packages/devtools/      @webmcp-agents/devtools: store.ts (tools, calls, settings), schema-form/ (JSON-Schema form), ui/ (React
                         panel in a shadow root), vanilla.tsx (installWebAgentsDevtools), react.tsx (<WebAgentsDevtools />,
                         TanStack plugin), event-client.ts, inspect.ts (a tool's resolved control, fields, match and flags in
@@ -152,7 +183,9 @@ packages/testing/       @webmcp-agents/testing: the Vitest kit the repo's own te
                         mockTool, page helpers in helpers/), matchers.ts (expect.extend + typed `Matchers` augmentation; one
                         matcher per file in matchers/), setup.ts (polyfill, reduced motion, ids, cleanup; guard.ts fails a test
                         that leaves a call running or a tool registered), vitest.ts (webAgentsProject), chat/ (mockAdapter,
-                        mockChatServer), server/ (mockModel, chatRequest, readChatStream, withSession), playwright/, telemetry/
+                        mockChatServer, mockTranscriber, mockSpeaker, mockVoice, mockSpeechServer), fake-user.ts (the `user`
+                        fixture: confirmInChat, declineInChat, answer, select), server/ (mockModel, chatRequest, readChatStream,
+                        withSession; skills.ts: loadSkill, readSkillFile, skillMarkdown, mockSkillOrigin), playwright/, telemetry/
                         (shell until phase 5). A devDependency of the root only (core ↔ testing would be a Turbo cycle)
 capture/                the docs media harness: playwright.config.ts (webServer for the four apps; stills, mobile, clips
                         projects), *.capture.ts, encode.mjs (ffmpeg → docs/media, budgets: clips ≤ 1.5 MB, hero.gif ≤ 3 MB)
@@ -168,7 +201,7 @@ apps/docs/scripts/generate-partials.mjs   writes docs/_partials/chat-tokens.mdx 
                         (from docs/reference/testing/*.md); run it after changing chat.css; `--check` runs in the docs app's `test`
 docs/                   the docs site's content (apps/docs renders it), ordered by framework and by step (docs/README.md
                         "How these docs are written"): (get-started)/ (index.mdx, installation/ with one page per framework),
-                        build/ (the eleven-page path), concepts/, security/ (locking /api/chat: sessions, tool allowlist, Turnstile, limits),
+                        build/ (the eleven-page path), concepts/, security/ (locking /api/chat: sessions, tool allowlist, Turnstile, limits, remote skills),
                         more/ (incl. deploy.md), examples/, reference/<package>/<api>.md
                         (one file per public API, one template); _examples/ holds the code the pages show as real files that
                         type-check (`@webmcp-agents/docs-examples`), pulled in with <include>; framework-specific code sits in
@@ -199,6 +232,11 @@ tsconfig.base.json      shared compiler options (incl. customConditions)
 - **Never unregister a tool synchronously from UI code.** Chrome cancels a call whose tool changes; React remounts on
   purpose. Release through `deferRelease` + a `CallTracker` (the registry and `useWebTool` do), so StrictMode and route
   swaps cause no `toolchange` churn and in-flight calls finish first.
+- **Only the person confirms.** A `requireConfirmation` call parks until a trusted click on the page control, or on
+  the chat's Confirm / Decline: an element with `data-web-agents-confirm` / `data-web-agents-decline` (`CONFIRM_ATTR`,
+  `DECLINE_ATTR`) whose value is the waiting tool, inside `[data-web-agents-ui]`. Core listens for that itself; no
+  exported function confirms a call, and a scripted click, a spoken "yes" or a marker outside library UI never does.
+  The gate's `park` event carries `confirm: true` (the chat offers its buttons only then).
 - **Only core (which holds the polyfill), devtools and chat touch `document.modelContext`.** WebMCP is an origin-trial
   API whose shapes move; keep feature detection in those packages. UI that reads the tools and may start before the
   polyfill (devtools, chat) binds through `whenModelContext`, never by reading `document.modelContext` once.
@@ -272,7 +310,8 @@ tsconfig.base.json      shared compiler options (incl. customConditions)
   `provider.polyfill`). Each browser test file gets a fresh page.
 - Example apps: `examples/*/e2e/*.spec.ts` (Playwright, desktop + Pixel 7, reduced motion so the cursor snaps) drive
   tools through `window.agent` with `@webmcp-agents/testing/playwright` (`openApp`, `runTool`, `listTools`); a confirm
-  gate is asserted with `parkedOn` (`.agent-cursor.is-waiting` + `data-agent-active` on the control), then a real click.
+  gate is asserted with `parkedOn` (`.agent-cursor.is-waiting` + `data-agent-active` on the control), then a real click
+  on the page control or on the chat's Confirm (`user.confirmInChat(tool)` in Vitest).
   Apps typecheck twice: `tsconfig.json` (src, `vite/client`) and `tsconfig.node.json` (configs + e2e).
 - `docs/_examples/testing/` runs (`pnpm --filter @webmcp-agents/docs-examples test`, after `^build`): the testing docs'
   snippets are those files, so a stale one fails `pnpm check`.
@@ -354,7 +393,9 @@ mid-run (the cursor must vanish and the tool still complete).
   removed, hidden). A parked run follows its control (`followParked` in visuals.ts: the tool's `target` is resolved
   again every 400 ms, and on resume the cursor returns to it); the confirm gate fails with `unavailable` once no
   usable control is left, CSS-hidden included (it polls: a container query mutates nothing). The gate also gives up
-  after 10 s (`CONFIRM_TIMEOUT_MS`, `needs_user`), and a call the person starts themself (one that begins within 1 s
+  after 10 s (`CONFIRM_TIMEOUT_MS`, `needs_user`), or 120 s while visible library UI shows its Confirm for that tool
+  (`CONFIRM_SHOWN_TIMEOUT_MS`, rechecked every 300 ms past 10 s); a marker click never counts as moving on. A call
+  the person starts themself (one that begins within 1 s
   of a trusted click elsewhere: a chip, the devtools' Run) cancels every waiting confirmation (`supersedeWaiting`,
   `cancelled`); an agent's own next call never does, the cursor just returns to the waiting control afterwards. The
   person moving on cancels it too: a trusted pointerdown off the control (given effect 150 ms after the pointerup, so
@@ -467,3 +508,37 @@ mid-run (the cursor must vanish and the tool still complete).
   The layer's export timeout is 30 s (the OpenTelemetry default is 10 s); the docs say so.
 - Redaction and the chat CSS: `core/redact` is its own entry and the main entry may import only `isSensitiveControl` from it (size
   budgets). After changing `chat.css`, run `node apps/docs/scripts/generate-partials.mjs`: `pnpm check` fails on a stale token table.
+- Deploy the page and `/api/chat` together: a v0.7 page's `quote` part or `awaiting-answer` state is a 400 on a v0.6
+  server (the request schema is a closed union).
+- A custom chat must put `data-web-agents-ui` on its root, or its Confirm button is a page click on nothing: core accepts
+  a confirm/decline marker only inside library UI.
+- Chat-answered tools (the `ui` catalog): the session sets `awaiting-answer`, never core. Sending a message (or Stop)
+  while one waits answers it `cancel` and lets the run end without another model step (D13); a reload shows it
+  `dismissed`. A page tool with a catalog id wins over the catalog's. Every `defineChatComponent` / `createChatCatalog`
+  call carries `/* @__PURE__ */`: `scripts/check-build.mjs` fails when a catalog id reaches `dist/index.js`.
+- Skills: `load_skill` / `read_skill_file` (`SERVER_TOOL_NAMES`) run on the server inside the same response, so the
+  cloud adapter opens one assistant message per model step (`readParts`'s `nextMessage` on `start-step`); a skill load
+  and its reply are two messages, as page-tool steps already were. A page tool with one of those names is dropped.
+  `skillsFrom` reads through `process.getBuiltinModule("node:fs")` (no static `node:` import in `/server`); on Vercel /
+  Next.js trace the folder (`outputFileTracingIncludes: { "/api/chat": ["./skills/**/*"] }`). `defineWebAgent({ skills })`
+  names are checked when the handler is created; a remote index's skills are known up front only through `only`.
+- Text selection: the highlight is a page-level `::highlight(wa-quote)`, so `--wa-chat-color-quote-highlight` is set on
+  `:root`, not on the chat. Opening the chat with a selection does not focus the composer (that would drop it); the
+  quote button and shortcut are off while voice mode runs.
+- Voice: chat never imports `@webmcp-agents/voice`; the contracts in chat's `types.ts` carry optional
+  `Transcriber.openMicrophone` / `Speaker.createPlayback`, which voice's factories fill. Workers are
+  `src/**/<name>.worker.ts` (basenames unique; each becomes a tsdown entry, `new URL("./<name>.worker.ts", …)` is
+  rewritten to `.js`); apps need `optimizeDeps.exclude` for `@webmcp-agents/voice` and transformers, and
+  `worker: { format: "es" }`. The capture worklet loads from a `blob:` URL (a CSP must allow it). Unit and browser tests
+  inject a pipeline kit and never download weights. One microphone, one speaker: while voice mode runs the chat hides
+  dictation and read-aloud (starting it stops both).
+- On-device speech is Supertonic 3 for every language (Kokoro was dropped: its phonemizer is GPL eSpeak NG, English
+  only); about 398 MB for English and Spanish. Whisper covers Arabic by default; `moonshine-tiny-ar` only when named.
+- Voice model ids (`<provider>/<model>`, `parseVoiceModelId`) never fall back to the AI Gateway. `elevenlabs` and
+  `deepgram` have no chat `load`, so `elevenlabs/x` as a chat model still goes to the gateway as before.
+  `xai/` realtime ids parse but report not enabled (xAI's client secret takes no session config). No provider binds a
+  realtime session's length at mint: `maxDurationMs` / `idleMs` run in the page, and a Google credential is not
+  single-use, so keep `expiresAfterSeconds` short. `ELEVENLABS_API_KEY`, `DEEPGRAM_API_KEY` are server-only.
+- ElevenLabs Agents run client tools in the page: a parked confirmation answers ElevenLabs at once with a note (the
+  agent says a click is needed) while the page call keeps waiting under the gate; its result follows as a contextual
+  update. The dev route is served only when `elevenlabs.agentId` or `ELEVENLABS_AGENT_ID` is set.

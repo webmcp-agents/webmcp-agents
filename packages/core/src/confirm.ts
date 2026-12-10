@@ -10,6 +10,10 @@
  * doesn't run the action a second time: the tool's execute is the single
  * source of the action. So is the scripted click a press library re-fires
  * when it saw no click arrive (see `REFIRE_MS`).
+ *
+ * The chat answers the same gate without a function that confirms: its Confirm and Decline buttons carry
+ * `CONFIRM_ATTR` / `DECLINE_ATTR` naming the waiting tool, and the gate itself listens for the person's trusted click
+ * on such a button inside library UI. Nothing a page script can call or dispatch confirms.
  */
 import { emit } from "./events";
 import { usable } from "./locate";
@@ -106,6 +110,22 @@ const REFIRE_MS = 300;
 /** How long a call waits for the person's click before it gives up with `needs_user`, in ms. */
 export const CONFIRM_TIMEOUT_MS = 10_000;
 
+/**
+ * How long a call waits, from the start, while library UI shows a Confirm button for it (an open chat's card), in
+ * ms: the person may be reading what they are about to approve. Without one shown, `CONFIRM_TIMEOUT_MS` holds.
+ */
+export const CONFIRM_SHOWN_TIMEOUT_MS = 120_000;
+
+/**
+ * On a button inside library UI (`[data-web-agents-ui]`): the id of the waiting tool it confirms. The person's
+ * trusted click on it continues the call as a click on the page control does; a script's click, a dispatched event,
+ * the marker outside library UI or naming another tool do nothing.
+ */
+export const CONFIRM_ATTR = "data-web-agents-confirm";
+
+/** On a button inside library UI: the id of the waiting tool it declines (`Error [cancelled]`). Same rules as `CONFIRM_ATTR`. */
+export const DECLINE_ATTR = "data-web-agents-decline";
+
 /** A call that starts this soon after a trusted click was started by the person (a button, a chip, the devtools), in ms. */
 const USER_CALL_MS = 1000;
 
@@ -152,6 +172,30 @@ const SCROLL_KEYS = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "Ar
 const fromUi = (e: Event): boolean => e.composedPath().some((n) => n instanceof Element && n.hasAttribute(UI_HOST_ATTR));
 
 /**
+ * The confirm or decline marker an event went through: the tool it names, whether it declines (a marker that is both
+ * declines), and whether it sits inside library UI, the only place it answers. Read from the composed path, so a chat
+ * in a shadow root counts too.
+ */
+function answerOf(e: Event): { tool: string; decline: boolean; inUi: boolean } | undefined {
+  const path = e.composedPath();
+  const at = path.findIndex((n) => n instanceof Element && (n.hasAttribute(CONFIRM_ATTR) || n.hasAttribute(DECLINE_ATTR)));
+  if (at < 0) return undefined;
+  const el = path[at] as Element;
+  const decline = el.hasAttribute(DECLINE_ATTR);
+  return {
+    tool: el.getAttribute(decline ? DECLINE_ATTR : CONFIRM_ATTR) ?? "",
+    decline,
+    inUi: path.slice(at).some((n) => n instanceof Element && n.hasAttribute(UI_HOST_ATTR)),
+  };
+}
+
+/** Library UI shows a Confirm button for `tool` that the person can see (an open chat's card; a closed panel has none). */
+const shown = (tool: string): boolean =>
+  [...document.querySelectorAll(`[${UI_HOST_ATTR}] [${CONFIRM_ATTR}]`)].some(
+    (el) => el.getAttribute(CONFIRM_ATTR) === tool && (el.checkVisibility?.({ visibilityProperty: true }) ?? !!el.getClientRects()[0]),
+  );
+
+/**
  * Resolve when the user clicks one of the elements `target` finds (a selector, or a resolver returning the
  * elements a click may land in, the one to park on first); reject with an AbortError when `signal` aborts. Fails
  * closed: with nothing clickable on the page (missing, or disabled), or once it goes away while waiting, reject
@@ -186,6 +230,7 @@ export function waitForConfirmation(
   return new Promise<void>((resolve, reject) => {
     const settled = new AbortController();
     const check = (): void => {
+      giveUp();
       if (find().some(clickable)) return;
       done();
       reject(unavailable());
@@ -215,7 +260,8 @@ export function waitForConfirmation(
     coast();
     const moved = (e: Event): void => {
       const at = e.target;
-      if (!e.isTrusted || fromUi(e)) return;
+      // A confirm or decline marker is an answer (or, outside library UI, nothing), never walking away.
+      if (!e.isTrusted || fromUi(e) || answerOf(e)) return;
       if (e.type === "wheel" && coasting) coast();
       else if (e.type === "pointerdown") {
         if (at instanceof Node && find().some((el) => el.contains(at))) return;
@@ -232,16 +278,22 @@ export function waitForConfirmation(
     };
     for (const type of ["wheel", "pointerdown", "touchmove", "keydown"])
       addEventListener(type, moved, { capture: true, passive: true, signal: settled.signal });
-    // Nobody is there to confirm: the agent hears so, rather than hold a prompt on the page for ever.
-    const expire = setTimeout(() => {
-      done();
-      reject(
-        new WebToolError(
-          "needs_user",
-          `The user did not confirm "${toolId}" within ${CONFIRM_TIMEOUT_MS / 1000} s. Ask them, then call it again.`,
-        ),
-      );
-    }, CONFIRM_TIMEOUT_MS);
+    // Nobody is there to confirm: the agent hears so, rather than hold a prompt on the page for ever. While the chat
+    // shows the call's Confirm button the person is there, reading: wait longer, `check` asking again on each poll.
+    const started = Date.now();
+    const giveUp = (): void => {
+      const waited = Date.now() - started;
+      if (waited >= CONFIRM_TIMEOUT_MS && (waited >= CONFIRM_SHOWN_TIMEOUT_MS || !shown(toolId))) {
+        done();
+        reject(
+          new WebToolError(
+            "needs_user",
+            `The user did not confirm "${toolId}" within ${Math.round(waited / 1000)} s. Ask them, then call it again.`,
+          ),
+        );
+      }
+    };
+    const expire = setTimeout(giveUp, CONFIRM_TIMEOUT_MS);
     const done = (): void => {
       waiting.delete(give);
       clearTimeout(expire);
@@ -254,10 +306,26 @@ export function waitForConfirmation(
     window.addEventListener(
       "click",
       (e) => {
+        const answer = e.isTrusted ? answerOf(e) : undefined;
+        if (answer?.inUi) {
+          // The chat's Confirm / Decline: never "the person clicked elsewhere", whichever tool it names, so a call that
+          // follows is not taken for the person's own. No click reaches the page control: the tool's execute is the
+          // action (the cursor shows the press). Naming another tool, it does nothing.
+          if (answer.tool !== toolId) return;
+          done();
+          if (!answer.decline) return resolve();
+          return reject(
+            new WebToolError(
+              "cancelled",
+              `"${toolId}" was waiting for the user's confirmation; the user declined. Do not call it again unless they ask.`,
+            ),
+          );
+        }
         const at = e.target;
         const hit = e.isTrusted && at instanceof Element && find().find((el) => clickable(el) && el.contains(at));
         if (!hit) {
-          if (e.isTrusted) userClickedAt = performance.now(); // a call that follows at once is the person's own
+          // a call that follows at once is the person's own; a marker outside library UI is neither an answer nor that
+          if (e.isTrusted && !answer) userClickedAt = performance.now();
           return;
         }
         swallow(e); // the app's onClick never sees this click
@@ -283,6 +351,6 @@ export function waitForConfirmation(
       },
       { once: true, signal: settled.signal },
     );
-    emit({ type: "park", tool: toolId, prompt: confirmPrompt(el, toolId) });
+    emit({ type: "park", tool: toolId, prompt: confirmPrompt(el, toolId), confirm: true });
   });
 }

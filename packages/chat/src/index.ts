@@ -27,6 +27,23 @@ export { turnstileHeaders } from "./adapter/turnstile";
 export type { TurnstileHeadersOptions } from "./adapter/turnstile";
 export { useAgentChat } from "./session/use-agent-chat";
 export type { AgentChat as AgentChatState, AgentChatError, ToolPhase, UseAgentChatOptions } from "./session/use-agent-chat";
+export type { ConfirmControls, ConfirmProps, DeclineProps } from "./session/confirm-controls";
+// ---------- the UI catalog's shapes (types only: the components are in @webmcp-agents/chat/ui) ----------
+export type {
+  ChatAnswer,
+  ChatAnswerOutcome,
+  ChatCatalog,
+  ChatComponent,
+  ChatComponentConfig,
+  ChatComponentProps,
+  ChatComponentResult,
+  ChatComponentState,
+  ChatInputCheck,
+  ChatJsonSchema,
+  ChatUICall,
+  StandardSchemaResult,
+  StandardSchemaV1,
+} from "./ui/types";
 // ---------- customization: theme, messages, parts (0.5.0) ----------
 export { en } from "./customize/en";
 export { createTranslator, deepMerge, directionOf } from "./customize/translate";
@@ -36,6 +53,66 @@ export { CHAT_ERROR_CODES, chatErrorCode } from "./customize/errors";
 export { THEME_TOKENS } from "./customize/tokens";
 export { CHAT_PARTS } from "./customize/parts";
 export { adapterLabel } from "./components/AdapterSwitcher";
+// ---------- dictation: the microphone button and the helpers any voice control reuses ----------
+export { DictationDownload, MicButton, micButtonProps } from "./components/MicButton";
+export type { MicButtonProps } from "./components/MicButton";
+// ---------- read-aloud: a reply's speaker button and its hook ----------
+export { ReadAloud, ReadAloudDownload, readAloudProps } from "./components/ReadAloud";
+export type { ReadAloudProps } from "./components/ReadAloud";
+export { VoiceControl, VoiceModeDownload, voiceControlProps } from "./components/VoiceControl";
+export type { VoiceControlProps } from "./components/VoiceControl";
+// text selection: the replaceable button and chip, and what a custom chat needs to build its own (registry block)
+export { QuoteButton } from "./components/QuoteButton";
+export type { HoldSelectionProps, QuoteButtonProps } from "./components/QuoteButton";
+export { QuoteChip, QuoteChips, quoteExcerpt, SentQuotes } from "./components/QuoteChip";
+export type { QuoteChipProps, QuoteChipsProps } from "./components/QuoteChip";
+export { DEFAULT_QUOTE_SHORTCUT, libraryUIRects, NO_QUOTE_ATTR, placeQuoteButton, QUOTE_HIGHLIGHT, useTextSelection } from "./selection";
+export type {
+  PendingQuote,
+  PlaceRect,
+  QuoteButtonPlace,
+  QuoteOffer,
+  TextSelectionControls,
+  TextSelectionOptions,
+  UseTextSelectionOptions,
+} from "./selection";
+export { useVoiceMode } from "./voice/voice-mode";
+export type { UseVoiceModeOptions, VoiceModeAnnouncement, VoiceModeControls, VoiceModeState } from "./voice/voice-mode";
+export {
+  canReadAloud,
+  createDictationDraft,
+  languageName,
+  LEVEL_PROPERTY,
+  prefersReducedMotion,
+  primaryLanguage,
+  READY,
+  selectedModel,
+  spokenText,
+  supportsLanguage,
+  useDictation,
+  useLevelMeter,
+  useReadAloud,
+  useVoiceLanguage,
+  useVoiceModels,
+  useVoicePrepare,
+  useVoiceStatus,
+  voiceErrorCode,
+} from "./voice";
+export type {
+  DictationAnnouncement,
+  DictationControls,
+  DictationDraft,
+  DictationState,
+  DraftState,
+  ReadAloudAnnouncement,
+  ReadAloudControls,
+  ReadAloudState,
+  UseDictationOptions,
+  UseReadAloudOptions,
+  VoiceDownloadStatus,
+  VoicePrepare,
+  VoiceReadiness,
+} from "./voice";
 export type {
   ChatComponents,
   ChatCustomization,
@@ -61,6 +138,7 @@ export { useWebAgent } from "./session/use-web-agent";
 export type { UseWebAgentOptions, WebAgentHandle, WebAgentStatus } from "./session/use-web-agent";
 export { useAgentSession } from "./session/use-agent-session";
 export type { AgentSession, UseAgentSessionOptions } from "./session/use-agent-session";
+export type { OpenVoiceOptions, VoiceBridge } from "./session/voice-bridge";
 export { canRestoreTo, resumable, sessionReducer } from "./session/reducer";
 export type { SessionAction, SessionError, SessionState } from "./session/reducer";
 export type { RestoreResult } from "./session/restore-journal";

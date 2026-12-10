@@ -35,6 +35,7 @@ The attribute name, typed as the literal `"data-web-agents-ui"`.
 - The spotlight cuts an in-place library UI (a host with a size) out of its blur, so it stays sharp.
 - [`locate`](./locate.md) never picks a control inside a host: the cursor does not click the chat's own buttons.
 - It marks a host element, not a single control: put it on the container of the whole panel.
+- Inside a host, a button that carries [`CONFIRM_ATTR` or `DECLINE_ATTR`](./confirm-attributes.md) answers a waiting confirmation on the person's trusted click. The same marker outside a host does nothing.
 
 ## See also
 

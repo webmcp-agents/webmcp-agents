@@ -1,6 +1,6 @@
 /**
  * checkout, on /checkout while the cart has items: the agent's contact and shipping details go into the form, and the
- * order is placed only by the person's own click on "Place order · $…" (`requireConfirmation`; the cursor finds the
+ * order is placed only by the person's own click on "Place order · $…" or on Confirm in the chat (`requireConfirmation`; the cursor finds the
  * button by the tool's title, which its text starts with). One schema checks the agent's call and the person's submit.
  *
  * `cardNumber` is secret: `sensitive` masks it in the cursor's `fill` event, the devtools log and the chat's tool card, while
@@ -96,7 +96,7 @@ export function useCheckout({ onPlaced }: CheckoutOptions): Checkout {
     id: "checkout",
     title: "Place order",
     description:
-      "Place the order for everything in the cart, shipped to the user's address. Only on the checkout page (go_to_page checkout first). Ask the user for an email or address you don't have; never invent them. The user confirms on the page (Place order).",
+      "Place the order for everything in the cart, shipped to the user's address. Only on the checkout page (go_to_page checkout first). Ask the user for an email or address you don't have; never invent them. The user confirms on the page (Place order) or in the chat, or declines; after a decline, don't call it again unless they ask.",
     inputSchema: schema,
     // masked wherever the library shows or logs the call; the form field below gets the real number
     sensitive: ["cardNumber"],

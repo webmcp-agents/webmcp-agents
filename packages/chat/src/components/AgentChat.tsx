@@ -25,10 +25,22 @@ import { createPortal, flushSync } from "react-dom";
 import type { WebAgent } from "../agent";
 import { useAgentChat } from "../session/use-agent-chat";
 import type { ChatRestoreSnapshots } from "../session/restore-snapshot";
-import type { AgentAdapter } from "../types";
+import type { AgentAdapter, Speaker, Transcriber, VoiceEngine } from "../types";
+import { useReadAloud } from "../voice/read-aloud";
+import { selectedModel } from "../voice/resource";
+import { useDictation } from "../voice/use-dictation";
+import { useVoiceMode, type VoiceModeControls } from "../voice/voice-mode";
+import type { ChatCatalog } from "../ui/types";
+import { useTextSelection } from "../selection/use-text-selection";
+import type { TextSelectionOptions } from "../selection/types";
 import { Composer } from "./Composer";
+import { QuoteButton } from "./QuoteButton";
+import { QuoteChips } from "./QuoteChip";
 import { ResizeHandle, useDock } from "./dock";
 import { DownloadCard } from "./DownloadCard";
+import { DictationDownload, MicButton } from "./MicButton";
+import { ReadAloudDownload } from "./ReadAloud";
+import { VoiceControl, VoiceModeDownload } from "./VoiceControl";
 import { type ChatContextValue, ChatProvider, partAttrs, SR_ONLY, slotProps } from "../customize/context";
 import { chatErrorCode } from "../customize/errors";
 import { isSchemedTheme, schemedThemeCss, themeToCssVars } from "../customize/theme";
@@ -51,6 +63,45 @@ export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization 
    * the same definition on the server (`createChatHandler({ agents })`). Default: every page tool, no instructions.
    */
   agent?: WebAgent;
+  /**
+   * Components the model may show in the conversation and ask the person through: the built-in `catalog` from
+   * `@webmcp-agents/chat/ui`, a few of its components (`[askChoice, showCard]`), or your own (`defineChatComponent`).
+   * Each is offered to the model as a tool beside the page's (a page tool with the same name wins) and goes through
+   * the agent's `tools` filter and the server's allowlist. Only what you import ships. Default: none.
+   */
+  ui?: ChatCatalog;
+  /**
+   * Dictation: a microphone button in the composer that puts the person's speech in the message box, at the caret,
+   * for them to read and send. `createLocalTranscriber`, `createBrowserTranscriber` or `createCloudTranscriber` from
+   * `@webmcp-agents/voice`, or your own `Transcriber`. The microphone is asked for only when they press the button.
+   * Create it once, outside the component (it holds the model). Default: none, no button.
+   */
+  transcriber?: Transcriber;
+  /**
+   * Read-aloud: a speaker button on each finished reply that reads its text aloud, one reply at a time, only when the
+   * person presses it. `createLocalSpeaker` (a voice on the device, downloaded after they agree) or
+   * `createCloudSpeaker` (your `/api/speech`) from `@webmcp-agents/voice`, or your own `Speaker` with
+   * `createPlayback`. Create it once, outside the component. Default: none, no button.
+   */
+  speaker?: Speaker;
+  /**
+   * Voice mode: a voice button in the composer; the person talks with the agent and hears the replies, while the page's
+   * tools run as for a typed message (cards, the confirm gate). `createCascadeVoice({ transcriber, speaker })` from
+   * `@webmcp-agents/voice` (the chat's own agent between the two), a hosted realtime engine, or your own
+   * `VoiceEngine`. Both sides' words are the conversation's messages. The microphone is asked for only in the press;
+   * starting it stops dictation and read-aloud, which wait until it ends. Create it once, outside the component.
+   * Default: none, no button.
+   */
+  voice?: VoiceEngine;
+  /** The language dictation recognises, read-aloud and voice mode speak (BCP 47). Default: the chat's `locale`. */
+  voiceLanguage?: string;
+  /**
+   * Let the person quote page text into the message: selecting text shows "Quote in chat" at the end of the selection,
+   * and `shortcut` (default Alt+Shift+Q; `false` for none) does the same. Quotes are chips above the message box, sent
+   * with the message as quoted data. Never offered for sensitive fields, library UI or `data-agent-no-quote` regions,
+   * nor while voice mode runs. Default off: no listener on the page.
+   */
+  textSelection?: boolean | TextSelectionOptions;
   /** Panel title. Default: the catalog's `title` ("Assistant"). Wins over `messages.title`. */
   title?: string;
   /** Open on first render. Default false. */
@@ -210,6 +261,12 @@ export function AgentChat({
   styles,
   components,
   unstyled = false,
+  ui,
+  transcriber,
+  speaker,
+  voice,
+  voiceLanguage,
+  textSelection,
 }: AgentChatProps) {
   // ---------- 1. language and direction: the props, else the page's ----------
   const [page, setPage] = useState<{ lang?: string; dir?: "ltr" | "rtl" }>({});
@@ -218,11 +275,15 @@ export function AgentChat({
   const dir = dirProp ?? (localeProp ? directionOf(locale) : (page.dir ?? (page.lang ? directionOf(locale) : "ltr")));
 
   // one state source, shared with custom UIs: the adapter choice, the session, the adapter's status and models
-  const chat = useAgentChat({ adapter, adapters, agent, storageKey, getSnapshot, applySnapshot, messages, locale });
+  const chat = useAgentChat({ adapter, adapters, agent, storageKey, getSnapshot, applySnapshot, messages, locale, ui });
   const { adapters: all, adapter: current, selectAdapter: choose, session, t } = chat;
   const title = titleProp ?? t("title");
 
   // ---------- 2. the context every part reads ----------
+  // the catalog call behind a tool part (`ui`): one stable function reading the session's latest
+  const uiCallRef = useRef(session.uiCall);
+  uiCallRef.current = session.uiCall;
+  const uiCall = useCallback<NonNullable<ChatContextValue["uiCall"]>>((p) => uiCallRef.current(p), []);
   const ctx = useMemo<ChatContextValue>(
     () => ({
       t,
@@ -233,8 +294,9 @@ export function AgentChat({
       styles: styles ?? {},
       components: components ?? {},
       unstyled,
+      uiCall: ui?.length ? uiCall : undefined,
     }),
-    [t, dir, classNames, styles, components, unstyled],
+    [t, dir, classNames, styles, components, unstyled, ui, uiCall],
   );
   const part = (name: Parameters<typeof partAttrs>[1], builtIn?: string, style?: CSSProperties) => partAttrs(ctx, name, builtIn, style);
 
@@ -269,13 +331,40 @@ export function AgentChat({
   const launcherRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
+  // dictation into the draft; closing the panel stops it. A second voice control (read-aloud's speaker button on a
+  // message) hooks in beside this one: its own hook from ../voice, rendered from MessageList, not the composer.
+  const dictationLanguage = voiceLanguage ?? t.locale;
+  const dictation = useDictation({ transcriber, language: dictationLanguage, value: draft, setValue: setDraft, inputRef, open });
+  const transcriberName = selectedModel(transcriber)?.label ?? transcriber?.label;
+  // read-aloud on finished replies: stopped by sending, a new conversation and closing (R-TTS-2)
+  const readAloud = useReadAloud({ speaker, language: dictationLanguage, open });
+  // voice mode: one microphone and one speaker at a time. Starting it stops dictation (the words so far stay in the box)
+  // and read-aloud, in the same press; while it runs neither is offered (their buttons are not rendered), so neither
+  // can start until it ends. Escape, closing the chat and unmounting end it (the hook).
+  const voiceMode = useVoiceMode({ engine: voice, session, language: dictationLanguage, translate: t, open });
+  const voiceOn = voiceMode.state !== "idle";
+  const voiceControls: VoiceModeControls = {
+    ...voiceMode,
+    toggle: () => {
+      if (!voiceOn) {
+        if (dictation.state !== "idle") dictation.stop();
+        readAloud.stop();
+      }
+      voiceMode.toggle();
+    },
+  };
+  // text selection: quotes ride on the next send, whether its words were typed or dictated. Off while voice mode runs:
+  // a spoken turn carries no chips, and the button must never sit over (or take focus from) the voice control
+  const quoting = useTextSelection({ textSelection, open: open && !voiceOn, inputRef, t });
   const [restoredNote, setRestoredNote] = useState(false);
   const restoredTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restoring = useRef(false);
 
-  // Opening puts the cursor in the composer.
+  // Opening puts the cursor in the composer, unless page text is selected: focusing the box would drop that selection
+  // before the quote button can offer it (R-SEL-1); the button's press moves the focus instead.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on opening only
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (open && !quoting.selectionPending()) inputRef.current?.focus();
   }, [open]);
 
   useEffect(
@@ -319,12 +408,16 @@ export function AgentChat({
   function send(text: string): boolean {
     if (restoring.current) return false;
     clearRestoredNote();
-    session.send(text);
+    readAloud.stop();
+    session.send(text, quoting.inputs.length ? { quotes: quoting.inputs } : undefined);
+    quoting.clear();
     return true;
   }
 
   function reset() {
     clearRestoredNote();
+    readAloud.stop();
+    quoting.clear();
     session.reset();
   }
 
@@ -396,12 +489,17 @@ export function AgentChat({
     ) : null;
 
   const last = session.messages.at(-1);
-  const busyTool = last?.parts.some((p) => p.type === "tool" && (p.state === "running" || p.state === "awaiting-confirmation"));
+  // a call under way, or waiting for the person (on the page, or in a catalog component): not "thinking"
+  const busyTool = last?.parts.some(
+    (p) => p.type === "tool" && (p.state === "running" || p.state === "awaiting-confirmation" || p.state === "awaiting-answer"),
+  );
   const thinking = streaming && !busyTool && !(last?.role === "assistant" && last.parts.at(-1)?.type === "text");
   const chips = suggestions === false ? [] : (suggestions ?? chat.suggestions);
-  // a tool parked on the page for the person's click: said once for screen readers (the card changes in place)
+  // a tool parked on the page for the person's click: said once for screen readers (the card changes in place), with
+  // Confirm and Decline offered here too when core's confirm gate is the one waiting
   const parked = last?.parts.find((p) => p.type === "tool" && p.state === "awaiting-confirmation");
-  const announcement = parked?.type === "tool" ? t("live.waitingForYou", { tool: parked.name }) : "";
+  const announcement =
+    parked?.type === "tool" ? t(parked.confirm ? "live.waitingToConfirm" : "live.waitingForYou", { tool: parked.name }) : "";
   const errorCode = session.status === "error" && session.error ? chatErrorCode(session.error.code) : undefined;
   // the server's own words (development only): not catalog text, shown as is under the translated sentence
   const errorDetail = errorCode ? session.error?.detail : undefined;
@@ -517,8 +615,15 @@ export function AgentChat({
           empty
         ) : (
           <>
-            <MessageList messages={session.messages} thinking={thinking} busy={streaming} onRestore={(id) => void restore(id)} />
+            <MessageList
+              messages={session.messages}
+              thinking={thinking}
+              busy={streaming}
+              onRestore={(id) => void restore(id)}
+              readAloud={readAloud.available && !voiceOn ? { controls: readAloud, language: dictationLanguage } : undefined}
+            />
             {downloadCard}
+            {readAloud.available && !voiceOn && <ReadAloudDownload read={readAloud} />}
           </>
         )}
 
@@ -533,19 +638,60 @@ export function AgentChat({
         <p {...part("announcer", "wa-chat__sr", unstyled ? SR_ONLY : undefined)} aria-live="polite">
           {announcement}
         </p>
+        {readAloud.available && (
+          // "Reading aloud…" / "Stopped reading.", said once each (R-TTS-10)
+          <p {...part("announcer", "wa-chat__sr", unstyled ? SR_ONLY : undefined)} role="status">
+            {readAloud.announcement ? t(readAloud.announcement.kind === "started" ? "voice.read.started" : "voice.read.stopped") : ""}
+          </p>
+        )}
 
         <Composer
           inputRef={inputRef}
           streaming={streaming}
+          awaitingAnswer={session.awaitingAnswer}
           unavailable={unavailable}
           value={draft}
           onChange={setDraft}
           onSend={send}
           onStop={session.stop}
+          quotes={
+            quoting.enabled ? (
+              <QuoteChips quotes={quoting.quotes} remove={quoting.remove} notice={quoting.notice} announcement={quoting.announcement} />
+            ) : undefined
+          }
+          onQuoteKeyDown={quoting.enabled ? quoting.onComposerKeyDown : undefined}
+          mic={
+            dictation.available || voiceMode.available ? (
+              <>
+                {dictation.available && !voiceOn && <MicButton dictation={dictation} language={dictationLanguage} name={transcriberName} />}
+                {voiceMode.available && <VoiceControl voice={voiceControls} />}
+              </>
+            ) : null
+          }
+          download={
+            dictation.available || voiceMode.available ? (
+              <>
+                {dictation.available && !voiceOn && <DictationDownload dictation={dictation} name={transcriberName} />}
+                {voiceMode.available && <VoiceModeDownload voice={voiceControls} />}
+              </>
+            ) : null
+          }
         />
       </div>
 
       {launcher}
+      {quoting.enabled && (
+        <QuoteButton
+          offer={quoting.offer}
+          quote={quoting.quote}
+          avoid={() => {
+            const panel = document.getElementById(panelId);
+            const boxes = [launcherRef.current?.getBoundingClientRect()];
+            if (panel && !panel.hidden) boxes.push(panel.getBoundingClientRect());
+            return boxes.filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0);
+          }}
+        />
+      )}
     </ChatProvider>,
     host,
   );

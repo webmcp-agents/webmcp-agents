@@ -55,7 +55,19 @@ const adapters = [
 | `classNames` | `Partial<Record<ChatPart, string>>` | — | Extra classes per [part](./chat-parts.md), added after the built-in ones. |
 | `styles` | `Partial<Record<ChatPart, CSSProperties>>` | — | Inline styles per part. |
 | `components` | `Partial<ChatComponents>` | — | Your own components in place of [parts](./chat-components.md) (`ToolCard`, `Composer`, `Icon`…). |
+| `ui` | `ChatCatalog` | — | Components the model may show in the thread: questions the person answers there and cards, lists, tables, notices ([the UI catalog](./chat-ui-catalog.md), or a subset, plus your own from [`defineChatComponent`](./define-chat-component.md)). Each is offered to the model as a tool, through the agent's `tools` filter; a page tool with the same name wins. Without it, nothing is offered. See [Show UI in the chat](../../more/chat-ui-components.mdx). |
+| `transcriber` | `Transcriber` | — | Dictation: a microphone button in the composer puts the person's speech in the message box, at the caret, for them to send ([`createLocalTranscriber`](../voice/create-local-transcriber.md), [`createBrowserTranscriber`](../voice/create-browser-transcriber.md), [`createCloudTranscriber`](../voice/create-cloud-transcriber.md), or your own). The microphone is asked for only on the press. See [Voice input](../../more/voice-input.mdx). |
+| `speaker` | `Speaker` | — | Read-aloud: a speaker button on each finished reply reads its text aloud, one reply at a time, only when the person presses it; a second press, another reply's press, sending, a new conversation or closing stops it ([`createLocalSpeaker`](../voice/create-local-speaker.md), [`createCloudSpeaker`](../voice/create-cloud-speaker.md), or your own with `createPlayback`). See [Read replies aloud](../../more/read-aloud.mdx). |
+| `voice` | `VoiceEngine` | — | Voice mode: a voice button beside Send; the person talks with the agent and hears the replies while the page's tools run as for a typed message (cards, the confirm gate). Both sides' words are the conversation. [`createCascadeVoice`](../voice/create-cascade-voice.md) (a transcriber, this chat's agent, a speaker), [`createRealtimeVoice`](../voice/create-realtime-voice.md), or your own. The microphone is asked for only on the press; starting it stops dictation and read-aloud, which are not offered until it ends; Escape, the button again and closing the chat end it. See [Voice mode](../../more/voice-mode.mdx). |
+| `voiceLanguage` | `string` | the chat's `locale` | The language dictation recognises, and read-aloud and voice mode speak (BCP 47). |
+| `textSelection` | `boolean \| TextSelectionOptions` | off | Let the person quote text they select on the page: a "Quote in chat" button at the end of the selection, `Alt+Shift+Q` (`{ shortcut }` changes it, `false` turns it off), chips above the message box, the passages marked on the page. Off: no listener at all. Sensitive fields, the chat itself and `[data-agent-no-quote]` are never quotable; off while voice mode runs. See [Quote the page](../../more/text-selection.mdx). |
 | `unstyled` | `boolean` | `false` | No library styling: no `wa-chat*` class and no theme variable; only the `data-wa-part` hooks, your classes and styles, and every role, label and key binding. Do not import `chat.css` then. |
+
+`textSelection` as an object (`TextSelectionOptions`):
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `shortcut` | `string \| false` | `"Alt+Shift+Q"` | The key combination that quotes the current selection: modifiers (`Alt`, `Shift`, `Ctrl`, `Meta`; `Option` and `Cmd` too) joined by `+`, then one key. Letters and digits match the physical key, so Option on macOS still works. `false`: no shortcut, only the button. |
 
 ## Returns
 
@@ -115,7 +127,11 @@ A worked example, with the cursor: [Style the cursor and the chat](/build/style-
   again" resumes the turn (see [`resumable`](./session-reducer.md#resumable)); it is hidden for `chat_disabled`. A turn
   cut short by the step limit shows `max_steps`, with Try again to let it continue.
 - Every string, label and announcement comes from the [message catalog](./chat-messages.md); a tool parked on the page
-  is announced to screen readers (`live.waitingForYou`).
+  is announced to screen readers once (`live.waitingToConfirm` for a confirm-gated call, `live.waitingForYou` for
+  any other wait).
+- A call parked on its confirmation shows Confirm and Decline on its card, beside the prompt and "Show me". The
+  person's click on either answers the call as a click on the page control would (Decline: `Error [cancelled]`);
+  a script's click does nothing. See [Ask the person](../../more/ask-the-person.mdx).
 - User messages that already have a reply (or a later turn) show a restore icon under the bubble, unless a confirmed
   action (a finished `requireConfirmation` or `destructive` call: an order placed, a flight booked) comes at or after
   them. The icon asks to confirm with a check and a cross (their tooltips and accessible names carry the words: “Remove

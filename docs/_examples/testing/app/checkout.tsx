@@ -14,7 +14,7 @@ export function Checkout() {
     title: "Place order",
     description:
       "Place the order for what is in the cart. The user confirms " +
-      "on the page.",
+      "on the page or in the chat.",
     requireConfirmation: true,
     execute: place,
   });

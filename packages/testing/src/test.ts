@@ -37,7 +37,7 @@ export interface WebAgentsFixtures {
   tools: ToolsFixture;
   /** Every `AgentEvent` from the start of the test; recording stops after it. */
   events: EventLog;
-  /** Trusted input: `confirm`, `moveOn`, `scroll`, `click`, `type`. Browser mode only. */
+  /** Trusted input: `confirm`, `confirmInChat`, `declineInChat`, `answer`, `moveOn`, `scroll`, `click`, `type`. Browser mode only. */
   user: FakeUser;
   /** Mount HTML or a React element; removed (React roots unmounted) after the test. Browser mode only. */
   mount: Mount;

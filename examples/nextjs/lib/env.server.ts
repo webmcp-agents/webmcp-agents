@@ -8,8 +8,19 @@ import { modelAvailability, PROVIDERS, parseModelId } from "@webmcp-agents/chat/
 
 const model = process.env.WEB_AGENTS_MODEL?.trim() || "anthropic/claude-sonnet-5-5";
 
-/** Every variable that can hold a model key: each provider's, and the AI Gateway's (Vercel's OIDC token too). */
-const KEY_VARIABLES = [...Object.values(PROVIDERS).map((spec) => spec.envKey), "AI_GATEWAY_API_KEY", "VERCEL_OIDC_TOKEN"];
+/**
+ * Every variable that can hold a model key: each provider's, the AI Gateway's (Vercel's OIDC token too), and the
+ * speech-only providers' that /api/transcribe and /api/speech can use. /api/realtime uses the chat providers' keys.
+ */
+const KEY_VARIABLES = [
+  ...new Set([
+    ...Object.values(PROVIDERS).map((spec) => spec.envKey),
+    "AI_GATEWAY_API_KEY",
+    "VERCEL_OIDC_TOKEN",
+    "ELEVENLABS_API_KEY",
+    "DEEPGRAM_API_KEY",
+  ]),
+];
 
 /** The key the model runs with: its provider's (`GROQ_API_KEY` for `groq/…`), or the gateway's when it serves the id. */
 function modelKey(id: string): string | undefined {

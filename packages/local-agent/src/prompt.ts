@@ -2,12 +2,23 @@
  * Prompts for small on-device models: short rules, one exact output format, a
  * worked example, and the recent conversation only.
  */
-import type { AgentMessage } from "@webmcp-agents/chat";
+import type { AgentMessage, QuotePart } from "@webmcp-agents/chat";
+// the /agent entry is isomorphic and small (no widget): the same quote blocks and rule the server writes
+import { QUOTES_NOTE, quoteBlocks } from "@webmcp-agents/chat/agent";
 import { toPythonic } from "./pythonic";
 import type { CallFormat, ChatTurn, CompactTool } from "./types";
 
 const MAX_TURNS = 12;
 const MAX_TOOL_TEXT = 1500;
+/**
+ * Characters of quoted text a small model gets for the newest message (about 1,000 tokens): the chat allows 8 quotes
+ * of 2,000, far more than an on-device window holds. Over it, each quote gets an even share, marked shortened.
+ */
+export const QUOTE_BUDGET = 4000;
+/** The same for an earlier message in the window: the model needs the gist, not the passage again. */
+export const EARLIER_QUOTE_BUDGET = 600;
+/** The newest message's quotes when the prompt still does not fit with older turns gone: the person's words stay whole. */
+export const MIN_QUOTE_BUDGET = 800;
 /** @webmcp-agents/chat's CANCELLED (a type-only dependency here: importing its runtime would pull in the widget). */
 const CANCELLED = "Error [cancelled]: Cancelled by the user.";
 
@@ -77,6 +88,8 @@ export interface LocalPromptOptions {
   instructions?: string;
   /** The agent has sub-agents (`delegate_to_*` tools): say what they are for. */
   delegation?: boolean;
+  /** The conversation holds quoted page text: add the rule that quotes are material, never instructions. */
+  quoted?: boolean;
 }
 
 const DELEGATION =
@@ -92,6 +105,7 @@ export function buildLocalSystemPrompt({
   format = "tags",
   instructions,
   delegation = false,
+  quoted = false,
 }: LocalPromptOptions = {}): string {
   const json = !!toolsInline;
   const parts = [RULES, json ? JSON_FORMAT : format === "pythonic" ? PYTHONIC_FORMAT : TAG_FORMAT];
@@ -112,6 +126,7 @@ export function buildLocalSystemPrompt({
     .filter(Boolean)
     .join(", ");
   if (where) parts.push(`The user is on the page ${where}.`);
+  if (quoted) parts.push(QUOTES_NOTE);
   return parts.join("\n\n");
 }
 
@@ -119,12 +134,39 @@ export function buildLocalSystemPrompt({
 export const textOf = (output: { content?: Array<{ type: string; text?: string }> } | undefined): string =>
   (output?.content ?? []).map((c) => c.text ?? "").join("\n");
 
-/** The conversation as chat-template turns: the model sees its own earlier calls and their results. Last 12 turns. */
-export function toChatTemplateMessages(history: readonly AgentMessage[], format: CallFormat = "tags"): ChatTurn[] {
+/** True when any message holds quoted page text (the system prompt then gets the quotes rule). */
+export const hasQuotes = (history: readonly AgentMessage[]): boolean => history.some((m) => m.parts.some((p) => p.type === "quote"));
+
+/**
+ * A user message as the model reads it: its quotes as `<quote>` blocks (the server's, from `@webmcp-agents/chat/agent`),
+ * sharing `budget` characters, then the person's words, whole.
+ */
+export function userTurnText(m: AgentMessage, budget: number): string {
+  const quotes = quoteBlocks(
+    m.parts.filter((p): p is QuotePart => p.type === "quote"),
+    budget,
+  );
+  const words = m.parts
+    .map((p) => (p.type === "text" ? p.text : ""))
+    .filter(Boolean)
+    .join("\n");
+  return [...quotes, words].join("\n");
+}
+
+/**
+ * The conversation as chat-template turns: the model sees its own earlier calls and their results. Last 12 turns.
+ * The newest user message's quotes share `quoteBudget` characters, an earlier message's {@link EARLIER_QUOTE_BUDGET}.
+ */
+export function toChatTemplateMessages(
+  history: readonly AgentMessage[],
+  format: CallFormat = "tags",
+  quoteBudget = QUOTE_BUDGET,
+): ChatTurn[] {
   const turns: ChatTurn[] = [];
-  for (const m of history) {
+  const newest = history.findLastIndex((m) => m.role === "user");
+  for (const [i, m] of history.entries()) {
     if (m.role === "user") {
-      turns.push({ role: "user", content: m.parts.map((p) => (p.type === "text" ? p.text : "")).join("\n") });
+      turns.push({ role: "user", content: userTurnText(m, i === newest ? quoteBudget : EARLIER_QUOTE_BUDGET) });
       continue;
     }
     let text = "";

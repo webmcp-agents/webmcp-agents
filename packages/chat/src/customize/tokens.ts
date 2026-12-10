@@ -30,6 +30,12 @@ export const THEME_GROUPS = {
     "focusRing",
     "overlay",
     "errorBg",
+    "micActive",
+    "micLevel",
+    "readAloudActive",
+    "voiceActive",
+    "voiceSpeaking",
+    "quoteHighlight",
   ],
   font: [
     "family",

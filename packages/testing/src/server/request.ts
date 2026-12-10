@@ -56,6 +56,10 @@ export type ChatStreamPart =
   | { type: "text-delta"; delta: string; chunk: Record<string, unknown> }
   | { type: "reasoning"; text: string; chunk: Record<string, unknown> }
   | { type: "tool-call"; id: string; name: string; input: unknown; chunk: Record<string, unknown> }
+  /** A call the server answered itself (a skill load): what the browser gets as its output. */
+  | { type: "tool-result"; id: string; output: unknown; chunk: Record<string, unknown> }
+  /** A call the server answered with an error. */
+  | { type: "tool-error"; id: string; error: string; chunk: Record<string, unknown> }
   | { type: "error"; error: string; chunk: Record<string, unknown> }
   | { type: "finish"; reason?: string; chunk: Record<string, unknown> }
   | { type: "other"; chunk: Record<string, unknown> };
@@ -69,6 +73,10 @@ function partOf(chunk: Record<string, unknown>): ChatStreamPart {
       return { type: "reasoning", text: String(chunk.delta ?? ""), chunk };
     case "tool-input-available":
       return { type: "tool-call", id: String(chunk.toolCallId), name: String(chunk.toolName), input: chunk.input, chunk };
+    case "tool-output-available":
+      return { type: "tool-result", id: String(chunk.toolCallId), output: chunk.output, chunk };
+    case "tool-output-error":
+      return { type: "tool-error", id: String(chunk.toolCallId), error: String(chunk.errorText ?? ""), chunk };
     case "error":
       return { type: "error", error: String(chunk.errorText ?? ""), chunk };
     case "finish":
@@ -80,7 +88,8 @@ function partOf(chunk: Record<string, unknown>): ChatStreamPart {
 
 /**
  * Read a chat handler's streamed answer to the end: the parts, in order (`text-delta`, `reasoning`, `tool-call`,
- * `error`, `finish`; anything else as `other`). Each keeps the raw chunk. Rejects with a sentence when the response
+ * `tool-result` / `tool-error` for a call the server answered itself (a skill load: one response holds the load and the
+ * reply), `error`, `finish`; anything else as `other`). Each keeps the raw chunk. Rejects with a sentence when the response
  * is not a stream (an error status: its JSON is in the message).
  *
  * @example
