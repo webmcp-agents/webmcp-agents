@@ -35,7 +35,7 @@ An `Error` instance whose `name` is `"ConfirmationUnavailableError"`.
 - It is thrown for a tool with `requireConfirmation: true` (see [`defineWebTool`](./define-web-tool.md)) when its control is missing, hidden (`display: none`, `visibility: hidden`, inside `inert`) or `:disabled` at call time, when a control found by name (its `title`, or a locator `target`) matches several, or when the control stops being clickable while waiting.
 - A tool that needs confirming needs exactly one matching control: give it a `title` that names one button, or a [`target`](./define-web-tool.md#where-the-cursor-goes) that picks one.
 - [`toModelContextTool`](./to-model-context-tool.md) turns it into an `isError` result with code `unavailable`, so the agent reads the message. Any other error is `failed`.
-- Only a trusted click on the control confirms; a script calling `el.click()` cannot.
+- Only the person's trusted click confirms: on the control, or on a Confirm button inside library UI that names the tool (the chat's card, see [`CONFIRM_ATTR`](./confirm-attributes.md)). A script calling `el.click()`, a dispatched event or the agent cannot. The control must still be there: the chat's Confirm does not stand in for a missing one, so this error applies with the chat open too.
 - The confirming click is swallowed, so the element's own click handler does not run the action a second time. For 300 ms afterwards a scripted click on the same element (or one around or inside it) is swallowed too: press libraries such as React Aria call `el.click()` themselves when the real click never reached their element, which would otherwise fire `onPress` or follow the link after all.
 - A tool's `execute` should do the action itself rather than `click()` its own element.
 

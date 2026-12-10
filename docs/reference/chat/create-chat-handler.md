@@ -53,7 +53,8 @@ A handler for the page's agents, a chosen model, sessions, a tool allowlist and 
 
 | `telemetry` | `boolean \| ChatTelemetryOptions` | `{}`: ids on, content off | Experimental. What each model step records, through the AI SDK's per-call settings. By default a step's spans carry the request's ids and no prompt, tool input or output (the AI SDK's own default is the opposite). `false` passes no telemetry setting and sends no usage to the browser. See [Telemetry](#telemetry). |
 | `observability` | `ChatObservability` | none | Experimental. An observability layer, such as `defineObservability()` from `@webmcp-agents/telemetry`: its AI SDK integrations for each step, the request run in its trace context, refusals reported to it, and its `flush` after the stream closes. A layer that fails never fails a request. See [Observability](#observability). |
-| `waitUntil` | `(promise: Promise<unknown>) => void` | found on its own | Experimental. Keeps `observability.flush` alive after the response is sent. Without it the handler looks for one: an argument the host passes after the request (a Cloudflare Worker's `ctx`), then Vercel's request context. With none, the flush runs after the stream closes, capped by the layer's `exportTimeoutMs`. |
+| `skills` | `SkillSources` | none | [Agent skills](../../more/agent-skills.mdx): site knowledge too long for an agent's instructions, from [`skillsFrom`](./skills-from.md), [`defineSkill`](./define-skill.md), [`remoteSkill`](./remote-skill.md) and [`remoteSkills`](./remote-skills.md), at most 32 in all. The model sees each skill's name and description and loads one (`load_skill`) or one of its files (`read_skill_file`) when it needs it, answered here within the same request. Skill text never reaches the browser. An agent that names skills sees only those; every name is checked when the handler is created. A skill grants nothing: tools, the allowlist and confirmations are unchanged. See [Skills](#skills). |
+| `waitUntil` | `(promise: Promise<unknown>) => void` | found on its own | Experimental. Keeps `observability.flush` alive after the response is sent, and a remote skill's background revalidation. Without it the handler looks for one: an argument the host passes after the request (a Cloudflare Worker's `ctx`), then Vercel's request context. With none, the flush runs after the stream closes, capped by the layer's `exportTimeoutMs`. |
 
 ### Telemetry
 
@@ -112,6 +113,17 @@ message, a tool input or model output; `reason` passes through the handler's red
 | `error` | `forbidden`, `method_not_allowed`, `chat_disabled`, `session_required`, `bad_request`, `server_error`, `model_error`, or the `error` a guard's or `beforeModel`'s JSON body named (`refused` when none). |
 | `reason` | More detail, never content: `not_json`, `body_too_large`, `not_json_content_type`, `invalid_trace`, the path of the first invalid field (`messages.0.parts`), `unknown_agent`, `agent_required`, `model_unavailable`, a guard's own `reason` (`daily_budget`), or a model error's upstream status. |
 | `trace` | The run's ids, when the request carried valid ones. |
+
+### Skills
+
+With `skills`, each request lists the skills its agent may use in the instructions (name and description) and offers two tools the server runs itself:
+
+| Tool | Input | Answers the model | The browser gets |
+|---|---|---|---|
+| `load_skill` | `{ name: string }` | The skill's text, then the list of its files | `Loaded the skill "<name>".` |
+| `read_skill_file` | `{ name: string, path: string }` | The file's text. Offered only when a skill in scope has files | `Read "<path>" from the skill "<name>".` |
+
+An unknown skill, a path outside the skill, a file under `scripts/` and a file of a remote skill each answer an `Error [code]:` text (the browser gets the same text, marked as an error). The request goes on after a step whose calls were all skill calls, so a load and the reply that follows are one response; a step that calls a page tool stops for the browser as without skills. Skill calls count toward `maxSteps`: after the last step, one more gets no tools and the `toolBudget` note. On each later request the server writes every skill call's answer again from its own copy, so the history the browser sends back cannot change a skill's text. A page tool named `load_skill` or `read_skill_file` is dropped (logged once in development). See [Agent skills](../../more/agent-skills.mdx) and [Remote skills](../../security/remote-skills.md).
 
 ### Sessions
 

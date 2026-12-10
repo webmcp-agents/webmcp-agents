@@ -1,0 +1,104 @@
+---
+title: Voice input
+description: "Let the person dictate into the chat: a microphone button in the composer, text at the caret, on the device or through your own endpoint, with the microphone asked for only when they press it."
+related:
+  - /reference/voice/create-local-transcriber
+  - /reference/voice/create-browser-transcriber
+  - /reference/voice/create-cloud-transcriber
+  - /reference/chat/create-transcription-handler
+---
+
+Give `<AgentChat>` a transcriber and the composer gets a microphone button. The person presses it, speaks, and their
+words appear in the message box at the caret; they read them, change what they want, and send. Dictation never sends
+anything to the agent by itself.
+
+## Pick where speech is recognised
+
+| Transcriber | Where | What it costs |
+|---|---|---|
+| [`createLocalTranscriber`](/reference/voice/create-local-transcriber) | A model on the person's device (Whisper base by default) | A one-time download the person agrees to; audio and text never leave the device |
+| [`createBrowserTranscriber`](/reference/voice/create-browser-transcriber) | The browser's own recognition, on the device | Nothing to ship; only where the browser has a pack for the language (Chrome 139+) |
+| [`createCloudTranscriber`](/reference/voice/create-cloud-transcriber) | A hosted model behind your endpoint | A provider call per phrase; the key stays on your server |
+
+```tsx title="chat.tsx"
+import { AgentChat } from "@webmcp-agents/chat";
+import { createLocalTranscriber } from "@webmcp-agents/voice/local";
+
+const transcriber = createLocalTranscriber({ models: ["whisper-base", "whisper-small"] });
+
+export function Chat() {
+  return <AgentChat agent={shopper} transcriber={transcriber} />;
+}
+```
+
+Create the transcriber once, outside the component: it holds the model.
+
+## On-device models
+
+| Model | Languages | Download | License |
+|---|---|---|---|
+| `whisper-base` (default) | English, Arabic, Spanish and Whisper's others | 77 MB | MIT |
+| `whisper-small` | English, Arabic, Spanish and Whisper's others | 249 MB | MIT |
+| `moonshine-base` | English | 63 MB | MIT |
+| `moonshine-tiny-ar` | Arabic | 28 MB | Moonshine AI Community License |
+| `voxtral-realtime` | 13, Arabic and Spanish among them; text while the person speaks | 2.84 GB, WebGPU only | Apache-2.0 |
+
+The Arabic Moonshine model is free for non-commercial use and for commercial use below the license's revenue
+threshold; above it, Moonshine AI sells a commercial license. The package never selects it for you: it runs only when
+your app names it as `model`. Read [its terms](/reference/voice/create-local-transcriber#moonshine-tiny-arabic-and-its-license)
+before you ship it; Whisper recognises Arabic under MIT.
+
+The browser's own recognition has no Arabic pack in Chrome: on an Arabic page `createBrowserTranscriber` says so at
+the first press of the microphone. Use Whisper or a hosted model there. It asks the browser about the language only
+then, never when the chat mounts, and keeps the answer for later presses; a language pack the browser must fetch is
+offered like a model download.
+
+## What the person sees
+
+- The microphone is asked for when they press the button, never when the page loads. Pressing again stops; the last
+  words are kept. Escape discards this dictation and puts the box back as it was. Closing the chat stops it too, and
+  the microphone is released on every way out.
+- Text appears at the caret, around what they already typed, and partial text is replaced by the final text of each
+  phrase.
+- An on-device model is not downloaded until they agree: the first press shows the chat's download card with the
+  model's name and size, and a model already on the device just loads.
+- The button says what it does in the page's language, shows the input level as they speak (no motion when they prefer reduced motion), and
+  "Listening" and "Stopped listening" are each said once to screen readers.
+- When the microphone is blocked or missing, or the transcriber cannot recognise the chat's language, the button says
+  why in the page's language and stays usable for another try.
+
+Dictation recognises the chat's language (its `locale`). Set `voiceLanguage` on `<AgentChat>` to recognise another.
+
+## A hosted model
+
+The page sends phrases to your endpoint; the endpoint holds the key:
+
+```ts title="app/api/transcribe/route.ts"
+import { createTranscriptionHandler } from "@webmcp-agents/chat/server";
+
+const handler = createTranscriptionHandler({ model: "elevenlabs/scribe_v2" }); // ELEVENLABS_API_KEY
+export { handler as GET, handler as POST };
+```
+
+```tsx
+<AgentChat agent={shopper} transcriber={createCloudTranscriber()} />
+```
+
+Every phrase is a paid call, so a public site puts a `guard` on the endpoint (a per-IP limit, a session check). On
+Vercel, `createVercelTranscriptionRoute` from `@webmcp-agents/vercel-api` adds origin, per-IP and daily limits. In
+`vite dev`, `webAgentsChatDev` serves `/api/transcribe` with the same handler.
+
+Without the provider's key the endpoint answers that transcription is not set up, the button says so, and only the
+server log names the missing variable.
+
+## Your own button
+
+`components={{ MicButton }}` replaces the button. It gets `state` (`idle`, `preparing`, `listening`, `stopping`),
+`toggle`, `level`, `label`, `unavailable`, `message` and `announcement`, plus `partProps` to spread on its root.
+Call `toggle` from the click itself, so the browser's permission prompt comes from the person's press.
+
+## Testing
+
+`mockTranscriber` from `@webmcp-agents/testing/chat` hears what a test scripts, with no microphone and no model;
+`mockSpeechServer` puts the real transcription handler on a scripted model behind a `fetch` for
+`createCloudTranscriber`.

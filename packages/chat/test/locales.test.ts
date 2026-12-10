@@ -20,10 +20,16 @@ function leaves(value: unknown, path = ""): [string, unknown][] {
 /** A value with no words of its own: only placeholders, punctuation and spaces ("{formatted}", ""). */
 const wordless = (value: unknown): boolean => typeof value === "string" && !/\p{L}/u.test(value.replace(/\{[^}]*\}/g, ""));
 
+/** Values that are the same word in English, on purpose, by locale and key, with the reason. */
+const SAME_ON_PURPOSE: Record<string, Record<string, string>> = {
+  // "No" is Spanish for "no" (the answer under a yes/no form field)
+  es: { "ui.no": "No" },
+};
+
 describe.each([
   ["ar", ar],
   ["es", es],
-] as [string, ChatMessages][])("the %s catalog", (_name, catalog) => {
+] as [string, ChatMessages][])("the %s catalog", (name, catalog) => {
   it("has exactly English's keys (a missing one is also a compile error: `satisfies ChatMessages`)", () => {
     expect(leaves(catalog).map(([k]) => k)).toEqual(leaves(en).map(([k]) => k));
   });
@@ -34,7 +40,9 @@ describe.each([
 
   it("translates every string: no value equals English by accident", () => {
     const english = new Map(leaves(en));
-    const same = leaves(catalog).filter(([k, v]) => typeof v === "string" && !wordless(v) && v === english.get(k));
+    const same = leaves(catalog).filter(
+      ([k, v]) => typeof v === "string" && !wordless(v) && v === english.get(k) && SAME_ON_PURPOSE[name]?.[k] !== v,
+    );
     expect(same).toEqual([]);
   });
 

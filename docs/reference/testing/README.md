@@ -23,8 +23,8 @@ pnpm add -D @webmcp-agents/testing vitest @vitest/browser-playwright
 | `@webmcp-agents/testing/vitest` | the config | [`webAgentsProject`](./web-agents-project.md) |
 | `@webmcp-agents/testing/setup` | `setupFiles` | [the browser setup](./setup.md): polyfill, reduced motion, deterministic ids, cleanup and leak checks |
 | `@webmcp-agents/testing/matchers` | `setupFiles` | the matchers alone (a page that must stay without WebMCP); `webAgentsMatchers` (every matcher, for your own `expect.extend`) and the `WebAgentsMatchers` type |
-| `@webmcp-agents/testing/chat` | agents, the chat | [`mockAdapter`](./mock-adapter.md), [`mockChatServer`](./mock-chat-server.md), [`renderChat`](./render-chat.md) |
-| `@webmcp-agents/testing/server` | `/api/chat` | [`mockModel`](./mock-model.md), [`chatRequest`, `readChatStream`, `withSession`](./server-requests.md) |
+| `@webmcp-agents/testing/chat` | agents, the chat | [`mockAdapter`](./mock-adapter.md), [`mockChatServer`](./mock-chat-server.md), [`renderChat`](./render-chat.md), [voice mocks](./voice-mocks.md) |
+| `@webmcp-agents/testing/server` | `/api/chat` | [`mockModel`](./mock-model.md), [`chatRequest`, `readChatStream`, `withSession`](./server-requests.md), [`loadSkill`, `readSkillFile`, `skillMarkdown`, `mockSkillOrigin`](./skills.md) |
 | `@webmcp-agents/testing/telemetry` | spans | [`memoryExporter`, `spanTree`](./telemetry.md) |
 | `@webmcp-agents/testing/playwright` | end to end | [`openApp`, `runTool`, `listTools`, `parkedOn`, `confirm`](./playwright.md) |
 
@@ -60,6 +60,7 @@ pnpm add -D @webmcp-agents/testing vitest @vitest/browser-playwright
 | [`toContainSensitive`](./to-contain-sensitive.md) | A secret is in this sink (use it negated). |
 | [`toHaveSpan`](./to-have-span.md), [`toBeOneTrace`](./to-be-one-trace.md) | A span by name and attributes; one trace with one root. |
 | [`toHaveNoHardcodedText`](./to-have-no-hardcoded-text.md) | The rendered chat shows no string outside its catalog. |
+| [`toHaveQuote`](./to-have-quote.md) | A message, or the chat, carries this quoted passage. |
 
 ## See also
 

@@ -1,0 +1,94 @@
+---
+title: Ask the person
+description: "Let the person answer the agent from the chat: confirm or decline a confirm-gated tool on its card, with the same rule as the page, that only their own click counts, or answer a question the agent asks in the thread."
+related:
+  - /build/confirm-before-it-runs
+  - /more/chat-theming
+  - /testing/confirmations
+  - /more/chat-ui-components
+---
+
+Some calls need the person. A [confirm-gated tool](/build/confirm-before-it-runs) waits for their click before it
+runs; a question needs their answer before the agent goes on. The chat lets them answer both where they are already
+looking, with the same guarantee the page gives: only the person's own click counts.
+
+## Confirm in the chat
+
+While a `requireConfirmation` tool waits, its card in `<AgentChat>` shows the prompt, "Show me", and two buttons:
+
+- **Confirm** continues the call exactly as a click on the page control does. The tool's `execute` runs once, the
+  control's own `onClick` does not, and the cursor plays the press on the control so the person sees where the action
+  happened. The call is committed like one confirmed on the page: the chat never restores to before it.
+- **Decline** ends the call without running it. The agent reads
+  `Error [cancelled]: "place_order" was waiting for the user's confirmation; the user declined. Do not call it again unless they ask.`,
+  the card shows the call as cancelled, and the cursor leaves the control.
+
+Confirming on the page still works, and the card's buttons go away when the call ends. A tool that waits on something
+only the page can take (a browser permission prompt, a declarative form paused on its submit button, a
+[`waitingForUser`](/reference/core/waiting-for-user) prompt) shows its prompt without the buttons.
+
+The buttons are reachable by keyboard after "Show me", their accessible names say the action and the prompt
+("Confirm Place order: Click "Place order" to confirm"), and the wait is announced once to screen readers. Their words
+are in the [message catalog](/reference/chat/chat-messages) (`tool.confirm`, `tool.decline`, `tool.confirmLabel`,
+`tool.declineLabel`, `live.waitingToConfirm`), in English, Arabic and Spanish.
+
+## Only the person's click counts
+
+There is no function that confirms. The buttons carry a marker that names the waiting tool,
+[`data-web-agents-confirm` or `data-web-agents-decline`](/reference/core/confirm-attributes), and core itself listens
+for the click:
+
+- **A trusted click only.** A script calling `button.click()` or dispatching an event does nothing. Enter or Space on
+  the focused button is the person's own click, and works.
+- **Inside library UI only.** The marker counts inside a `[data-web-agents-ui]` host, such as the chat. The same
+  attribute in the page's own markup does nothing.
+- **For that tool only.** A marker that names another tool leaves the waiting call alone.
+- **Never the agent.** No tool call, reply or voice answer of the model can confirm or decline.
+
+A click on Confirm or Decline is not the person moving on: it does not cancel other waiting confirmations, and the
+agent's next call is not taken for one the person started.
+
+## How long it waits
+
+Without the chat, a confirmation waits 10 seconds, then answers `Error [needs_user]`. While the open chat shows the
+call's Confirm button, it waits up to 120 seconds: the person may be reading what they are about to approve. Close
+the panel and the 10 second rule is back.
+
+Typing in the composer, scrolling the conversation or clicking elsewhere in the chat never cancels the call. Clicking
+elsewhere on the page or scrolling it still does, as on a page without a chat.
+
+## Confirm in a custom chat
+
+A custom `ToolCard` gets `confirmProps` and `declineProps` while the call waits on its confirmation. Spread each on a
+button of your own; leave out any `onClick`.
+
+<include meta='title="chat.tsx"'>/_examples/chat/confirm-tool-card.tsx</include>
+
+A chat built on [`useAgentChat`](/reference/chat/use-agent-chat) gets the same two props from `toolPhase(part)`; put
+`data-web-agents-ui` on its root, since the markers count only inside library UI. The registry's `agent-tool` block
+renders them on its own buttons ([Use your shadcn components](/more/shadcn-chat-blocks)).
+
+## Test it
+
+`user.confirmInChat` and `user.declineInChat` click the card's buttons as the person, so the click is trusted.
+
+<include meta='title="checkout.browser.test.tsx"'>/_examples/testing/confirm-in-chat.browser.test.tsx</include>
+
+## Answer a question in the chat
+
+Not every question is about a tool. To ask the person something (which shipping, a delivery date, yes or no), give
+the chat the [UI catalog](/reference/chat/chat-ui-catalog). The model calls `ask_choice`, `ask_form` or
+`ask_confirmation` like any tool; the chat shows the question in the thread, and the person's answer is the call's
+result.
+
+<include meta='title="chat.tsx"'>/_examples/chat/ui-subset.tsx</include>
+
+The model reads `{ outcome: "accept", value: "express" }` (or `values` for a form), `decline`, or `cancel` when the
+person moved on. A question has no time limit and never locks the chat: sending a message, Stop or a reload dismisses
+it, and the agent reads that the person did not answer. Answering runs nothing on the page; a tool that must wait for
+the person's click stays [confirm-gated](/build/confirm-before-it-runs).
+
+The components, your own ones and the styling are in [Show UI in the chat](/more/chat-ui-components). In a test,
+`user.answer` answers as the person:
+
+<include meta='title="shipping.browser.test.tsx"'>/_examples/testing/ask-in-chat.browser.test.tsx</include>

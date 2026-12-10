@@ -30,3 +30,40 @@ export type KnownModelId =
  * suggestions while accepting every string.
  */
 export type ModelId = KnownModelId | (string & {});
+
+/**
+ * Transcription ids an editor suggests (`createTranscriptionHandler({ model })`): the same `<provider>/<model>` rule,
+ * each read from the provider package's own id list (checked 2026-12-10). Hand-kept, like `KnownModelId`.
+ */
+export type KnownTranscriptionModelId =
+  | "elevenlabs/scribe_v2"
+  | "deepgram/nova-3"
+  | "openai/gpt-4o-transcribe"
+  | "openai/gpt-4o-mini-transcribe"
+  | "openai/whisper-1"
+  | "groq/whisper-large-v3-turbo"
+  | "groq/whisper-large-v3"
+  | "mistral/voxtral-mini-transcribe-latest"
+  | "google/gemini-3.5-transcribe";
+
+/** A transcription model id: a known one or any other `"<provider>/<model>"` string. */
+export type TranscriptionModelId = KnownTranscriptionModelId | (string & {});
+
+/** Speech ids an editor suggests (`createSpeechHandler({ model })`), from the provider packages' own lists. */
+export type KnownSpeechModelId =
+  | "openai/gpt-4o-mini-tts"
+  | "openai/tts-1"
+  | "elevenlabs/eleven_flash_v2_5"
+  | "elevenlabs/eleven_multilingual_v2"
+  | "deepgram/aura-2"
+  | "mistral/voxtral-mini-tts-latest"
+  | "google/gemini-2.5-flash-preview-tts";
+
+/** A speech model id: a known one or any other `"<provider>/<model>"` string. */
+export type SpeechModelId = KnownSpeechModelId | (string & {});
+
+/** Realtime ids an editor suggests (`createRealtimeHandler({ model })`): providers that mint a browser credential. */
+export type KnownRealtimeModelId = "openai/gpt-realtime" | "openai/gpt-realtime-mini";
+
+/** A realtime model id: a known one or any other `"<provider>/<model>"` string. */
+export type RealtimeModelId = KnownRealtimeModelId | (string & {});

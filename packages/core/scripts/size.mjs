@@ -69,10 +69,20 @@ const redact = fileURLToPath(new URL("../src/redact/index.ts", import.meta.url))
  * untouched JSON comes back as written (big integers, formatting), a tool's `sensitive` wins over `allowKeys`, and a
  * model URL keeps its hash (cleaned like a path and query) so hash-routed page moves read right. Measured 2.88 KB
  * (2952 B); redact budget raised to 2.9 KB. The main entry does not change.
+ *
+ * Confirm in the chat (2026-12-10, add-voice-hitl-skills-selection group 2): the gate answers the chat's own Confirm /
+ * Decline buttons (`CONFIRM_ATTR` / `DECLINE_ATTR` read from the composed path, only inside library UI, a marker click
+ * never counting as moving on), waits up to 120 s while library UI shows that Confirm, and marks its `park` event
+ * `confirm: true`. Before it the whole package measured 19044 B; with it 19380 B (+336 B: about 107 B the 120 s wait,
+ * the rest the markers). Folding the 120 s recheck into the gate's existing 300 ms poll saved 14 B (19366 B, 18.91 KB).
+ * Tried and dropped, each measured larger: the decline error built through `leave` (+4 B; gzip already shares the
+ * text), the marker lookup as one `matches()` selector with `fromUi` over the path, and `checkVisibility` without its
+ * fallback (+6 B together). The visuals entry does not change (10.49 KB). Whole-package budget raised to 18.95 KB
+ * (decided by the user through the lead session, 2026-12-10).
  */
 const CHECKS = [
   { name: "visuals (installAgentVisuals, onAgentEvent)", exports: "{ installAgentVisuals, onAgentEvent }", budget: 10.55 * KB },
-  { name: "whole package", exports: "*", budget: 18.6 * KB },
+  { name: "whole package", exports: "*", budget: 18.95 * KB },
   { name: "redact (@webmcp-agents/core/redact)", exports: "*", from: redact, budget: 2.9 * KB },
 ];
 

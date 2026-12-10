@@ -116,8 +116,15 @@ export interface Runtime {
   /**
    * Start the app's own span in the current request's trace (`request`: the one to use when the code runs outside the
    * request store, a `guard`), or undefined when it is not recorded: outside any request, or the request not sampled.
+   * `own`: the library's own span instead (a voice endpoint's), with these attributes as given (`webmcp.*` kept) and
+   * no `webmcp.custom` mark; `attributes` is ignored then.
    */
-  startCustom(name: string, attributes: CustomAttributes | undefined, request?: Request): CustomSpan | undefined;
+  startCustom(
+    name: string,
+    attributes: CustomAttributes | undefined,
+    request?: Request,
+    own?: Readonly<Record<string, string | number | boolean | undefined>>,
+  ): CustomSpan | undefined;
 }
 
 /** A minimal OpenTelemetry `Resource` (the SDK's interface), so `@opentelemetry/resources` need not be installed. */
@@ -310,7 +317,7 @@ export async function buildRuntime(
   return {
     requests,
     finalize,
-    startCustom(name, attributes, explicit) {
+    startCustom(name, attributes, explicit, own) {
       const frame = requests?.getStore();
       // a request named explicitly that is not the store's (a guard runs before the request store is entered)
       const state: RequestState | undefined =
@@ -332,7 +339,11 @@ export async function buildRuntime(
       const startTime = performance.timeOrigin + performance.now();
       const span = tracer.startSpan(
         name,
-        { kind: api.SpanKind.INTERNAL, startTime, attributes: cleanAttributes({ ...appAttributes(attributes), [ATTR_CUSTOM]: true }) },
+        {
+          kind: api.SpanKind.INTERNAL,
+          startTime,
+          attributes: cleanAttributes(own ? { ...own } : { ...appAttributes(attributes), [ATTR_CUSTOM]: true }),
+        },
         ctx,
       );
       return {

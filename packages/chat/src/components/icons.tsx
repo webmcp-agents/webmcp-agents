@@ -24,6 +24,42 @@ const DRAWINGS: Record<IconName, { size: number; body: ReactNode }> = {
   check: { size: 14, body: <path d="m5 12 5 5 9-10" /> },
   /** Cancel a restore (the small sibling of `close`). */
   cancel: { size: 14, body: <path d="M6 6l12 12M18 6 6 18" /> },
+  /** Dictate into the message box. */
+  mic: {
+    size: 18,
+    body: (
+      <>
+        <rect x="9" y="2" width="6" height="12" rx="3" />
+        <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
+        <path d="M12 18v4" />
+      </>
+    ),
+  },
+  /** The microphone muted (voice mode). */
+  micOff: {
+    size: 18,
+    body: (
+      <>
+        <path d="M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5.1 2.1" />
+        <path d="M19 10v1a7 7 0 0 1-.9 3.4M5 10v1a7 7 0 0 0 11.2 5.6" />
+        <path d="M12 18v4M3 3l18 18" />
+      </>
+    ),
+  },
+  /** Talk with the agent (voice mode): a waveform. */
+  voice: { size: 18, body: <path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" /> },
+  /** Quote the selected page text in the chat. */
+  quote: { size: 16, body: <path d="M7 7H4v5h3l-1 4M16 7h-3v5h3l-1 4" /> },
+  /** Read a reply aloud. */
+  speaker: {
+    size: 16,
+    body: (
+      <>
+        <path d="M4 9v6h4l5 4V5L8 9z" />
+        <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+      </>
+    ),
+  },
 };
 
 /** A built-in icon, drawn as an `icon` part. In RTL, the arrows that point along the line are mirrored. */

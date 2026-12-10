@@ -27,6 +27,7 @@ If a phase needs to change a contract here, update this file in the same commit.
 | 15 | `15-docs-framework-first.md` | docs that start with your framework and stay in it: Get started (Introduction, Installation per framework), a ten-page Build path, Concepts, More, Examples; framework views (`<View>`), compiled examples in `docs/_examples`, one reference template, a docs check. Four steps: A foundation and one slice (2026-11-09), B the Build path, C reference, D concepts, more, examples and links | 14 | Medium |
 | 17 | chat restore (full rewind) | Cursor-like conversation restore in `@webmcp-agents/chat`: `session.restore(userMessageId)` truncates the thread, auto-restores field fills from an in-memory journal, and runs optional per-tool `defineWebTool({ revert })` newest-first. Distinct from a field undo toast. Library API + AgentChat/registry Restore control; examples wire `revert` on mutating tools | 5, 14 | Medium |
 | 18 | `openspec/changes/add-observability-chat-theming-testing-tooling/` (0.5.0) | six capabilities: repo tooling (Knip, konsistent), data redaction (`core/redact`), the testing kit (`@webmcp-agents/testing`), chat customization (theme, messages, `ar`/`es`, slots, RTL), run telemetry in the chat, and OpenTelemetry export (`@webmcp-agents/telemetry`). Plan, specs and per-phase notes live in the OpenSpec change, not here | 17 | High |
+| 19 | `openspec/changes/add-voice-hitl-skills-selection/` (0.7.0) | five chat features: human in the loop (confirm or decline a parked tool in the chat), a UI catalog (`ask_*` / `show_*` components the agent renders in the chat, `@webmcp-agents/chat/ui`), text selection (quote the page into a message), agent skills (`SKILL.md` folders and remote skills, loaded on the server), and voice (dictation, read-aloud, voice mode with three engines) in the new `@webmcp-agents/voice`. Plan, specs and per-group notes live in the OpenSpec change | 18 | High |
 
 Phases 3 and 5 are independent of each other and may run in parallel after Phase 2.
 Phase 7's static-deploy half can run any time after Phase 4; the `/api/chat` half needs Phase 5.
@@ -98,6 +99,7 @@ Always confirm versions with `npm view <pkg> version` before pinning; numbers ab
 │   ├── tools/             @webmcp-agents/tools     common tools: get_time, get_location, get_page, go_to, go_back, scroll_to, set_theme
 │   ├── testing/           @webmcp-agents/testing   (0.5.0) the Vitest kit: fixtures, matchers, mocks; /playwright, /chat, /server, /telemetry
 │   ├── telemetry/         @webmcp-agents/telemetry (0.5.0) OpenTelemetry export: `.` (browser), /server, /react
+│   ├── voice/             @webmcp-agents/voice     (0.7.0) transcribers, speakers, voice engines: `.`, /local, /realtime, /elevenlabs
 │   └── vercel-api/        @webmcp-agents/vercel-api (private) shared /api/chat for the apps: guard, rate limit (Phase 7)
 ├── .agents/plans/
 ├── biome.json  turbo.json  pnpm-workspace.yaml  tsconfig.base.json  vitest.config.ts  package.json
@@ -115,6 +117,11 @@ takes an `Observability` by type from the app, and emits `onAgentRun`, which the
 `packages/telemetry` imports `@opentelemetry/*` and `@ai-sdk/otel`, always by literal dynamic `import()` on first use
 (optional peers); the other packages must stay free of them (Biome `noRestrictedImports`). `core/redact` is core's own
 entry: the main entry imports only `isSensitiveControl` from it.
+
+0.7.0 additions: `voice` → chat (contracts, types and the `/agent` and `/server` shapes), core (dev only, for tests); chat never
+imports voice: its `types.ts` holds the contracts (`Transcriber`, `Speaker`, `VoiceEngine`) and voice implements them.
+`voice`'s optional peers (`@huggingface/transformers`, `onnxruntime-web`, `@elevenlabs/client`) load only inside the factory
+(or worker) that needs them; chat's new optional peers `@ai-sdk/elevenlabs` and `@ai-sdk/deepgram` load on the server only.
 
 ---
 
@@ -476,6 +483,58 @@ consoleExporter(); otlp(); resolveTarget();               // the GenAI conventio
 The 0.4.0 chat names (`--wa-chat-*` variables, `data-wa-part` values) keep working; the docs pages (`docs/observability/`,
 `docs/testing/`, `docs/security/redaction.mdx`, `docs/more/chat-theming.mdx`, `docs/more/chat-localization.mdx`) and
 `docs/reference/<pkg>/` are the reference for every option.
+
+### 0.7.0 contracts (`openspec/changes/add-voice-hitl-skills-selection/`)
+
+New package: `@webmcp-agents/voice` (in the changeset `fixed` group) with four entries: `.`, `/local`, `/realtime`,
+`/elevenlabs`. New entry: `@webmcp-agents/chat/ui`. All additive; the one visible change for existing pages is Confirm and
+Decline on a parked tool's card in the chat (R-CHAT-10). A page and its `/api/chat` deploy together: a v0.6 server refuses
+the new `quote` part and `awaiting-answer` state (D5).
+
+```ts
+// 1. human in the loop (core + chat). A parked confirmation is answered by a trusted click on the page control or on a
+//    marker inside [data-web-agents-ui] naming the tool; no exported function confirms a call.
+CONFIRM_ATTR = "data-web-agents-confirm"; DECLINE_ATTR = "data-web-agents-decline";       // @webmcp-agents/core
+{ type: "park"; tool; prompt; confirm?: true }                                            // the gate's park event
+CONFIRM_TIMEOUT_MS 10 s, or 120 s while visible library UI shows its Confirm (CONFIRM_SHOWN_TIMEOUT_MS, internal)
+useAgentChat().toolPhase(part) → { confirmProps?, declineProps? };  ChatComponents.ToolCard gets them too
+user.confirmInChat(tool); user.declineInChat(tool);                                        // @webmcp-agents/testing
+
+// 2. UI catalog (@webmcp-agents/chat/ui): chat-answered tools; a call waits in the tool state "awaiting-answer"
+defineChatComponent({ id, description, inputSchema, asks?, validate?, render }); createChatCatalog([...]); catalog;
+askConfirmation askChoice askForm showList showCard showTable showDetails showNotice;   // ask_* / show_* tool ids
+<AgentChat ui={catalog} />; useAgentChat({ ui }); useAgentSession({ ui }) → awaitingAnswer, uiCall(part)
+user.answer(component, value?);                                                            // testing
+
+// 3. text selection: quotes sent with a message, as `quote` parts, to the model as escaped <quote page="…"> blocks
+<AgentChat textSelection={true | { shortcut?: string | false }} />;  useTextSelection; QuoteButton; QuoteChip; NO_QUOTE_ATTR
+session.send(text, { quotes }); chat.sendMessage({ text, quotes });  LIMITS.quotes 8, LIMITS.quote 2000
+user.select(text, { within?, offer? }); expect(message).toHaveQuote(text);                 // testing
+
+// 4. agent skills (@webmcp-agents/chat/server): server tools load_skill / read_skill_file, answered within the response
+createChatHandler({ skills: [skillsFrom(dir), defineSkill({...}), remoteSkill(url, { integrity }), remoteSkills(origin, { only })] });
+defineWebAgent({ skills?: string[] });  webAgentsChatDev({ skills });  MAX_SKILLS 32
+mockChatServer({ skills }); loadSkill; readSkillFile; skillMarkdown; mockSkillOrigin;     // testing
+
+// 5. voice. Contracts in @webmcp-agents/chat (types): Transcriber, Speaker, VoiceEngine, VoiceContext.
+<AgentChat transcriber={…} speaker={…} voice={…} voiceLanguage? />;  useDictation, useReadAloud, useVoiceMode
+// @webmcp-agents/voice:
+createBrowserTranscriber(); createCloudTranscriber({ endpoint? }); createCloudSpeaker({ endpoint? });
+createCascadeVoice({ transcriber, speaker }); openMicrophone; createPlayback; createVoiceDetector; loadSileroVad;
+splitSentences; speakSentences;                                                            // `.`
+createLocalTranscriber({ model? }) /* Whisper, Moonshine, Voxtral */; createLocalSpeaker() /* Supertonic 3 */  // /local
+createRealtimeVoice({ model, endpoint? }); the bridge tools page_tools, call_page_tool   // /realtime
+createElevenLabsVoice({ agentId?, endpoint? })                                                     // /elevenlabs
+// @webmcp-agents/chat/server:
+createTranscriptionHandler; createSpeechHandler; createRealtimeHandler; createElevenLabsHandler; setupElevenLabsAgent;
+resolveTranscriptionModel; resolveSpeechModel; resolveRealtimeModel; parseVoiceModelId; voiceModelAvailability;
+// testing: mockTranscriber, mockSpeaker, mockVoice (/chat), mockSpeechServer; env: ELEVENLABS_API_KEY, DEEPGRAM_API_KEY
+```
+
+Deviations recorded in the change's notes: Kokoro was dropped, so every on-device voice is Supertonic 3; `xai/` realtime
+models report not enabled; realtime session bounds run in the page; the cloud adapter writes one assistant message per
+model step. The docs pages (`docs/more/{ask-the-person,chat-ui-components,text-selection,agent-skills,voice-input,
+read-aloud,voice-mode}`, `docs/security/remote-skills`) and `docs/reference/{chat,core,voice}/` are the reference.
 
 ---
 

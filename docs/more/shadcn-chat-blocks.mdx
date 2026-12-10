@@ -7,6 +7,8 @@ related:
   - /build/add-the-chat
   - /examples/nextjs
   - /reference/chat/use-agent-chat
+  - /more/voice-input
+  - /more/voice-mode
 ---
 
 The built-in `<AgentChat>` needs one CSS import and no setup. If your app already uses **shadcn/ui**, you can render the
@@ -61,10 +63,73 @@ The chat still needs `/api/chat` ([Add the chat](/build/add-the-chat)); nothing 
 | Block | shadcn pattern | What it renders |
 |---|---|---|
 | `agent-chat` | Chat (Message Scroller), Message, Bubble, Prompt Input, Suggestion | The panel: the thread, starter prompts, the composer with Stop and Send, the download card for an on-device model, errors with Try again. |
-| `agent-tool` | Tool (Trace + Code Block) | One tool call: "Running add to cart…", "Ran add to cart", "Failed to run…", "Cancelled…", with input and output. A call **parked on the page** (an order waiting for the person's click) renders as an Item that says "Confirm on the page: Click "Place order" to confirm", with no approve or deny buttons: the click happens on the page, so a script can never confirm for the person. |
+| `agent-tool` | Tool (Trace + Code Block) | One tool call: "Running add to cart…", "Ran add to cart", "Failed to run…", "Cancelled…", with input and output. A call **parked on its confirmation** (an order waiting for the person's click) renders as an Item that says "Waiting for your confirmation: Click "Place order" to confirm", with Confirm and Decline buttons. They spread `toolPhase(part).confirmProps` / `declineProps` and have no handler: core accepts only the person's own click on them inside the chat block's `data-web-agents-ui` root, so a script can never confirm for the person. |
 | `agent-subagent` | Subagent (Trace + Badge) | A `delegate_to_<id>` call: the sub-agent's own tool calls nested under it, then its answer. |
 | `agent-reasoning` | Reasoning (Trace) | "Thinking" while it streams, "Thought" after, the text inside. |
 | `agent-model-selector` | Model Selector (Dropdown Menu) | Which assistant answers (Claude cloud, On-device), and which local model (with size and "on this device"). |
+| `agent-ui` | Card, Field, Native Select, Table, Alert | The [UI catalog](/more/chat-ui-components): a question the agent asks (`ask_choice`, `ask_form`, `ask_confirmation`) and the cards, lists, tables and notices it shows, read from `toolPhase(part).ui`. Pass `ui={catalog}` (or a subset) to `AgentChatBlock`; your own components render through their `render`. Props: `call` (the `ChatUICall`), `t` (the chat's translate function, default English), `className`. |
+
+## Voice blocks
+
+Seven more blocks bring dictation and voice mode to the chat block. They are ported from
+[ElevenLabs UI](https://github.com/elevenlabs/ui) (MIT; each file keeps its notice and names the upstream file and
+commit) onto Base UI (`asChild` became `render`), with CSS transitions in place of `framer-motion`, a reduced-motion path
+in every animation, and every string from the chat's catalog. None of them opens a microphone or plays audio itself:
+they show and press the chat's own hooks, so the chat's rules hold in them too. The microphone is asked for only in the
+person's press and released every way out, models download only after the person agrees, and voice mode and dictation
+never run at once.
+
+| Block | Driven by | What it renders |
+|---|---|---|
+| `agent-speech-input` | a `Transcriber`, through `useDictation` | Dictation for the message box: the record button, the live level and the state in words while listening, discard (Escape too), the failure in the page's language, and `AgentVoiceDownload`, the consent card for a model to download. |
+| `agent-conversation-bar` | a `VoiceEngine`, through `useVoiceMode` | Voice mode in one bar: the level, the state (connecting, listening, thinking, speaking, muted), mute, start and end, why the last session ended, and one download offer for every model the engine needs. |
+| `agent-live-waveform` | a `level()` from either hook | A live level as bars on a canvas, or a slow wave while the agent works. Decorative; still bars under reduced motion. |
+| `agent-waveform` | levels you have | `Waveform`, `StaticWaveform` (a seeded shape) and `AudioScrubber`, a slider you seek in by pointer or keyboard. |
+| `agent-bar-visualizer` | `useVoiceMode()`'s `state` and `level` | Voice mode's state as a row of bars. |
+| `agent-voice-button` | `useDictation()` (`voiceButtonState`) | A button with the live level inside it: idle, preparing (a press cancels), recording, processing, then a check or a cross. |
+| `agent-mic-selector` | the chat's `deviceId` option | Which microphone to use, a mute entry and a level preview. It lists inputs but never opens one, so names show once the person has dictated once. |
+
+```package-install
+npx shadcn@latest add @webmcp-agents/agent-speech-input @webmcp-agents/agent-conversation-bar
+```
+
+```package-install
+npx shadcn@latest add @webmcp-agents/agent-live-waveform @webmcp-agents/agent-waveform @webmcp-agents/agent-bar-visualizer @webmcp-agents/agent-voice-button @webmcp-agents/agent-mic-selector
+```
+
+```package-install
+npm install @webmcp-agents/voice cn
+```
+
+The chat block takes the voice pieces as props, the same ones `<AgentChat>` takes. `transcriber` puts the speech input
+and the mic selector (the input dictation and voice mode open) in the composer, `voice` puts the conversation bar above it, and `voiceLanguage` sets their language (default: the
+chat's `locale`):
+
+```tsx
+import { createCloudTranscriber } from "@webmcp-agents/voice";
+import { createRealtimeVoice } from "@webmcp-agents/voice/realtime";
+import { openai } from "@ai-sdk/openai";
+
+const transcriber = createCloudTranscriber({ endpoint: "/api/transcribe" });
+const voice = createRealtimeVoice({ model: openai.experimental_realtime("gpt-realtime"), endpoint: "/api/realtime" });
+
+<AgentChatBlock agent={shopper} transcriber={transcriber} voice={voice} />;
+```
+
+Starting voice mode stops a dictation under way (its words stay in the box) and hides the record button until voice
+mode ends. Outside the chat block, call the hooks yourself and hand the blocks what they return:
+
+```tsx
+const chat = useAgentChat({ agent });
+const dictation = useDictation({ transcriber, language: chat.t.locale, value, setValue, inputRef });
+const voiceMode = useVoiceMode({ engine: voice, session: chat.session, language: chat.t.locale, translate: chat.t });
+
+<AgentSpeechInput dictation={dictation} t={chat.t} />
+<AgentConversationBar voice={voiceMode} onToggle={exclusiveVoiceToggle(voiceMode, dictation)} t={chat.t} />
+```
+
+Which transcriber and engine to pick, and what each needs on the server: [Voice input](/more/voice-input) and
+[Voice mode](/more/voice-mode). [Field Store on Next.js](/examples/nextjs) runs both blocks.
 
 Patterns not used, and why: **Confirmation** (approve or deny in chat) would re-create the problem the agent cursor solves:
 confirmations happen on the page. **Context** (tokens used) waits for usage data on the stream. **Chain of Thought**,

@@ -10,10 +10,18 @@
  * model), or from the plain assistant prompt when the page set no agent.
  */
 import { type ChatServerMessages, serverMessages } from "./messages";
-import { createAgentUIStreamResponse, InvalidToolInputError, type LanguageModel, NoSuchToolError, ToolLoopAgent, type ToolSet } from "ai";
+import {
+  createAgentUIStream,
+  createUIMessageStreamResponse,
+  InvalidToolInputError,
+  type LanguageModel,
+  NoSuchToolError,
+  ToolLoopAgent,
+  type ToolSet,
+} from "ai";
 import { toUIMessages } from "../adapter/wire";
 import { flattenWebAgents, type WebAgent } from "../agent";
-import type { AgentMessage } from "../types";
+import type { AgentMessage, ToolOutput } from "../types";
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import type { ModelId } from "../model-ids";
 import { describeModelError, isDev } from "./model-error";
@@ -47,7 +55,11 @@ import {
   telemetrySettings,
 } from "./telemetry";
 import { toToolLoopAgentSettings, type WebAgentSettings } from "./web-agent";
-import { validTraceparent } from "../shared";
+import { convertQuotePart, hasQuotes } from "./quotes";
+import { SERVER_TOOL_NAMES, validTraceparent } from "../shared";
+import { createSkillRegistry, type SkillSources } from "./skills/registry";
+import type { ResolvedSkill, Schedule } from "./skills/remote";
+import { hideSkillText, rehydrateSkillCalls, skillListing, skillToolSet } from "./skills/tools";
 
 /** Claude Opus 5.5 through its own SDK: the roadmap's default. Override with WEB_AGENTS_MODEL (e.g. anthropic/claude-sonnet-5-5). */
 export const DEFAULT_MODEL = "anthropic/claude-opus-5-5";
@@ -184,6 +196,21 @@ export interface ChatHandlerOptions {
    * createChatHandler({ observability, waitUntil: (p) => after(p) });
    */
   waitUntil?: (promise: Promise<unknown>) => void;
+  /**
+   * Agent skills: site knowledge too long for an agent's instructions, in the Agent Skills format. Each skill's name
+   * and description are listed to the model; it loads a skill's text (`load_skill`) or one of its files
+   * (`read_skill_file`) when a task needs it, answered here within the same request. Skill text never reaches the
+   * browser: the stream carries a stub naming the skill, and each later request gets the text from here again. A
+   * skill grants nothing: the tools, the allowlist and every confirmation stay as they are (`allowed-tools` is ignored).
+   *
+   * From `skillsFrom(dir)`, `defineSkill()`, `remoteSkill(url)` and `remoteSkills(origin)`, at most 32 in all. An agent
+   * that names skills (`defineWebAgent({ skills })`) sees only those; every name is checked here, when the handler is
+   * created. The request body can never add or change a skill. Default none: no skill tool is offered.
+   *
+   * @example
+   * createChatHandler({ agents: [support], skills: [...skillsFrom("skills"), remoteSkill("https://…/SKILL.md", { integrity })] });
+   */
+  skills?: SkillSources;
 }
 
 /** What `beforeModel` gets besides the request. */
@@ -224,13 +251,19 @@ const withCookie = (res: Response, cookie: string | undefined): Response => {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 };
 
-/** Assistant messages with tool calls since the last user message: the steps this turn has taken. */
+/**
+ * The tool steps this turn has taken, since the last user message: one per assistant message with page tool calls
+ * (one request), plus one per skill call (the server ran those steps inside a request; calls made in parallel count
+ * once each, never fewer than the steps taken).
+ */
 function stepsThisTurn(messages: ChatRequest["messages"]): number {
   let steps = 0;
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!;
     if (m.role === "user") break;
-    if (m.parts.some((p) => p.type === "tool")) steps++;
+    const calls = m.parts.filter((p) => p.type === "tool");
+    const server = calls.filter((p) => SERVER_TOOL_NAMES.includes(p.name)).length;
+    steps += server + (calls.length > server ? 1 : 0);
   }
   return steps;
 }
@@ -280,6 +313,16 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
   const telemetry: ChatTelemetryOptions | false =
     opts.telemetry === false ? false : opts.telemetry === true || !opts.telemetry ? {} : opts.telemetry;
   const observability = opts.observability;
+  // every skill and every name an agent uses, checked now (a bad one throws while the handler is created)
+  const skills =
+    opts.skills?.length || [...registry.values()].some((a) => a.skills?.length)
+      ? createSkillRegistry(opts.skills ?? [], registry.values(), (level, line) =>
+          console[level](`[web-agents/chat] ${mask(redactor().text(line))}`),
+        )
+      : undefined;
+  const noSkills = new Map<string, ResolvedSkill>();
+  /** Page tools named like a server tool, already reported (development only). */
+  const shadowed = new Set<string>();
 
   // ---------- telemetry's failures: logged once each, never the request's ----------
   const warned = new Set<string>();
@@ -482,7 +525,18 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
       });
     }
     const { messages, page, trace } = parsed.data;
-    const pageTools = allowlist ? applyAllowlist(parsed.data.tools, allowlist) : parsed.data.tools;
+    // a page tool may not take a name the server answers itself (D3): dropped, said once in development
+    const offered = parsed.data.tools.filter((t) => {
+      if (!SERVER_TOOL_NAMES.includes(t.name)) return true;
+      if (isDev() && !shadowed.has(t.name)) {
+        shadowed.add(t.name);
+        console.warn(
+          `[web-agents/chat] The page offers a tool named "${t.name}": that name belongs to the server's skills, so the page's tool is dropped.`,
+        );
+      }
+      return false;
+    });
+    const pageTools = allowlist ? applyAllowlist(offered, allowlist) : offered;
     const agent = parsed.data.agent ? registry.get(parsed.data.agent) : undefined;
     if (parsed.data.agent && !agent) {
       return refuse(
@@ -518,12 +572,26 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
     };
 
     const maxSteps = agent?.maxSteps ?? opts.maxSteps ?? 8;
-    const budgetSpent = stepsThisTurn(messages) >= maxSteps;
+    const stepsTaken = stepsThisTurn(messages);
+    const budgetSpent = stepsTaken >= maxSteps;
 
     // ---------- the model call, inside the layer's trace context when there is one ----------
     const serve = async (): Promise<Response> => {
       try {
         const { model, provider, id, check } = await modelFor(agent);
+        // ---------- skills: the agent's, available now (a remote first fetch waits; a revalidation never does) ----------
+        const schedule: Schedule = (work) => {
+          const quiet = work.catch(() => {});
+          try {
+            findWaitUntil(opts.waitUntil, host)?.(quiet);
+          } catch (err) {
+            warnOnce("waitUntil", err);
+          }
+        };
+        const skillSet = skills ? await skills.resolve(agent?.skills, schedule) : noSkills;
+        const offerSkills = !budgetSpent && skillSet.size > 0;
+        /** Each skill call's stub for the browser, by call id (filled by the tools' `execute`). */
+        const stubs = new Map<string, ToolOutput>();
         let settings = toToolLoopAgentSettings(agent, {
           model,
           tools: pageTools,
@@ -533,6 +601,11 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
           toolSet: budgetSpent ? {} : undefined,
           maxOutputTokens: opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
           providerOptions: provider === "custom" ? undefined : providerOptionsFor(provider, level, id),
+          skills: offerSkills ? skillListing(skillSet) : undefined,
+          serverTools: offerSkills ? skillToolSet(skillSet, stubs) : undefined,
+          stepsLeft: maxSteps - stepsTaken,
+          budgetNote: text.toolBudget,
+          quotes: hasQuotes(messages),
         });
         if (telemetry) settings = { ...settings, ...(await requestTelemetry(telemetry, req, context)) };
         if (opts.prepareAgent) settings = opts.prepareAgent(settings, { agent, request: req, session: session?.id, trace });
@@ -540,9 +613,12 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
         // `onError` below logs it, redacted. An app that sets its own through `prepareAgent` keeps it.
         const loop = new ToolLoopAgent<never, ToolSet>({ onError: () => {}, ...settings });
         const usageToClient = telemetry !== false && telemetry.usageToClient !== false;
-        const streamed = await createAgentUIStreamResponse({
+        const stream = await createAgentUIStream({
           agent: loop,
-          uiMessages: toUIMessages(messages as AgentMessage[]),
+          // every skill call's answer written again from this server's copy: the browser's version never counts (D23)
+          uiMessages: rehydrateSkillCalls(toUIMessages(messages as AgentMessage[]), skillSet),
+          // each quote as an escaped `<quote page="…">` block, in place before the person's text (D20)
+          convertDataPart: convertQuotePart,
           abortSignal: req.signal,
           sendReasoning: true,
           // the step's usage and model on the stream's last chunk (`finish`), for the browser's run events
@@ -570,6 +646,8 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
             return mask(`Error [${code}]: ${sentence}${detail ? `\n${detail}` : ""}`);
           },
         });
+        // the browser gets a stub for each skill answer, never the skill's text
+        const streamed = createUIMessageStreamResponse({ stream: stream.pipeThrough(hideSkillText(stubs)) });
         const res = withCookie(streamed, renewal);
         if (!observability) return res;
         if (!res.body) {

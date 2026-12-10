@@ -22,7 +22,7 @@ export {
   WebToolInputError,
   webToolSignature,
 } from "./web-tool";
-export { ConfirmationUnavailableError } from "./confirm";
+export { CONFIRM_ATTR, ConfirmationUnavailableError, DECLINE_ATTR } from "./confirm";
 export type {
   Register,
   RegisteredContext,

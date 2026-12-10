@@ -15,7 +15,7 @@
 import "./matchers";
 
 export { afterAll, afterEach, beforeAll, beforeEach, describe, expect, vi } from "vitest";
-export { type FakeUser, fakeUser, type UserTarget } from "./fake-user";
+export { type FakeUser, fakeUser, type SelectOptions, type UserTarget } from "./fake-user";
 export { cleanupFixtures, cursorVisible, byText, deepText, FIXTURE_CLASS, fixture, uiRoot } from "./helpers/dom";
 export { type AgentEventOf, type EventLog, isEventLog, recordEvents } from "./helpers/events";
 export { type EchoFormOptions, echoForm, type ToolFormOptions, toolForm } from "./helpers/forms";

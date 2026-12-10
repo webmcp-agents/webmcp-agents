@@ -12,6 +12,7 @@ import { navigate } from "./lib/navigate";
 import { exportSnapshot, importSnapshot, type BookingCheckpoint } from "./store/booking";
 import { concierge } from "./webmcp-agents/agents";
 import { tools } from "./webmcp-agents/tools";
+import { speaker, transcriber } from "./webmcp-agents/voice";
 
 // Once per page. Cloud checks /api/chat on first use; on-device downloads a model only after the person's click.
 // Both follow the `concierge` agent (src/webmcp-agents/agents.ts): the cloud reads it from the server registry, the on-device model here.
@@ -43,6 +44,9 @@ export function Root() {
         adapters={ADAPTERS}
         agent={concierge}
         title="Assistant"
+        // dictation with the browser's on-device recognition, and read-aloud of replies with an on-device voice
+        transcriber={transcriber}
+        speaker={speaker}
         position={import.meta.env.DEV ? "bottom-left" : "bottom-right"}
         getSnapshot={exportSnapshot}
         applySnapshot={({ url, app }) => {

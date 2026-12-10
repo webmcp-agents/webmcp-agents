@@ -14,7 +14,7 @@ import type { ChatErrorCode } from "../customize/types";
 import type { RunRef } from "../session/run-events";
 import { displayName, LIMITS, newId } from "../shared";
 import type { AdapterStatus, AgentAdapter, AgentMessage, AgentRunRequest, AgentStreamPart } from "../types";
-import { outputText, readParts, type StepMetadata, toolOutputForModel } from "./wire";
+import { fitStructuredContent, outputText, readParts, type StepMetadata, toolOutputForModel } from "./wire";
 
 /** Options for `createCloudAdapter`. */
 export interface CloudAdapterOptions {
@@ -98,7 +98,10 @@ function window(history: AgentMessage[]): AgentMessage[] {
 const forServer = (history: AgentMessage[]): AgentMessage[] =>
   history.map(({ page: _page, ...m }) => ({
     ...m,
-    parts: m.parts.map((p) => (p.type === "tool" && p.agent ? { ...p, agent: undefined } : p)),
+    // a stored result from before the cap (or recorded elsewhere) is fitted here, so the conversation recovers
+    parts: m.parts.map((p) =>
+      p.type === "tool" ? { ...p, ...(p.agent && { agent: undefined }), ...(p.output && { output: fitStructuredContent(p.output) }) } : p,
+    ),
   }));
 
 /** The id pattern the server accepts in `trace` (`chatRequestSchema`), and its step range. */
@@ -237,17 +240,37 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
         setStatus({ state: "ready" });
 
         // ---------- 2. stream the reply into history ----------
+        // one assistant message per model step: a response with a skill load and the reply is two (readParts)
         const messageId = newId("a");
-        const assistant: AgentMessage = { id: messageId, role: "assistant", parts: [] };
+        let assistant: AgentMessage = { id: messageId, role: "assistant", parts: [] };
+        const response: AgentMessage[] = [assistant];
         history.push(assistant);
         yield { type: "message-start", messageId };
         const calls: { id: string; name: string; input: unknown }[] = [];
         let metadata: StepMetadata = {};
+        /** A call of this response by id, in whichever of its messages it sits. */
+        const toolPart = (id: string) => {
+          for (const m of response) {
+            const found = m.parts.find((p) => p.type === "tool" && p.id === id);
+            if (found?.type === "tool") return found;
+          }
+          return undefined;
+        };
         try {
-          for await (const part of readParts(res.body, messageId, (m) => {
-            metadata = { ...metadata, ...m };
-          })) {
+          for await (const part of readParts(
+            res.body,
+            messageId,
+            (m) => {
+              metadata = { ...metadata, ...m };
+            },
+            () => newId("a"),
+          )) {
             if (part.type === "error") return yield part;
+            if (part.type === "message-start") {
+              assistant = { id: part.messageId, role: "assistant", parts: [] };
+              response.push(assistant);
+              history.push(assistant);
+            }
             if (part.type === "text-delta") {
               const last = assistant.parts.at(-1);
               if (last?.type === "text") last.text += part.delta;
@@ -264,10 +287,16 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
                 providerMetadata: part.providerMetadata,
               });
               calls.push(part);
-            } else if (part.type === "tool-error") {
-              // unparseable input: answered with the error, never run
-              const tool = assistant.parts.find((p) => p.type === "tool" && p.id === part.id);
-              if (tool?.type === "tool") Object.assign(tool, { state: "error", error: part.error });
+            } else if (part.type === "tool-error" || part.type === "tool-result") {
+              // unparseable input (answered with the error), or a call the server answered itself (a skill load):
+              // recorded as it came, never run on the page
+              const tool = toolPart(part.id);
+              if (tool) {
+                Object.assign(
+                  tool,
+                  part.type === "tool-error" ? { state: "error", error: part.error } : { state: "done", output: part.output },
+                );
+              }
               const at = calls.findIndex((c) => c.id === part.id);
               if (at !== -1) calls.splice(at, 1);
             }
@@ -286,8 +315,8 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
         for (const call of calls) {
           // recorded truncated, once (here and in the session): later requests repeat exactly what this one sends
           const recorded = toolOutputForModel(await req.callTool(call));
-          const tool = assistant.parts.find((p) => p.type === "tool" && p.id === call.id);
-          if (tool?.type === "tool") Object.assign(tool, { state: recorded.isError ? "error" : "done", output: recorded });
+          const tool = toolPart(call.id);
+          if (tool) Object.assign(tool, { state: recorded.isError ? "error" : "done", output: recorded });
           yield recorded.isError
             ? { type: "tool-error", id: call.id, error: outputText(recorded) }
             : { type: "tool-result", id: call.id, output: recorded };

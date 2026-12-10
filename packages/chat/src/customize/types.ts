@@ -2,9 +2,16 @@
  * The public shapes of chat customization: the parts, the theme, the message catalog and the replaceable components.
  * Plain data where it can be (a theme and a catalog are valid JSON), so a page can load them from a CMS.
  */
-import type { ComponentType, CSSProperties, ReactNode, RefObject } from "react";
+import type { ComponentType, CSSProperties, KeyboardEvent, ReactNode, RefObject } from "react";
 import type { WebAgentStep } from "../agent";
+import type { ConfirmProps, DeclineProps } from "../session/confirm-controls";
+import type { MicButtonProps } from "../components/MicButton";
+import type { QuoteButtonProps } from "../components/QuoteButton";
+import type { QuoteChipProps } from "../components/QuoteChip";
+import type { ReadAloudProps } from "../components/ReadAloud";
+import type { VoiceControlProps } from "../components/VoiceControl";
 import type { AdapterStatus, AgentMessage, AgentPart, ModelChoice } from "../types";
+import type { ChatUICall } from "../ui/types";
 import type { CHAT_PARTS } from "./parts";
 import type { THEME_GROUPS } from "./tokens";
 
@@ -72,6 +79,23 @@ export type ChatErrorCode =
   | "max_steps"
   | "aborted"
   | "run_failed"
+  // the microphone (dictation, a voice conversation): blocked, absent, an insecure page, any other capture failure
+  | "microphone_blocked"
+  | "microphone_missing"
+  | "microphone_insecure"
+  | "microphone_failed"
+  // a voice engine: an endpoint without its key, a language it lacks, WebGPU missing, none in this browser, a phrase
+  // over the endpoint's limit, any other failure
+  | "voice_not_configured"
+  | "voice_language_unsupported"
+  | "voice_needs_webgpu"
+  | "voice_unavailable"
+  | "voice_limit"
+  | "voice_failed"
+  // read-aloud: no voice speaks the reply's language, a text over the speech endpoint's limit, any other synthesis failure
+  | "speech_language"
+  | "speech_too_long"
+  | "speech_failed"
   | "unknown";
 
 /**
@@ -145,12 +169,24 @@ export interface ChatMessages {
   tool: {
     running: Message<{ tool: string }>;
     awaitingConfirmation: Message<{ tool: string }>;
+    /** A call the chat shows itself (a catalog component) waiting for the person's answer. */
+    awaitingAnswer: Message<{ tool: string }>;
     done: Message<{ tool: string }>;
     failed: Message<{ tool: string }>;
     cancelled: Message<{ tool: string }>;
     confirmOnPage: string;
     showOnPage: string;
+    /** The card's buttons for a call parked on the confirm gate: confirm it, or decline it, from the chat. */
+    confirm: string;
+    decline: string;
+    /** Their accessible names: the action, the tool's readable name and its prompt (what the person approves). */
+    confirmLabel: Message<{ tool: string; prompt: string }>;
+    declineLabel: Message<{ tool: string; prompt: string }>;
     agent: Message<{ agent: string }>;
+    /** A skill load's name on its card (`load_skill`, answered on the server): `{name}` is the skill's name. */
+    skill: Message<{ name: string }>;
+    /** A skill file read's name on its card (`read_skill_file`): the file's relative `{path}` and the skill's `{name}`. */
+    skillFile: Message<{ name: string; path: string }>;
     input: string;
     output: string;
     showDetails: string;
@@ -167,14 +203,16 @@ export interface ChatMessages {
   /** The error's button: run the interrupted turn again. */
   retry: string;
   /**
-   * Screen-reader announcements (a visually hidden live region). `waitingForYou` is read when a tool parks on the
-   * page for the person's click; the others are for custom announcers.
+   * Screen-reader announcements (a visually hidden live region). `waitingToConfirm` is read once when a tool parks
+   * on the confirm gate (the card offers Confirm and Decline); `waitingForYou` when a tool waits on the page for
+   * something only the person can do there; the others are for custom announcers.
    */
   live: {
     thinking: string;
     answered: string;
     toolStarted: Message<{ tool: string }>;
     waitingForYou: Message<{ tool: string }>;
+    waitingToConfirm: Message<{ tool: string }>;
   };
   /** The message list: its accessible name, the "working" indicator, and the button back to the newest message. */
   conversation: { label: string; working: string; jumpToLatest: string };
@@ -205,6 +243,32 @@ export interface ChatMessages {
   /** The docked panel's resize handle. */
   resize: string;
   /**
+   * The UI catalog's built-in components (`@webmcp-agents/chat/ui`): their buttons, the form's field messages, the
+   * line that says how a question ended (`answered` with `{answer}`, the answer in words), a notice's tone said in
+   * words, the name of a group the model gave no title (`untitled`) and the hint on a link that opens a new tab.
+   */
+  ui: {
+    confirm: string;
+    decline: string;
+    submit: string;
+    skip: string;
+    choose: string;
+    required: string;
+    fieldRequired: string;
+    invalidEmail: string;
+    invalidNumber: string;
+    pickOne: string;
+    yes: string;
+    no: string;
+    answered: Message<{ answer: string }>;
+    confirmed: string;
+    declined: string;
+    dismissed: string;
+    untitled: string;
+    opensInNewTab: string;
+    tone: { info: string; success: string; warning: string; error: string };
+  };
+  /**
    * Restore (0.4.0): the per-message button (`button`, with `{message}`, the message cut to 42 characters, or
    * `untitled`), its tooltip (`hint`), the confirm step (`confirm`, `confirmQuestion` naming the pair, `cancel`) and
    * the note after it (`done`).
@@ -217,6 +281,87 @@ export interface ChatMessages {
     confirmQuestion: string;
     cancel: string;
     done: string;
+  };
+  /**
+   * Voice. `mic`: the composer's microphone button, its accessible name per state (`start`, `preparing`, `stop`,
+   * `stopping`) and what is announced once (`started`, `stopped`, `discarded`). `languageUnsupported` names the
+   * transcriber (`{model}`) and the language in words (`{language}`). `download`: the speech model's offer in the
+   * download card (`offer`, `privacy`), and `fallbackModel` when the transcriber has no name.
+   */
+  voice: {
+    mic: {
+      start: string;
+      preparing: string;
+      stop: string;
+      stopping: string;
+      started: string;
+      stopped: string;
+      discarded: string;
+      /** The button that drops the words dictated so far (Escape does the same). */
+      discard: string;
+    };
+    /**
+     * The microphone picker of the registry's mic-selector block: the trigger's name (`{device}`), the menu's heading,
+     * the system default entry, and an input the browser has not named yet (`{number}`).
+     */
+    device: { label: Message<{ device: string }>; menu: string; default: string; unnamed: Message<{ number: number }> };
+    languageUnsupported: Message<{ model: string; language: string }>;
+    download: { offer: Message<{ model: string }>; privacy: string; fallbackModel: string };
+    /**
+     * Read-aloud, the speaker button on a reply: its accessible name per state (`start`, `preparing`, `stop`), what is
+     * announced once (`started`, `stopped`), `generated` (the button's tooltip: the voice is synthetic, as Supertonic
+     * 3's license asks), `unsupported` (no voice speaks `{language}`), and the on-device voice's download offer
+     * (`offer` with the size in `{size}`, `privacy`).
+     */
+    read: {
+      start: string;
+      preparing: string;
+      stop: string;
+      started: string;
+      stopped: string;
+      generated: string;
+      unsupported: Message<{ language: string }>;
+      offer: Message<{ size: string }>;
+      privacy: string;
+    };
+    /**
+     * Voice mode: the button's name (`start`, `end`), mute (`mute`, `unmute`), the state in words (`state`), why a
+     * session ended (`ended`, by its reason; `error` takes the failure in `{reason}`), the line spoken once when a
+     * gated tool waits for a click (`needsClick`, the tool in words in `{tool}`, its prompt in `{prompt}`), the one
+     * download offer for every model (`download.offer` lists `{models}`, each an `item` with `{model}` and `{size}`;
+     * `fallbackModels` when the engine names none) and `cutShort`, the mark on a reply the person talked over.
+     */
+    mode: {
+      start: string;
+      end: string;
+      mute: string;
+      unmute: string;
+      state: { connecting: string; listening: string; thinking: string; speaking: string; muted: string };
+      ended: { user: string; idle: string; "max-duration": string; disconnected: string; error: Message<{ reason: string }> };
+      needsClick: Message<{ tool: string; prompt: string }>;
+      download: {
+        offer: Message<{ models: string }>;
+        item: Message<{ model: string; size: string }>;
+        privacy: string;
+        fallbackModels: string;
+      };
+      cutShort: string;
+    };
+  };
+  /**
+   * Text selection: the quote button (`button`), the chips' list name (`list`), a chip's remove button (`remove`, the
+   * quote's start in `{quote}`), the shortened mark (`shortened`), what is announced (`added`, `removed`), and why a
+   * quote was not added (`limit` with `{max}`, `duplicate`).
+   */
+  quote: {
+    button: string;
+    list: string;
+    remove: Message<{ quote: string }>;
+    shortened: string;
+    added: string;
+    removed: string;
+    limit: Message<{ max: number }>;
+    duplicate: string;
   };
 }
 
@@ -271,7 +416,21 @@ export type Translate = ((key: MessageKey, values?: MessageValues) => string) & 
 };
 
 /** The names of the chat's built-in icons. */
-export type IconName = "chat" | "close" | "send" | "stop" | "reset" | "down" | "restore" | "check" | "cancel";
+export type IconName =
+  | "chat"
+  | "close"
+  | "send"
+  | "stop"
+  | "reset"
+  | "down"
+  | "restore"
+  | "check"
+  | "cancel"
+  | "mic"
+  | "micOff"
+  | "speaker"
+  | "voice"
+  | "quote";
 
 /** Props every replaceable part receives. Spread `partProps` on your root element to keep the hooks and a11y. */
 export interface PartProps {
@@ -295,13 +454,33 @@ export interface ChatComponents {
   Message: ComponentType<PartProps & { message: AgentMessage }>;
   /** Plain text (model or person): paragraphs, never HTML. */
   Text: ComponentType<PartProps & { text: string; streaming: boolean }>;
-  /** A tool call. `call` is redacted (sensitive fields masked); `part` is the raw part; `children` the nested run. */
-  ToolCard: ComponentType<PartProps & { call: WebAgentStep; part: Extract<AgentPart, { type: "tool" }> }>;
+  /**
+   * A tool call. `call` is redacted (sensitive fields masked); `part` is the raw part; `children` the nested run.
+   * `confirmProps` / `declineProps`: only while core's confirm gate waits on this call; spread each on a button of
+   * your own and the person's click on it confirms or declines (there is no handler to call).
+   */
+  ToolCard: ComponentType<
+    PartProps & {
+      call: WebAgentStep;
+      part: Extract<AgentPart, { type: "tool" }>;
+      confirmProps?: ConfirmProps;
+      declineProps?: DeclineProps;
+    }
+  >;
+  /**
+   * A catalog call (`ui`): `call` is the component, its checked input, its state and `answer`; `children` the
+   * component's own rendering. Wrap it, or render `call` your own way (`call.answer(outcome, value)` answers it).
+   */
+  UIComponent: ComponentType<PartProps & { call: ChatUICall }>;
   /** The model's reasoning. Not shown unless you pass one. */
   Reasoning: ComponentType<PartProps & { text: string }>;
   /** Starter prompts for an empty conversation. */
   Suggestions: ComponentType<PartProps & { items: readonly string[]; pick(text: string): void }>;
-  /** The message box. `unavailable` says why it is disabled (the adapter is not ready), or is `null`. */
+  /**
+   * The message box. `unavailable` says why it is disabled (the adapter is not ready), or is `null`.
+   * `awaitingAnswer`: a catalog component waits for the person while `busy`; `send()` still works (it answers the
+   * question `cancel` and sends), so offer Send when there is text and Stop when there is none.
+   */
   Composer: ComponentType<
     PartProps & {
       value: string;
@@ -309,8 +488,20 @@ export interface ChatComponents {
       send(): void;
       stop(): void;
       busy: boolean;
+      awaitingAnswer: boolean;
       unavailable: string | null;
       inputRef: RefObject<HTMLTextAreaElement | null>;
+      /** The microphone button, when the chat has a `transcriber`: place it (it brings its own state and press). */
+      mic?: ReactNode;
+      /** The dictation model's download card while it is offered or downloading. */
+      download?: ReactNode;
+      /** The pending quote chips (`textSelection`), to place above the message box. */
+      quotes?: ReactNode;
+      /**
+       * Call first in the message box's keydown: Backspace at the start of an empty box removes the last chip. Returns
+       * true when it handled the key.
+       */
+      onQuoteKeyDown?: (e: KeyboardEvent<HTMLTextAreaElement>) => boolean;
     }
   >;
   /** The on-device model's offer, download progress, load, or failure. */
@@ -322,8 +513,44 @@ export interface ChatComponents {
       cancel(): void;
       useOther?: () => void;
       otherLabel?: string;
+      /** The heading in place of the default offer ("Download Whisper base to dictate"). */
+      title?: string;
+      /** The privacy line in place of the default one (dictation's model: speech stays on the device). */
+      privacy?: string;
     }
   >;
+  /**
+   * The composer's microphone (dictation, with a `transcriber`): its `state`, the press (`toggle`, call it from the
+   * click itself), the input `level` to poll while listening, its accessible `label`, whether it is `unavailable`,
+   * the failure `message` and the live region's `announcement`, all in the page's language.
+   */
+  MicButton: ComponentType<PartProps & MicButtonProps>;
+  /**
+   * A finished reply's read-aloud button (with a `speaker`): the `message`, its `state` (`idle`, `preparing`,
+   * `playing`), the press (`toggle`, call it from the click itself: the audio starts in that gesture), its accessible
+   * `label`, the tooltip `hint` (says the voice is generated), whether it is `unavailable`, and the `failure` of the
+   * last press, all in the page's language.
+   */
+  ReadAloud: ComponentType<PartProps & ReadAloudProps>;
+  /**
+   * Voice mode's control (with a `voice` engine): its `state` (`idle`, `connecting`, `listening`, `thinking`,
+   * `speaking`), `muted`, the press (`toggle`, call it from the click itself: the microphone is asked for in it),
+   * `toggleMute`, the input `level` to poll while listening, the accessible `label` and `muteLabel`, the state in words
+   * (`stateLabel`), whether it is `unavailable`, why the last session ended (`message`) and the live region's
+   * `announcement`, all in the page's language.
+   */
+  VoiceControl: ComponentType<PartProps & VoiceControlProps>;
+  /**
+   * The quote button at the end of the person's selection (`textSelection`): the `offer` (where the selection ends;
+   * place it with `placeQuoteButton`), `quote` (call it from the press), the `label`, and `holdProps`: spread them on
+   * the button, or the press drops the selection before `quote` reads it.
+   */
+  QuoteButton: ComponentType<PartProps & QuoteButtonProps>;
+  /**
+   * One quote chip: the `quote` (`text`, `shortened`, `source`), `remove` (the composer's chips only, not a sent
+   * message's), `removeLabel` (names the quote) and `shortenedLabel`, in the page's language.
+   */
+  QuoteChip: ComponentType<PartProps & QuoteChipProps>;
   /** Which model the adapter runs, when it offers several. */
   ModelPicker: ComponentType<PartProps & { models: readonly ModelChoice[]; select(id: string): void; disabled: boolean }>;
   /** The empty conversation; `children` are the suggestions and the download card. */

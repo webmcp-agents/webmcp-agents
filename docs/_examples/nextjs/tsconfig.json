@@ -5,6 +5,10 @@
     // app/layout.tsx imports "./globals.css", which only exists in the reader's project
     "noUncheckedSideEffectImports": false,
     "paths": {
+      // the vendor package voice mode loads, as a type stand-in (not installed here)
+      "@elevenlabs/client": [
+        "../shared/vendors/elevenlabs-client.d.ts"
+      ],
       "@/components/ui/*": ["../../../examples/ui/src/components/*"],
       // "@/" is the project root in a Next.js app
       "@/*": ["./*", "../shared/*"]

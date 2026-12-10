@@ -25,6 +25,7 @@ by role and accessible name.
 | `@webmcp-agents/core` | The visual layer (agent cursor), typed tools (`defineWebTool`), `createWebAgents`, the locator, the tool registry, `executeTool`, tool error codes, WebMCP types, and the polyfill it loads where the browser has no WebMCP | [core](./core/README.md) |
 | `@webmcp-agents/react` | `<WebAgentsProvider>` and `useWebTool` to put a catalog and component tools on the page from React | [react](./react/README.md) |
 | `@webmcp-agents/tools` | Common tools, ready-made: `get_time`, `get_location`, `get_page`, `go_to`, `go_back`, `scroll_to`, `set_theme` | [tools](./tools/README.md) |
+| `@webmcp-agents/voice` | Speech to text, text to speech and voice mode behind the chat's voice contracts | [voice](./voice/README.md) |
 | `@webmcp-agents/polyfill` | Deprecated: the polyfill is `@webmcp-agents/core/polyfill` now, loaded by the provider itself; this package re-exports it | [polyfill](./polyfill/README.md) |
 | `@webmcp-agents/devtools` | A panel to see each tool's control, fields and `match`, run and cancel tools, and a timeline of agent calls | [devtools](./devtools/README.md) |
 | `@webmcp-agents/chat` | A chat widget, `defineWebAgent` (instructions, tool subsets, sub-agents; `agent.invoke`), `useWebAgent`, the agent adapter contract, a server handler for any frontier model (AI SDK) and a Vite dev plugin | [chat](./chat/README.md) |

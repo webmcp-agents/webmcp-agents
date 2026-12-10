@@ -42,3 +42,32 @@ export {
 } from "./mock-chat-server";
 export { recordRuns } from "./record-runs";
 export { type RenderChatOptions, type RenderedChat, renderChat, SENTINEL, sentinelMessages } from "./render-chat";
+// ---------- voice (R-TEST-8): scripted transcriber, speaker and engine ----------
+export {
+  type MockListen,
+  type MockPhrase,
+  type MockTranscriber,
+  type MockTranscriberOptions,
+  mockTranscriber,
+} from "./mock-transcriber";
+export { type MockPlayback, type MockSpeaker, type MockSpeakerOptions, type MockSpeech, mockSpeaker } from "./mock-speaker";
+export { type MockVoice, type MockVoiceOptions, type MockVoiceSession, mockVoice, type VoiceScriptStep } from "./mock-voice";
+export type { MockVoiceResourceControls, MockVoiceResourceOptions } from "./voice-shared";
+// ---------- the speech endpoints (R-TEST-10): the real handlers on scripted models ----------
+export {
+  type MockSpeechAnswer,
+  type MockSpeechModel,
+  type MockSpeechServer,
+  type MockSpeechServerOptions,
+  type MockSpeechServerRequest,
+  type MockTranscript,
+  type MockTranscriptionModel,
+  mockSpeechModel,
+  mockSpeechServer,
+  mockTranscriptionModel,
+  type SpeechRequestOptions,
+  speechRequest,
+  type TranscriptionRequestOptions,
+  transcriptionRequest,
+  wavPhrase,
+} from "./mock-speech-server";

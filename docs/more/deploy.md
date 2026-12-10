@@ -94,6 +94,32 @@ route that does not use it.
 | `WEB_AGENTS_SESSION_SECRET` | none | Signs the chat session cookies (`openssl rand -base64 32`). **Required** on Vercel production and preview deployments: without it the chat stays off. |
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | none | Upstash Redis, set by the Vercel Marketplace integration (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work). Recommended. |
 
+Voice mode's hosted realtime endpoint (`/api/realtime`, `createVercelRealtimeRoute`)
+reads these:
+
+| Var | Default | Purpose |
+|---|---|---|
+| `OPENAI_API_KEY` (or `GOOGLE_GENERATIVE_AI_API_KEY` for a `google/…` model in `WEB_AGENTS_REALTIME_MODEL`) | none | Enables `/api/realtime`. Without it the voice button says voice isn't configured; the function log names the variable. |
+| `WEB_AGENTS_REALTIME_MODEL` | `openai/gpt-realtime` | The realtime model, as `<provider>/<model>` (`openai` or `google`; `xai` is not supported yet). |
+| `WEB_AGENTS_REALTIME_VOICE` | the provider's | The provider's voice name. |
+| `WEB_AGENTS_REALTIME_MAX_MINUTES` | `10` | The longest session. |
+| `WEB_AGENTS_REALTIME_IDLE_SECONDS` | `60` | Silence that ends a session. |
+| `REALTIME_RATE_LIMIT_PER_MINUTE` | `10` | Requests per IP (a session is a `GET` and a `POST`). |
+| `REALTIME_RATE_LIMIT_PER_DAY` | `60` | Requests per IP. |
+| `REALTIME_RATE_LIMIT_GLOBAL_DAILY` | `200` | Sessions minted across all visitors (refused requests do not count). |
+
+Voice mode's ElevenLabs endpoint (`/api/elevenlabs`, `createVercelElevenLabsRoute`) reads these:
+
+| Var | Default | Purpose |
+|---|---|---|
+| `ELEVENLABS_API_KEY` | none | Enables `/api/elevenlabs`. Without it the voice button says voice isn't configured; the function log names the variable. |
+| `ELEVENLABS_AGENT_ID` | none | Your ElevenLabs agent's id (`agent_…`). Required: the route throws at start without it (or its `agentId` option). |
+| `WEB_AGENTS_ELEVENLABS_MAX_MINUTES` | `10` | The longest session the page keeps. |
+| `WEB_AGENTS_ELEVENLABS_IDLE_SECONDS` | `60` | Silence that ends a session. |
+| `ELEVENLABS_RATE_LIMIT_PER_MINUTE` | `10` | Requests per IP (a session is a `GET` and a `POST`). |
+| `ELEVENLABS_RATE_LIMIT_PER_DAY` | `60` | Requests per IP. |
+| `ELEVENLABS_RATE_LIMIT_GLOBAL_DAILY` | `200` | Conversation tokens across all visitors (refused requests do not count). |
+
 On Vercel, set the key without it passing through a file or a chat:
 
 ```bash
@@ -201,6 +227,9 @@ of yours); with your own, test what your guards promise.
 - **The on-device assistant** (`@webmcp-agents/local-agent`) runs ONNX Runtime single-threaded. Cross-origin isolation (COOP
   `same-origin` plus COEP `require-corp`) makes WASM several times faster but breaks third-party embeds, so the
   `vercel.json` files do not set it.
+- **Skills on disk.** `skillsFrom(dir)` reads the folder when the route loads, so a serverless function needs the files
+  with it: in Next.js, `outputFileTracingIncludes: { "/api/chat": ["./skills/**/*"] }` in `next.config.ts`
+  ([Agent skills](/more/agent-skills), [Remote skills](/security/remote-skills) for skills fetched at runtime).
 - **ONNX Runtime's WASM** (about 27 MB) is a static asset of the build; it is fetched only after a visitor chooses On-device
   and clicks Download.
 

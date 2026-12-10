@@ -5,5 +5,5 @@ export default defineMeta({
   title: "Security",
   icon: "shield",
   order: 4,
-  pages: ["index", "sessions", "tool-allowlist", "turnstile", "limits", "redaction"],
+  pages: ["index", "sessions", "tool-allowlist", "turnstile", "limits", "redaction", "remote-skills"],
 });

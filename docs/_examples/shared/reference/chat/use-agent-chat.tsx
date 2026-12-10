@@ -8,7 +8,8 @@ export function MyChat() {
   const chat = useAgentChat({ agent: shopper });
 
   return (
-    <div className="flex flex-col gap-3">
+    // data-web-agents-ui: library UI, where Confirm and Decline count
+    <div data-web-agents-ui="chat" className="flex flex-col gap-3">
       {chat.messages.map((message) => (
         <div key={message.id}>
           <p>
@@ -21,11 +22,22 @@ export function MyChat() {
 
             const phase = chat.toolPhase(part);
             return (
-              <p key={part.toolCallId}>
-                {phase?.phase === "parked"
-                  ? `Confirm on the page: ${phase.prompt}`
-                  : `${part.toolName}: ${phase?.phase}`}
-              </p>
+              <div key={part.toolCallId}>
+                <p>
+                  {phase?.phase === "parked"
+                    ? phase.prompt
+                    : `${part.toolName}: ${phase?.phase}`}
+                </p>
+                {/* No onClick: the person's click confirms. */}
+                {phase?.confirmProps && (
+                  <Button {...phase.confirmProps}>Confirm</Button>
+                )}
+                {phase?.declineProps && (
+                  <Button variant="outline" {...phase.declineProps}>
+                    Decline
+                  </Button>
+                )}
+              </div>
             );
           })}
         </div>

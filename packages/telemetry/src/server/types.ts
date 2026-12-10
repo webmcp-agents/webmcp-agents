@@ -194,4 +194,34 @@ export interface Observability extends ChatObservability {
    * const price = await observability.span("pricing.quote", () => quote(cart), { "cart.items": cart.length });
    */
   span<T>(name: string, fn: () => T, attributes?: CustomAttributes, options?: CustomSpanOptions): T;
+  /**
+   * Run one voice endpoint request (`createTranscriptionHandler`, `createSpeechHandler` pass it) inside its span:
+   * `transcription <model>` or `speech <model>`, timed around `fn`, with the model, the provider, the audio's size and
+   * length, or the character count. Never the audio and never its text (R-RED-9). Sampled like a chat request (its
+   * `traceparent`, the sampler); a no-op when telemetry is off. A throw or rejection marks the span as an error and is
+   * passed on unchanged.
+   *
+   * @experimental
+   */
+  voiceSpan<T>(info: VoiceRequestInfo, fn: () => Promise<T>, request: Request): Promise<T>;
+}
+
+/**
+ * What a voice endpoint's span records (the chat's `VoiceSpanInfo`, the same shape). Counts and names only.
+ *
+ * @experimental
+ */
+export interface VoiceRequestInfo {
+  /** `transcription` (a phrase to text) or `speech` (a sentence to audio). */
+  operation: "transcription" | "speech";
+  /** The model id, `<provider>/<model>`. */
+  model: string;
+  /** The provider's id. */
+  provider: string;
+  /** Audio bytes received (transcription) or sent (speech). */
+  bytes?: number;
+  /** The audio's length, in ms. */
+  durationMs?: number;
+  /** Characters synthesised (speech). */
+  characters?: number;
 }

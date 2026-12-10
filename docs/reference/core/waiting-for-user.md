@@ -29,7 +29,7 @@ A tool that needs a size the agent did not give. It asks, waits, and answers wit
 
 ## Returns
 
-Nothing (`void`). It emits `{ type: "park", tool, prompt }` to every [`onAgentEvent`](./on-agent-event.md) listener.
+Nothing (`void`). It emits `{ type: "park", tool, prompt }` to every [`onAgentEvent`](./on-agent-event.md) listener, without `confirm`: the chat shows the prompt and no Confirm or Decline, since only the person can answer it, where the page asks.
 
 ## Notes
 

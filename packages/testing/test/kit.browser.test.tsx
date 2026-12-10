@@ -1,4 +1,14 @@
-import { createWebAgents, defineWebTool, installAgentVisuals, toolError, type WebAgents } from "@webmcp-agents/core";
+import {
+  CONFIRM_ATTR,
+  createWebAgents,
+  DECLINE_ATTR,
+  defineWebTool,
+  installAgentVisuals,
+  registerWebTool,
+  toolError,
+  UI_HOST_ATTR,
+  type WebAgents,
+} from "@webmcp-agents/core";
 import { describe, expect, vi } from "vitest";
 import { beginTest, endTest } from "../src/guard";
 import { cursorVisible, fixture } from "../src/helpers/dom";
@@ -65,6 +75,77 @@ describe("fixtures arrive by destructuring and leave after the test", () => {
       expect(await call).toBeToolResult("Order placed.");
     } finally {
       visuals.destroy();
+    }
+  });
+
+  test("user confirms and declines a parked tool in the chat", async ({ user, tools }) => {
+    const visuals = installAgentVisuals();
+    const runs: unknown[] = [];
+    const page = fixture('<button type="button">Place order</button>');
+    const onPage = vi.fn();
+    page.querySelector("button")?.addEventListener("click", onPage);
+    // what <AgentChat>'s card renders for a parked call, without a chat: the two markers inside library UI
+    const chat = fixture(
+      `<div ${UI_HOST_ATTR}><button type="button" ${CONFIRM_ATTR}="place_order">Confirm</button><button type="button" ${DECLINE_ATTR}="place_order">Decline</button></div>`,
+    );
+    const off = registerWebTool(
+      defineWebTool({
+        id: "place_order",
+        description: "Place the order.",
+        title: "Place order",
+        requireConfirmation: true,
+        execute: () => {
+          runs.push(1);
+          return "Order placed.";
+        },
+      }),
+    );
+    try {
+      const confirmed = tools.call("place_order", {});
+      await until(() => !!document.querySelector(".agent-cursor.is-waiting"), { label: "the parked cursor" });
+      await user.confirmInChat("place_order");
+      expect(await confirmed).toBeToolResult("Order placed.");
+
+      const declined = tools.call("place_order", {});
+      await until(() => !!document.querySelector(".agent-cursor.is-waiting"), { label: "parked again" });
+      await user.declineInChat("place_order");
+      expect(await declined).toBeToolError("cancelled");
+      expect(runs).toHaveLength(1);
+      expect(onPage).not.toHaveBeenCalled();
+    } finally {
+      off();
+      chat.remove();
+      visuals.destroy();
+    }
+  });
+
+  test("user.confirmInChat says when the chat shows nothing to confirm", async ({ user }) => {
+    await expect(user.confirmInChat("place_order")).rejects.toThrow('the chat shows no Confirm for "place_order"');
+    await expect(user.declineInChat("place_order")).rejects.toThrow('the chat shows no Decline for "place_order"');
+  });
+
+  test("user.select selects the text (skipping library UI) and waits for the Quote button", async ({ user }) => {
+    const page = fixture('<p id="sel-page">Stoneware mug, 350 ml.</p>');
+    const chat = document.createElement("div");
+    chat.setAttribute(UI_HOST_ATTR, "");
+    chat.innerHTML = "<p>350 ml</p>";
+    document.body.prepend(chat);
+    try {
+      await user.select("350 ml", { offer: false });
+      const selection = document.getSelection();
+      expect(selection?.toString()).toBe("350 ml");
+      expect(page.contains(selection?.anchorNode ?? null)).toBe(true);
+      // with no chat offering a button, the default wait fails in words
+      await expect(user.select("Stoneware")).rejects.toThrow("the chat offered no Quote button");
+      const button = document.createElement("button");
+      button.dataset.waPart = "quoteButton";
+      chat.append(button);
+      await user.select("mug");
+      expect(document.getSelection()?.toString()).toBe("mug");
+      await expect(user.select("not on the page", { offer: false })).rejects.toThrow("that text is not on the page");
+    } finally {
+      document.getSelection()?.removeAllRanges();
+      chat.remove();
     }
   });
 

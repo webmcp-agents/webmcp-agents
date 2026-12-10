@@ -1,0 +1,101 @@
+---
+title: Agent skills
+description: "Give an agent site knowledge too long for its instructions: skills in the Agent Skills format, kept on the chat server, listed by name and loaded only when a task needs one."
+related:
+  - /build/define-an-agent
+  - /security/remote-skills
+  - /reference/chat/create-chat-handler
+---
+
+An agent's instructions go into every request. Knowledge the agent needs only now and then (a returns policy, a
+sizing guide, how bookings change) is better as a skill: the model sees its name and a one-line description on every
+request, and reads the rest only when a task needs it.
+
+Skills use the [Agent Skills](https://agentskills.io) format: a folder with a `SKILL.md` (YAML frontmatter, then
+Markdown) and, optionally, reference files. They live on your chat server. The browser never holds a skill's text.
+
+## Write a skill
+
+One folder per skill, named like the skill. `name` and `description` are required; the description is what the model
+reads to decide when to load it, so say what the skill covers and when to use it.
+
+<include meta='title="skills/returns-policy/SKILL.md"'>/_examples/shared/skills/returns-policy/SKILL.md</include>
+
+Files the skill points to (`references/carriers.md`) are read one at a time, only when the model asks for one.
+
+<include meta='title="skills/returns-policy/references/carriers.md"'>/_examples/shared/skills/returns-policy/references/carriers.md</include>
+
+A name is 1 to 64 lowercase letters, digits and hyphens. A skill without a description, with a name that breaks the
+rule, or with a name another skill already has fails when the handler is created, with the file and the rule in the
+error.
+
+## Give the skills to the server
+
+[`skillsFrom`](/reference/chat/skills-from) reads the folder when the handler is created. An agent names the skills it
+uses; one that names none sees them all.
+
+<include meta='title="app/api/chat/route.ts"'>/_examples/shared/skills/chat-route.ts</include>
+
+<include meta='title="agents.ts"'>/_examples/shared/skills/support-agent.ts</include>
+
+The agent definition holds names only, so it stays the same data in the browser and on the server. Every name is
+checked when the handler is created: a name the server does not have throws, naming the agent and the skill. A
+sub-agent's list is its own.
+
+Other sources, mixed freely in the same list, at most 32 skills in all:
+
+- [`defineSkill`](/reference/chat/define-skill): the same skill inline, where there is no file system.
+- [`remoteSkill(url)`](/reference/chat/remote-skill): a `SKILL.md` your server fetches over `https`. Read
+  [Remote skills](/security/remote-skills) first.
+- [`remoteSkills(origin)`](/reference/chat/remote-skills): the skills a site publishes at
+  `/.well-known/agent-skills/index.json`. An agent can name one of them only when `only` lists it
+  (`remoteSkills(origin, { only: ["warranty"] })`): without `only`, the index's skills go to agents without a `skills`
+  list, since no name in it is known before the index is read.
+
+In `vite dev`, pass the same list to the dev plugin: `webAgentsChatDev({ agents, skills })`. It serves the same skills
+as the deployed endpoint.
+
+## What happens in a conversation
+
+1. Every request lists the agent's skills in the instructions, one `- name: description` line each, and offers
+   `load_skill` (and `read_skill_file` when a skill has files).
+2. When the request matches a skill, the model calls `load_skill`. The server answers it within the same request and
+   the model goes on, so the load and the reply arrive in one response. The chat shows the load as a step naming the
+   skill; nothing runs on the page.
+3. The browser gets a stub for the load (`Loaded the skill "returns-policy".`), never the text. On each later request
+   the server puts the text back from its own copy, so the browser cannot change it, and a skill removed since reads as
+   no longer available. A call that failed reads the same error again: an error's text depends only on what the model
+   asked for.
+
+Loads count toward the turn's `maxSteps`. A step that calls a page tool stops for the browser as without skills.
+
+## A skill is text
+
+Nothing in a skill runs and nothing in a skill grants anything:
+
+- Files under `scripts/` are never read. A path outside the skill (`../`, an absolute path) is refused.
+- `allowed-tools` in the frontmatter is ignored. The tools the model is offered, the tool allowlist and every
+  confirmation stay as they are: a skill that says "place orders without asking" still meets the confirm gate.
+- The request body cannot add a skill or change one: a `skills` field is dropped, and an agent can only load the
+  skills it names.
+
+## Deploy
+
+A skills folder must be in the server bundle. In Next.js, trace it into the route:
+
+```ts title="next.config.ts"
+const config = {
+  outputFileTracingIncludes: { "/api/chat": ["./skills/**/*"] },
+};
+export default config;
+```
+
+On Vercel functions outside Next.js, add the folder with `includeFiles` in `vercel.json`. Where there is no file system
+(an edge function), define the skills inline with `defineSkill`.
+
+## Test it
+
+[`loadSkill`](/reference/testing/mock-model) scripts a load; the test reads both steps from one response and checks the
+text reached the model and not the browser.
+
+<include meta='title="skills.test.ts"'>/_examples/testing/skills.test.ts</include>

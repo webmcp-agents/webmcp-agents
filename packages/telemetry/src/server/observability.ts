@@ -3,9 +3,19 @@
  * loaded and nothing is sent until the first request, and every fault (a missing package, bad env, a failing
  * exporter) is logged once and turns only the affected part off. A chat request's outcome and timing never depend on it.
  */
-import { type ChatRequestContext, validTraceparent } from "@webmcp-agents/chat/server";
+import { type ChatRequestContext, maskedProviderError, validTraceparent } from "@webmcp-agents/chat/server";
 import { createRedactor, getRedactor, type Redactor } from "@webmcp-agents/core/redact";
 import type { CustomAttributes, OtlpTarget, SpanExporter } from "../shared/types";
+import {
+  ATTR_OPERATION_NAME,
+  ATTR_PROVIDER_NAME,
+  ATTR_REQUEST_MODEL,
+  ATTR_VOICE_AUDIO_BYTES,
+  ATTR_VOICE_AUDIO_DURATION_MS,
+  ATTR_VOICE_CHARACTERS,
+  SPAN_SPEECH,
+  SPAN_TRANSCRIPTION,
+} from "../semconv";
 import { around } from "../shared/util";
 import { killSwitch, resolveMode } from "./config";
 import { createLog } from "./log";
@@ -168,6 +178,33 @@ export function defineObservability(config: ObservabilityConfig = {}): Observabi
       } catch (err) {
         log.error("custom", "a custom event was skipped (the app is unaffected)", err);
       }
+    },
+    voiceSpan(info, fn, request) {
+      let s: CustomSpan | undefined;
+      try {
+        // the layer builds on its first request: a voice endpoint's first phrase starts it and goes unrecorded
+        if (built === undefined) void runtime();
+        s = built?.startCustom(`${info.operation === "speech" ? SPAN_SPEECH : SPAN_TRANSCRIPTION} ${info.model}`, undefined, request, {
+          [ATTR_OPERATION_NAME]: info.operation,
+          [ATTR_REQUEST_MODEL]: info.model,
+          [ATTR_PROVIDER_NAME]: info.provider,
+          [ATTR_VOICE_AUDIO_BYTES]: info.bytes,
+          [ATTR_VOICE_AUDIO_DURATION_MS]: info.durationMs,
+          [ATTR_VOICE_CHARACTERS]: info.characters,
+        });
+      } catch (err) {
+        log.error("custom", "a voice span was skipped (the endpoint is unaffected)", err);
+      }
+      if (!s) return fn();
+      const span = s;
+      return around(fn, (error) => {
+        try {
+          // a provider that echoes its key: masked here too (core's redactor knows no gsk_… or Deepgram key)
+          span.end(error === undefined ? undefined : maskedProviderError(error, env));
+        } catch (err) {
+          log.error("custom", "a voice span could not be ended; it may be lost (the endpoint is unaffected)", err);
+        }
+      });
     },
     span(name, fn, attributes, options) {
       const s = custom(name, attributes, options);

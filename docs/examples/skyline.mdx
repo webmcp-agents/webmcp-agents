@@ -5,6 +5,8 @@ related:
   - /build/tools-across-your-app
   - /build/common-tools
   - /examples/field-store
+  - /more/voice-input
+  - /more/read-aloud
 ---
 
 `examples/flights` (**Skyline**) books flights on deterministic mock data, on Vite and React Router 7: the same search always
@@ -40,6 +42,21 @@ await agent.invoke("select_flight", { flightId: "F-…" });
 
 With `ANTHROPIC_API_KEY` in `examples/flights/.env.local` the **Assistant** (bottom left in development) runs the `concierge`
 agent, which knows the booking flow in a few plain lines.
+
+## Voice, on the device
+
+The Assistant has dictation and read-aloud, and both stay on the device (`src/webmcp-agents/voice.ts`):
+
+- **Dictation** uses the browser's own on-device recognition (`createBrowserTranscriber`): press the microphone in the
+  composer, say "London to Dubai next Friday", and the words land in the box for you to edit and send. Nothing is uploaded
+  and Skyline downloads nothing. Chrome may offer to install its language pack once. In a browser without on-device
+  recognition, the button says so. [Voice input](/more/voice-input).
+- **Read-aloud** puts a speaker button on each finished reply, with an on-device voice (`createLocalSpeaker`,
+  Supertonic 3). The first press offers the download with its size, and nothing is fetched until you agree; after that,
+  replies are spoken on the device. [Read replies aloud](/more/read-aloud).
+
+`e2e/voice.spec.ts` checks both: a stand-in recognizer fills the box, and read-aloud offers its voice without
+downloading.
 
 ## Tools
 

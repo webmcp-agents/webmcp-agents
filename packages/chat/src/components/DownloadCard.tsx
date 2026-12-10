@@ -34,13 +34,17 @@ export interface DownloadCardProps {
   onUseOther?: () => void;
   /** The other assistant's name, already worded for the page. */
   otherLabel?: string;
+  /** The offer's heading in place of `download.offer` (dictation names its model), already worded for the page. */
+  title?: string;
+  /** The privacy line in place of `download.privacy`, already worded for the page. */
+  privacy?: string;
 }
 
 /**
  * Consent before a model download (never automatic), then determinate progress with Cancel, or Retry after a failure.
  * A model already on the device shows as loading from disk, never as a download. `components.DownloadCard` replaces it.
  */
-export function DownloadCard({ status, bytes, onDownload, onCancel, onUseOther, otherLabel }: DownloadCardProps) {
+export function DownloadCard({ status, bytes, onDownload, onCancel, onUseOther, otherLabel, title, privacy }: DownloadCardProps) {
   const ctx = useChatContext();
   const part = usePart();
   const { t } = ctx;
@@ -57,6 +61,8 @@ export function DownloadCard({ status, bytes, onDownload, onCancel, onUseOther, 
         cancel={onCancel}
         useOther={onUseOther}
         otherLabel={otherLabel}
+        title={title}
+        privacy={privacy}
       />
     );
   }
@@ -111,11 +117,11 @@ export function DownloadCard({ status, bytes, onDownload, onCancel, onUseOther, 
   }
   return (
     <div {...part("downloadCard", "wa-chat__download")} data-state="needs-download">
-      <p {...part("downloadTitle", "wa-chat__download-title")}>{t("download.offer")}</p>
+      <p {...part("downloadTitle", "wa-chat__download-title")}>{title ?? t("download.offer")}</p>
       <p {...part("downloadText")}>
         {/* the same text nodes as 0.4.0 (a node boundary changes how the line is shaped) */}
         {status.bytes ? t("download.size", { size: t.format.bytes(status.bytes) }) : t("download.sizeUnknown")}
-        {` ${t("download.privacy")}`}
+        {` ${privacy ?? t("download.privacy")}`}
         {status.note ? ` ${status.note}` : ""}
       </p>
       <div {...part("downloadActions", "wa-chat__download-actions")}>

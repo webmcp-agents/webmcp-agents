@@ -1,13 +1,13 @@
 ---
 title: Confirm before it runs
-description: "requireConfirmation makes a tool wait for the person's own click on its control: the cursor parks on the button, and only a real click runs the tool."
+description: "requireConfirmation makes a tool wait for the person's own click: on its control on the page, or on Confirm in the chat. Only a real click runs the tool."
 sidebar:
   label: 3. Confirm before it runs
 ---
 
 Anything the person would regret (an order, a booking, a deletion) should wait for their click. Set
 **`requireConfirmation: true`**: the agent's call validates its input, the cursor flies to the tool's control and parks
-there, and the tool runs only when the person clicks it.
+there, and the tool runs only when the person clicks it, or clicks **Confirm** on the call's card in the chat.
 
 ## A complete example
 
@@ -42,22 +42,36 @@ title matches too.
 
 - **The cursor parks on the button**, with a label that says what to do: `Click "Place order · $28.00" to confirm`. The
   button gets a dashed outline (`[data-agent-active]` in `cursor.css`).
+- **The chat's card offers Confirm and Decline.** When the chat is open, the call's card shows the prompt, "Show me",
+  and two buttons. Confirm continues the call exactly as a click on the page button does, and the cursor plays the
+  press on the button so the person sees where it happened. Decline ends the call without running it: the agent reads
+  `Error [cancelled]` and that the person declined, and does not call it again unless they ask.
 - **Their click runs the tool instead of the button's `onClick`**, so the order is placed once, by `execute`, and its
-  return value is the agent's answer. Only a trusted click counts: a script calling `button.click()` cannot confirm
-  for them.
+  return value is the agent's answer. That holds for Confirm in the chat too: no click reaches the page button.
+- **Only a trusted click counts**, on the page button or on the chat's Confirm. A script calling `button.click()`, a
+  dispatched event, or the agent itself (a tool call, a reply, a voice answer) cannot confirm or decline for them.
+  Keyboard activation (Enter or Space on a focused button) is the person's own click.
 - **Until they click, the agent waits.** The call does not time out while it is parked, and the chat shows it as
-  waiting for the person. Moving the mouse or typing in a field does not cancel it; clicking or scrolling elsewhere does.
+  waiting for the person. Moving the mouse or typing in a field does not cancel it; clicking or scrolling elsewhere on
+  the page does.
 
 The input is validated before the cursor moves, so the person never approves a call that then fails its schema.
 
 ## How long it waits
 
-The call waits 10 seconds for the click. After that it fails with `Error [needs_user]`, which tells the agent to ask
-the person and call again, and the prompt leaves the page. It also ends early, with `Error [cancelled]`, when the
-person moves on: they click anywhere but the control, scroll the page (wheel, touch, Page Down or Space), or start
-another tool call themself (a button or chip that runs a tool, the devtools). Input inside the chat or the devtools
-does not count, nor does a trackpad scroll still coasting from before the prompt appeared. An agent's own next call
-never cancels it.
+The call waits 10 seconds for the click. While an open chat shows the call's Confirm button, it waits up to
+120 seconds instead: the person may be reading what they are about to approve. A closed chat, or a page with no chat,
+keeps the 10 seconds. After that the call fails with `Error [needs_user]`, which tells the agent to ask the person and
+call again, and the prompt leaves the page.
+
+It also ends early, with `Error [cancelled]`, when the person moves on: they click anywhere on the page but the
+control, scroll the page (wheel, touch, Page Down or Space), or start another tool call themself (a button or chip
+that runs a tool, the devtools). Input inside the chat or the devtools does not count (typing in the composer,
+scrolling the conversation), nor does a trackpad scroll still coasting from before the prompt appeared. Neither does
+a click on Confirm or Decline. An agent's own next call never cancels it.
+
+A custom chat gets the same two buttons without a function to call: see
+[Ask the person](/more/ask-the-person#confirm-in-a-custom-chat).
 
 ## It needs exactly one control
 
@@ -114,15 +128,16 @@ await agent.invoke("place_order");
 
 The cursor parks on **Place order** and the promise waits. Click the button: the call resolves with "Order FS-…
 placed, $28.00." Scroll or click while the cursor travels: it gets out of the way, and the
-call still waits for your click.
+call still waits for your click. With the chat open, ask it to place the order and click **Confirm** on its card
+instead.
 
-To check in a test that the tool waits for the click and is cancelled when the person moves on, see [Confirmations and yielding](/testing/confirmations).
+To check in a test that the tool waits for the click and is cancelled when the person moves on, see [Confirmations and yielding](/testing/confirmations); `user.confirmInChat` and `user.declineInChat` answer from the chat.
 
 ## Options you'll use most
 
 | Option | What it is for |
 |---|---|
-| `requireConfirmation` | Wait for the person's click on the tool's control. Default `false`. |
+| `requireConfirmation` | Wait for the person's click on the tool's control, or on Confirm in the chat. Default `false`. |
 | `title` | The name of the one control that confirms. |
 | `target` | Which control, when the title is not enough or several share it. |
 | `destructive`, `external` | Tell the agent what kind of action it is about to ask for. |

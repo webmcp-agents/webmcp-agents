@@ -46,6 +46,29 @@ If you build your own integration, release through [`deferRelease`](/reference/c
 through the registry. Calling `unregisterTool` from an effect cleanup cancels calls.
 :::
 
+## A call that waits for the person
+
+A [confirm-gated](/build/confirm-before-it-runs) call is a call in flight for as long as it waits, so its tool stays
+registered through all of it, whatever the UI does meanwhile.
+
+```mermaid
+stateDiagram-v2
+  [*] --> parked: valid input, control found
+  parked --> running: trusted click on the control, or on Confirm in the chat
+  parked --> cancelled: Decline in the chat, or the person moves on
+  parked --> needs_user: 10 s, or 120 s while the chat shows Confirm
+  running --> [*]: execute answers
+  cancelled --> [*]
+  needs_user --> [*]
+```
+
+- **One call, two places to answer it.** The page control and the chat's Confirm answer the same waiting call; the
+  first trusted click wins, and `execute` runs once. No click is sent to the page control after a chat Confirm.
+- **The wait follows what the person can see.** It lasts 10 seconds, or up to 120 while a Confirm button for the call
+  is visible in library UI. Closing the chat brings the 10 second rule back.
+- **The page control must stay.** A control that disappears ends the call with `unavailable`, Confirm in the chat or
+  not.
+
 ## Registrations wait for `document.modelContext`
 
 In a browser without WebMCP there is no `document.modelContext` until the polyfill arrives, and the provider (or

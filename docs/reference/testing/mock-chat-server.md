@@ -33,6 +33,7 @@ expect(server.requests[2].body?.tools).toHaveLength(1);
 |---|---|---|---|
 | `steps` | `StepInput[]` | required | The model's steps, one per request (the last repeats). |
 | `session` | `boolean` | `false` | Require a chat session, as the handler's `session`. |
+| `skills` | `SkillSources` | none | The handler's skills, as `createChatHandler({ skills })`: a script's [`loadSkill`](./skills.md) step is answered on the server, and the adapter sees the stub. |
 | `handler` | `Record<string, unknown>` | none | Any other `createChatHandler` option. |
 
 ## Returns

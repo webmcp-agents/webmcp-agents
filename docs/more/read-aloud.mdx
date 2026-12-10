@@ -1,0 +1,86 @@
+---
+title: Read replies aloud
+description: A speaker button on each reply of the chat, with a voice on the person's device (Supertonic 3) or a hosted voice through your server.
+sidebar:
+  label: Read aloud
+related:
+  - /reference/voice/create-local-speaker
+  - /reference/voice/create-cloud-speaker
+  - /reference/chat/create-speech-handler
+---
+
+Give `<AgentChat>` a `speaker` and each finished reply gets a speaker button. Read-aloud never starts on its own: the
+person presses the button, one reply is read at a time, and pressing stop silences it at once and abandons what was
+still being synthesised. Only the reply's words are spoken, never tool cards, reasoning, quotes or error details.
+
+There are two speakers. The on-device one runs a voice model in the visitor's browser, so the text goes nowhere. The
+hosted one sends each sentence to your app's speech endpoint, which calls a provider with a key the browser never sees.
+
+## On the device
+
+```package-install
+npm install @webmcp-agents/voice onnxruntime-web
+```
+
+```tsx
+import { createLocalSpeaker } from "@webmcp-agents/voice/local";
+
+const speaker = createLocalSpeaker(); // once per page, outside any component
+
+<AgentChat agent={shopper} speaker={speaker} />;
+```
+
+The model is Supertonic 3 (`Supertone/supertonic-3`). It speaks 31 languages, Arabic, English and Spanish among them,
+with ten voices (`F1`–`F5`, `M1`–`M5`); any voice speaks any of its languages. The speaker follows the chat's language
+(`language` fixes one). A language Supertonic 3 does not speak makes the button unavailable, with the reason, rather
+than reading the reply in the wrong voice.
+
+The first press asks before downloading: the model and one voice are 398.6 MB, kept in the browser's cache afterwards.
+Nothing is downloaded until the person agrees. The model runs in a Web Worker on WebGPU, or on the CPU where there is
+no GPU. Vite apps keep the worker unbundled, as for the [on-device agent](/more/on-device-agent):
+`optimizeDeps: { exclude: ["@webmcp-agents/voice", "onnxruntime-web"] }` and `worker: { format: "es" }`.
+
+### The model's license
+
+Supertonic 3's weights are released under the OpenRAIL-M license. It allows commercial use, but it carries use
+restrictions that pass on to your site and to anyone you let use the voice. Two matter most for read-aloud: say that
+the voice is synthetic (the chat's speaker button is labelled as a generated voice), and never use it to impersonate a
+real person or pass the speech off as a human's. Read the license on the [model's page](https://huggingface.co/Supertone/supertonic-3)
+before you ship it.
+
+Supertone's own repository for the runtime code ([supertone-inc/supertonic](https://github.com/supertone-inc/supertonic),
+MIT) is archived: it gets no fixes. `@webmcp-agents/voice` carries its own port of the pipeline on onnxruntime-web and
+loads the weights from Hugging Face, so the archive does not break it, but no upstream update will come.
+
+Kokoro is not offered: its only browser phonemizer is a build of eSpeak NG under GPL-3.0, and it speaks English only.
+
+## Hosted
+
+The page:
+
+```tsx
+import { createCloudSpeaker } from "@webmcp-agents/voice";
+
+const speaker = createCloudSpeaker(); // POSTs to /api/speech
+```
+
+The endpoint, with [`createSpeechHandler`](/reference/chat/create-speech-handler):
+
+```ts title="app/api/speech/route.ts"
+import { createSpeechHandler } from "@webmcp-agents/chat/server";
+
+const handler = createSpeechHandler({ model: "openai/gpt-4o-mini-tts", voice: "alloy" });
+export { handler as GET, handler as POST };
+```
+
+In development, `webAgentsChatDev` serves `/api/speech` with the same `.env` keys as the chat (`speechPath` moves it).
+
+The speaker posts one sentence at a time and asks for the next only as the current one nears its end, so a reply the
+person stops early costs only the sentences already requested. The endpoint refuses more than
+1,000 characters in one request before calling the provider. When the provider's key is missing, the button says
+read-aloud is not set up, and only the server log names the variable. Telemetry records the number of characters and
+the model, never the text or the audio.
+
+Hosted voices: OpenAI (`openai/gpt-4o-mini-tts`), ElevenLabs (`elevenlabs/eleven_flash_v2_5`), Deepgram
+(`deepgram/aura-2`), Mistral (`mistral/voxtral-mini-tts-latest`) and Google. A voice that speaks only some languages
+says so with `createCloudSpeaker({ languages: ["en", "es"] })`.

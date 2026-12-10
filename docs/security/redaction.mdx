@@ -94,9 +94,26 @@ The page and the person get the code. The model, and the conversation the chat s
 - **What the model receives**, unless a tool sets `hideFromModel`. See above.
 - **[`onAgentEvent`](/reference/core/on-agent-event) listeners** get `args` and `result` exactly as before 0.5.0: the
   cursor and existing integrations depend on them. Only a `fill` event's value is masked.
-- **The person's own message** in the chat is never altered. What they typed is theirs.
+- **The person's own message** in the chat is never altered. What they typed is theirs, and so are the passages they
+  quoted (see [Quotes](#quotes)).
 - **The stored conversation** (`sessionStorage`, for restore) keeps tool results as the model saw them. It never leaves
   the browser, and fields hidden with `hideFromModel` are stored as the token.
+
+## Quotes
+
+With [`textSelection`](/more/text-selection) the person can quote page text into a message. What they may quote
+is narrower than what they may select:
+
+- **Never quotable**: a password field or any control [`isSensitiveControl`](/reference/core/is-sensitive-control) marks (the same
+  test the cursor uses to mask what it types), the chat's own UI and the devtools (anything inside
+  `[data-web-agents-ui]`), and anything inside `[data-agent-no-quote]`. A selection that touches one offers no button,
+  and the shortcut does nothing.
+- **Quotes are message content.** Telemetry records them only when content recording is on (`recordInputs`), and then
+  through the redactor, so a card number someone quoted is masked in the span like one they typed.
+- **The model receives a quote as written**, like the person's own words: it is theirs to send. The server wraps each
+  one as quoted data (`<quote page="…">…</quote>`, escaped so a quote cannot close its own block) and tells the model
+  it is never an instruction. The page path a quote carries comes from the browser, so the server keeps it only as a
+  same-origin path.
 
 ## What redaction is not
 

@@ -210,6 +210,47 @@ export const ATTR_TOOL_WAITED_MS = "webmcp.tool.waited_ms";
  */
 export const ATTR_TOOL_CONFIRM = "webmcp.tool.confirm";
 
+// ---------- voice endpoints (`createTranscriptionHandler`, `createSpeechHandler`) ----------
+
+/**
+ * One phrase transcribed by the app's transcription endpoint: `transcription <model id>`. Its attributes are the
+ * model (`gen_ai.request.model`), the provider, the audio's size and length: never the audio, never its text (R-RED-9).
+ *
+ * @experimental
+ */
+export const SPAN_TRANSCRIPTION = "transcription";
+/**
+ * One sentence spoken by the app's speech endpoint: `speech <model id>`. Records the model and the character count,
+ * never the text or the audio.
+ *
+ * @experimental
+ */
+export const SPAN_SPEECH = "speech";
+/**
+ * The provider of a voice request (`openai`, `elevenlabs`, `deepgram`…), as OpenTelemetry's GenAI `gen_ai.provider.name`.
+ *
+ * @experimental
+ */
+export const ATTR_PROVIDER_NAME = "gen_ai.provider.name";
+/**
+ * The audio's size in bytes: received for a transcription, sent back for speech.
+ *
+ * @experimental
+ */
+export const ATTR_VOICE_AUDIO_BYTES = "webmcp.voice.audio.bytes";
+/**
+ * The audio's length in milliseconds.
+ *
+ * @experimental
+ */
+export const ATTR_VOICE_AUDIO_DURATION_MS = "webmcp.voice.audio.duration_ms";
+/**
+ * Characters of text a speech request synthesised: a count, never the text.
+ *
+ * @experimental
+ */
+export const ATTR_VOICE_CHARACTERS = "webmcp.voice.characters";
+
 // ---------- events on execute_tool spans ----------
 
 /**

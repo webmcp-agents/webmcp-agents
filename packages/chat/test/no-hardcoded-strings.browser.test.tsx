@@ -4,7 +4,7 @@
  * anything but a marker (or the person's, the model's, a tool's or an adapter's own words), every element carries
  * `data-wa-part`, and by the end every part name has been rendered.
  */
-import { waitingForUser } from "@webmcp-agents/core";
+import { defineWebTool, registerWebTool, waitingForUser } from "@webmcp-agents/core";
 import { afterAll, beforeAll, describe, expect } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { defineWebAgent } from "../src/agent";
@@ -12,7 +12,7 @@ import "../src/chat.css";
 import { CHAT_ERROR_CODES } from "../src/customize/errors";
 import { CHAT_PARTS } from "../src/customize/parts";
 import type { AdapterStatus, AgentAdapter, AgentRunRequest, AgentStreamPart, ModelChoice } from "../src/types";
-import { test, until } from "@webmcp-agents/testing";
+import { fixture, test, until } from "@webmcp-agents/testing";
 import { renderChat } from "@webmcp-agents/testing/chat";
 
 /** A promise the test resolves: lets a scripted run wait for the test to look. */
@@ -79,6 +79,14 @@ const ALLOW = [
   "All done.",
   // a suggestion from the sub-agent's description (the page's words)
   "Finds orders",
+  // a confirm-gated tool parked on the page's "Pay now" button: core's prompt, its name, and the suggestion its
+  // description ("Pay.") makes (longest first: each is cut out wherever it appears)
+  'Click "Pay now" to confirm',
+  "Pay now",
+  "Pay",
+  "Paid.",
+  // a skill load the server answered: its stub (the server's words)
+  'Loaded the skill "returns-policy".',
 ];
 
 describe("no hard-coded text, in any state", () => {
@@ -96,6 +104,11 @@ describe("no hard-coded text, in any state", () => {
     const helper = defineWebAgent({ id: "helper", description: "Finds orders.", instructions: "Find orders." });
     const agent = defineWebAgent({ id: "shop", instructions: "Shop.", agents: [helper] });
     const chat = await renderChat({ sentinel: true, props: { adapters: [ctl.adapter, other], agent } });
+    // a confirm-gated tool on a page button: its park offers Confirm and Decline in the card
+    fixture('<button type="button">Pay now</button>');
+    const offPay = registerWebTool(
+      defineWebTool({ id: "pay_now", title: "Pay now", description: "Pay.", requireConfirmation: true, execute: () => "Paid." }),
+    );
     const { host } = chat;
     const seen = new Set<string>();
     const states: string[] = [];
@@ -159,9 +172,14 @@ describe("no hard-coded text, in any state", () => {
       yield { type: "tool-call", messageId: "a1", id: "t1", name: "add_to_cart", input: { qty: 2 } };
       await parked.wait;
       yield { type: "tool-result", id: "t1", output: { content: [{ type: "text", text: "Added 2 mugs." }] } };
+      yield { type: "tool-call", messageId: "a1", id: "p1", name: "pay_now", input: {} };
+      yield { type: "tool-result", id: "p1", output: await req.callTool({ id: "p1", name: "pay_now", input: {} }) };
       yield { type: "tool-call", messageId: "a1", id: "d1", name: "delegate_to_helper", input: { task: "Find order 1014" } };
       const out = await req.callTool({ id: "d1", name: "delegate_to_helper", input: { task: "Find order 1014" } });
       yield { type: "tool-result", id: "d1", output: out };
+      // a skill load, answered on the server: the card's name is the catalog's, its input not repeated
+      yield { type: "tool-call", messageId: "a1", id: "s1", name: "load_skill", input: { name: "returns-policy" } };
+      yield { type: "tool-result", id: "s1", output: { content: [{ type: "text", text: 'Loaded the skill "returns-policy".' }] } };
       yield { type: "text-delta", messageId: "a1", delta: "All done." };
       yield { type: "finish", reason: "stop" };
     });
@@ -176,12 +194,23 @@ describe("no hard-coded text, in any state", () => {
     expect(part("announcer")?.textContent).toBe("⟦live.waitingForYou⟧");
     await check("a parked tool card");
     parked.open();
+    // ---------- 2b. a call parked on core's confirm gate: Confirm and Decline in the card ----------
+    await waitFor("a confirmable card", () => part("toolConfirm") !== null && part("toolDecline") !== null);
+    expect(part("announcer")?.textContent).toBe("⟦live.waitingToConfirm⟧");
+    expect(part("toolConfirm")?.getAttribute("aria-label")).toBe("⟦tool.confirmLabel⟧");
+    expect(part("toolDecline")?.getAttribute("aria-label")).toBe("⟦tool.declineLabel⟧");
+    await check("a confirmable parked tool card");
+    // Decline, not Confirm: a confirmed action is committed, and no restore control shows before one (`canRestoreTo`),
+    // which the restore states below need
+    await userEvent.click(part("toolDecline")!);
     await waitFor(
       "the sub-agent's card",
       () => part("subagent") !== null && host.querySelector('[data-wa-part="message"]:last-child') !== null,
     );
     await waitFor("idle", () => part("send") !== null && part("restoreAsk") !== null);
-    await check("a sub-agent card, answered; restore idle");
+    const names = [...host.querySelectorAll('[data-wa-part="toolName"]')].map((el) => el.textContent);
+    expect(names).toContain("⟦tool.skill⟧");
+    await check("a sub-agent card, answered; a skill load; restore idle");
 
     // ---------- 3. restore: idle → confirming → cancelled ----------
     await userEvent.click(part("restoreAsk")!);
@@ -252,11 +281,17 @@ describe("no hard-coded text, in any state", () => {
     await check("restored");
 
     // ---------- every part was rendered at least once ----------
-    // `reasoning` is only ever a page's own `Reasoning` component (the built-in chat never shows reasoning)
-    const expected = CHAT_PARTS.filter((p) => p !== "reasoning");
+    // `reasoning` is only ever a page's own `Reasoning` component (the built-in chat never shows reasoning); the UI
+    // catalog's `ui*` parts need `ui` and have their own sentinel test (ui-strings.browser.test.tsx); the `mic*` parts
+    // need a `transcriber` (dictation.browser.test.tsx); the `readAloud*` parts need a `speaker` (read-aloud.browser.test.tsx);
+    // the `voice*` parts and `cutShort` need a `voice` engine (voice-mode.browser.test.tsx); the `quote*` parts need
+    // `textSelection` (text-selection-chat.browser.test.tsx). Each of those files has its own sentinel test.
+    const OWN_TEST = ["ui", "mic", "readAloud", "voice", "quote"];
+    const expected = CHAT_PARTS.filter((p) => p !== "reasoning" && p !== "cutShort" && !OWN_TEST.some((prefix) => p.startsWith(prefix)));
     expect(
       expected.filter((p) => !seen.has(p)),
       `parts never rendered (states: ${states.join(", ")})`,
     ).toEqual([]);
+    offPay();
   });
 });

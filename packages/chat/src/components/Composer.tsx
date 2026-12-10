@@ -1,4 +1,4 @@
-import { type FormEvent, type KeyboardEvent, type RefObject, useId } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, type RefObject, useId } from "react";
 import { slotProps, useChatContext, usePart } from "../customize/context";
 import { Icon } from "./icons";
 
@@ -6,6 +6,8 @@ import { Icon } from "./icons";
 export interface ComposerProps {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   streaming: boolean;
+  /** A catalog component waits for the person while `streaming`: Send stays usable (it answers the question `cancel`). */
+  awaitingAnswer?: boolean;
   /** Why the composer is disabled (the adapter isn't ready), already in the page's language, or null. */
   unavailable: string | null;
   /** Controlled draft (so restore can put the dropped user text back). */
@@ -14,10 +16,31 @@ export interface ComposerProps {
   /** Return `false` when the text wasn't sent (a restore is under way): the composer keeps it. */
   onSend(text: string): boolean;
   onStop(): void;
+  /** The microphone button (dictation), placed before Send. Default: none. */
+  mic?: ReactNode;
+  /** The dictation model's download card, above the message box while it is offered or downloading. */
+  download?: ReactNode;
+  /** The pending quote chips (`QuoteChips`, with `textSelection`), above the message box. Default: none. */
+  quotes?: ReactNode;
+  /** Called first in the message box's keydown (Backspace removes the last chip); `true` when it handled the key. */
+  onQuoteKeyDown?(e: KeyboardEvent<HTMLTextAreaElement>): boolean;
 }
 
 /** The message box with Send (Stop while a run streams). `components.Composer` replaces it. */
-export function Composer({ inputRef, streaming, unavailable, value, onChange, onSend, onStop }: ComposerProps) {
+export function Composer({
+  inputRef,
+  streaming,
+  awaitingAnswer = false,
+  unavailable,
+  value,
+  onChange,
+  onSend,
+  onStop,
+  mic,
+  download,
+  quotes,
+  onQuoteKeyDown,
+}: ComposerProps) {
   const ctx = useChatContext();
   const part = usePart();
   const { t } = ctx;
@@ -25,7 +48,8 @@ export function Composer({ inputRef, streaming, unavailable, value, onChange, on
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
-    if (streaming || unavailable || !value.trim()) return;
+    // while a question waits the person may write instead (R-UI-4): the session answers it `cancel`, then sends
+    if ((streaming && !awaitingAnswer) || unavailable || !value.trim()) return;
     if (onSend(value)) onChange("");
   }
 
@@ -39,13 +63,19 @@ export function Composer({ inputRef, streaming, unavailable, value, onChange, on
         send={() => submit()}
         stop={onStop}
         busy={streaming}
+        awaitingAnswer={streaming && awaitingAnswer}
         unavailable={unavailable}
         inputRef={inputRef}
+        mic={mic}
+        download={download}
+        quotes={quotes}
+        onQuoteKeyDown={onQuoteKeyDown}
       />
     );
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (onQuoteKeyDown?.(e)) return;
     // Enter sends, Shift+Enter is a newline; never while an IME is composing.
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
   }
@@ -57,6 +87,8 @@ export function Composer({ inputRef, streaming, unavailable, value, onChange, on
           {unavailable}
         </p>
       )}
+      {download}
+      {quotes}
       <div {...part("field", "wa-chat__field")}>
         <textarea
           {...part("input")}
@@ -70,7 +102,8 @@ export function Composer({ inputRef, streaming, unavailable, value, onChange, on
           aria-describedby={unavailable ? hintId : undefined}
           disabled={!!unavailable}
         />
-        {streaming ? (
+        {mic}
+        {streaming && !(awaitingAnswer && value.trim()) ? (
           <button type="button" {...part("stop", "wa-chat__send")} onClick={onStop} aria-label={t("composer.stop")}>
             <Icon name="stop" />
           </button>

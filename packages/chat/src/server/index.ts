@@ -24,7 +24,22 @@ export { createSessionKeeper, readCookie } from "./session";
 export { TURNSTILE_HEADER, TURNSTILE_VERIFY_URL, turnstileVerify } from "./turnstile";
 export type { TurnstileOptions } from "./turnstile";
 export type { ChatSession, ChatSessionOptions, SessionKeeper } from "./session";
-export { buildSystemPrompt, DEFAULT_SYSTEM_PROMPT } from "./system-prompt";
+export { buildSystemPrompt, DEFAULT_SYSTEM_PROMPT, SKILLS_HEADING } from "./system-prompt";
+export type { SkillListing } from "./system-prompt";
+// ---------- agent skills ----------
+export { defineSkill, MAX_REMOTE_BYTES, MAX_SKILLS, remoteSkill, remoteSkills, SKILL_INDEX_PATH, skillsFrom } from "./skills";
+export type {
+  RemoteSkill,
+  RemoteSkillIndex,
+  RemoteSkillOptions,
+  RemoteSkillsOptions,
+  Skill,
+  SkillDefinition,
+  SkillSource,
+  SkillSources,
+  SkillsFromOptions,
+} from "./skills";
+export { SERVER_TOOL_NAMES } from "../shared";
 export { chatRequestSchema, chatTraceSchema, isCrossSite, LIMITS, TRACE_ID } from "./validate";
 export type { ChatRequest } from "./validate";
 export {
@@ -37,6 +52,7 @@ export {
   flattenWebAgents,
   isDelegateTool,
   selectTools,
+  SKILL_NAME,
 } from "../agent";
 export type { WebAgent, WebAgentConfig } from "../agent";
 export { toToolLoopAgent, toToolLoopAgentSettings, toToolSet } from "./web-agent";
@@ -64,3 +80,58 @@ export type {
   ReasoningLevel,
 } from "./models";
 export type { KnownModelId, ModelId } from "../model-ids";
+export {
+  parseVoiceModelId,
+  providersFor,
+  resolveRealtimeModel,
+  resolveSpeechModel,
+  resolveTranscriptionModel,
+  voiceModelAvailability,
+} from "./models";
+export type { ProviderSpeechModel, ProviderTranscriptionModel, VoiceModelKind } from "./models";
+export {
+  createTranscriptionHandler,
+  DEFAULT_TRANSCRIPTION_MODEL,
+  maskedProviderError,
+  readWavHeader,
+  TRANSCRIPTION_LANGUAGE_HEADER,
+  TRANSCRIPTION_LIMITS,
+  VOICE_CALL_TELEMETRY,
+} from "./transcription-handler";
+export type { TranscriptionHandlerOptions, VoiceObservability, VoicePhraseInfo, VoiceSpanInfo } from "./transcription-handler";
+export { createSpeechHandler, DEFAULT_SPEECH_MODEL, SPEECH_MAX_CHARS } from "./speech-handler";
+export type { SpeechHandlerOptions, SpeechRequestContext } from "./speech-handler";
+export {
+  createRealtimeHandler,
+  DEFAULT_REALTIME_MODEL,
+  REALTIME_BRIDGE_INSTRUCTIONS,
+  REALTIME_BRIDGE_TOOLS,
+  REALTIME_LIMITS,
+  REALTIME_VOICE_NOTE,
+} from "./realtime-handler";
+export type {
+  RealtimeAllowedTool,
+  RealtimeEndpointInfo,
+  RealtimeHandlerOptions,
+  RealtimeModelSource,
+  RealtimeRequestContext,
+  RealtimeTokenResponse,
+} from "./realtime-handler";
+export { createElevenLabsHandler, ELEVENLABS_API_URL, ELEVENLABS_KEY_ENV, elevenLabsKey } from "./elevenlabs-handler";
+export type {
+  ElevenLabsAllowedTool,
+  ElevenLabsEndpointInfo,
+  ElevenLabsHandlerOptions,
+  ElevenLabsRequestContext,
+  ElevenLabsTokenResponse,
+} from "./elevenlabs-handler";
+export { ELEVENLABS_TOOL_TIMEOUT_SECS, elevenLabsBridgeTools, ElevenLabsSetupError, setupElevenLabsAgent } from "./elevenlabs-setup";
+export type { ElevenLabsSetupOptions, ElevenLabsSetupResult, ElevenLabsSetupTool } from "./elevenlabs-setup";
+export type {
+  KnownRealtimeModelId,
+  KnownSpeechModelId,
+  KnownTranscriptionModelId,
+  RealtimeModelId,
+  SpeechModelId,
+  TranscriptionModelId,
+} from "../model-ids";

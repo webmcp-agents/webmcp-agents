@@ -8,7 +8,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), webAgentsChatDev()],
   // Resolve @webmcp-agents/* to their TypeScript source, so package edits hot-reload without a build.
   resolve: { conditions: ["@webmcp-agents/source", ...defaultClientConditions] },
-  // The on-device model runs in a module worker: Vite must see the package's `new Worker(new URL(…))` unbundled
-  optimizeDeps: { exclude: ["@webmcp-agents/local-agent", "@huggingface/transformers"] },
+  // The on-device models (the agent, the speech model, the voice) run in module workers: Vite must see the packages'
+  // `new Worker(new URL(…))` unbundled
+  optimizeDeps: { exclude: ["@webmcp-agents/local-agent", "@webmcp-agents/voice", "@huggingface/transformers", "onnxruntime-web"] },
   worker: { format: "es" },
 });

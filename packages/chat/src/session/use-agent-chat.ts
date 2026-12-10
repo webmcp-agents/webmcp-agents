@@ -15,12 +15,14 @@ import { suggestionsFor } from "../components/Suggestions";
 import { chatErrorCode } from "../customize/errors";
 import { createTranslator } from "../customize/translate";
 import type { ChatErrorCode, ChatMessagesInput, Translate } from "../customize/types";
-import type { AdapterStatus, AgentAdapter, AgentMessage, AgentPart, ModelChoice, ToolDescriptor } from "../types";
+import type { AdapterStatus, AgentAdapter, AgentMessage, AgentPart, ModelChoice, QuoteInput, ToolDescriptor } from "../types";
+import { type ConfirmProps, confirmControls, type DeclineProps } from "./confirm-controls";
 import { canRestoreTo, type SessionError } from "./reducer";
 import type { RestoreResult } from "./restore-journal";
 import type { ChatRestoreSnapshots } from "./restore-snapshot";
 import { type AgentSession, useAgentSession } from "./use-agent-session";
 import type { UIMessage } from "ai";
+import type { ChatCatalog, ChatUICall } from "../ui/types";
 
 const ADAPTER_KEY = "web-agents:chat:adapter";
 
@@ -41,6 +43,11 @@ export interface UseAgentChatOptions extends ChatRestoreSnapshots {
   messages?: ChatMessagesInput;
   /** BCP 47, for plurals and number formatting in that text. Default "en" (an invalid tag is "en"). */
   locale?: string;
+  /**
+   * Components the model may show in the conversation (`@webmcp-agents/chat/ui`): offered as tools, rendered from
+   * `toolPhase(part).ui`, answered by the person. Default: none.
+   */
+  ui?: ChatCatalog;
 }
 
 /** The last run's failure, worded: the session's error with its catalog code and the catalog's text for it. */
@@ -58,15 +65,36 @@ export interface AgentChatError extends SessionError {
 
 /** Where a tool call is, in web-agents terms, for a part that `UIMessage` can't express on its own. */
 export interface ToolPhase {
-  phase: "running" | "parked" | "done" | "error" | "cancelled";
+  /**
+   * `parked`: waiting for the person's click on the page (a confirmation). `awaiting-answer`: waiting for the person
+   * to answer something the chat shows itself (a catalog component); nothing on the page is parked.
+   */
+  phase: "running" | "parked" | "awaiting-answer" | "done" | "error" | "cancelled";
   /** While parked: what the person should click on the page. */
   prompt?: string;
+  /**
+   * While parked on core's confirm gate: spread on your own Confirm button. The person's trusted click on it confirms,
+   * as a click on the page control does; there is no function to call. Absent for any other wait.
+   */
+  confirmProps?: ConfirmProps;
+  /** With `confirmProps`: spread on your own Decline button; its click ends the call as cancelled. */
+  declineProps?: DeclineProps;
   /** A sub-agent's nested run behind a `delegate_to_<id>` call: its id and its messages as `UIMessage`s. */
   agent?: { id: string; messages: UIMessage[] };
+  /**
+   * A catalog call (`ui`): the component, its checked input, its state and `answer`. Render it with your own
+   * primitives, or with `ui.component.render(ui)`. Absent for any other call.
+   */
+  ui?: ChatUICall;
 }
 
 /** The chat, `useChat`-shaped. */
 export interface AgentChat {
+  /**
+   * A catalog component waits for the person (`ui`): keep the composer usable. `sendMessage` and `stop` answer it
+   * `cancel` first, and the run ends without another model step (`sendMessage` then runs the new message).
+   */
+  awaitingAnswer: boolean;
   /** The conversation as AI SDK UI messages: text, reasoning, `dynamic-tool` parts. */
   messages: UIMessage[];
   /** AI SDK `ChatStatus` names: `submitted` while the first part is awaited, `streaming`, `ready`, `error`. */
@@ -75,7 +103,11 @@ export interface AgentChat {
   error?: AgentChatError;
   /** The translate function for `messages` and `locale`, for a custom UI's own strings. */
   t: Translate;
-  sendMessage(input: { text: string }): void;
+  /**
+   * Send a message. `quotes`: passages quoted from the page, sent as their own parts before the text (they render as
+   * `data-quote` parts of the user message). Blank text sends nothing, quotes or not.
+   */
+  sendMessage(input: { text: string; quotes?: readonly QuoteInput[] }): void;
   stop(): void;
   /** Retry: resume the interrupted turn from its last finished tool call (nothing is done twice). */
   regenerate(): void;
@@ -144,6 +176,7 @@ export function useAgentChat({
   applySnapshot,
   messages: catalog,
   locale,
+  ui,
 }: UseAgentChatOptions = {}): AgentChat {
   const t = useMemo(() => createTranslator(catalog, locale), [catalog, locale]);
   const all = useMemo(() => (adapters?.length ? adapters : [adapter ?? getDefaultAdapter()]), [adapter, adapters]);
@@ -162,7 +195,7 @@ export function useAgentChat({
     }
   }, []);
 
-  const session = useAgentSession(current, { storageKey, agent, getSnapshot, applySnapshot });
+  const session = useAgentSession(current, { storageKey, agent, getSnapshot, applySnapshot, ui });
   const streaming = session.status === "streaming";
   const last = session.messages.at(-1);
   // "submitted" until the first part of the reply arrives (the user message is the last one)
@@ -181,13 +214,19 @@ export function useAgentChat({
       return {
         phase,
         prompt: own.state === "awaiting-confirmation" ? own.prompt : undefined,
+        ...confirmControls(own, t),
         agent: own.agent ? { id: own.agent.id, messages: toUIMessages(own.agent.messages, { forRendering: true, streaming }) } : undefined,
+        ui: session.uiCall(own),
       };
     },
-    [index, streaming],
+    [index, streaming, t, session.uiCall],
   );
 
-  const sendMessage = useCallback((input: { text: string }) => session.send(input.text), [session.send]);
+  const sendMessage = useCallback(
+    (input: { text: string; quotes?: readonly QuoteInput[] }) =>
+      session.send(input.text, input.quotes ? { quotes: input.quotes } : undefined),
+    [session.send],
+  );
   const canRestore = useCallback((messageId: string) => canRestoreTo(session.messages, messageId), [session.messages]);
   const suggestions = useMemo(() => suggestionsFor(session.tools, t("suggestions.fallback")), [session.tools, t]);
   const error = useMemo((): AgentChatError | undefined => {
@@ -198,6 +237,7 @@ export function useAgentChat({
   const models = current.models?.() ?? [];
 
   return {
+    awaitingAnswer: session.awaitingAnswer,
     messages,
     status,
     error,

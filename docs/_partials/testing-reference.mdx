@@ -16,6 +16,7 @@
 | [`runs`](/reference/testing/runs) | Every AgentRunEvent of the test, for the run matchers and privacy checks. |
 | [chatRequest, readChatStream, withSession](/reference/testing/server-requests) | Build /api/chat requests, read the streamed answer, carry a session. |
 | [`@webmcp-agents/testing/setup`](/reference/testing/setup) | The browser setup file: polyfill, reduced motion, deterministic ids, cleanup and leak checks. |
+| [loadSkill, readSkillFile, skillMarkdown, mockSkillOrigin](/reference/testing/skills) | Test agent skills: script a skill load, write a SKILL.md, serve remote skills from a stubbed origin. |
 | [`spans`](/reference/testing/spans) | Every browser span of the test, kept in memory, with flush() for the buffered ones. |
 | [memoryExporter, spanTree](/reference/testing/telemetry) | An in-memory span exporter for both sides of a trace, and spans as trees. |
 | [`test`](/reference/testing/test) | Vitest's test, extended with the kit's fixtures. |
@@ -32,10 +33,12 @@
 | [`toHaveFinishedWith`](/reference/testing/to-have-finished-with) | The run ended this way, with this error code when given. |
 | [`toHaveNoHardcodedText`](/reference/testing/to-have-no-hardcoded-text) | The rendered chat shows no text that bypassed its messages catalog: only sentinel markers, punctuation, digits and the text you allow. |
 | [`toHaveParked`](/reference/testing/to-have-parked) | A tool waited for the person, with the expected prompt when one is given. |
+| [`toHaveQuote`](/reference/testing/to-have-quote) | A message, a conversation's last user message, or the rendered chat carries a quoted passage. |
 | [`toHaveSpan`](/reference/testing/to-have-span) | The spans include one with this name (or matching it) and these attributes. |
 | [`toHaveStarted`](/reference/testing/to-have-started) | A tool run started, for the named tool when one is given. |
 | [`toHaveStructuredContent`](/reference/testing/to-have-structured-content) | The tool result's structuredContent has these keys with these values. |
 | [`toHaveYielded`](/reference/testing/to-have-yielded) | The cursor got out of the person's way, for the given reason when one is given. |
 | [`tools`](/reference/testing/tools) | The page's tools as an agent reaches them: call, list, mock, settled. |
-| [`user`](/reference/testing/user) | Trusted input in a browser-mode test: confirm, moveOn, scroll, click, type. |
+| [`user`](/reference/testing/user) | Trusted input in a browser-mode test: confirm on the page or in the chat, decline, moveOn, scroll, click, type. |
+| [Voice mocks](/reference/testing/voice-mocks) | Scripted voice for tests: a transcriber, a speaker and a voice engine with no microphone, model or network, and an in-memory transcription endpoint. |
 | [`webAgentsProject`](/reference/testing/web-agents-project) | The two Vitest projects a WebMCP app needs, so a config is two lines. |

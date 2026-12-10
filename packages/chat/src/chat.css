@@ -48,6 +48,13 @@
   --wa-chat--color-focus-ring: var(--wa-chat-color-focus-ring, var(--wa-chat--color-accent));
   --wa-chat--color-overlay: var(--wa-chat-color-overlay, color-mix(in srgb, var(--wa-chat--color-fg) 6%, var(--wa-chat--color-bg)));
   --wa-chat--color-error-bg: var(--wa-chat-color-error-bg, color-mix(in srgb, var(--wa-chat--color-danger) 10%, transparent));
+  --wa-chat--color-mic-active: var(--wa-chat-color-mic-active, var(--wa-chat--color-danger));
+  --wa-chat--color-mic-level: var(--wa-chat-color-mic-level, var(--wa-chat--color-accent));
+  --wa-chat--color-read-aloud-active: var(--wa-chat-color-read-aloud-active, var(--wa-chat--color-accent));
+  --wa-chat--color-voice-active: var(--wa-chat-color-voice-active, var(--wa-chat--color-accent));
+  --wa-chat--color-voice-speaking: var(--wa-chat-color-voice-speaking, var(--wa-chat--color-voice-active));
+  /* the mark on quoted page text, and the edge of its chip; on the page the highlight reads the public name from :root */
+  --wa-chat--color-quote-highlight: var(--wa-chat-color-quote-highlight, Mark);
 
   --wa-chat--font-family: var(--wa-chat-font-family, var(--wa-chat-font));
   --wa-chat--font-mono: var(--wa-chat-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
@@ -103,6 +110,7 @@
   --wa-chat--size-focus-offset: var(--wa-chat-size-focus-offset, 2px);
   --wa-chat--size-accent-border: var(--wa-chat-size-accent-border, 3px);
   --wa-chat--size-underline-offset: var(--wa-chat-size-underline-offset, 3px);
+  --wa-chat--size-status-max: var(--wa-chat-size-status-max, 256px);
 
   --wa-chat--shadow-panel: var(--wa-chat-shadow-panel, var(--wa-chat-shadow));
   --wa-chat--shadow-launcher: var(--wa-chat-shadow-launcher, var(--wa-chat--shadow-panel));
@@ -836,8 +844,16 @@ html[data-wa-chat-resizing] {
 }
 .wa-chat__confirm {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
+  gap: var(--wa-chat--space-md);
+}
+/* Confirm and Decline: their own row under the prompt, in reading order (they follow the direction) */
+.wa-chat__confirm-actions {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
   gap: var(--wa-chat--space-md);
 }
 .wa-chat__link {
@@ -925,6 +941,209 @@ html[data-wa-chat-resizing] {
 .wa-chat__send:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+/* dictation: the microphone beside Send, its level ring, and why a press failed */
+.wa-chat__mic-wrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+.wa-chat__mic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--wa-chat--size-input-min-height);
+  block-size: var(--wa-chat--size-input-min-height);
+  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
+  border-radius: var(--wa-chat--radius-card);
+  background: var(--wa-chat--color-input-bg);
+  color: var(--wa-chat--color-fg);
+  cursor: pointer;
+}
+.wa-chat__mic[data-state="listening"],
+.wa-chat__mic[data-state="stopping"] {
+  border-color: var(--wa-chat--color-mic-active);
+  color: var(--wa-chat--color-mic-active);
+}
+.wa-chat__mic[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.wa-chat__mic-level {
+  position: absolute;
+  inset: calc(-1 * var(--wa-chat--size-border));
+  border-radius: inherit;
+  box-shadow: 0 0 0 var(--wa-chat--size-focus-ring) var(--wa-chat--color-mic-level);
+  opacity: 0;
+  transform: scale(calc(1 + var(--wa-chat-mic-level, 0) * 0.3));
+  transition:
+    transform var(--wa-chat--motion-duration-fast) linear,
+    opacity var(--wa-chat--motion-duration-fast) linear;
+  pointer-events: none;
+}
+.wa-chat__mic[data-state="listening"] .wa-chat__mic-level {
+  opacity: calc(0.35 + var(--wa-chat-mic-level, 0) * 0.65);
+}
+.wa-chat__mic-status {
+  position: absolute;
+  inset-block-end: calc(100% + var(--wa-chat--space-sm));
+  inset-inline-end: 0;
+  inline-size: max-content;
+  max-inline-size: var(--wa-chat--size-status-max);
+  padding: var(--wa-chat--space-sm) var(--wa-chat--space-md);
+  border-radius: var(--wa-chat--radius-control);
+  background: var(--wa-chat--color-error-bg);
+  color: var(--wa-chat--color-danger);
+  font-size: var(--wa-chat--font-size-small);
+  line-height: var(--wa-chat--font-line-height-tight);
+}
+/* reduced motion: a steady ring while listening, no pulse with the voice */
+@media (prefers-reduced-motion: reduce) {
+  .wa-chat__mic-level {
+    transform: none;
+    transition: none;
+  }
+  .wa-chat__mic[data-state="listening"] .wa-chat__mic-level {
+    opacity: 1;
+  }
+}
+/* read-aloud: a reply's speaker button under its text, and why a press failed */
+.wa-chat__read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-chat--space-sm);
+  margin-block-start: var(--wa-chat--space-xs);
+}
+/* at least 24px square, so it is easy to hit (WCAG 2.5.8) */
+.wa-chat__read-button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--wa-chat--size-target);
+  min-block-size: var(--wa-chat--size-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--wa-chat--radius-pill);
+  background: transparent;
+  color: var(--wa-chat--color-muted);
+  cursor: pointer;
+}
+.wa-chat__read-button[data-state="preparing"],
+.wa-chat__read-button[data-state="playing"] {
+  color: var(--wa-chat--color-read-aloud-active);
+  background: color-mix(in srgb, var(--wa-chat--color-read-aloud-active) 12%, transparent);
+}
+.wa-chat__read-button[data-state="preparing"] {
+  opacity: 0.7;
+}
+.wa-chat__read-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .wa-chat__read-button:hover {
+    background: var(--wa-chat--color-overlay);
+    color: var(--wa-chat--color-fg);
+  }
+}
+.wa-chat__read-status {
+  color: var(--wa-chat--color-danger);
+  font-size: var(--wa-chat--font-size-small);
+  line-height: var(--wa-chat--font-line-height-tight);
+}
+/* voice mode: the button beside Send (its level ring while listening), the state in words and mute while a session
+   runs, why the last one ended, and the mark on a reply the person talked over */
+.wa-chat__voice {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wa-chat--space-xs);
+}
+.wa-chat__voice-button,
+.wa-chat__voice-mute {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--wa-chat--size-input-min-height);
+  block-size: var(--wa-chat--size-input-min-height);
+  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
+  border-radius: var(--wa-chat--radius-card);
+  background: var(--wa-chat--color-input-bg);
+  color: var(--wa-chat--color-fg);
+  cursor: pointer;
+}
+.wa-chat__voice-button[aria-pressed="true"] {
+  border-color: var(--wa-chat--color-voice-active);
+  background: var(--wa-chat--color-voice-active);
+  color: var(--wa-chat--color-accent-ink);
+}
+.wa-chat__voice-button[data-state="speaking"] {
+  border-color: var(--wa-chat--color-voice-speaking);
+  background: var(--wa-chat--color-voice-speaking);
+}
+.wa-chat__voice-button[data-state="connecting"] {
+  opacity: 0.7;
+}
+.wa-chat__voice-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.wa-chat__voice-mute[aria-pressed="true"] {
+  color: var(--wa-chat--color-danger);
+}
+.wa-chat__voice-level {
+  position: absolute;
+  inset: calc(-1 * var(--wa-chat--size-border));
+  border-radius: inherit;
+  box-shadow: 0 0 0 var(--wa-chat--size-focus-ring) var(--wa-chat--color-voice-active);
+  opacity: 0;
+  transform: scale(calc(1 + var(--wa-chat-mic-level, 0) * 0.3));
+  transition:
+    transform var(--wa-chat--motion-duration-fast) linear,
+    opacity var(--wa-chat--motion-duration-fast) linear;
+  pointer-events: none;
+}
+.wa-chat__voice-button[data-state="listening"] .wa-chat__voice-level {
+  opacity: calc(0.35 + var(--wa-chat-mic-level, 0) * 0.65);
+}
+.wa-chat__voice[data-muted] .wa-chat__voice-level {
+  opacity: 0;
+}
+.wa-chat__voice-state {
+  color: var(--wa-chat--color-muted);
+  font-size: var(--wa-chat--font-size-small);
+  white-space: nowrap;
+}
+.wa-chat__voice-status {
+  position: absolute;
+  inset-block-end: calc(100% + var(--wa-chat--space-sm));
+  inset-inline-end: 0;
+  inline-size: max-content;
+  max-inline-size: var(--wa-chat--size-status-max);
+  padding: var(--wa-chat--space-sm) var(--wa-chat--space-md);
+  border-radius: var(--wa-chat--radius-control);
+  background: var(--wa-chat--color-error-bg);
+  color: var(--wa-chat--color-danger);
+  font-size: var(--wa-chat--font-size-small);
+  line-height: var(--wa-chat--font-line-height-tight);
+}
+.wa-chat__cut-short {
+  display: inline-block;
+  margin-block-start: var(--wa-chat--space-xs);
+  color: var(--wa-chat--color-muted);
+  font-size: var(--wa-chat--font-size-small);
+  font-style: italic;
+}
+/* reduced motion: a steady ring while listening, no pulse with the voice */
+@media (prefers-reduced-motion: reduce) {
+  .wa-chat__voice-level {
+    transform: none;
+    transition: none;
+  }
+  .wa-chat__voice-button[data-state="listening"] .wa-chat__voice-level {
+    opacity: 1;
+  }
 }
 .wa-chat__sr {
   position: absolute;
@@ -1031,4 +1250,335 @@ html[data-wa-chat-resizing] {
 }
 .wa-chat__tool .wa-chat__nested .wa-chat__bubble {
   font-size: var(--wa-chat--font-size-small);
+}
+
+/* ---------- the UI catalog (`ui` prop): components the model shows in the thread. Existing tokens only ---------- */
+.wa-chat__ui {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.wa-chat__ui-group {
+  display: grid;
+  gap: var(--wa-chat--space-md);
+  min-inline-size: 0;
+  margin: 0;
+  padding-block: var(--wa-chat--space-lg);
+  padding-inline: var(--wa-chat--space-xl);
+  border: var(--wa-chat--size-border) solid var(--wa-chat--color-tool-line);
+  border-radius: var(--wa-chat--radius-card);
+  background: var(--wa-chat--color-tool-bg);
+  font-size: var(--wa-chat--font-size-small);
+  line-height: var(--wa-chat--font-line-height-tight);
+}
+.wa-chat__ui-title {
+  margin: 0;
+  font-size: var(--wa-chat--font-size);
+  font-weight: var(--wa-chat--font-weight-strong);
+  overflow-wrap: anywhere;
+}
+.wa-chat__ui-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wa-chat__ui-hint,
+.wa-chat__ui-meta,
+.wa-chat__ui-status {
+  margin: 0;
+  color: var(--wa-chat--color-muted);
+  font-size: var(--wa-chat--font-size-x-small);
+}
+.wa-chat__ui-status:empty {
+  display: none;
+}
+.wa-chat__ui-status[data-outcome="decline"],
+.wa-chat__ui-status[data-outcome="dismissed"] {
+  font-style: italic;
+}
+.wa-chat__ui-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wa-chat--space-md);
+}
+.wa-chat__ui-actions .wa-chat__button[aria-pressed="true"] {
+  outline: var(--wa-chat--size-focus-ring) solid var(--wa-chat--color-accent);
+  outline-offset: var(--wa-chat--size-focus-offset);
+}
+.wa-chat__ui-options,
+.wa-chat__ui-fields {
+  display: grid;
+  gap: var(--wa-chat--space-md);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wa-chat__ui-options legend,
+.wa-chat__ui-fields legend {
+  padding: 0;
+}
+.wa-chat__ui-option,
+.wa-chat__ui-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wa-chat--space-md);
+  min-block-size: var(--wa-chat--size-target);
+  cursor: pointer;
+}
+.wa-chat__ui-option input,
+.wa-chat__ui-check input {
+  flex: none;
+  margin: 0;
+  margin-block-start: var(--wa-chat--space-xxs);
+  accent-color: var(--wa-chat--color-accent);
+}
+.wa-chat__ui-option-label {
+  display: grid;
+  gap: var(--wa-chat--space-xxs);
+}
+.wa-chat__ui-field {
+  display: grid;
+  gap: var(--wa-chat--space-xs);
+}
+.wa-chat__ui-label {
+  font-weight: var(--wa-chat--font-weight);
+}
+.wa-chat__ui-required {
+  color: var(--wa-chat--color-muted);
+  font-weight: normal;
+}
+.wa-chat__ui-input {
+  inline-size: 100%;
+  min-block-size: var(--wa-chat--size-control);
+  padding-block: var(--wa-chat--space-xs);
+  padding-inline: var(--wa-chat--space-md);
+  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
+  border-radius: var(--wa-chat--radius-control);
+  background: var(--wa-chat--color-input-bg);
+  color: inherit;
+  font: inherit;
+  font-size: var(--wa-chat--font-size-input);
+}
+.wa-chat__ui-input:focus-visible,
+.wa-chat__ui-item-button:focus-visible,
+.wa-chat__ui-link:focus-visible {
+  outline: var(--wa-chat--size-focus-ring) solid var(--wa-chat--color-focus-ring);
+  outline-offset: var(--wa-chat--size-focus-offset);
+}
+.wa-chat__ui-input[aria-invalid="true"] {
+  border-color: var(--wa-chat--color-danger);
+}
+.wa-chat__ui-error {
+  margin: 0;
+  color: var(--wa-chat--color-danger);
+  font-size: var(--wa-chat--font-size-x-small);
+}
+.wa-chat__ui-group :disabled {
+  cursor: default;
+}
+.wa-chat__ui-list {
+  display: grid;
+  gap: var(--wa-chat--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-chat__ui-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wa-chat--space-md);
+  min-inline-size: 0;
+}
+.wa-chat__ui-item[data-chosen] {
+  color: var(--wa-chat--color-accent);
+}
+.wa-chat__ui-item-button {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wa-chat--space-md);
+  inline-size: 100%;
+  min-block-size: var(--wa-chat--size-target);
+  padding-block: var(--wa-chat--space-xs);
+  padding-inline: var(--wa-chat--space-md);
+  border: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
+  border-radius: var(--wa-chat--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.wa-chat__ui-item-button:hover:not(:disabled) {
+  background: var(--wa-chat--color-soft);
+}
+.wa-chat__ui-item-button[aria-pressed="true"] {
+  border-color: var(--wa-chat--color-accent);
+}
+.wa-chat__ui-item-title {
+  font-weight: var(--wa-chat--font-weight);
+  overflow-wrap: anywhere;
+}
+.wa-chat__ui-link {
+  color: var(--wa-chat--color-accent);
+  text-underline-offset: var(--wa-chat--size-underline-offset);
+}
+.wa-chat__ui-image {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--wa-chat--radius-control);
+}
+.wa-chat__ui-item .wa-chat__ui-image {
+  flex: none;
+  inline-size: var(--wa-chat--size-button);
+  block-size: var(--wa-chat--size-button);
+  object-fit: cover;
+}
+.wa-chat__ui-table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+.wa-chat__ui-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.wa-chat__ui-table caption {
+  text-align: start;
+}
+.wa-chat__ui-table th,
+.wa-chat__ui-table td {
+  padding-block: var(--wa-chat--space-xs);
+  padding-inline: var(--wa-chat--space-md);
+  border-block-end: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
+  text-align: start;
+  vertical-align: top;
+}
+.wa-chat__ui-table th {
+  font-weight: var(--wa-chat--font-weight-strong);
+}
+.wa-chat__ui-table [data-align="end"] {
+  text-align: end;
+}
+.wa-chat__ui-details {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--wa-chat--space-xs) var(--wa-chat--space-xl);
+  margin: 0;
+}
+.wa-chat__ui-detail {
+  display: contents;
+}
+.wa-chat__ui-details dt {
+  color: var(--wa-chat--color-muted);
+}
+.wa-chat__ui-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.wa-chat__ui-notice {
+  border-inline-start: var(--wa-chat--size-accent-border) solid var(--wa-chat--color-accent);
+}
+.wa-chat__ui-notice[data-tone="success"] {
+  border-inline-start-color: var(--wa-chat--color-success);
+}
+.wa-chat__ui-notice[data-tone="warning"],
+.wa-chat__ui-notice[data-tone="error"] {
+  border-inline-start-color: var(--wa-chat--color-danger);
+}
+.wa-chat__ui-notice[data-tone="error"] {
+  background: var(--wa-chat--color-error-bg);
+}
+
+/* ---------- text selection: the quote button and the chips (R-SEL-2, R-SEL-4) ---------- */
+.wa-chat__quote-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wa-chat--space-xs);
+  min-block-size: var(--wa-chat--size-target);
+  padding-block: var(--wa-chat--space-xxs);
+  padding-inline: var(--wa-chat--space-md);
+  border: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
+  border-radius: var(--wa-chat--radius-pill);
+  background: var(--wa-chat--color-bg);
+  color: var(--wa-chat--color-fg);
+  font: inherit;
+  font-size: var(--wa-chat--font-size-small);
+  box-shadow: var(--wa-chat--shadow-card);
+  cursor: pointer;
+}
+.wa-chat__quote-button:focus-visible {
+  outline: var(--wa-chat--size-focus-ring) solid var(--wa-chat--color-focus-ring);
+}
+.wa-chat__quotes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wa-chat--space-xs);
+  margin: 0;
+  margin-block-end: var(--wa-chat--space-sm);
+  padding: 0;
+  list-style: none;
+}
+.wa-chat__quotes[data-sent] {
+  margin-block-end: var(--wa-chat--space-xs);
+}
+.wa-chat__quote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wa-chat--space-xs);
+  padding-block: var(--wa-chat--space-xs);
+  padding-inline: var(--wa-chat--space-sm);
+  border-inline-start: var(--wa-chat--size-accent-border) solid var(--wa-chat--color-quote-highlight);
+  border-radius: var(--wa-chat--radius-control);
+  background: var(--wa-chat--color-soft);
+  color: var(--wa-chat--color-fg);
+  font-size: var(--wa-chat--font-size-small);
+}
+.wa-chat__quote-text {
+  flex: 1;
+  min-inline-size: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.wa-chat__quote-shortened {
+  flex: none;
+  color: var(--wa-chat--color-muted);
+  font-size: var(--wa-chat--font-size-x-small);
+}
+.wa-chat__quote-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--wa-chat--size-target);
+  block-size: var(--wa-chat--size-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--wa-chat--radius-pill);
+  background: transparent;
+  color: var(--wa-chat--color-muted);
+  cursor: pointer;
+}
+.wa-chat__quote-remove:hover {
+  color: var(--wa-chat--color-fg);
+}
+.wa-chat__quote-remove:focus-visible {
+  outline: var(--wa-chat--size-focus-ring) solid var(--wa-chat--color-focus-ring);
+}
+.wa-chat__quote-notice {
+  margin: 0;
+  margin-block-end: var(--wa-chat--space-xs);
+  color: var(--wa-chat--color-muted);
+  font-size: var(--wa-chat--font-size-x-small);
+}
+
+/* The page text behind each pending quote chip (R-SEL-9, D18). Page-level: the chat's private variables do not reach
+   page text, so the colour is the public token (set it on :root), else the system's Mark colour. */
+::highlight(wa-quote) {
+  background-color: var(--wa-chat-color-quote-highlight, Mark);
+  color: inherit;
 }

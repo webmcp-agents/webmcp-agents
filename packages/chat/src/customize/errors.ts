@@ -21,6 +21,21 @@ export const CHAT_ERROR_CODES: readonly ChatErrorCode[] = [
   "max_steps",
   "aborted",
   "run_failed",
+  // the microphone and the voice engines (`VoiceError.code`)
+  "microphone_blocked",
+  "microphone_missing",
+  "microphone_insecure",
+  "microphone_failed",
+  "voice_not_configured",
+  "voice_language_unsupported",
+  "voice_needs_webgpu",
+  "voice_unavailable",
+  "voice_limit",
+  "voice_failed",
+  // read-aloud (`VoiceError.code` from a speaker, or the speech endpoint's refusal)
+  "speech_language",
+  "speech_too_long",
+  "speech_failed",
   "unknown",
 ];
 

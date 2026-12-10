@@ -35,7 +35,7 @@ expect(parts).toContainEqual(
 
 ## Returns
 
-`chatRequest`: a `Request`. `readChatStream`: the parts (`text-delta`, `reasoning`, `tool-call`, `error`, `finish`, else `other`), each with its raw chunk; it rejects with a sentence for a non-stream answer. `withSession`: a `send(req)` that carries the cookie.
+`chatRequest`: a `Request`. `readChatStream`: the parts (`text-delta`, `reasoning`, `tool-call`, `tool-result` and `tool-error` for a call the server answered itself, such as a skill load, `error`, `finish`, else `other`), each with its raw chunk; it rejects with a sentence for a non-stream answer. `withSession`: a `send(req)` that carries the cookie.
 
 ### Also exported
 

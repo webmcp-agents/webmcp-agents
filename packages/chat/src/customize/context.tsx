@@ -5,6 +5,8 @@
 import { createContext, type CSSProperties, type ReactNode, useContext } from "react";
 import { en } from "./en";
 import { createTranslator } from "./translate";
+import type { AgentPart } from "../types";
+import type { ChatUICall } from "../ui/types";
 import type { ChatComponents, ChatMessages, ChatPart, PartProps, Translate } from "./types";
 
 /** What every built-in part reads. */
@@ -17,6 +19,8 @@ export interface ChatContextValue {
   styles: Partial<Record<ChatPart, CSSProperties>>;
   components: Partial<ChatComponents>;
   unstyled: boolean;
+  /** The catalog call behind a tool part, when the chat has a `ui` catalog (`AgentSession.uiCall`). */
+  uiCall?: (part: Extract<AgentPart, { type: "tool" }>) => ChatUICall | undefined;
 }
 
 const fallback: ChatContextValue = {

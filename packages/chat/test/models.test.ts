@@ -9,10 +9,17 @@ import {
   maskProviderKeys,
   modelAvailability,
   ModelUnavailableError,
+  PROVIDERS,
   parseModelId,
+  parseVoiceModelId,
   providerOptionsFor,
+  providersFor,
   type ReasoningLevel,
   resolveModel,
+  resolveRealtimeModel,
+  resolveSpeechModel,
+  resolveTranscriptionModel,
+  voiceModelAvailability,
 } from "../src/server/models";
 
 afterEach(() => {
@@ -20,6 +27,8 @@ afterEach(() => {
   vi.doUnmock("@openrouter/ai-sdk-provider");
   vi.doUnmock("@ai-sdk/openai-compatible");
   vi.doUnmock("@ai-sdk/groq");
+  vi.doUnmock("@ai-sdk/elevenlabs");
+  vi.doUnmock("@ai-sdk/deepgram");
   vi.resetModules();
   vi.unstubAllGlobals();
   _resetModelCache();
@@ -838,5 +847,126 @@ describe("resolveModel: simulated streaming (D16)", () => {
     const openai = new MockLanguageModelV4({ provider: "openai.responses", modelId: "gpt-5.5" });
     vi.doMock("@ai-sdk/openai", () => ({ createOpenAI: () => () => openai }));
     expect((await resolveModel("openai/gpt-5.5", { OPENAI_API_KEY: "k" })).model).toBe(openai);
+  });
+});
+
+// ---------- transcription, speech and realtime models (R-MODEL-18 to R-MODEL-21) ----------
+
+describe("voice models: ids", () => {
+  it("lists, per kind, the providers that offer it", () => {
+    expect(providersFor("transcription")).toEqual(["openai", "google", "xai", "mistral", "groq", "elevenlabs", "deepgram"]);
+    expect(providersFor("speech")).toEqual(["openai", "google", "mistral", "elevenlabs", "deepgram"]);
+    // xAI's credential cannot carry the server's instructions yet (realtimeNotReady): listed as not offering realtime
+    expect(providersFor("realtime")).toEqual(["openai", "google"]);
+  });
+
+  it("keeps an xai/ realtime id parseable but not enabled, naming why, with or without a key", () => {
+    expect(parseVoiceModelId("xai/grok-voice", "realtime").id).toBe("xai/grok-voice");
+    const off = voiceModelAvailability("xai/grok-voice", "realtime", { XAI_API_KEY: "xai-key" });
+    expect(off.enabled).toBe(false);
+    expect(off.message).toMatch(/xAI realtime is not supported yet.*openai or google/s);
+    expect(off.message).not.toContain("xai-key");
+  });
+
+  it("sends the model part unchanged and lower-cases only the prefix", () => {
+    expect(parseVoiceModelId(" ElevenLabs/scribe_v2 ", "transcription")).toEqual({
+      provider: "elevenlabs",
+      model: "scribe_v2",
+      id: "elevenlabs/scribe_v2",
+    });
+    expect(parseVoiceModelId("groq/whisper-large-v3-turbo", "transcription").model).toBe("whisper-large-v3-turbo");
+  });
+
+  it("refuses a provider without that kind of model, naming those that have one", () => {
+    const err = (() => {
+      try {
+        parseVoiceModelId("anthropic/claude-sonnet-5-5", "transcription");
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(err).toBeInstanceOf(ModelUnavailableError);
+    expect(err).toMatchObject({ code: "unsupported_kind" });
+    expect((err as Error).message).toMatch(/Claude \(anthropic\) has no transcription model/);
+    expect((err as Error).message).toMatch(/openai, google, xai, mistral, groq, elevenlabs, deepgram/);
+    expect(() => parseVoiceModelId("mistral/voxtral-mini-latest", "realtime")).toThrow(/Mistral \(mistral\) has no realtime/);
+    expect(() => parseVoiceModelId("groq/playai-tts", "speech")).toThrow(/Groq \(groq\) has no speech model/);
+  });
+
+  it("names the closest provider for a mistyped prefix, as for chat ids", () => {
+    expect(() => parseVoiceModelId("elevnlabs/scribe_v2", "transcription")).toThrow(
+      /Unknown provider "elevnlabs".*Did you mean "elevenlabs"\? \(elevenlabs\/scribe_v2\)/,
+    );
+    expect(() => parseVoiceModelId("scribe_v2", "transcription")).toThrow(/names no provider.*<provider>\/<model>/);
+  });
+});
+
+describe("voice models: availability and resolution", () => {
+  it("names the missing key, and only that key (no gateway fallback)", () => {
+    const off = voiceModelAvailability("deepgram/nova-3", "transcription", { AI_GATEWAY_API_KEY: "g" });
+    expect(off).toMatchObject({ enabled: false, provider: "deepgram", missingEnv: ["DEEPGRAM_API_KEY"], viaGateway: false });
+    expect(off.message).toBe("Set DEEPGRAM_API_KEY on the server to use deepgram/nova-3 as a transcription model.");
+    expect(voiceModelAvailability("deepgram/nova-3", "transcription", { DEEPGRAM_API_KEY: "d" }).enabled).toBe(true);
+  });
+
+  it("transcribes with the provider's own package and key, loaded once per key", async () => {
+    const transcription = vi.fn((id: string) => ({ modelId: id, provider: "elevenlabs.transcription", specificationVersion: "v4" }));
+    const createElevenLabs = vi.fn((_: { apiKey: string }) => ({ transcription }));
+    vi.doMock("@ai-sdk/elevenlabs", () => ({ createElevenLabs }));
+    const a = await resolveTranscriptionModel("elevenlabs/scribe_v2", { ELEVENLABS_API_KEY: "e" });
+    const b = await resolveTranscriptionModel("elevenlabs/scribe_v1", { ELEVENLABS_API_KEY: "e" });
+    expect(a).toMatchObject({ provider: "elevenlabs", model: { modelId: "scribe_v2" } });
+    expect(b.model).toMatchObject({ modelId: "scribe_v1" });
+    expect(createElevenLabs).toHaveBeenCalledTimes(1);
+    expect(createElevenLabs).toHaveBeenCalledWith({ apiKey: "e" });
+  });
+
+  it("speaks with the provider's speech model", async () => {
+    const speech = vi.fn((id: string) => ({ modelId: id, provider: "openai.speech", specificationVersion: "v4" }));
+    vi.doMock("@ai-sdk/openai", () => ({ createOpenAI: () => ({ speech }) }));
+    const r = await resolveSpeechModel("openai/gpt-4o-mini-tts", { OPENAI_API_KEY: "k" });
+    expect(r).toMatchObject({ provider: "openai", model: { modelId: "gpt-4o-mini-tts" } });
+  });
+
+  it("hands back the realtime factory and the provider-side model, never the key", async () => {
+    const getToken = vi.fn(async ({ model }: { model: string }) => ({ token: "ek_short", url: `wss://x/${model}`, expiresAt: 1 }));
+    const experimental_realtime = Object.assign((id: string) => ({ modelId: id }), { getToken });
+    vi.doMock("@ai-sdk/openai", () => ({ createOpenAI: () => ({ experimental_realtime }) }));
+    const { realtime, model, provider } = await resolveRealtimeModel("openai/gpt-realtime", { OPENAI_API_KEY: "sk-secret-key-123" });
+    expect({ model, provider }).toEqual({ model: "gpt-realtime", provider: "openai" });
+    const token = await realtime.getToken({ model });
+    expect(JSON.stringify(token)).not.toContain("sk-secret-key-123");
+  });
+
+  it("rejects with the key or the package named, for the server log", async () => {
+    await expect(resolveTranscriptionModel("deepgram/nova-3", {})).rejects.toMatchObject({
+      code: "missing_env",
+      message: /DEEPGRAM_API_KEY/,
+    });
+    vi.doMock("@ai-sdk/deepgram", () => {
+      throw Object.assign(new Error("Cannot find package '@ai-sdk/deepgram'"), { code: "ERR_MODULE_NOT_FOUND" });
+    });
+    const err = await resolveTranscriptionModel("deepgram/nova-3", { DEEPGRAM_API_KEY: "d" }).catch((e) => e);
+    expect(err).toBeInstanceOf(ModelUnavailableError);
+    expect(err).toMatchObject({ code: "missing_package", message: /Install @ai-sdk\/deepgram on the server/ });
+  });
+
+  it("masks the speech providers' keys too", () => {
+    const key = "el_0123456789abcdef";
+    expect(maskProviderKeys(`bad key ${key}`, { ELEVENLABS_API_KEY: key })).toBe("bad key [REDACTED]");
+  });
+});
+
+describe("voice models leave chat ids as they were (R-MODEL-21)", () => {
+  it("a speech-only prefix is still a gateway id for chat, and the provider lists are unchanged", () => {
+    expect(parseModelId("elevenlabs/some-model")).toEqual({
+      provider: "gateway",
+      model: "elevenlabs/some-model",
+      id: "elevenlabs/some-model",
+    });
+    expect(PROVIDERS.elevenlabs!.load).toBeUndefined();
+    expect(modelAvailability("meta/llama-4", {}).message).toMatch(
+      /pick a provider: anthropic, openai, google, deepseek, xai, mistral, openrouter, humain, groq\.$/,
+    );
   });
 });

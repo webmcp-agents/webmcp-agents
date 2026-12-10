@@ -5,8 +5,11 @@
  */
 import { en } from "../customize/en";
 import type { ChatErrorCode } from "../customize/types";
-import { isCancelled } from "../shared";
-import type { AgentMessage, AgentPart, AgentStreamPart, ToolCallState } from "../types";
+import { isCancelled, LIMITS } from "../shared";
+import type { AgentMessage, AgentPart, AgentStreamPart, QuoteInput, QuotePart, ToolCallState } from "../types";
+
+/** An assistant message the person cut short (voice barge-in): `interrupted` rides on the stored message. */
+type MaybeInterrupted = AgentMessage & { interrupted?: true };
 
 /** The last run's failure, with a code the widget can explain (offline, rate limited…). */
 export interface SessionError {
@@ -27,16 +30,44 @@ export interface SessionState {
 
 /** What can happen to a session. */
 export type SessionAction =
-  /** `page`: the path the person sent it from (see `AgentMessage.page`). */
-  | { type: "send"; id: string; text: string; page?: string }
+  /**
+   * `page`: the path the person sent it from (see `AgentMessage.page`). `quotes`: passages the person quoted, in the
+   * order they were added; they go before the text part.
+   */
+  | { type: "send"; id: string; text: string; page?: string; quotes?: readonly QuoteInput[] }
   /** A run is over (answered, stopped or failed): the path the page is on now goes on its last message. */
   | { type: "ended"; page?: string }
   /** `within`: the id of the `delegate_to_*` call whose sub-agent run this part belongs to (rendered nested). */
   | { type: "part"; part: AgentStreamPart; within?: string }
-  /** A core agent event about a running tool, matched by tool name (calls run one at a time). */
-  | { type: "toolPhase"; name: string; state: "running" | "awaiting-confirmation"; prompt?: string }
+  /**
+   * A running call changed phase: from core's agent events (`park` / `start`, matched by tool name: calls run one at
+   * a time), or from the session for a call the chat answers (`awaiting-answer`, matched by `id`). With `id`, only
+   * that call changes.
+   */
+  | {
+      type: "toolPhase";
+      name: string;
+      id?: string;
+      state: "running" | "awaiting-confirmation" | "awaiting-answer";
+      prompt?: string;
+      /** With `awaiting-confirmation`: core's confirm gate parked it, so the chat may show Confirm and Decline. */
+      confirm?: true;
+    }
   /** The done call `id` was confirm-gated or destructive: the chat never restores to before it (`canRestoreTo`). */
   | { type: "committed"; id: string }
+  /**
+   * Voice mode: the person's words, as a voice engine whose model runs elsewhere transcribed them (`VoiceTranscript.user`).
+   * A new `id` opens a user message (before the message `before` when given: a transcription that arrived after the
+   * reply it belongs to had started); a known `id` has its text replaced. Never changes `status`.
+   */
+  | { type: "voiceUser"; id: string; text: string; page?: string; before?: string }
+  /** The assistant message `id` was cut short by the person (barge-in): kept as it is, marked so the model is told. */
+  | { type: "interrupted"; id: string }
+  /**
+   * A voice engine's reply failed (`VoiceTranscript.endReply({ error })`): shown as the session's error. Unlike an
+   * `error` part it cancels nothing: a page tool the session started still finishes and shows its result.
+   */
+  | { type: "voiceError"; error: SessionError }
   | { type: "stop" }
   /** Run again from the interrupted turn's last finished tool call (see `resumable`); what came after it goes. */
   | { type: "retry" }
@@ -48,7 +79,8 @@ export type SessionAction =
 export const initialSession: SessionState = { messages: [], status: "idle" };
 
 type ToolPart = Extract<AgentPart, { type: "tool" }>;
-const OPEN: readonly ToolCallState[] = ["running", "awaiting-confirmation"];
+/** Calls not finished yet: Stop, a reload and an error cancel them. */
+const OPEN: readonly ToolCallState[] = ["running", "awaiting-confirmation", "awaiting-answer"];
 
 /** Every tool part, nested sub-agent runs included, in document order. */
 export function allToolParts(messages: readonly AgentMessage[]): ToolPart[] {
@@ -103,7 +135,7 @@ const cancelOpen = (messages: AgentMessage[]): AgentMessage[] =>
   updateTools(
     messages,
     (p) => OPEN.includes(p.state),
-    () => ({ state: "cancelled", prompt: undefined }),
+    () => ({ state: "cancelled", prompt: undefined, confirm: undefined }),
   );
 
 /**
@@ -164,7 +196,14 @@ function applyPart(state: SessionState, part: AgentStreamPart): SessionState {
         messages: updateTools(
           messages,
           (p) => p.id === part.id,
-          () => ({ state: "done", output: part.output, prompt: undefined }),
+          () => {
+            // An adapter that hands a cancelled call's output back as a result (rather than as `tool-error`, as the
+            // cloud adapter does): the card still says the person declined or moved on, not that it ran.
+            const error = part.output.isError ? part.output.content.map((c) => (c.type === "text" ? c.text : "")).join("\n") : "";
+            return isCancelled(error)
+              ? { state: "cancelled", error, prompt: undefined, confirm: undefined }
+              : { state: "done", output: part.output, prompt: undefined, confirm: undefined };
+          },
         ),
       };
     case "tool-error":
@@ -173,7 +212,7 @@ function applyPart(state: SessionState, part: AgentStreamPart): SessionState {
         messages: updateTools(
           messages,
           (p) => p.id === part.id,
-          () => ({ state: isCancelled(part.error) ? "cancelled" : "error", error: part.error, prompt: undefined }),
+          () => ({ state: isCancelled(part.error) ? "cancelled" : "error", error: part.error, prompt: undefined, confirm: undefined }),
         ),
       };
     case "step-start":
@@ -212,11 +251,35 @@ function applyWithin(state: SessionState, within: string, part: AgentStreamPart)
   };
 }
 
-/** A message the person sent from `page` (see `AgentMessage.page`): what `send` adds, and what the session runs. */
-export const userMessage = (id: string, text: string, page?: string): AgentMessage => ({
+/** A quote's own fields only (a caller's object may carry more, e.g. a `type` or an id of its own). */
+const quoteFields = (q: QuoteInput): QuoteInput => ({
+  text: q.text,
+  ...(q.shortened && { shortened: true as const }),
+  ...(q.source && { source: { path: q.source.path } }),
+});
+
+/**
+ * Quotes as a message may carry them (`LIMITS`): empty ones dropped, at most `LIMITS.quotes`, each cut to
+ * `LIMITS.quote` characters and then marked `shortened`, so a request never fails the server's limits.
+ */
+function capQuotes(quotes: readonly QuoteInput[] | undefined): QuoteInput[] {
+  return (quotes ?? [])
+    .filter((q) => typeof q?.text === "string" && q.text.trim() !== "")
+    .slice(0, LIMITS.quotes)
+    .map((q) => {
+      const fields = quoteFields(q);
+      return fields.text.length > LIMITS.quote ? { ...fields, text: fields.text.slice(0, LIMITS.quote), shortened: true } : fields;
+    });
+}
+
+/**
+ * A message the person sent from `page` (see `AgentMessage.page`): what `send` adds, and what the session runs. Its
+ * quotes (capped, see `capQuotes`) come first, in the order given, then the text part.
+ */
+export const userMessage = (id: string, text: string, page?: string, quotes?: readonly QuoteInput[]): AgentMessage => ({
   id,
   role: "user",
-  parts: [{ type: "text", text }],
+  parts: [...capQuotes(quotes).map((q): QuotePart => ({ type: "quote", ...q })), { type: "text", text }],
   ...(page && { page }),
 });
 
@@ -226,7 +289,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case "send":
       return {
         status: "streaming",
-        messages: [...state.messages, userMessage(action.id, action.text, action.page)],
+        messages: [...state.messages, userMessage(action.id, action.text, action.page, action.quotes)],
       };
     case "ended": {
       const last = state.messages.at(-1);
@@ -236,16 +299,19 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case "part":
       return action.within ? applyWithin(state, action.within, action.part) : applyPart(state, action.part);
     case "toolPhase": {
-      // the newest open call of that tool (a sub-agent's nested calls included)
-      const open = allToolParts(state.messages).filter((p) => p.name === action.name && OPEN.includes(p.state));
+      // that call, or the newest open call of that tool (a sub-agent's nested calls included)
+      const open = allToolParts(state.messages).filter(
+        (p) => (action.id === undefined ? p.name === action.name : p.id === action.id) && OPEN.includes(p.state),
+      );
       const target = open.at(-1);
-      if (!target || (target.state === action.state && target.prompt === action.prompt)) return state;
+      const confirm = action.state === "awaiting-confirmation" ? action.confirm : undefined;
+      if (!target || (target.state === action.state && target.prompt === action.prompt && target.confirm === confirm)) return state;
       return {
         ...state,
         messages: updateTools(
           state.messages,
           (p) => p === target,
-          () => ({ state: action.state, prompt: action.prompt }),
+          () => ({ state: action.state, prompt: action.prompt, confirm }),
         ),
       };
     }
@@ -257,6 +323,33 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       );
       return messages === state.messages ? state : { ...state, messages };
     }
+    case "voiceUser": {
+      const at = state.messages.findIndex((m) => m.id === action.id);
+      if (at !== -1) {
+        const current = state.messages[at]!;
+        const parts = current.parts.filter((p) => p.type !== "text");
+        if (current.parts.some((p) => p.type === "text" && p.text === action.text)) return state;
+        const next = [...state.messages];
+        next[at] = { ...current, parts: [...parts, { type: "text", text: action.text }] };
+        return { ...state, messages: next };
+      }
+      const message = userMessage(action.id, action.text, action.page);
+      const before = action.before === undefined ? -1 : state.messages.findIndex((m) => m.id === action.before);
+      const messages =
+        before === -1 ? [...state.messages, message] : [...state.messages.slice(0, before), message, ...state.messages.slice(before)];
+      return { ...state, messages };
+    }
+    case "interrupted": {
+      let changed = false;
+      const messages = state.messages.map((m) => {
+        if (m.id !== action.id || m.role !== "assistant" || (m as MaybeInterrupted).interrupted) return m;
+        changed = true;
+        return { ...m, interrupted: true } as MaybeInterrupted;
+      });
+      return changed ? { ...state, messages } : state;
+    }
+    case "voiceError":
+      return { ...state, status: "error", error: action.error };
     case "stop":
       return { ...state, status: "idle", messages: cancelOpen(state.messages) };
     case "retry":

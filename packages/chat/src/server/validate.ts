@@ -18,10 +18,27 @@ const providerMetadata = z
 const toolOutput = z.object({
   content: z.array(z.object({ type: z.string() }).loose()).max(20),
   isError: z.boolean().optional(),
+  /** MCP structured output (a catalog answer's `{ outcome, value }`, a coded error), capped like a schema. */
+  structuredContent: z
+    .record(z.string(), z.unknown())
+    .refine(
+      (c) => JSON.stringify(c).length <= LIMITS.structuredContentBytes,
+      `Structured content is at most ${LIMITS.structuredContentBytes} bytes`,
+    )
+    .optional(),
+});
+
+/** A passage the person quoted (`QuotePart`): the text capped, the source only a path (the handler checks its origin). */
+const quotePart = z.object({
+  type: z.literal("quote"),
+  text: z.string().max(LIMITS.quote),
+  shortened: z.literal(true).optional(),
+  source: z.object({ path: z.string().max(2000) }).optional(),
 });
 
 const part = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string().max(LIMITS.text) }),
+  quotePart,
   z.object({
     type: z.literal("reasoning"),
     text: z.string().max(LIMITS.reasoning),
@@ -32,7 +49,7 @@ const part = z.discriminatedUnion("type", [
     id: z.string().min(1).max(128),
     name: z.string().regex(TOOL_NAME),
     input: z.unknown(),
-    state: z.enum(["running", "awaiting-confirmation", "done", "error", "cancelled"]),
+    state: z.enum(["running", "awaiting-confirmation", "awaiting-answer", "done", "error", "cancelled"]),
     output: toolOutput.optional(),
     error: z.string().max(LIMITS.text).optional(),
     prompt: z.string().max(LIMITS.text).optional(),
@@ -40,11 +57,14 @@ const part = z.discriminatedUnion("type", [
   }),
 ]);
 
-const message = z.object({
-  id: z.string().min(1).max(64),
-  role: z.enum(["user", "assistant"]),
-  parts: z.array(part).max(LIMITS.parts),
-});
+const message = z
+  .object({
+    id: z.string().min(1).max(64),
+    role: z.enum(["user", "assistant"]),
+    parts: z.array(part).max(LIMITS.parts),
+  })
+  .refine((m) => m.parts.filter((p) => p.type === "quote").length <= LIMITS.quotes, `A message carries at most ${LIMITS.quotes} quotes`)
+  .refine((m) => m.role === "user" || m.parts.every((p) => p.type !== "quote"), "Only user messages carry quotes");
 
 const tool = z.object({
   name: z.string().regex(TOOL_NAME, "Tool names are 1-128 letters, digits, _ . or -"),

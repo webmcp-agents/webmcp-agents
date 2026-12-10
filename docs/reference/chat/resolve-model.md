@@ -10,15 +10,13 @@ Turns one string, `"<provider>/<model>"`, into an AI SDK `LanguageModel` for any
 
 ```ts
 import {
-  checkModel,
-  displayName,
-  listModels,
-  ModelUnavailableError,
-  modelAvailability,
-  parseModelId,
-  PROVIDERS,
-  providerOptionsFor,
-  resolveModel,
+  checkModel, displayName, listModels, ModelUnavailableError, modelAvailability, parseModelId,
+  PROVIDERS, providerOptionsFor, resolveModel,
+} from "@webmcp-agents/chat/server";
+// voice models: transcription, speech, realtime
+import {
+  parseVoiceModelId, providersFor, resolveRealtimeModel, resolveSpeechModel,
+  resolveTranscriptionModel, voiceModelAvailability,
 } from "@webmcp-agents/chat/server";
 ```
 
@@ -26,17 +24,12 @@ The types:
 
 ```ts
 import type {
-  CheckModelOptions,
-  KnownModelId,
-  ModelAvailability,
-  ModelCatalogEntry,
-  ModelCheck,
-  ModelId,
-  ParsedModelId,
-  ProviderOptions,
-  ProviderSpec,
-  ReasoningLevel,
+  CheckModelOptions, KnownModelId, ModelAvailability, ModelCatalogEntry, ModelCheck, ModelId,
+  ParsedModelId, ProviderOptions, ProviderSpec, ReasoningLevel,
 } from "@webmcp-agents/chat/server";
+import type { ProviderSpeechModel, ProviderTranscriptionModel, VoiceModelKind } from "@webmcp-agents/chat/server";
+import type { RealtimeModelId, SpeechModelId, TranscriptionModelId } from "@webmcp-agents/chat/server";
+import type { KnownRealtimeModelId, KnownSpeechModelId, KnownTranscriptionModelId } from "@webmcp-agents/chat/server";
 ```
 
 `ModelId` and `KnownModelId` are also exported from `@webmcp-agents/chat/agent`.
@@ -87,8 +80,9 @@ Option names were checked against the installed SDKs on 2026-11-08 (`@ai-sdk/ope
 | Field | Description |
 |---|---|
 | `id`, `pkg`, `envKey`, `label` | The prefix, the optional peer package, the key's env var and a readable name. |
+| `load(apiKey)` | Loads the package and returns a `(modelId) => LanguageModel` factory. Absent for a provider with no chat models (`elevenlabs`, `deepgram`): its prefix is then not a chat provider, so a chat id with it still goes to the gateway. |
+| `transcription(apiKey)`, `speech(apiKey)`, `realtime(apiKey)` | Optional. Load the package and return the transcription factory, the speech factory, or the realtime factory (`getToken`), for the voice resolvers below. A provider without one has no model of that kind. |
 | `gateway` | Whether a slash id with this prefix may fall back to the AI Gateway when the provider's key is missing. Default `true`; `openrouter`, `groq` and `humain` set `false`, because their ids name models in their own catalogs. |
-| `load(apiKey)` | Loads the package and returns a `(modelId) => LanguageModel` factory. |
 | `models(apiKey, signal)` | Optional. The provider's model list for this key, as `ModelCatalogEntry[]` (`{ id, tools?, streaming?, chat?, maxOutputTokens? }`, the provider's own ids), for `listModels` and `checkModel`. Set for `groq` and `humain`; without it a provider's ids are `unverified`. |
 | `reasoning(level, model?)` | The `providerOptions` entry for a `ReasoningLevel`, or `undefined` to send nothing. `model` is the provider-side id (`openai/gpt-oss-120b` for `groq/openai/gpt-oss-120b`), `undefined` when the caller passed no id: a host that serves many model families can answer per model, and one that can't tell sends nothing, so the provider's default applies. A spec that ignores `model` is still valid. |
 
@@ -96,6 +90,39 @@ Option names were checked against the installed SDKs on 2026-11-08 (`@ai-sdk/ope
 
 - **HUMAIN Node** is reached over Chat Completions only. A model that requires the Responses or Messages API (Node answers 400 `…_api_required`) is not supported yet, and the model must support tool calling. A model that does not stream works: `resolveModel` wraps it with the AI SDK's `simulateStreamingMiddleware()`, so its text arrives in one piece while tool calls and reasoning are still their own parts. It knows from the cached model list (`supports_streaming: false`; it never fetches the list itself), or, before the list is known, from Node's 400 `non_stream_required` to a streamed request: that step is then served once more without streaming, and the model is simulated from the start for the rest of the process. Any other error is returned as is. Groq models get the same fallback; other providers' models are returned unwrapped.
 - **Groq**'s lower tiers cap tokens per minute. A page with many tools (or a long conversation) can exceed it on one request: Groq answers 413 and the chat says the request is too large. Fewer tools per agent ([`defineWebAgent`](./define-web-agent.md)'s `tools`, or the handler's `tools` allowlist) or a higher tier fixes it.
+
+### Voice models
+
+Speech to text, text to speech and realtime credentials resolve the same `"<provider>/<model>"` way, through the
+provider's own package and key only: there is no gateway fallback for them.
+
+| Prefix | Package | Env var | Transcription | Speech | Realtime |
+|---|---|---|---|---|---|
+| `openai/` | `@ai-sdk/openai` | `OPENAI_API_KEY` | yes (`openai/gpt-4o-transcribe`) | yes (`openai/gpt-4o-mini-tts`) | yes (`openai/gpt-realtime`) |
+| `google/` | `@ai-sdk/google` | `GOOGLE_GENERATIVE_AI_API_KEY` | yes | yes | yes |
+| `xai/` | `@ai-sdk/xai` | `XAI_API_KEY` | yes | no | yes |
+| `mistral/` | `@ai-sdk/mistral` | `MISTRAL_API_KEY` | yes (`mistral/voxtral-mini-transcribe-latest`) | yes | no |
+| `groq/` | `@ai-sdk/groq` | `GROQ_API_KEY` | yes (`groq/whisper-large-v3-turbo`) | no | no |
+| `elevenlabs/` | `@ai-sdk/elevenlabs` | `ELEVENLABS_API_KEY` | yes (`elevenlabs/scribe_v2`) | yes (`elevenlabs/eleven_flash_v2_5`) | no |
+| `deepgram/` | `@ai-sdk/deepgram` | `DEEPGRAM_API_KEY` | yes (`deepgram/nova-3`) | yes (`deepgram/aura-2`) | no |
+
+xAI's speech factory takes no model id, and Mistral's realtime sessions are created and closed by the server itself,
+so neither has a loader. `elevenlabs/` and `deepgram/` are voice-only: they are not chat prefixes.
+
+| Function | Description |
+|---|---|
+| `resolveTranscriptionModel(id, env)` | `{ model, provider }`: a transcription model for `transcribe({ model, audio })` from `ai`. |
+| `resolveSpeechModel(id, env)` | `{ model, provider }`: a speech model for `generateSpeech({ model, text, voice })`. |
+| `resolveRealtimeModel(id, env)` | `{ realtime, model, provider }`: the realtime factory with the server's key and the provider-side id. `realtime.getToken({ model, sessionConfig, expiresAfterSeconds })` mints the short-lived credential the browser connects with; the key never leaves the server. |
+| `voiceModelAvailability(id, kind, env)` | `ModelAvailability`, offline, like `modelAvailability`: `message` is `Set ELEVENLABS_API_KEY on the server to use elevenlabs/scribe_v2 as a transcription model.` |
+| `parseVoiceModelId(id, kind)` | `ParsedModelId`, or a `ModelUnavailableError` that says what to write instead: `unknown_provider` for a bare id or an unknown prefix (`Did you mean "elevenlabs"?`), `unsupported_kind` for a provider without that kind (`Claude (anthropic) has no transcription model. Providers with a transcription model: openai, google, xai, mistral, groq, elevenlabs, deepgram.`). |
+| `providersFor(kind)` | The prefixes that offer `"transcription"`, `"speech"` or `"realtime"`, in `PROVIDERS` order. |
+
+The three resolvers reject with `missing_env` or `missing_package` like `resolveModel`, load a package once per key,
+and type their ids as `TranscriptionModelId`, `SpeechModelId` and `RealtimeModelId` (known ids offered, any string
+accepted). The known ids are `KnownTranscriptionModelId`, `KnownSpeechModelId` and `KnownRealtimeModelId`, hand-kept
+from each provider package's own list like `KnownModelId`; the realtime ones are OpenAI's (`openai/gpt-realtime`,
+`openai/gpt-realtime-mini`).
 
 ### The other functions
 
@@ -126,7 +153,7 @@ provider either way. In development, the chat's error for a model the provider d
 
 ## Returns
 
-`resolveModel` resolves to `{ model: LanguageModel; provider: string }`. It rejects with a `ModelUnavailableError` (`code`: `"missing_env"`, `"missing_package"` or `"unknown_provider"`) when the key is missing, the package is not installed (`"Install @ai-sdk/openai on the server to use openai/gpt-5.5 …"`) or the prefix is unknown and no gateway key is set.
+`resolveModel` resolves to `{ model: LanguageModel; provider: string }`. It rejects with a `ModelUnavailableError` (`code`: `"missing_env"`, `"missing_package"` or `"unknown_provider"`; the voice resolvers add `"unsupported_kind"`) when the key is missing, the package is not installed (`"Install @ai-sdk/openai on the server to use openai/gpt-5.5 …"`) or the prefix is unknown and no gateway key is set.
 
 ## Notes
 

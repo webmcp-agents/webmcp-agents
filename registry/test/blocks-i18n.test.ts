@@ -12,7 +12,21 @@ import { describe, expect, it } from "vitest";
 import { CHAT_PARTS } from "../../packages/chat/src/customize/parts";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const BLOCKS = ["agent-chat", "agent-tool", "agent-subagent", "agent-reasoning", "agent-model-selector"];
+const BLOCKS = [
+  "agent-chat",
+  "agent-tool",
+  "agent-subagent",
+  "agent-reasoning",
+  "agent-model-selector",
+  "agent-ui",
+  "agent-live-waveform",
+  "agent-waveform",
+  "agent-bar-visualizer",
+  "agent-voice-button",
+  "agent-mic-selector",
+  "agent-speech-input",
+  "agent-conversation-bar",
+];
 const READ = new Set(["aria-label", "placeholder", "title", "alt"]);
 
 /** Every string a person could read that the block wrote itself: JSX text, read attributes, string children. */
@@ -55,7 +69,15 @@ describe("registry blocks: every string from the chat's catalog", () => {
     expect(source).toMatch(/useAgentChat\(\{[\s\S]*?messages,[\s\S]*?locale,[\s\S]*?\}\)/);
     expect(source).toMatch(/dir=\{directionOf\(t\.locale\)\}/);
     // the standalone blocks fall back to English through the same translator
-    for (const block of ["agent-tool", "agent-subagent", "agent-reasoning", "agent-model-selector"]) {
+    for (const block of [
+      "agent-tool",
+      "agent-subagent",
+      "agent-reasoning",
+      "agent-model-selector",
+      "agent-mic-selector",
+      "agent-speech-input",
+      "agent-conversation-bar",
+    ]) {
       expect(readFileSync(join(here, "..", "default", block, `${block}.tsx`), "utf8"), block).toContain("createTranslator()");
     }
   });

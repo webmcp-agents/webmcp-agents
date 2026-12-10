@@ -20,8 +20,12 @@ export type AgentEvent =
    * field has no `from`: its previous value never reaches listeners, so restore leaves it as it is.
    */
   | { type: "fill"; tool: string; field: string; value: FieldValue; from?: FieldValue; control?: FieldControl }
-  /** The tool is waiting for the user (the browser paused on a submit button, or the page asked them something). */
-  | { type: "park"; tool: string; prompt: string }
+  /**
+   * The tool is waiting for the user (the browser paused on a submit button, or the page asked them something).
+   * `confirm`: set only by the confirm gate of a `requireConfirmation` tool, so the person can also confirm or decline
+   * it from library UI (`CONFIRM_ATTR` / `DECLINE_ATTR`); absent for `waitingForUser` and a paused declarative form.
+   */
+  | { type: "park"; tool: string; prompt: string; confirm?: true }
   /** The tool answered the agent. `ms` is measured from the run's start. */
   | { type: "result"; tool: string; result: unknown; ms: number }
   | { type: "error"; tool: string; error: string; ms: number }

@@ -5,7 +5,7 @@
  * a bad call per step, a step budget, and a timeout per generation.
  */
 import type { AgentMessage, AgentRunRequest, AgentStreamPart } from "@webmcp-agents/chat";
-import { buildLocalSystemPrompt, textOf, toChatTemplateMessages } from "./prompt";
+import { buildLocalSystemPrompt, hasQuotes, MIN_QUOTE_BUDGET, QUOTE_BUDGET, textOf, toChatTemplateMessages, userTurnText } from "./prompt";
 import { type ParsedCall, parseToolCalls } from "./tool-call-parser";
 import { rankTools, validateArgs } from "./tools";
 import type { ChatTurn, CompactTool, GenerateRequest, GenerateResult, LocalProvider } from "./types";
@@ -128,6 +128,7 @@ export async function* runLocalAgent(
   const delegation = (req.agent?.agents.length ?? 0) > 0;
   const query = lastUserText(req.messages);
   const format = provider.callFormat ?? "tags";
+  const quoted = hasQuotes(req.messages);
   const turns: ChatTurn[] = toChatTemplateMessages(req.messages, format);
   // Retry resumes an interrupted turn after its last finished call: carry on from that result, don't start over.
   if (turns.at(-1)?.role === "tool") turns.push({ role: "user", content: continuePrompt(query) });
@@ -172,6 +173,7 @@ export async function* runLocalAgent(
         format,
         instructions,
         delegation,
+        quoted,
       });
       if (!provider.fits || (await provider.fits({ system, messages: turns, tools }).catch(() => true))) {
         fitted = true;
@@ -179,11 +181,26 @@ export async function* runLocalAgent(
       }
     }
     // still too long: drop the oldest turns (the newest user turn always stays)
-    while (!fitted && provider.fits) {
-      const from = turns.findIndex((t, i) => i > 0 && t.role === "user");
-      if (from === -1) break;
-      turns.splice(0, from);
-      fitted = await provider.fits({ system, messages: turns, tools }).catch(() => true);
+    const dropOldest = async () => {
+      while (!fitted && provider.fits) {
+        const from = turns.findIndex((t, i) => i > 0 && t.role === "user");
+        if (from === -1) break;
+        turns.splice(0, from);
+        fitted = await provider.fits({ system, messages: turns, tools }).catch(() => true);
+      }
+    };
+    await dropOldest();
+    // and still too long with quotes: shorten them (the person's own words stay whole) before giving up
+    const lastUser = req.messages.findLast((m) => m.role === "user");
+    if (!fitted && quoted && provider.fits && lastUser) {
+      const full = userTurnText(lastUser, QUOTE_BUDGET);
+      const short = userTurnText(lastUser, MIN_QUOTE_BUDGET);
+      const at = turns.findIndex((t) => t.role === "user" && t.content === full);
+      if (at >= 0 && short !== full) {
+        turns[at] = { role: "user", content: short };
+        fitted = await provider.fits({ system, messages: turns, tools }).catch(() => true);
+        await dropOldest();
+      }
     }
     if (!fitted) return yield { type: "error", error: TOO_LONG };
     const names = new Set(tools.map((t) => t.name));
