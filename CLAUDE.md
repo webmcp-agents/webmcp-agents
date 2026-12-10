@@ -156,6 +156,10 @@ packages/testing/       @webmcp-agents/testing: the Vitest kit the repo's own te
                         (shell until phase 5). A devDependency of the root only (core ↔ testing would be a Turbo cycle)
 capture/                the docs media harness: playwright.config.ts (webServer for the four apps; stills, mobile, clips
                         projects), *.capture.ts, encode.mjs (ffmpeg → docs/media, budgets: clips ≤ 1.5 MB, hero.gif ≤ 3 MB)
+brand/                  the brand's source files (README.md: the mark "W A ▸", colours, rules, and which site file is made from
+                        which): mark and logo SVGs, icon.svg (favicons), avatar.svg (app icons), og.svg and the GitHub pictures.
+                        The site's copies are apps/docs/public/logo.svg, the favicon set, public/metadata/og.png, and the two
+                        path constants in apps/docs/components/ui/opendesigns-logo.tsx: change them together
 docs/observability/     the telemetry docs and its only API pages: overview, installation/ (one six-step page per backend, like Get
                         started's one per framework; the backend picked there carries to every later page), then the APIs one numbered
                         page each (option tables generated from packages/telemetry types), privacy, collector. Each backend fact is

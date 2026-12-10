@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">
+  <img src="brand/logo-light.svg" alt="WebMCP Agents" width="380">
+</picture>
+
 # webmcp-agents
 
 **Let AI agents use your web app, and let your users watch them do it.**
