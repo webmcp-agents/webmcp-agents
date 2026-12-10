@@ -27,7 +27,7 @@ If a phase needs to change a contract here, update this file in the same commit.
 | 15 | `15-docs-framework-first.md` | docs that start with your framework and stay in it: Get started (Introduction, Installation per framework), a ten-page Build path, Concepts, More, Examples; framework views (`<View>`), compiled examples in `docs/_examples`, one reference template, a docs check. Four steps: A foundation and one slice (2026-11-09), B the Build path, C reference, D concepts, more, examples and links | 14 | Medium |
 | 17 | chat restore (full rewind) | Cursor-like conversation restore in `@webmcp-agents/chat`: `session.restore(userMessageId)` truncates the thread, auto-restores field fills from an in-memory journal, and runs optional per-tool `defineWebTool({ revert })` newest-first. Distinct from a field undo toast. Library API + AgentChat/registry Restore control; examples wire `revert` on mutating tools | 5, 14 | Medium |
 | 18 | `openspec/changes/add-observability-chat-theming-testing-tooling/` (0.5.0) | six capabilities: repo tooling (Knip, konsistent), data redaction (`core/redact`), the testing kit (`@webmcp-agents/testing`), chat customization (theme, messages, `ar`/`es`, slots, RTL), run telemetry in the chat, and OpenTelemetry export (`@webmcp-agents/telemetry`). Plan, specs and per-phase notes live in the OpenSpec change, not here | 17 | High |
-| 19 | `openspec/changes/add-voice-hitl-skills-selection/` (0.7.0) | five chat features: human in the loop (confirm or decline a parked tool in the chat), a UI catalog (`ask_*` / `show_*` components the agent renders in the chat, `@webmcp-agents/chat/ui`), text selection (quote the page into a message), agent skills (`SKILL.md` folders and remote skills, loaded on the server), and voice (dictation, read-aloud, voice mode with three engines) in the new `@webmcp-agents/voice`. Plan, specs and per-group notes live in the OpenSpec change | 18 | High |
+| 19 | `openspec/changes/archive/2026-12-10-add-voice-hitl-skills-selection/` (0.7.0) | five chat features: human in the loop (confirm or decline a parked tool in the chat), a UI catalog (`ask_*` / `show_*` components the agent renders in the chat, `@webmcp-agents/chat/ui`), text selection (quote the page into a message), agent skills (`SKILL.md` folders and remote skills, loaded on the server), and voice (dictation, read-aloud, voice mode with three engines) in the new `@webmcp-agents/voice`. Plan, specs and per-group notes live in the OpenSpec change | 18 | High |
 
 Phases 3 and 5 are independent of each other and may run in parallel after Phase 2.
 Phase 7's static-deploy half can run any time after Phase 4; the `/api/chat` half needs Phase 5.
@@ -484,7 +484,7 @@ The 0.4.0 chat names (`--wa-chat-*` variables, `data-wa-part` values) keep worki
 `docs/testing/`, `docs/security/redaction.mdx`, `docs/more/chat-theming.mdx`, `docs/more/chat-localization.mdx`) and
 `docs/reference/<pkg>/` are the reference for every option.
 
-### 0.7.0 contracts (`openspec/changes/add-voice-hitl-skills-selection/`)
+### 0.7.0 contracts (`openspec/changes/archive/2026-12-10-add-voice-hitl-skills-selection/`)
 
 New package: `@webmcp-agents/voice` (in the changeset `fixed` group) with four entries: `.`, `/local`, `/realtime`,
 `/elevenlabs`. New entry: `@webmcp-agents/chat/ui`. All additive; the one visible change for existing pages is Confirm and

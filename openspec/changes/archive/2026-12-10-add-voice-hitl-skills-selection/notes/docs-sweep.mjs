@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Docs sweep for add-voice-hitl-skills-selection (task 13.5, D41 and the proposal's Impact section). Reads files only.
 //
-//   node openspec/changes/add-voice-hitl-skills-selection/notes/docs-sweep.mjs [--tag <git ref>]
+//   node openspec/changes/archive/2026-12-10-add-voice-hitl-skills-selection/notes/docs-sweep.mjs [--tag <git ref>]
 //
 // Reports:
 // 1. every page D41 and Impact name: missing, or not in its folder's meta.ts `pages` (a folder without `pages` orders
@@ -19,7 +19,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-const root = resolve(import.meta.dirname, "../../../..");
+const root = resolve(import.meta.dirname, "../../../../..");
 const tagArg = process.argv.indexOf("--tag");
 const TAG = tagArg > 0 ? process.argv[tagArg + 1] : "@webmcp-agents/chat@0.6.0";
 const docs = join(root, "docs");
