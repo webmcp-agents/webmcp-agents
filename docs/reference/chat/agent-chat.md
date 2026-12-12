@@ -82,6 +82,7 @@ element inside carries `data-wa-part` and its state as data attributes ([Chat pa
   steps, Home and End for min and max), to resize. The width runs from 320 px up to the window minus 360 px (at most
   720 px), starts at 380 px, and is remembered in localStorage.
 - While docked, `<html>` gets `data-wa-chat-dock="left|right"` and `--wa-chat-inset-left` / `--wa-chat-inset-right`.
+- While open as a bottom sheet (narrow screens), `<html>` gets `--wa-chat-inset-bottom`: the room from the viewport's bottom to the composer's top, so other fixed UI (the devtools launcher does) can keep clear of the composer.
   Offset your own fixed UI (drawers, toasts) with them.
 - **Floating**: the pop-over stays in the corner, over the page.
 - Below 640 px the panel is a bottom sheet in either layout.

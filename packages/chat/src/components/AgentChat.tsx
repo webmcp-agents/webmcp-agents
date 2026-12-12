@@ -37,7 +37,7 @@ import type { TextSelectionOptions } from "../selection/types";
 import { Composer } from "./Composer";
 import { QuoteButton } from "./QuoteButton";
 import { QuoteChips } from "./QuoteChip";
-import { ResizeHandle, useDock } from "./dock";
+import { ResizeHandle, useDock, useSheetInset } from "./dock";
 import { DownloadCard } from "./DownloadCard";
 import { DictationDownload, MicButton } from "./MicButton";
 import { ReadAloudDownload } from "./ReadAloud";
@@ -332,6 +332,7 @@ export function AgentChat({
 
   const [open, setOpen] = useOpen(defaultOpen, storageKey === false ? false : `${storageKey ?? "web-agents:chat"}:open`);
   const dock = useDock(open && layout === "docked", side, host);
+  useSheetInset(open, host);
   const panelId = useId();
   const titleId = useId();
   const launcherRef = useRef<HTMLButtonElement>(null);
