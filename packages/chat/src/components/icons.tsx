@@ -48,6 +48,13 @@ const DRAWINGS: Record<IconName, { size: number; body: ReactNode }> = {
   },
   /** Talk with the agent (voice mode): a waveform. */
   voice: { size: 18, body: <path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" /> },
+  /** End voice mode, like ending a call: a receiver laid down. */
+  hangUp: {
+    size: 18,
+    body: (
+      <path d="M3.5 14.2c4.8-4.3 12.2-4.3 17 0 .6.5.6 1.4 0 2l-1.6 1.5c-.5.5-1.3.5-1.8.1l-1.9-1.5a1.3 1.3 0 0 1-.5-1.1l.1-1.6a10.3 10.3 0 0 0-5.6 0l.1 1.6c0 .4-.2.8-.5 1.1l-1.9 1.5c-.5.4-1.3.4-1.8-.1l-1.6-1.5c-.6-.6-.6-1.5 0-2z" />
+    ),
+  },
   /** Quote the selected page text in the chat. */
   quote: { size: 16, body: <path d="M7 7H4v5h3l-1 4M16 7h-3v5h3l-1 4" /> },
   /** Read a reply aloud. */

@@ -124,11 +124,13 @@ export const CHAT_PARTS = [
   "readAloud",
   "readAloudButton",
   "readAloudStatus",
-  // voice mode: the control's wrapper, its button, the level, the state in words, mute, the line that says why it
-  // ended, and the mark on a reply the person cut short
+  // voice mode: the control's wrapper, its button (Start; End while a session runs), the level (the ring; the orb while
+  // a session runs) and the orb's wave bars, the state in words, mute, the line that says why it ended, and the mark
+  // on a reply the person cut short
   "voice",
   "voiceButton",
   "voiceLevel",
+  "voiceWave",
   "voiceState",
   "voiceMute",
   "voiceStatus",

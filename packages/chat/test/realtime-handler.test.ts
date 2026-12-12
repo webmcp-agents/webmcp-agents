@@ -85,7 +85,10 @@ describe("createRealtimeHandler (R-VOICE-8, R-MODEL-20)", () => {
     expect(sessionConfig?.instructions).toContain(REALTIME_VOICE_NOTE);
     expect(sessionConfig?.instructions).toContain(REALTIME_BRIDGE_INSTRUCTIONS);
     expect(sessionConfig?.instructions).toContain('"es"');
-    expect(sessionConfig?.inputAudioTranscription).toEqual({ language: "es" });
+    // the reply follows the page's language; transcription detects the person's (the locale would force it)
+    // no language pinned: the provider detects it, guided by the handler's prompt
+    expect(sessionConfig?.inputAudioTranscription).toEqual({ prompt: expect.stringContaining("own script") });
+    expect(sessionConfig?.turnDetection).toEqual({ type: "semantic-vad" });
     expect(sessionConfig?.tools?.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool"]);
     expect(sessionConfig?.tools?.[0]).toMatchObject({ type: "function", description: "Does add_to_cart." });
   });
@@ -377,7 +380,26 @@ describe("createRealtimeHandler (R-VOICE-8, R-MODEL-20)", () => {
     const info = (await (await handler(new Request("http://localhost/api/realtime"))).json()) as { fixed: string[] };
     expect(info.fixed).toEqual(["inputAudioTranscription"]);
     await handler(sessionRequest({ sessionConfig: { tools: [], inputAudioTranscription: { language: "es" } } }));
-    expect(calls[0]?.sessionConfig?.inputAudioTranscription).toEqual({ model: "gpt-4o-transcribe", prompt: "Field Store", language: "es" });
+    expect(calls[0]?.sessionConfig?.inputAudioTranscription).toEqual({ model: "gpt-4o-transcribe", prompt: "Field Store" });
+  });
+
+  it("keeps the app's own turn detection and transcription language, and gives no OpenAI default to another provider", async () => {
+    const own = scriptedRealtime();
+    const handler = createRealtimeHandler({
+      model: { realtime: own.realtime, model: "gpt-realtime", provider: "openai" },
+      sessionConfig: {
+        turnDetection: { type: "server-vad", silenceDurationMs: 900 },
+        inputAudioTranscription: { language: "ar" },
+      } as never,
+    });
+    await handler(sessionRequest({ sessionConfig: { tools: [] } }, "?language=en"));
+    expect(own.calls[0]?.sessionConfig?.turnDetection).toEqual({ type: "server-vad", silenceDurationMs: 900 });
+    expect(own.calls[0]?.sessionConfig?.inputAudioTranscription).toEqual({ language: "ar" });
+
+    const google = scriptedRealtime();
+    const other = createRealtimeHandler({ model: { realtime: google.realtime, model: "gemini-live", provider: "google" } });
+    await other(sessionRequest({ sessionConfig: { tools: [] } }));
+    expect(google.calls[0]?.sessionConfig?.turnDetection).toBeUndefined();
   });
 
   it("refuses a malformed bound at creation", () => {

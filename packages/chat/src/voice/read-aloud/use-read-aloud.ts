@@ -9,7 +9,7 @@ import type { ChatErrorCode } from "../../customize/types";
 import type { AgentMessage, AdapterStatus, Speaker, SpeechPlayback } from "../../types";
 import { useVoicePrepare, type VoicePrepare } from "../consent";
 import { voiceErrorCode } from "../errors";
-import { supportsLanguage } from "../language";
+import { supportsLanguage, textLanguage } from "../language";
 import { useVoiceLanguage } from "../resource";
 import { spokenText } from "./spoken-text";
 
@@ -101,7 +101,11 @@ export function useReadAloud({ speaker, language, open = true }: UseReadAloudOpt
       const fail = (code: ChatErrorCode) => setError({ messageId: message.id, code });
       const text = spokenText(message);
       if (!text) return;
-      if (!supportsLanguage(speaker.languages, language)) return fail("speech_language");
+      // the reply's own language when its script shows one the speaker has (an Arabic reply on an English page),
+      // else the chat's
+      const detected = textLanguage(text, language);
+      const readIn = detected !== language && supportsLanguage(speaker.languages, detected) ? detected : language;
+      if (!supportsLanguage(speaker.languages, readIn)) return fail("speech_language");
 
       // ---------- 1. the voice: ready, loading from the device, or offered for download (nothing fetched) ----------
       const readiness = download.ensure();
@@ -133,7 +137,7 @@ export function useReadAloud({ speaker, language, open = true }: UseReadAloudOpt
         try {
           if (readiness === "loading") await download.whenReady();
           if (controller.signal.aborted) return;
-          await out.play(speaker.speak({ text, language, signal: controller.signal }), controller.signal);
+          await out.play(speaker.speak({ text, language: readIn, signal: controller.signal }), controller.signal);
         } catch (err) {
           const code = controller.signal.aborted ? null : voiceErrorCode(err, "speech_failed");
           if (code && mine()) fail(code);

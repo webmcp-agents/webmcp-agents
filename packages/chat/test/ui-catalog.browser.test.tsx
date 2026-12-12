@@ -6,7 +6,7 @@
 import { defineWebTool, registerWebTool } from "@webmcp-agents/core";
 import { modelContext, test, uniqueName, until } from "@webmcp-agents/testing";
 import { type MockAdapter, mockAdapter, text, toolCall } from "@webmcp-agents/testing/chat";
-import { afterEach, beforeAll, describe, expect } from "vitest";
+import { afterEach, beforeAll, describe, expect, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../src/chat.css";
@@ -104,6 +104,22 @@ describe("the UI catalog in <AgentChat>", () => {
       await until(() => adapter.requests.length === 1, 3000, "the request");
       expect(names(adapter.requests[0]!.tools).sort()).toEqual([cart, "ask_choice"].sort());
     } finally {
+      off();
+    }
+  });
+
+  test("says once in development when an agent's tools list keeps none of the catalog (R-UI-8)", async () => {
+    const cart = uniqueName("get_cart");
+    const off = registerWebTool(defineWebTool({ id: cart, description: "Read the cart.", execute: () => "Empty." }));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const id = uniqueName("shop");
+      const agent = defineWebAgent({ id, instructions: "Help.", tools: [cart] });
+      await render(<AgentChat adapter={track(mockAdapter([text("Hi.")]))} agent={agent} defaultOpen storageKey={false} ui={catalog} />);
+      await until(() => warn.mock.calls.some((c) => String(c[0]).includes(`agent "${id}"`)), 3000, "the warning");
+      expect(warn.mock.calls.filter((c) => String(c[0]).includes(`agent "${id}"`))).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
       off();
     }
   });
