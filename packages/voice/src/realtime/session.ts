@@ -20,6 +20,8 @@ export interface RealtimeConnectionOptions extends Experimental_RealtimeSessionO
   onStatus(status: Experimental_RealtimeStatus): void;
   /** Whether the model's audio is playing now. */
   onPlaying(playing: boolean): void;
+  /** Each chunk of the model's audio the SDK will play (base64 PCM16), never a cut response's: for the output level. */
+  onAudio?(audio: string): void;
 }
 
 /** The part of the SDK session the engine uses. */
@@ -33,6 +35,11 @@ export interface RealtimeConnection {
    * when the connection is not open.
    */
   say(instructions: string): void;
+  /**
+   * Ask the model for a reply now, on the session's own instructions (the follow-up to a tool result the provider
+   * refused because another reply was open). Ignored when the connection is not open.
+   */
+  respond?(): void;
   /**
    * The person talked over response `responseId`: cancel it at the provider and play none of its audio still to come
    * (the SDK already stopped what was playing and truncated the reply to what was heard).
@@ -53,7 +60,7 @@ class SdkRealtimeSession extends Experimental_AbstractRealtimeSession {
   private listener: Pick<RealtimeConnectionOptions, "onStatus" | "onPlaying"> | undefined;
 
   constructor(options: RealtimeConnectionOptions) {
-    const { onStatus, onPlaying, ...sdk } = options;
+    const { onStatus, onPlaying, onAudio: _onAudio, ...sdk } = options;
     super(sdk);
     this.listener = { onStatus, onPlaying };
   }
@@ -72,9 +79,19 @@ export type ServerEventHandler = (event: { type: string; responseId?: string }, 
  * person talked over it, so none of its audio still arriving is played. A dropped response is forgotten when it ends.
  * Exported for the SDK test.
  */
-export function dropCutAudio(handle: ServerEventHandler, dropped: Set<string>): ServerEventHandler {
+export function dropCutAudio(handle: ServerEventHandler, dropped: Set<string>, onAudio?: (audio: string) => void): ServerEventHandler {
   return (event, attempt) => {
     if (event.type === "audio-delta" && event.responseId && dropped.has(event.responseId)) return Promise.resolve();
+    if (event.type === "audio-delta") {
+      const delta = (event as { delta?: unknown }).delta;
+      if (typeof delta === "string") {
+        try {
+          onAudio?.(delta);
+        } catch {
+          // a meter never breaks playback
+        }
+      }
+    }
     if (event.type === "response-done" && event.responseId) dropped.delete(event.responseId);
     return handle(event, attempt);
   };
@@ -88,7 +105,7 @@ export function createSdkConnection(options: RealtimeConnectionOptions): Realtim
   const dropped = new Set<string>();
   const internals = session as unknown as { handleServerEvent?: ServerEventHandler };
   const handle = internals.handleServerEvent?.bind(session);
-  if (handle) internals.handleServerEvent = dropCutAudio(handle, dropped);
+  if (handle) internals.handleServerEvent = dropCutAudio(handle, dropped, options.onAudio);
   return {
     connect: (connectOptions) => session.connect(connectOptions ?? {}),
     sendAudio: (audio) => session.sendAudio(audio),
@@ -97,6 +114,13 @@ export function createSdkConnection(options: RealtimeConnectionOptions): Realtim
         void session.sendEvent({ type: "response-create", options: { instructions } }).catch(() => {});
       } catch {
         // not open (closing, failed): nothing to say
+      }
+    },
+    respond: () => {
+      try {
+        void session.sendEvent({ type: "response-create" }).catch(() => {});
+      } catch {
+        // not open: nothing to ask
       }
     },
     cancel: (responseId) => {

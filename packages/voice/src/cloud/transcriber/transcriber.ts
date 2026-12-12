@@ -109,7 +109,12 @@ export function createCloudTranscriber(options: CloudTranscriberOptions = {}): T
     try {
       res = await doFetch(endpoint, {
         method: "POST",
-        headers: { "content-type": "audio/wav", [TRANSCRIPTION_LANGUAGE_HEADER]: language, ...headers() },
+        // "auto" (`voiceLanguage="auto"`): no hint, the endpoint's model detects the language
+        headers: {
+          "content-type": "audio/wav",
+          ...(language && language !== "auto" && { [TRANSCRIPTION_LANGUAGE_HEADER]: language }),
+          ...headers(),
+        },
         body: encodeWav(audio, SPEECH_SAMPLE_RATE),
         credentials: "same-origin",
         signal,
