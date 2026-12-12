@@ -190,7 +190,11 @@ function gate() {
   if (flag("skip-checks")) return console.log("\n  (gate skipped: --skip-checks)");
   log("Gate: biome, typecheck, tests, build, size, publint + attw");
   run("pnpm", ["exec", "biome", "ci", "."]);
-  run("pnpm", ["turbo", "run", "typecheck", "test", "build", "size", "check-exports", "--filter=./packages/*"]);
+  // Two runs on purpose: Turbo's default runs every package's tasks at once (~10), so seven Vitest browser
+  // projects each start Chromium beside the builds, the machine swaps, and tests fail on timeouts, not bugs.
+  // Builds and type-checks share two slots; the test suites go one package at a time.
+  run("pnpm", ["turbo", "run", "typecheck", "build", "size", "check-exports", "--filter=./packages/*", "--concurrency=2"]);
+  run("pnpm", ["turbo", "run", "test", "--filter=./packages/*", "--concurrency=1"]);
 }
 
 /** Bumps versions and writes the CHANGELOGs from the pending changesets (uncommitted). */
