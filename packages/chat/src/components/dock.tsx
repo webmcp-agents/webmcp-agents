@@ -93,6 +93,44 @@ export function useDock(
   return { active: docked && wide, width, setWidth };
 }
 
+/**
+ * On a narrow screen the open panel is a sheet whose composer sits at the bottom corner, where other fixed UI (the
+ * devtools launcher) also sits. While it is open, `--wa-chat-inset-bottom` on <html> is the room from the viewport's
+ * bottom to the composer's top, so that UI can keep clear of the composer the way it keeps clear of a docked side.
+ */
+export function useSheetInset(open: boolean, host: HTMLElement | null): void {
+  useEffect(() => {
+    if (!open || !host || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const list = matchMedia(DOCK_QUERY);
+    const name = "--wa-chat-inset-bottom";
+    const measure = (): void => {
+      const composer = host.querySelector<HTMLElement>(".wa-chat__composer");
+      if (list.matches || !composer) {
+        root.style.removeProperty(name);
+        return;
+      }
+      const room = Math.max(0, Math.round(window.innerHeight - composer.getBoundingClientRect().top));
+      root.style.setProperty(name, `${room}px`);
+    };
+    const composer = host.querySelector<HTMLElement>(".wa-chat__composer");
+    const observer = new ResizeObserver(measure);
+    if (composer) observer.observe(composer);
+    // the panel opens with a short transition: measure again once it has settled
+    const settle = setTimeout(measure, 300);
+    measure();
+    list.addEventListener("change", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      clearTimeout(settle);
+      observer.disconnect();
+      list.removeEventListener("change", measure);
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty(name);
+    };
+  }, [open, host]);
+}
+
 /** The panel's inner edge: drag it, or focus it and use the arrow keys (Shift for bigger steps). */
 export function ResizeHandle({ side, width, onResize }: { side: DockSide; width: number; onResize(w: number): void }) {
   const { t } = useChatContext();

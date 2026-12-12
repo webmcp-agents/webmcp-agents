@@ -25,6 +25,8 @@ export interface ScriptedConnection extends RealtimeConnection {
   readonly options: RealtimeConnectionOptions;
   readonly audio: string[];
   readonly said: string[];
+  /** Plain replies the engine asked for (a tool's follow-up). */
+  readonly responds: number;
   /** Responses the engine cancelled (a barge-in). */
   readonly cancelled: string[];
   readonly disconnects: number;
@@ -43,6 +45,7 @@ export function scriptedConnections(autoConnect = true) {
   const made: ScriptedConnection[] = [];
   const create = (options: RealtimeConnectionOptions): RealtimeConnection => {
     let disconnects = 0;
+    let responds = 0;
     let open = false;
     const conn: ScriptedConnection = {
       options,
@@ -51,6 +54,12 @@ export function scriptedConnections(autoConnect = true) {
       cancelled: [],
       get disconnects() {
         return disconnects;
+      },
+      get responds() {
+        return responds;
+      },
+      respond() {
+        responds++;
       },
       async connect() {
         options.onStatus("connecting");

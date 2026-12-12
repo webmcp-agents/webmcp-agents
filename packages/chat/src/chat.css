@@ -53,6 +53,8 @@
   --wa-chat--color-read-aloud-active: var(--wa-chat-color-read-aloud-active, var(--wa-chat--color-accent));
   --wa-chat--color-voice-active: var(--wa-chat-color-voice-active, var(--wa-chat--color-accent));
   --wa-chat--color-voice-speaking: var(--wa-chat-color-voice-speaking, var(--wa-chat--color-voice-active));
+  --wa-chat--color-voice-end: var(--wa-chat-color-voice-end, var(--wa-chat--color-danger));
+  --wa-chat--color-voice-end-ink: var(--wa-chat-color-voice-end-ink, #fff);
   /* the mark on quoted page text, and the edge of its chip; on the page the highlight reads the public name from :root */
   --wa-chat--color-quote-highlight: var(--wa-chat-color-quote-highlight, Mark);
 
@@ -75,6 +77,8 @@
   --wa-chat--radius-control: var(--wa-chat-radius-control, max(0px, calc(var(--wa-chat-radius-panel, 14px) - 6px)));
   --wa-chat--radius-launcher: var(--wa-chat-radius-launcher, 999px);
   --wa-chat--radius-pill: var(--wa-chat-radius-pill, 999px);
+  /* the message box: a pill on one line, a rounded box when it grows */
+  --wa-chat--radius-composer: var(--wa-chat-radius-composer, 24px);
 
   --wa-chat--space-gap: var(--wa-chat-space-gap, var(--wa-chat-gap));
   --wa-chat--space-pad: var(--wa-chat-space-pad, 16px);
@@ -106,6 +110,7 @@
   --wa-chat--size-progress: var(--wa-chat-size-progress, 6px);
   --wa-chat--size-handle: var(--wa-chat-size-handle, 8px);
   --wa-chat--size-border: var(--wa-chat-size-border, 1px);
+  --wa-chat--size-wave-bar: var(--wa-chat-size-wave-bar, 3px);
   --wa-chat--size-focus-ring: var(--wa-chat-size-focus-ring, 2px);
   --wa-chat--size-focus-offset: var(--wa-chat-size-focus-offset, 2px);
   --wa-chat--size-accent-border: var(--wa-chat-size-accent-border, 3px);
@@ -121,6 +126,8 @@
   --wa-chat--motion-ease: var(--wa-chat-motion-ease, var(--wa-chat-ease));
   --wa-chat--motion-duration: var(--wa-chat-motion-duration, 0.18s);
   --wa-chat--motion-duration-fast: var(--wa-chat-motion-duration-fast, 0.15s);
+  /* one swing of the voice orb's wave when it has no level to follow */
+  --wa-chat--motion-duration-wave: var(--wa-chat-motion-duration-wave, 0.9s);
   --wa-chat--motion-duration-slow: var(--wa-chat-motion-duration-slow, 0.3s);
   --wa-chat--motion-duration-fade: var(--wa-chat-motion-duration-fade, 120ms);
   --wa-chat--motion-duration-loop: var(--wa-chat-motion-duration-loop, 1.2s);
@@ -623,6 +630,25 @@ html[data-wa-chat-resizing] {
 .wa-chat__message[data-role="user"] .wa-chat__message-body {
   align-items: flex-end;
 }
+/* the model and the person write in any language, whatever the chat's own direction: each paragraph takes the
+   direction of its first strong letter, so an Arabic line in an English chat reads (and aligns) right to left, its
+   punctuation in place */
+.wa-chat__bubble,
+.wa-chat__bubble :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th),
+.wa-chat__ui-title,
+.wa-chat__ui-option-label,
+.wa-chat__ui-hint,
+.wa-chat__ui-text,
+.wa-chat__ui-detail,
+.wa-chat__ui-item-title,
+.wa-chat__ui-meta,
+.wa-chat__ui-label,
+.wa-chat__ui-notice,
+.wa-chat__ui-status,
+.wa-chat__ui-error,
+.wa-chat__ui-table :is(td, th) {
+  unicode-bidi: plaintext;
+}
 .wa-chat__bubble {
   display: grid;
   gap: var(--wa-chat--space-md);
@@ -904,27 +930,43 @@ html[data-wa-chat-resizing] {
   color: var(--wa-chat--color-muted);
   font-size: var(--wa-chat--font-size-small);
 }
+/* one pill: the text, then the microphone, then the main button (voice mode while empty, Send once there is text) */
 .wa-chat__field {
   display: flex;
   align-items: flex-end;
-  gap: var(--wa-chat--space-md);
+  gap: var(--wa-chat--space-xs);
+  padding: var(--wa-chat--space-xs);
+  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
+  border-radius: var(--wa-chat--radius-composer);
+  background: var(--wa-chat--color-input-bg);
+  transition: border-color var(--wa-chat--motion-duration-fast) linear;
+}
+/* the ring is the pill's: the text box inside has none of its own */
+.wa-chat__field:has(textarea:focus-visible) {
+  border-color: var(--wa-chat--color-focus-ring);
+  box-shadow: 0 0 0 calc(var(--wa-chat--size-focus-ring) - var(--wa-chat--size-border)) var(--wa-chat--color-focus-ring);
+}
+.wa-chat__field:has(textarea:disabled) {
+  background: var(--wa-chat--color-soft);
 }
 .wa-chat__field textarea {
   flex: 1;
+  min-inline-size: 0;
   min-block-size: var(--wa-chat--size-input-min-height);
   max-block-size: var(--wa-chat--size-input-max-height);
   padding-block: calc(var(--wa-chat--space-md) + var(--wa-chat--size-border));
-  padding-inline: var(--wa-chat--space-xl);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
-  border-radius: var(--wa-chat--radius-card);
-  background: var(--wa-chat--color-input-bg);
+  padding-inline: var(--wa-chat--space-md);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
   font-size: var(--wa-chat--font-size-input); /* no zoom on iOS */
   line-height: var(--wa-chat--font-line-height-tight);
   resize: none;
   field-sizing: content;
 }
-.wa-chat__field textarea:disabled {
-  background: var(--wa-chat--color-soft);
+.wa-chat__field textarea:focus-visible {
+  outline: none;
 }
 .wa-chat__send {
   flex: none;
@@ -933,7 +975,7 @@ html[data-wa-chat-resizing] {
   inline-size: var(--wa-chat--size-input-min-height);
   block-size: var(--wa-chat--size-input-min-height);
   border: 0;
-  border-radius: var(--wa-chat--radius-card);
+  border-radius: var(--wa-chat--radius-pill);
   background: var(--wa-chat--color-accent);
   color: var(--wa-chat--color-accent-ink);
   cursor: pointer;
@@ -954,15 +996,15 @@ html[data-wa-chat-resizing] {
   place-items: center;
   inline-size: var(--wa-chat--size-input-min-height);
   block-size: var(--wa-chat--size-input-min-height);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
-  border-radius: var(--wa-chat--radius-card);
-  background: var(--wa-chat--color-input-bg);
-  color: var(--wa-chat--color-fg);
+  border: var(--wa-chat--size-border) solid transparent;
+  border-radius: var(--wa-chat--radius-pill);
+  background: transparent;
+  color: var(--wa-chat--color-muted);
   cursor: pointer;
 }
 .wa-chat__mic[data-state="listening"],
 .wa-chat__mic[data-state="stopping"] {
-  border-color: var(--wa-chat--color-mic-active);
+  background: color-mix(in srgb, var(--wa-chat--color-mic-active) 12%, transparent);
   color: var(--wa-chat--color-mic-active);
 }
 .wa-chat__mic[aria-disabled="true"] {
@@ -1067,11 +1109,30 @@ html[data-wa-chat-resizing] {
   place-items: center;
   inline-size: var(--wa-chat--size-input-min-height);
   block-size: var(--wa-chat--size-input-min-height);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
-  border-radius: var(--wa-chat--radius-card);
-  background: var(--wa-chat--color-input-bg);
-  color: var(--wa-chat--color-fg);
+  border: var(--wa-chat--size-border) solid transparent;
+  border-radius: var(--wa-chat--radius-pill);
+  background: transparent;
+  color: var(--wa-chat--color-muted);
   cursor: pointer;
+}
+@media (hover: hover) {
+  .wa-chat__mic:not([aria-disabled="true"], [data-state="listening"], [data-state="stopping"]):hover,
+  .wa-chat__voice-mute:hover,
+  .wa-chat__voice-button:not([aria-pressed="true"], [aria-disabled="true"]):hover {
+    background: var(--wa-chat--color-overlay);
+    color: var(--wa-chat--color-fg);
+  }
+}
+/* with an empty box, voice mode is the main button: filled like Send, whose place it takes */
+.wa-chat__field[data-voice-primary] .wa-chat__voice-button:not([aria-pressed="true"]) {
+  background: var(--wa-chat--color-accent);
+  color: var(--wa-chat--color-accent-ink);
+}
+@media (hover: hover) {
+  .wa-chat__field[data-voice-primary] .wa-chat__voice-button:not([aria-pressed="true"], [aria-disabled="true"]):hover {
+    background: color-mix(in srgb, var(--wa-chat--color-accent) 88%, var(--wa-chat--color-fg));
+    color: var(--wa-chat--color-accent-ink);
+  }
 }
 .wa-chat__voice-button[aria-pressed="true"] {
   border-color: var(--wa-chat--color-voice-active);
@@ -1090,6 +1151,15 @@ html[data-wa-chat-resizing] {
   cursor: not-allowed;
 }
 .wa-chat__voice-mute[aria-pressed="true"] {
+  color: var(--wa-chat--color-danger);
+}
+/* in a running session mute is a call control, filled beside End, so it does not read as the message box's microphone */
+.wa-chat__voice[data-active] .wa-chat__voice-mute {
+  background: var(--wa-chat--color-soft);
+  color: var(--wa-chat--color-fg);
+}
+.wa-chat__voice[data-active] .wa-chat__voice-mute[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--wa-chat--color-danger) 16%, var(--wa-chat--color-soft));
   color: var(--wa-chat--color-danger);
 }
 .wa-chat__voice-level {
@@ -1114,6 +1184,107 @@ html[data-wa-chat-resizing] {
   color: var(--wa-chat--color-muted);
   font-size: var(--wa-chat--font-size-small);
   white-space: nowrap;
+}
+/* a session running: the row is the voice alone. The orb (its wave follows whoever is talking), the state, then mute
+   and End at the row's end, like a call */
+.wa-chat__field[data-voice-active] {
+  align-items: center;
+}
+.wa-chat__voice[data-active] {
+  flex: 1;
+  min-inline-size: 0;
+  gap: var(--wa-chat--space-sm);
+}
+.wa-chat__voice[data-active] .wa-chat__voice-state {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wa-chat__voice-orb {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wa-chat--size-wave-bar);
+  inline-size: var(--wa-chat--size-input-min-height);
+  block-size: var(--wa-chat--size-input-min-height);
+  border-radius: var(--wa-chat--radius-pill);
+  background: var(--wa-chat--color-voice-active);
+  color: var(--wa-chat--color-accent-ink);
+  transition: background-color var(--wa-chat--motion-duration-fast) linear;
+}
+.wa-chat__voice-orb[data-state="speaking"] {
+  background: var(--wa-chat--color-voice-speaking);
+}
+.wa-chat__voice-orb[data-state="connecting"],
+.wa-chat__voice-orb[data-state="thinking"],
+.wa-chat__voice[data-muted] .wa-chat__voice-orb {
+  background: color-mix(in srgb, var(--wa-chat--color-voice-active) 55%, var(--wa-chat--color-input-bg));
+}
+/* five bars, the middle ones tallest; each scales with the level (--wa-chat-mic-level) by its own share */
+.wa-chat__voice-wave {
+  --wa-chat-wave-share: calc(1 - (var(--wa-chat-wave-i) - 2) * (var(--wa-chat-wave-i) - 2) * 0.15);
+  inline-size: var(--wa-chat--size-wave-bar);
+  block-size: 55%;
+  border-radius: var(--wa-chat--radius-pill);
+  background: currentColor;
+  transform: scaleY(0.2);
+  transition: transform calc(var(--wa-chat--motion-duration-fast) / 2) linear;
+}
+.wa-chat__voice-orb[data-level] .wa-chat__voice-wave {
+  transform: scaleY(calc(0.2 + var(--wa-chat-mic-level, 0) * 0.8 * var(--wa-chat-wave-share)));
+}
+/* no level to follow (connecting, thinking, an engine that reports none while it speaks): a gentle wave of its own */
+.wa-chat__voice-orb:not([data-level]) .wa-chat__voice-wave {
+  animation: wa-chat-wave var(--wa-chat--motion-duration-wave) ease-in-out infinite alternate;
+  animation-delay: calc(var(--wa-chat-wave-i) * var(--wa-chat--motion-duration-wave) / -5);
+}
+.wa-chat__voice-orb[data-state="connecting"] .wa-chat__voice-wave,
+.wa-chat__voice-orb[data-state="thinking"] .wa-chat__voice-wave {
+  animation-duration: calc(var(--wa-chat--motion-duration-wave) * 1.5);
+}
+.wa-chat__voice[data-muted] .wa-chat__voice-wave {
+  animation: none;
+  transform: scaleY(0.2);
+}
+.wa-chat__voice-end {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wa-chat--space-xs);
+  block-size: var(--wa-chat--size-input-min-height);
+  padding-inline: var(--wa-chat--space-lg) var(--wa-chat--space-xl);
+  border: 0;
+  border-radius: var(--wa-chat--radius-pill);
+  background: var(--wa-chat--color-voice-end);
+  color: var(--wa-chat--color-voice-end-ink);
+  font: inherit;
+  font-size: var(--wa-chat--font-size-small);
+  font-weight: var(--wa-chat--font-weight-strong);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .wa-chat__voice-end:hover {
+    background: color-mix(in srgb, var(--wa-chat--color-voice-end) 85%, var(--wa-chat--color-fg));
+  }
+}
+@keyframes wa-chat-wave {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: scaleY(calc(0.35 + 0.45 * var(--wa-chat-wave-share)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-chat__voice-wave,
+  .wa-chat__voice-orb[data-level] .wa-chat__voice-wave,
+  .wa-chat__voice-orb:not([data-level]) .wa-chat__voice-wave {
+    animation: none;
+    transition: none;
+    transform: scaleY(calc(0.3 + 0.4 * var(--wa-chat-wave-share)));
+  }
 }
 .wa-chat__voice-status {
   position: absolute;

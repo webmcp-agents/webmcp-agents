@@ -20,6 +20,8 @@ import type { ModelId } from "./model-ids";
 export type { KnownModelId, ModelId } from "./model-ids";
 // quotes as a model reads them: the server and the on-device agent write the same blocks from here
 export { escapeQuoted, QUOTES_NOTE, type QuoteData, quoteBlock, quoteBlocks, quotePagePath } from "./quote-format";
+// isomorphic, React-free: a voice engine names the language of a reply it asks for (`@webmcp-agents/voice`)
+export { textLanguage } from "./voice/language";
 import type { AgentAdapter, AgentMessage, ToolCallState, ToolDescriptor, ToolOutput } from "./types";
 
 /** Agent ids: the tool charset, kept short so `delegate_to_<id>` stays a valid tool name. */

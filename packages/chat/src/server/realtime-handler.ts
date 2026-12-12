@@ -137,6 +137,13 @@ export interface RealtimeTokenResponse {
   limits: { maxDurationMs: number; idleMs: number };
 }
 
+/**
+ * The transcription prompt a session gets when the app pins no language and sets no prompt: the person's own language
+ * and script, and no words for what is not speech.
+ */
+const REALTIME_TRANSCRIPTION_PROMPT =
+  "Transcribe what the person says, in the language they speak and in that language's own script. They keep to one language unless they clearly switch. Noise, breathing, echo and silence are not speech: write nothing for them.";
+
 /** Options for {@link createRealtimeHandler}. */
 export interface RealtimeHandlerOptions {
   /**
@@ -194,6 +201,14 @@ export interface RealtimeHandlerOptions {
   /**
    * More of the session's configuration, set by the server (turn detection, transcription model, provider options).
    * Instructions, tools and voice are the handler's own and cannot be set here.
+   *
+   * Two defaults when this leaves them out: an OpenAI session gets `turnDetection: { type: "semantic-vad" }` (the
+   * provider's own default ends a turn at every short pause, so "Actually, wait. Show me…" became three turns, the
+   * short ones lost), and the transcription language is left to the provider to detect (the chat's locale is the page's
+   * language, not necessarily the one the person speaks). Set `inputAudioTranscription.language` to pin it.
+   * Without a language, the transcription gets a prompt (the person's own language and script, nothing for noise)
+   * unless this sets one: a detecting model otherwise names a language for every short sound (a cough came back as
+   * Turkish or Korean).
    */
   sessionConfig?: Omit<Experimental_RealtimeSessionConfig, "instructions" | "tools" | "voice">;
 }
@@ -312,6 +327,11 @@ export function createRealtimeHandler(opts: RealtimeHandlerOptions = {}): (req: 
       : voiceModelAvailability(modelId, "realtime", env);
   /** The keys of the server's own session settings, which the page must not overwrite. */
   const fixed = Object.keys(opts.sessionConfig ?? {}).filter((key) => (opts.sessionConfig as Record<string, unknown>)[key] !== undefined);
+  /** OpenAI's default turn detection ends a turn at every short pause; semantic VAD waits for the end of a thought. */
+  const turnDetection: Experimental_RealtimeSessionConfig["turnDetection"] | undefined =
+    opts.sessionConfig?.turnDetection === undefined && modelId.split("/")[0]?.toLowerCase() === "openai"
+      ? { type: "semantic-vad" }
+      : undefined;
 
   return async (req) => {
     if (req.method === "OPTIONS") return new Response(null, { status: 204 });
@@ -379,14 +399,16 @@ export function createRealtimeHandler(opts: RealtimeHandlerOptions = {}): (req: 
     if (request.language) notes.unshift(`Speak with the person in the language whose code is "${request.language}" unless they switch.`);
     const instructions = `${buildSystemPrompt(opts.system ?? DEFAULT_SYSTEM_PROMPT, path, agent?.instructions)}\n\n${notes.join("\n\n")}`;
     const sessionConfig: Experimental_RealtimeSessionConfig = {
+      ...(turnDetection && { turnDetection }),
       ...opts.sessionConfig,
       instructions,
       tools,
       ...(opts.voice && { voice: opts.voice }),
-      // both sides' words become the chat's messages (R-VOICE-3)
+      // both sides' words become the chat's messages (R-VOICE-3); the language is the provider's to detect (the chat's
+      // locale is the page's, not necessarily the person's: pinned to it, Arabic speech came back in Latin letters)
       inputAudioTranscription: {
+        ...(!opts.sessionConfig?.inputAudioTranscription?.language && { prompt: REALTIME_TRANSCRIPTION_PROMPT }),
         ...opts.sessionConfig?.inputAudioTranscription,
-        ...(request.language && { language: request.language }),
       },
       outputAudioTranscription: { ...opts.sessionConfig?.outputAudioTranscription },
     };

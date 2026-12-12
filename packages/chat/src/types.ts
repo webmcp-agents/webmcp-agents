@@ -568,6 +568,11 @@ export interface VoiceSession {
   subscribe(listener: () => void): () => void;
   /** The input level now, 0–1 (0 while muted or not listening). Polled by the meter, e.g. once per frame. */
   level(): number;
+  /**
+   * The agent's voice level now, 0–1 (0 while it is not speaking), for the same meter while it talks. Optional: an
+   * engine without it shows a steady wave while speaking.
+   */
+  outputLevel?(): number;
   /** Mute (`true`, the default) or unmute the microphone. */
   mute(muted?: boolean): void;
   /**

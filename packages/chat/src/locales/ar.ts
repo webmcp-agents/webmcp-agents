@@ -194,6 +194,7 @@ export const ar = {
     mode: {
       start: "بدء الوضع الصوتي",
       end: "إنهاء الوضع الصوتي",
+      hangUp: "إنهاء",
       mute: "كتم الميكروفون",
       unmute: "إلغاء كتم الميكروفون",
       state: { connecting: "جارٍ الاتصال…", listening: "أستمع", thinking: "أفكر…", speaking: "أتحدث", muted: "مكتوم" },

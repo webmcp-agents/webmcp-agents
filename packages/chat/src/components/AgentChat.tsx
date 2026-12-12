@@ -27,6 +27,7 @@ import { useAgentChat } from "../session/use-agent-chat";
 import type { ChatRestoreSnapshots } from "../session/restore-snapshot";
 import type { AgentAdapter, Speaker, Transcriber, VoiceEngine } from "../types";
 import { useReadAloud } from "../voice/read-aloud";
+import { AUTO_LANGUAGE } from "../voice/language";
 import { selectedModel } from "../voice/resource";
 import { useDictation } from "../voice/use-dictation";
 import { useVoiceMode, type VoiceModeControls } from "../voice/voice-mode";
@@ -36,7 +37,7 @@ import type { TextSelectionOptions } from "../selection/types";
 import { Composer } from "./Composer";
 import { QuoteButton } from "./QuoteButton";
 import { QuoteChips } from "./QuoteChip";
-import { ResizeHandle, useDock } from "./dock";
+import { ResizeHandle, useDock, useSheetInset } from "./dock";
 import { DownloadCard } from "./DownloadCard";
 import { DictationDownload, MicButton } from "./MicButton";
 import { ReadAloudDownload } from "./ReadAloud";
@@ -93,7 +94,12 @@ export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization 
    * Default: none, no button.
    */
   voice?: VoiceEngine;
-  /** The language dictation recognises, read-aloud and voice mode speak (BCP 47). Default: the chat's `locale`. */
+  /**
+   * The language dictation recognises, read-aloud and voice mode speak (BCP 47). Default: the chat's `locale`.
+   * Read-aloud reads a reply whose script shows another language (an Arabic reply on an English page) in that one when
+   * the speaker has it. `"auto"`: dictation sends no language, so a multilingual transcriber (`languages: "any"`, the
+   * cloud one) detects it; a transcriber with a fixed list, read-aloud and voice mode use the chat's locale.
+   */
   voiceLanguage?: string;
   /**
    * Let the person quote page text into the message: selecting text shows "Quote in chat" at the end of the selection,
@@ -326,6 +332,7 @@ export function AgentChat({
 
   const [open, setOpen] = useOpen(defaultOpen, storageKey === false ? false : `${storageKey ?? "web-agents:chat"}:open`);
   const dock = useDock(open && layout === "docked", side, host);
+  useSheetInset(open, host);
   const panelId = useId();
   const titleId = useId();
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -333,15 +340,17 @@ export function AgentChat({
   const [draft, setDraft] = useState("");
   // dictation into the draft; closing the panel stops it. A second voice control (read-aloud's speaker button on a
   // message) hooks in beside this one: its own hook from ../voice, rendered from MessageList, not the composer.
-  const dictationLanguage = voiceLanguage ?? t.locale;
+  const auto = voiceLanguage === AUTO_LANGUAGE;
+  const spokenLanguage = auto ? t.locale : (voiceLanguage ?? t.locale);
+  const dictationLanguage = auto && transcriber?.languages === "any" ? AUTO_LANGUAGE : spokenLanguage;
   const dictation = useDictation({ transcriber, language: dictationLanguage, value: draft, setValue: setDraft, inputRef, open });
   const transcriberName = selectedModel(transcriber)?.label ?? transcriber?.label;
   // read-aloud on finished replies: stopped by sending, a new conversation and closing (R-TTS-2)
-  const readAloud = useReadAloud({ speaker, language: dictationLanguage, open });
+  const readAloud = useReadAloud({ speaker, language: spokenLanguage, open });
   // voice mode: one microphone and one speaker at a time. Starting it stops dictation (the words so far stay in the box)
   // and read-aloud, in the same press; while it runs neither is offered (their buttons are not rendered), so neither
   // can start until it ends. Escape, closing the chat and unmounting end it (the hook).
-  const voiceMode = useVoiceMode({ engine: voice, session, language: dictationLanguage, translate: t, open });
+  const voiceMode = useVoiceMode({ engine: voice, session, language: spokenLanguage, translate: t, open });
   const voiceOn = voiceMode.state !== "idle";
   const voiceControls: VoiceModeControls = {
     ...voiceMode,
@@ -620,7 +629,7 @@ export function AgentChat({
               thinking={thinking}
               busy={streaming}
               onRestore={(id) => void restore(id)}
-              readAloud={readAloud.available && !voiceOn ? { controls: readAloud, language: dictationLanguage } : undefined}
+              readAloud={readAloud.available && !voiceOn ? { controls: readAloud, language: spokenLanguage } : undefined}
             />
             {downloadCard}
             {readAloud.available && !voiceOn && <ReadAloudDownload read={readAloud} />}
@@ -661,13 +670,10 @@ export function AgentChat({
           }
           onQuoteKeyDown={quoting.enabled ? quoting.onComposerKeyDown : undefined}
           mic={
-            dictation.available || voiceMode.available ? (
-              <>
-                {dictation.available && !voiceOn && <MicButton dictation={dictation} language={dictationLanguage} name={transcriberName} />}
-                {voiceMode.available && <VoiceControl voice={voiceControls} />}
-              </>
-            ) : null
+            dictation.available && !voiceOn ? <MicButton dictation={dictation} language={spokenLanguage} name={transcriberName} /> : null
           }
+          voice={voiceMode.available ? <VoiceControl voice={voiceControls} /> : null}
+          voiceActive={voiceOn}
           download={
             dictation.available || voiceMode.available ? (
               <>

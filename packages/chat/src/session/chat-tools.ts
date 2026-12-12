@@ -197,6 +197,29 @@ function isDevelopment(): boolean {
 }
 
 const loggedClashes = new Set<string>();
+const loggedDropped = new Set<string>();
+
+/**
+ * Development only, once per agent: the app passed chat tools (`ui`, `chatTools`) but the agent's `tools` list lets
+ * none of them through (R-UI-8: they follow the agent's selection like page tools), so the model is never offered one.
+ * Silent otherwise: an agent that keeps some of them chose which.
+ */
+export function warnDroppedChatTools(
+  agentId: string | undefined,
+  selected: readonly ToolDescriptor[],
+  registry: ChatToolRegistry | undefined,
+): void {
+  if (!agentId || loggedDropped.has(agentId) || !isDevelopment()) return;
+  const chat = registry?.list() ?? [];
+  if (!chat.length) return;
+  const kept = new Set(selected.map((t) => t.name));
+  if (chat.some((t) => kept.has(t.name))) return;
+  loggedDropped.add(agentId);
+  const names = chat.slice(0, 3).map((t) => `"${t.name}"`);
+  console.warn(
+    `[web-agents/chat] The chat has ${chat.length} chat tool(s) (${names.join(", ")}${chat.length > 3 ? ", …" : ""}), but agent "${agentId}" lists none of them in its tools, so the model is offered none. Add the ones it may use to its tools (e.g. tools: [..., ${names[0]}]).`,
+  );
+}
 
 /**
  * What the model is offered from the page's tools and the chat's (before an agent's `tools` filter): the page's

@@ -132,11 +132,12 @@ describe("mockSpeaker", () => {
   });
 
   test("stopping mid-speech abandons the rest", async () => {
-    const speaker = mockSpeaker({ stepMs: 20 });
+    // A long step and an abort right after the first sentence: no fixed sleep for a slow runner to lose the race on
+    const speaker = mockSpeaker({ stepMs: 200 });
     const controller = new AbortController();
     const playback = speaker.createPlayback!();
     const done = playback.play(speaker.speak({ text: "One. Two. Three.", language: "en", signal: controller.signal }), controller.signal);
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    while (!speaker.speeches[0]?.sentences.length) await new Promise((resolve) => setTimeout(resolve, 5));
     controller.abort();
     await done;
     expect(speaker.speeches[0]!.interrupted).toBe(true);

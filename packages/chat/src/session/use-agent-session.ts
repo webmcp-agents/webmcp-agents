@@ -48,7 +48,7 @@ import {
   withoutRevert,
 } from "./restore-journal";
 import { clearAppSnapshots, type ChatRestoreSnapshots, loadAppSnapshots, reapplyCheckpoint, saveAppSnapshots } from "./restore-snapshot";
-import { type ChatToolRegistry, createChatToolRegistry, offeredTools } from "./chat-tools";
+import { type ChatToolRegistry, createChatToolRegistry, offeredTools, warnDroppedChatTools } from "./chat-tools";
 import { registerCatalog, uiCallOf } from "./chat-ui";
 import { pagePath, type RunAgentResult, runAgent, toolsSettled } from "./run-agent";
 import { runId } from "./run-events";
@@ -202,8 +202,13 @@ export function useAgentSession(
   const ui = useStableCatalog(givenUi);
   useEffect(() => (ui?.length ? registerCatalog(chatTools, ui) : undefined), [chatTools, ui]);
   // a tool added or removed, a call that starts or stops waiting: render again (the offered tools, `awaitingAnswer`)
-  const [, setChatToolsVersion] = useState(0);
+  const [chatToolsVersion, setChatToolsVersion] = useState(0);
   useEffect(() => chatTools.subscribe(() => setChatToolsVersion((v) => v + 1)), [chatTools]);
+  // an agent whose `tools` list keeps none of them: the model is never offered one (R-UI-8), said once in development
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rechecked when the registry changes (its version)
+  useEffect(() => {
+    if (agent?.tools) warnDroppedChatTools(agent.id, selectTools(agent, offeredTools([], chatTools)), chatTools);
+  }, [agent, chatTools, chatToolsVersion]);
 
   // ---------- persistence ----------
   useEffect(() => {
@@ -265,13 +270,15 @@ export function useAgentSession(
   }, [storageKey]);
 
   // ---------- the conversation's id (run events, `trace`): kept across reloads and restores, new on reset ----------
-  const [loadedConversation] = useState(() => loadConversation(storageKey));
-  const conversation = useRef(loadedConversation);
+  // made on first use (a run), never while rendering: a random id in render breaks prerendering (Next.js refuses
+  // `crypto.randomUUID()` there) and would differ between the server's HTML and the browser's
+  const conversation = useRef<string | undefined>(undefined);
   const storedKey = useRef(storageKey);
+  const conversationId = useCallback((): string => (conversation.current ??= loadConversation(storedKey.current)), []);
   useEffect(() => {
     if (storedKey.current === storageKey) return;
     storedKey.current = storageKey;
-    conversation.current = loadConversation(storageKey);
+    conversation.current = undefined;
   }, [storageKey]);
 
   // ---------- runs ----------
@@ -357,7 +364,7 @@ export function useAgentSession(
           onToolPhase: ({ id, name, state }) => {
             if (controller.current === ctrl) dispatch({ type: "toolPhase", id, name, state });
           },
-          conversation: conversation.current,
+          conversation: conversationId(),
           onPart: (part, within) => {
             if (controller.current !== ctrl) return;
             if (!within && (part.type === "finish" || part.type === "error")) reported = true;
@@ -408,7 +415,7 @@ export function useAgentSession(
       await toolsSettled();
       if (runs.current === runId) dispatch({ type: "ended", page: pagePath() });
     },
-    [adapter, agent, chatTools, refreshTools, recordPart],
+    [adapter, agent, chatTools, refreshTools, recordPart, conversationId],
   );
 
   start.current = (history, text, options, turn) => {
@@ -607,7 +614,7 @@ export function useAgentSession(
           signal: ctrl.signal,
           listTools: refreshTools,
           chatTools,
-          conversation: conversation.current,
+          conversation: conversationId(),
           onToolPhase: ({ id, name, state }) => dispatch({ type: "toolPhase", id, name, state }),
           onStep: (step) => {
             if (step.id !== call.id) return;
@@ -633,7 +640,7 @@ export function useAgentSession(
       }
       return output;
     },
-    [adapter, agent, chatTools, refreshTools, recordPart],
+    [adapter, agent, chatTools, refreshTools, recordPart, conversationId],
   );
 
   const voiceHost = useRef({ runVoiceCall, sendTurn, agent, chatTools });

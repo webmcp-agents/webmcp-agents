@@ -80,7 +80,8 @@ function mockPlayback(sentenceMs: number): MockPlayback {
           await pause(sentenceMs, signal);
         }
       } finally {
-        if (!live()) void iterator.return?.();
+        // awaited: the speech's own `finally` (which marks it interrupted) has run once play() resolves
+        if (!live()) await iterator.return?.();
         if (mine === generation) set(false);
       }
     },
