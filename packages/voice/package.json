@@ -1,6 +1,6 @@
 {
   "name": "@webmcp-agents/voice",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "Voice for @webmcp-agents/chat: dictation and read-aloud with on-device models, the browser's own recognition or the app's speech endpoints, and a hands-free voice mode (cascade, hosted realtime, ElevenLabs Agents) that runs the page's tools under the cursor.",
   "license": "MIT",

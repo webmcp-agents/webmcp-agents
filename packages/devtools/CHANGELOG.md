@@ -1,5 +1,12 @@
 # @webmcp-agents/devtools
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [[`ce39630`](https://github.com/webmcp-agents/webmcp-agents/commit/ce396309cd407250373ebe584fd9758ff65b7ef8)]:
+  - @webmcp-agents/core@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes
