@@ -84,6 +84,23 @@ The store's returns policy is a skill, not part of the instructions: `skills/ret
   ([Redaction](/security/redaction)). Try `await agent.invoke("checkout", { …, cardNumber: "4242 4242 4242 4242" })` with the devtools'
   Timeline open. `e2e/chat-and-redaction.spec.ts` covers all three.
 
+## Voice: dictation, read-aloud and voice mode
+
+`src/webmcp-agents/voice.ts` makes the three pieces once per page and `<AgentChat>` takes them as `transcriber`, `speaker`
+and `voice`. All three are hosted, and none holds a key:
+
+- **Dictation** (the microphone in the composer) posts one phrase at a time to `/api/transcribe`.
+- **Read-aloud** (the speaker button on a finished reply) asks `/api/speech` for the audio.
+- **Voice mode** (the voice button in the composer) is a realtime session whose credential `/api/realtime` mints, with
+  the `shopper` agent's instructions and the same tool allowlist as `/api/chat`. Tools still run in the page, and
+  checkout still waits for the person's click.
+
+In development the Vite plugin serves the three endpoints beside `/api/chat`; on Vercel they are `api/transcribe.ts`,
+`api/speech.ts` and `api/realtime.ts`, each guarded and budgeted like the chat. `OPENAI_API_KEY` in `.env.local` turns
+all three on with the default models; `WEB_AGENTS_TRANSCRIPTION_MODEL`, `WEB_AGENTS_SPEECH_MODEL` and
+`WEB_AGENTS_REALTIME_MODEL` pick others (`groq/whisper-large-v3-turbo` runs dictation on a Groq key). Without a key a
+voice button says voice isn't set up ([Voice mode](/more/voice-mode)).
+
 ## Patterns worth copying
 
 - **Nothing in the markup is for the cursor.** A tool finds its control by its `title` ("Place order", "Close cart"), or by

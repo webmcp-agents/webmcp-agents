@@ -78,6 +78,8 @@ examples/ecommerce/     "Field Store" example (React Router 7): an app-wide cata
                         ui, cart-rules, chat-locale), lib/navigate.ts (the router's navigate for module tools), lib/chat-theme.ts (the themed
                         chat), the footer's Arabic toggle (RTL chat), a `sensitive` card number on checkout, e2e/ (Playwright);
                         checkout confirms in the chat too, the `ui` catalog (`ask_choice` for sizes) and `textSelection`;
+                        src/webmcp-agents/voice.ts (hosted dictation, read-aloud and realtime voice mode over /api/{transcribe,speech,realtime}:
+                        the dev plugin, api/*.ts on Vercel);
                         skills/returns-policy (skillsFrom in vite.config.ts and api/chat.ts, `includeFiles` in vercel.json)
 examples/flights/       "Skyline" example: search in the URL, results tools with `match` on the results route, forms on React Hook
                         Form (traveler details on TanStack Form), confirm-gated booking; dictation (createBrowserTranscriber)

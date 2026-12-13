@@ -10,12 +10,14 @@ import { allowedTools } from "./src/webmcp-agents/tools/index.ts";
 const skills = skillsFrom(new URL("./skills/", import.meta.url));
 
 export default defineConfig({
-  // /api/chat in dev; reads ANTHROPIC_API_KEY from .env.local on the server side only
+  // /api/chat in dev, and the voice endpoints beside it (/api/transcribe, /api/speech, /api/realtime, with the same
+  // agents and allowlist); keys are read from .env.local on the server side only
   plugins: [react(), tailwindcss(), webAgentsChatDev({ agents: [shopper], tools: allowedTools, skills })],
   // Resolve @webmcp-agents/* to their TypeScript source, so package edits hot-reload without a build.
   resolve: { conditions: ["@webmcp-agents/source", ...defaultClientConditions] },
-  // The on-device model runs in a module worker: Vite must see the package's `new Worker(new URL(…))` unbundled
-  optimizeDeps: { exclude: ["@webmcp-agents/local-agent", "@huggingface/transformers"] },
+  // The on-device model runs in a module worker, and the voice package loads its capture worklet by URL: Vite must
+  // see both packages unbundled
+  optimizeDeps: { exclude: ["@webmcp-agents/local-agent", "@webmcp-agents/voice", "@huggingface/transformers"] },
   worker: { format: "es" },
   server: { port: 5174, strictPort: true },
   preview: { port: 4174, strictPort: true },

@@ -18,6 +18,7 @@ import { exportSnapshot, importSnapshot, type CartCheckpoint } from "./store/car
 import { ui } from "./store/ui";
 import { shopper } from "./webmcp-agents/agents";
 import { tools } from "./webmcp-agents/tools";
+import { speaker, transcriber, voice } from "./webmcp-agents/voice";
 
 // Once per page. Cloud checks /api/chat on first use; on-device downloads a model only after the person's click.
 // Both follow the `shopper` agent (src/webmcp-agents/agents.ts): the cloud reads it from the server registry, the
@@ -63,6 +64,12 @@ export function Root() {
         ui={CHAT_UI}
         // select a product description (or any page text) and ask about it: "Quote in chat" or Alt+Shift+Q
         textSelection
+        // dictation, read-aloud and voice mode, all hosted (src/webmcp-agents/voice.ts); each button says so when its
+        // endpoint has no key
+        transcriber={transcriber}
+        speaker={speaker}
+        voice={voice}
+        voiceLanguage={locale}
         title={locale === "ar" ? undefined : "Assistant"}
         theme={chatTheme}
         locale={locale}
