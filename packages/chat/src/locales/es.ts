@@ -160,6 +160,8 @@ export const es = {
     working: "El asistente está trabajando",
     jumpToLatest: "Ir a lo más reciente",
     workingLabel: "Trabajando…",
+    youSaid: "Dijiste",
+    assistantSaid: "El asistente dijo",
   },
   status: {
     connecting: "Conectando con el asistente…",

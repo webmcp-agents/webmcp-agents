@@ -142,127 +142,7 @@
   }
 }
 
-.wa-chat__header {
-  display: flex;
-  align-items: center;
-  gap: var(--wa-chat--space-sm);
-  padding-block: var(--wa-chat--space-lg);
-  padding-inline: var(--wa-chat--space-pad) var(--wa-chat--space-lg);
-  border-block-end: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
-}
-.wa-chat__header h2 {
-  margin: 0;
-  margin-inline-end: auto;
-  font-size: var(--wa-chat--font-size-title);
-  font-weight: var(--wa-chat--font-weight-strong);
-}
-.wa-chat__switcher {
-  display: flex;
-  gap: var(--wa-chat--space-xs);
-  margin-block: var(--wa-chat--space-md) 0;
-  margin-inline: var(--wa-chat--space-pad);
-  padding: calc(var(--wa-chat--space-xxs) + var(--wa-chat--size-border));
-  border-radius: var(--wa-chat--radius-card);
-  background: var(--wa-chat--color-soft);
-}
-.wa-chat__switch {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--wa-chat--space-sm);
-  min-block-size: var(--wa-chat--size-control);
-  padding-block: 0;
-  padding-inline: var(--wa-chat--space-lg);
-  border: 0;
-  border-radius: var(--wa-chat--radius-control);
-  background: transparent;
-  color: var(--wa-chat--color-muted);
-  font-size: var(--wa-chat--font-size-small);
-  font-weight: var(--wa-chat--font-weight);
-  cursor: pointer;
-}
-.wa-chat__switch[aria-checked="true"] {
-  background: var(--wa-chat--color-bg);
-  color: var(--wa-chat--color-fg);
-  box-shadow: var(--wa-chat--shadow-control);
-}
-.wa-chat__switch:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-.wa-chat__dot {
-  inline-size: var(--wa-chat--size-dot);
-  block-size: var(--wa-chat--size-dot);
-  border-radius: var(--wa-chat--radius-pill);
-  background: var(--wa-chat--color-muted);
-}
-.wa-chat__dot[data-state="ready"] {
-  background: var(--wa-chat--color-success);
-}
-.wa-chat__dot[data-state="off"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 calc(var(--wa-chat--size-border) * 1.5) var(--wa-chat--color-muted);
-}
-
-/* ---------- model picker ---------- */
-.wa-chat__model {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: var(--wa-chat--space-xs) var(--wa-chat--space-lg);
-  margin-block: 0 var(--wa-chat--space-lg);
-  margin-inline: var(--wa-chat--space-pad);
-  font-size: var(--wa-chat--font-size-small);
-}
-.wa-chat__model label {
-  color: var(--wa-chat--color-muted);
-}
-.wa-chat__model select {
-  min-block-size: var(--wa-chat--size-control);
-  padding-block: 0;
-  padding-inline: var(--wa-chat--space-md);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
-  border-radius: var(--wa-chat--radius-control);
-  background: var(--wa-chat--color-input-bg);
-  color: inherit;
-  font: inherit;
-}
-.wa-chat__model-meta {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: var(--wa-chat--color-muted);
-  font-size: var(--wa-chat--font-size-x-small);
-}
-
-/* ---------- model download ---------- */
-.wa-chat__download {
-  display: grid;
-  gap: var(--wa-chat--space-md);
-  margin-block: 0 var(--wa-chat--space-xl);
-  margin-inline: var(--wa-chat--space-pad);
-  padding: var(--wa-chat--space-xxl);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
-  border-radius: var(--wa-chat--radius-bubble);
-  color: var(--wa-chat--color-fg);
-  font-size: var(--wa-chat--font-size-small);
-}
-.wa-chat__empty .wa-chat__download {
-  margin: 0;
-}
-.wa-chat__download-title {
-  font-weight: var(--wa-chat--font-weight-strong);
-  font-size: var(--wa-chat--font-size);
-}
-.wa-chat__download-meta {
-  color: var(--wa-chat--color-muted);
-  font-variant-numeric: tabular-nums;
-}
-.wa-chat__download-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--wa-chat--space-md);
-}
+/* ---------- shared buttons (tool cards, the UI catalog) ---------- */
 .wa-chat__button {
   justify-self: start;
   min-block-size: var(--wa-chat--size-button);
@@ -279,118 +159,12 @@
   background: var(--wa-chat--color-accent);
   color: var(--wa-chat--color-accent-ink);
 }
-.wa-chat__progress {
-  block-size: var(--wa-chat--size-progress);
-  border-radius: var(--wa-chat--radius-pill);
-  background: var(--wa-chat--color-soft);
-  overflow: hidden;
-}
-.wa-chat__progress span {
-  display: block;
-  block-size: 100%;
-  background: var(--wa-chat--color-accent);
-  transform-origin: var(--wa-chat--x-start);
-  transition: transform var(--wa-chat--motion-duration-slow) var(--wa-chat--motion-ease);
-}
-.wa-chat__icon {
-  display: grid;
-  place-items: center;
-  inline-size: var(--wa-chat--size-icon);
-  block-size: var(--wa-chat--size-icon);
-  border: 0;
-  border-radius: var(--wa-chat--radius-control);
-  background: transparent;
-  color: var(--wa-chat--color-muted);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .wa-chat__icon:hover {
-    background: var(--wa-chat--color-soft);
-    color: var(--wa-chat--color-fg);
-  }
-}
-
-/* ---------- empty state ---------- */
-.wa-chat__empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--wa-chat--space-xxl);
-  padding: var(--wa-chat--space-pad);
-  color: var(--wa-chat--color-muted);
-  overflow-y: auto;
-}
-.wa-chat__empty-title {
-  margin: 0;
-  color: var(--wa-chat--color-fg);
-  font-size: var(--wa-chat--font-size-title);
-  font-weight: var(--wa-chat--font-weight-strong);
-}
-.wa-chat__suggestions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--wa-chat--space-md);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.wa-chat__suggestions button {
-  padding: var(--wa-chat--space-pad-bubble);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
-  border-radius: var(--wa-chat--radius-pill);
-  background: var(--wa-chat--color-bg);
-  color: var(--wa-chat--color-fg);
-  text-align: start;
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .wa-chat__suggestions button:hover {
-    background: var(--wa-chat--color-soft);
-  }
-}
 
 /* ---------- messages ---------- */
-.wa-chat__scroll {
-  position: relative;
-  flex: 1;
-  min-block-size: 0;
-}
-.wa-chat__log {
-  block-size: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--wa-chat--space-xl);
-  padding: var(--wa-chat--space-pad);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.wa-chat__message {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--wa-chat--space-md);
-}
-.wa-chat__message[data-role="user"] {
-  align-items: stretch;
-}
-.wa-chat__message-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--wa-chat--space-md);
-  min-inline-size: 0;
-  inline-size: 100%;
-}
-.wa-chat__message[data-role="user"] .wa-chat__message-body {
-  align-items: flex-end;
-}
+
 /* the model and the person write in any language, whatever the chat's own direction: each paragraph takes the
    direction of its first strong letter, so an Arabic line in an English chat reads (and aligns) right to left, its
-   punctuation in place */
-.wa-chat__bubble,
-.wa-chat__bubble :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th),
+   punctuation in place (model text also carries dir="auto") */
 .wa-chat__ui-title,
 .wa-chat__ui-option-label,
 .wa-chat__ui-hint,
@@ -404,150 +178,6 @@
 .wa-chat__ui-error,
 .wa-chat__ui-table :is(td, th) {
   unicode-bidi: plaintext;
-}
-.wa-chat__bubble {
-  display: grid;
-  gap: var(--wa-chat--space-md);
-  max-inline-size: var(--wa-chat--size-bubble-max);
-  padding: var(--wa-chat--space-pad-bubble);
-  border-radius: var(--wa-chat--radius-bubble);
-  background: var(--wa-chat--color-assistant-bubble);
-  color: var(--wa-chat--color-assistant-bubble-ink);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.wa-chat__message[data-role="user"] .wa-chat__bubble {
-  background: var(--wa-chat--color-user-bubble);
-  color: var(--wa-chat--color-user-bubble-ink);
-}
-/* room for the restore chip's top half, so it only ever covers padding, never the last line of text */
-.wa-chat__message[data-role="user"] .wa-chat__bubble:has(+ .wa-chat__stage) {
-  padding-block-end: var(--wa-chat--space-xxl);
-}
-/*
- * Restore checkpoint: a chip pinned to the user bubble's bottom edge, half over it and half below, inset from the
- * rounded corner, so it reads as part of that message rather than a row of its own. Icon-only buttons (their tooltips
- * carry the words). Sits in the bubble's column: the body's gap plus half the chip pulls it up.
- */
-.wa-chat__stage {
-  position: relative; /* paints over the bubble */
-  display: flex;
-  justify-content: flex-end;
-  margin-block-start: calc(-1 * (var(--wa-chat--space-md) + var(--wa-chat--size-target) / 2));
-  margin-inline-end: var(--wa-chat--space-lg);
-}
-/* the chip: the ask button alone, or the confirm pair as one pill */
-.wa-chat__stage-ask,
-.wa-chat__stage-actions {
-  border-radius: var(--wa-chat--radius-pill);
-  background: var(--wa-chat--color-bg);
-  box-shadow: var(--wa-chat--shadow-chip);
-}
-.wa-chat__stage-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wa-chat--space-xxs);
-  min-inline-size: 0;
-  margin: 0;
-  padding-block: 0;
-  padding-inline: var(--wa-chat--space-xxs);
-  border: 0;
-}
-/* at least 24px square, so they're easy to hit (WCAG 2.5.8) */
-.wa-chat__stage-ask,
-.wa-chat__stage-go,
-.wa-chat__stage-cancel {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: var(--wa-chat--size-target);
-  min-block-size: var(--wa-chat--size-target);
-  padding: 0;
-  border: 0;
-  color: var(--wa-chat--color-muted);
-  cursor: pointer;
-}
-.wa-chat__stage-go,
-.wa-chat__stage-cancel {
-  border-radius: var(--wa-chat--radius-pill);
-  background: transparent;
-}
-.wa-chat__stage-go {
-  color: var(--wa-chat--color-danger);
-}
-@media (hover: hover) {
-  .wa-chat__stage-ask:hover {
-    background: var(--wa-chat--color-overlay);
-    color: var(--wa-chat--color-fg);
-  }
-  .wa-chat__stage-go:hover {
-    background: color-mix(in srgb, var(--wa-chat--color-danger) 12%, transparent);
-  }
-  .wa-chat__stage-cancel:hover {
-    background: var(--wa-chat--color-soft);
-    color: var(--wa-chat--color-fg);
-  }
-}
-/*
- * With a mouse, the restore control shows only while its message is hovered (or the control has keyboard focus), so a
- * long thread isn't lined with icons. Opacity, not display: it keeps its room, so nothing shifts when it appears. Touch
- * screens have no hover, so there it stays visible.
- */
-@media (hover: hover) {
-  .wa-chat__stage-ask {
-    opacity: 0;
-    transition: opacity var(--wa-chat--motion-duration-fade) ease-out;
-  }
-  .wa-chat__message:hover .wa-chat__stage-ask,
-  .wa-chat__stage-ask:focus-visible {
-    opacity: 1;
-  }
-}
-.wa-chat__restored {
-  margin-block: 0 var(--wa-chat--space-md);
-  margin-inline: var(--wa-chat--space-pad);
-  padding: var(--wa-chat--space-pad-bubble);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
-  border-radius: var(--wa-chat--radius-control);
-  background: var(--wa-chat--color-soft);
-  color: var(--wa-chat--color-muted);
-  font-size: var(--wa-chat--font-size-x-small);
-  line-height: var(--wa-chat--font-line-height-tight);
-}
-.wa-chat__typing {
-  display: flex;
-  gap: var(--wa-chat--space-xs);
-  padding-block: var(--wa-chat--space-lg);
-  padding-inline: var(--wa-chat--space-xl);
-}
-.wa-chat__typing > span:not(.wa-chat__sr) {
-  inline-size: var(--wa-chat--size-typing-dot);
-  block-size: var(--wa-chat--size-typing-dot);
-  border-radius: var(--wa-chat--radius-pill);
-  background: var(--wa-chat--color-muted);
-  animation: wa-chat-dot var(--wa-chat--motion-duration-loop) infinite ease-in-out;
-}
-.wa-chat__typing > span:nth-child(2) {
-  animation-delay: calc(var(--wa-chat--motion-duration-loop) / 8);
-}
-.wa-chat__typing > span:nth-child(3) {
-  animation-delay: calc(var(--wa-chat--motion-duration-loop) / 4);
-}
-.wa-chat__jump {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-end: var(--wa-chat--space-lg);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wa-chat--space-xs);
-  padding-block: var(--wa-chat--space-sm);
-  padding-inline: var(--wa-chat--space-xl);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
-  border-radius: var(--wa-chat--radius-pill);
-  background: var(--wa-chat--color-bg);
-  box-shadow: var(--wa-chat--shadow-card);
-  font-size: var(--wa-chat--font-size-small);
-  transform: translateX(calc(-50% * var(--wa-chat--dir)));
-  cursor: pointer;
 }
 
 /* ---------- tool cards ---------- */
@@ -650,31 +280,7 @@
   white-space: nowrap;
 }
 
-/* ---------- error + composer ---------- */
-.wa-chat__error {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--wa-chat--space-md);
-  margin-block: 0 var(--wa-chat--space-md);
-  margin-inline: var(--wa-chat--space-pad);
-  padding: var(--wa-chat--space-pad-bubble);
-  border-radius: var(--wa-chat--radius-card);
-  background: var(--wa-chat--color-error-bg);
-  color: var(--wa-chat--color-danger);
-  font-size: var(--wa-chat--font-size-small);
-  flex-wrap: wrap;
-}
-/* the server's development detail: its own line under the text and the retry link, copyable */
-.wa-chat__error-detail {
-  flex-basis: 100%;
-  order: 1;
-  margin: 0;
-  font-size: var(--wa-chat--font-size-x-small);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  user-select: text;
-}
+/* ---------- composer ---------- */
 .wa-chat__composer {
   display: grid;
   gap: var(--wa-chat--space-sm);
@@ -1051,7 +657,6 @@
   }
 }
 
-
 /* reduced motion: fades only, no movement */
 @media (prefers-reduced-motion: reduce) {
   .wa-chat__panel,
@@ -1067,10 +672,6 @@
       transform: none;
     }
   }
-  .wa-chat__progress span {
-    transition: none;
-  }
-  .wa-chat__typing > span,
   .wa-chat__tool[data-status="running"]::after,
   .wa-chat__launcher[data-busy]::after {
     animation: none;
@@ -1094,6 +695,7 @@
 .wa-chat__nested .wa-chat__tool {
   font-size: var(--wa-chat--font-size-x-small);
 }
+
 .wa-chat__tool .wa-chat__nested .wa-chat__bubble {
   font-size: var(--wa-chat--font-size-small);
 }

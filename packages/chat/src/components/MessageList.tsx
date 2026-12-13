@@ -1,60 +1,39 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SR_ONLY, slotProps, useChatContext, usePart } from "../customize/context";
-import type { Translate } from "../customize/types";
-import { canRestoreTo } from "../session/reducer";
-import { messageText } from "../session/restore-journal";
+import { type MessageListState, useMessageList, visibleParts } from "../hooks/use-message-list";
+import { useRestore } from "../hooks/use-restore";
+import { Bubble, BubbleContent } from "../primitives/bubble";
+import { Button } from "../primitives/button";
+import { cn } from "../primitives/cn";
+import { Message, MessageContent } from "../primitives/message";
+import { SR_ONLY_CLASS } from "../primitives/sr-only";
+import { Tooltip, TooltipTrigger } from "../primitives/tooltip";
 import type { AgentMessage, QuotePart } from "../types";
 import { canReadAloud, type ReadAloudControls } from "../voice/read-aloud";
 import { Icon } from "./icons";
 import { SentQuotes } from "./QuoteChip";
 import { ReadAloud } from "./ReadAloud";
 import { Text } from "./Text";
-import { delegateAnswer, ToolCallCard } from "./ToolCallCard";
+import { ToolCallCard } from "./ToolCallCard";
+import { Working } from "./Working";
 
-const normalize = (text: string): string => text.replace(/\s+/g, " ").trim();
-
-/**
- * The parts to show. A reply that only repeats, word for word, what a sub-agent just answered (already shown in its
- * card) is left out: models relay a delegate's answer even when told not to. Reasoning shows only through a page's
- * own `Reasoning` part.
- */
-function visibleParts(message: AgentMessage, reasoning: boolean): AgentMessage["parts"] {
-  const answers = new Set<string>();
-  return message.parts.filter((p) => {
-    if (p.type === "reasoning") return reasoning && !!p.text.trim();
-    if (p.type === "tool") {
-      const answer = delegateAnswer(p);
-      if (answer) answers.add(answer);
-      return true;
-    }
-    return p.type !== "text" || (!!p.text.trim() && !answers.has(normalize(p.text)));
-  });
-}
-
-/** Short label for a restore control (the user message, cut to fit an accessible name). */
-function stageLabel(message: AgentMessage, t: Translate): string {
-  const text = messageText(message).trim();
-  if (!text) return t("restore.untitled");
-  return text.length > 42 ? `${text.slice(0, 41)}…` : text;
-}
-
-/** The restore control under one user message: ask, then confirm or cancel. `components.Restore` replaces it. */
-function Restore({
-  message,
-  confirming,
-  ask,
-  confirm,
-  cancel,
-}: {
+/** Props of the restore control. */
+interface RestoreProps {
   message: AgentMessage;
   confirming: boolean;
   ask(): void;
   confirm(): void;
   cancel(): void;
-}) {
+}
+
+/**
+ * The restore control under one user message: ask, then confirm or cancel. A chip pinned to the bubble's bottom edge,
+ * half over it, inset from its rounded corner. `components.Restore` replaces it.
+ */
+function Restore({ message, confirming, ask, confirm, cancel }: RestoreProps) {
   const ctx = useChatContext();
   const part = usePart();
   const { t } = ctx;
+  const { askRef, confirmRef, askLabel } = useRestore({ message, confirming, t });
   const Custom = ctx.components.Restore;
   if (Custom) {
     const props = slotProps(ctx, "restore", "wa-chat__stage");
@@ -70,40 +49,79 @@ function Restore({
       />
     );
   }
+  const root = part("restore", "wa-chat__stage");
+  const actions = part("restoreActions", "wa-chat__stage-actions");
+  const askPart = part("restoreAsk", "wa-chat__stage-ask");
+  const go = part("restoreConfirm", "wa-chat__stage-go");
+  const no = part("restoreCancel", "wa-chat__stage-cancel");
+  const tip = part("tooltip");
+  const chip = "wa:rounded-pill wa:bg-background wa:shadow-chip";
+  const icon = "wa:size-control-md wa:rounded-pill";
   return (
-    // icon-only: the tooltips (`title`) and accessible names carry the words
-    <div {...part("restore", "wa-chat__stage")} data-state={confirming ? "confirming" : "idle"}>
+    <div
+      {...root}
+      className={cn("wa:absolute wa:end-3 wa:bottom-0 wa:flex wa:translate-y-1/2", root.className)}
+      data-state={confirming ? "confirming" : "idle"}
+    >
       {confirming ? (
-        <fieldset {...part("restoreActions", "wa-chat__stage-actions")} aria-label={t("restore.confirmQuestion")}>
-          <button
-            type="button"
-            {...part("restoreConfirm", "wa-chat__stage-go")}
-            aria-label={t("restore.confirm")}
-            title={t("restore.confirm")}
-            onClick={confirm}
-          >
-            <Icon name="check" />
-          </button>
-          <button
-            type="button"
-            {...part("restoreCancel", "wa-chat__stage-cancel")}
-            aria-label={t("restore.cancel")}
-            title={t("restore.cancel")}
-            onClick={cancel}
-          >
-            <Icon name="cancel" />
-          </button>
+        <fieldset
+          {...actions}
+          className={cn("wa:m-0 wa:inline-flex wa:items-center wa:gap-xxs wa:border-0 wa:px-xxs wa:py-0", chip, actions.className)}
+          aria-label={t("restore.confirmQuestion")}
+        >
+          <TooltipTrigger>
+            <Button
+              ref={confirmRef}
+              {...go}
+              variant="ghost"
+              size="icon-sm"
+              className={cn(
+                icon,
+                "wa:text-destructive wa:data-hovered:bg-destructive wa:data-hovered:text-destructive-foreground",
+                go.className,
+              )}
+              aria-label={t("restore.confirm")}
+              onPress={confirm}
+            >
+              <Icon name="check" />
+            </Button>
+            <Tooltip {...tip}>{t("restore.confirm")}</Tooltip>
+          </TooltipTrigger>
+          <TooltipTrigger>
+            <Button
+              {...no}
+              variant="ghost"
+              size="icon-sm"
+              className={cn(icon, no.className)}
+              aria-label={t("restore.cancel")}
+              onPress={cancel}
+            >
+              <Icon name="cancel" />
+            </Button>
+            <Tooltip {...tip}>{t("restore.cancel")}</Tooltip>
+          </TooltipTrigger>
         </fieldset>
       ) : (
-        <button
-          type="button"
-          {...part("restoreAsk", "wa-chat__stage-ask")}
-          aria-label={t("restore.button", { message: stageLabel(message, t) })}
-          title={t("restore.hint")}
-          onClick={ask}
-        >
-          <Icon name="restore" />
-        </button>
+        <TooltipTrigger>
+          <Button
+            ref={askRef}
+            {...askPart}
+            variant="ghost"
+            size="icon-sm"
+            // with a mouse: shown while its message is hovered or the button has keyboard focus (opacity keeps its room)
+            className={cn(
+              icon,
+              chip,
+              "wa:transition-opacity wa:[@media(hover:hover)]:opacity-0 wa:group-hover/message:opacity-100 wa:focus-visible:opacity-100 wa:data-focus-visible:opacity-100",
+              askPart.className,
+            )}
+            aria-label={askLabel}
+            onPress={ask}
+          >
+            <Icon name="restore" />
+          </Button>
+          <Tooltip {...tip}>{t("restore.hint")}</Tooltip>
+        </TooltipTrigger>
       )}
     </div>
   );
@@ -115,16 +133,8 @@ interface ReadAloudFor {
   language: string;
 }
 
-function Message({
-  message,
-  streaming,
-  readAloud,
-  restorable,
-  confirming,
-  onAskRestore,
-  onConfirmRestore,
-  onCancelRestore,
-}: {
+/** Props of one message. */
+interface MessageItemProps {
   message: AgentMessage;
   streaming: boolean;
   /** Read-aloud, when the chat has a speaker: a finished reply with words gets its button. */
@@ -134,30 +144,53 @@ function Message({
   onAskRestore?: () => void;
   onConfirmRestore?: () => void;
   onCancelRestore?: () => void;
-}) {
+}
+
+/**
+ * One message: who said it (read first by screen readers, UX review M1), then its parts: the person's quotes, text
+ * bubbles, tool cards, thoughts (a page's own `Reasoning` part), and the read-aloud and restore controls.
+ */
+function MessageItem({
+  message,
+  streaming,
+  readAloud,
+  restorable,
+  confirming,
+  onAskRestore,
+  onConfirmRestore,
+  onCancelRestore,
+}: MessageItemProps) {
   const ctx = useChatContext();
   const part = usePart();
   const Reasoning = ctx.components.Reasoning;
   const visible = visibleParts(message, !!Reasoning);
   if (visible.length === 0) return null;
+  const user = message.role === "user";
+  const bodyPart = part("messageBody", "wa-chat__message-body");
   const body = (
-    <div {...part("messageBody", "wa-chat__message-body")}>
+    <MessageContent {...bodyPart} className={cn("wa:relative wa:items-start wa:gap-md", bodyPart.className)}>
       {/* a person's quotes, above their words (R-SEL-5); the map below renders nothing for them */}
       <SentQuotes quotes={visible.filter((p): p is QuotePart => p.type === "quote")} />
-      {visible.map((p, i) =>
-        p.type === "tool" ? (
-          <ToolCallCard key={p.id} part={p} />
-        ) : p.type === "text" ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a message's parts only grow at the end
-          <div key={i} {...part("bubble", "wa-chat__bubble")}>
-            <Text text={p.text} streaming={streaming && i === visible.length - 1} />
-          </div>
-        ) : p.type === "reasoning" && Reasoning ? (
+      {visible.map((p, i) => {
+        if (p.type === "tool") return <ToolCallCard key={p.id} part={p} />;
+        if (p.type === "text") {
+          const bubble = part("bubble", "wa-chat__bubble");
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a message's parts only grow at the end
+            <Bubble key={i} {...bubble} variant={user ? "user" : "assistant"} align={user ? "end" : "start"}>
+              <BubbleContent className={cn("wa:grid wa:gap-md wa:whitespace-pre-wrap wa:wrap-anywhere", restorable && "wa:pb-xxl")}>
+                <Text text={p.text} streaming={streaming && i === visible.length - 1} />
+              </BubbleContent>
+            </Bubble>
+          );
+        }
+        if (p.type === "reasoning" && Reasoning) {
           // streaming until a later part follows it; the duration is measured by the built-in row (task group 4)
           // biome-ignore lint/suspicious/noArrayIndexKey: a message's parts only grow at the end
-          <Reasoning key={i} {...slotProps(ctx, "reasoning")} text={p.text} streaming={streaming && i === visible.length - 1} />
-        ) : null,
-      )}
+          return <Reasoning key={i} {...slotProps(ctx, "reasoning")} text={p.text} streaming={streaming && i === visible.length - 1} />;
+        }
+        return null;
+      })}
       {message.interrupted && (
         // a reply the person talked over in voice mode: what follows the last word was never heard (R-VOICE-6)
         <span {...part("cutShort", "wa-chat__cut-short")}>{ctx.t("voice.mode.cutShort")}</span>
@@ -174,7 +207,7 @@ function Message({
           cancel={() => onCancelRestore?.()}
         />
       )}
-    </div>
+    </MessageContent>
   );
   const attrs = {
     "data-role": message.role,
@@ -186,127 +219,128 @@ function Message({
     const props = slotProps(ctx, "message", "wa-chat__message", body);
     return <Custom {...props} partProps={{ ...props.partProps, ...attrs }} message={message} />;
   }
+  const root = part("message", "wa-chat__message");
   return (
-    <div {...part("message", "wa-chat__message")} {...attrs}>
+    <Message {...root} {...attrs} align={user ? "end" : "start"} className={cn("wa:flex-col wa:data-[align=end]:flex-col", root.className)}>
+      <span className={ctx.unstyled ? undefined : SR_ONLY_CLASS} style={ctx.unstyled ? SR_ONLY : undefined}>
+        {ctx.t(user ? "conversation.youSaid" : "conversation.assistantSaid")}
+      </span>
       {body}
-    </div>
+    </Message>
   );
 }
 
-const NEAR_BOTTOM = 48;
-
-/** The conversation: a live log of messages, the "working" indicator, and a way back to the newest message. */
-export function MessageList({
-  messages,
-  thinking,
-  busy = false,
-  onRestore,
-  readAloud,
-}: {
+/** Props of `MessageList`. */
+export interface MessageListProps {
   messages: AgentMessage[];
+  /** Show the working indicator (the agent works and nothing else shows it). */
   thinking: boolean;
   /** A run is under way (sending, streaming, calling tools): no restore control shows until it ends. */
   busy?: boolean;
   onRestore?: (messageId: string) => void;
   /** Read-aloud (the chat's `speaker`): each finished reply with words gets a speaker button. */
   readAloud?: ReadAloudFor;
-}) {
-  const { t, unstyled } = useChatContext();
+}
+
+/** The conversation: a focusable log of messages, the working indicator, and a way back to the newest message. */
+export function MessageList({ messages, thinking, busy = false, onRestore, readAloud }: MessageListProps) {
+  const state = useMessageList({ messages, thinking, busy, onRestore });
+  return <MessageListView {...state} messages={messages} thinking={thinking} busy={busy} readAloud={readAloud} />;
+}
+
+/** Props of `MessageListView`: the list's props and the hook's state. */
+export type MessageListViewProps = Omit<MessageListProps, "onRestore"> & MessageListState;
+
+/**
+ * The built-in list, markup only. The log is `role="log"`, focusable (arrow keys scroll it) and `aria-busy` while a
+ * reply streams; it is not a live region of its own: the shell announces the finished reply once (UX review M2, M5).
+ */
+export function MessageListView({
+  messages,
+  thinking,
+  busy = false,
+  readAloud,
+  logRef,
+  onScroll,
+  jumpVisible,
+  jump,
+  restorable,
+  confirmingId,
+  askRestore,
+  confirmRestore,
+  cancelRestore,
+  lastId,
+}: MessageListViewProps) {
+  const { t } = useChatContext();
   const part = usePart();
-  const ref = useRef<HTMLDivElement>(null);
-  const [pinned, setPinned] = useState(true);
-  const [behind, setBehind] = useState(false);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
-
-  /**
-   * The user messages a restore control shows under (`canRestoreTo`: never before a confirmed action). None while a run
-   * is under way: the turn is still changing, and a restore would stop it mid-step.
-   */
-  const restorable = useMemo(
-    () => new Set(onRestore && !busy ? messages.filter((m) => canRestoreTo(messages, m.id)).map((m) => m.id) : []),
-    [messages, onRestore, busy],
-  );
-
-  // Follow new content only while the person is at the bottom; otherwise offer a way back.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on every new part or state change
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (pinned) el.scrollTop = el.scrollHeight;
-    else setBehind(true);
-  }, [messages, thinking]);
-
-  useEffect(() => {
-    if (pinned) setBehind(false);
-  }, [pinned]);
-
-  useEffect(() => {
-    if (confirmingId && !restorable.has(confirmingId)) setConfirmingId(null);
-  }, [confirmingId, restorable]);
-
-  const lastId = messages.at(-1)?.id;
+  const scroll = part("scroll", "wa-chat__scroll");
+  const log = part("messages", "wa-chat__log");
   return (
-    <div {...part("scroll", "wa-chat__scroll")}>
+    <div {...scroll} className={cn("wa:relative wa:min-h-0 wa:flex-1", scroll.className)}>
       <div
-        ref={ref}
-        {...part("messages", "wa-chat__log")}
+        ref={logRef}
+        {...log}
+        className={cn(
+          "wa:flex wa:h-full wa:flex-col wa:gap-xl wa:overflow-y-auto wa:overscroll-contain wa:p-pad wa:outline-none wa:focus-visible:focus-ring",
+          log.className,
+        )}
         role="log"
-        aria-live="polite"
-        aria-relevant="additions"
+        aria-live="off"
         aria-label={t("conversation.label")}
+        aria-busy={busy || undefined}
         data-busy={busy || undefined}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          setPinned(el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM);
-        }}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll region must be reachable by keyboard to scroll it (WCAG 2.1.1)
+        tabIndex={0}
+        onScroll={onScroll}
       >
         {messages.map((m) => {
           const canRestore = restorable.has(m.id);
           return (
-            <Message
+            <MessageItem
               key={m.id}
               message={m}
               streaming={busy && m.id === lastId}
               readAloud={readAloud}
               restorable={canRestore}
               confirming={confirmingId === m.id}
-              onAskRestore={canRestore ? () => setConfirmingId(m.id) : undefined}
-              onConfirmRestore={
-                canRestore
-                  ? () => {
-                      setConfirmingId(null);
-                      onRestore?.(m.id);
-                    }
-                  : undefined
-              }
-              onCancelRestore={canRestore ? () => setConfirmingId(null) : undefined}
+              onAskRestore={canRestore ? () => askRestore(m.id) : undefined}
+              onConfirmRestore={canRestore ? () => confirmRestore(m.id) : undefined}
+              onCancelRestore={canRestore ? cancelRestore : undefined}
             />
           );
         })}
-        {thinking && (
-          <div {...part("working", "wa-chat__typing")} role="status">
-            <span {...part("workingDot")} />
-            <span {...part("workingDot")} />
-            <span {...part("workingDot")} />
-            <span {...part("workingLabel", "wa-chat__sr", unstyled ? SR_ONLY : undefined)}>{t("conversation.working")}</span>
-          </div>
-        )}
+        {thinking && <Working />}
       </div>
-      {behind && (
-        <button
-          type="button"
-          {...part("jumpToLatest", "wa-chat__jump")}
-          onClick={() => {
-            const el = ref.current;
-            if (el) el.scrollTop = el.scrollHeight;
-            setPinned(true);
-          }}
-        >
-          <Icon name="down" />
-          {/* one text node with its leading space, as in 0.4.0 */}
-          {` ${t("conversation.jumpToLatest")}`}
-        </button>
-      )}
+      <JumpButton visible={jumpVisible} jump={jump} label={t("conversation.jumpToLatest")} />
     </div>
+  );
+}
+
+/**
+ * The button back to the newest message. `components.JumpButton` replaces it (and gets `visible`, so it can animate
+ * its own exit); the built-in one renders only while visible.
+ */
+function JumpButton({ visible, jump, label }: { visible: boolean; jump(): void; label: string }) {
+  const ctx = useChatContext();
+  const part = usePart();
+  const Custom = ctx.components.JumpButton;
+  if (Custom) return <Custom {...slotProps(ctx, "jumpToLatest", "wa-chat__jump")} visible={visible} jump={jump} label={label} />;
+  if (!visible) return null;
+  const button = part("jumpToLatest", "wa-chat__jump");
+  return (
+    <Button
+      {...button}
+      variant="outline"
+      size="sm"
+      className={cn(
+        "wa:absolute wa:start-1/2 wa:bottom-lg wa:-translate-x-1/2 wa:rtl:translate-x-1/2 wa:rounded-pill wa:shadow-card",
+        button.className,
+      )}
+      onPress={jump}
+    >
+      <Icon name="down" />
+      {/* one text node with its leading space, as in 0.4.0 */}
+      {` ${label}`}
+    </Button>
   );
 }

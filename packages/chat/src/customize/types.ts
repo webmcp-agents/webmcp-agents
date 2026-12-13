@@ -363,6 +363,10 @@ export interface ChatMessages {
     jumpToLatest: string;
     /** The working indicator's visible label beside its spinner (`working` is what the status announces). */
     workingLabel: string;
+    /** Read before each of the person's messages by screen readers, so the two sides of the conversation are told apart. */
+    youSaid: string;
+    /** Read before each of the assistant's messages by screen readers. */
+    assistantSaid: string;
   };
   /** The line above the composer while the adapter gets ready (`notReady`: the registry block's catch-all). */
   status: {

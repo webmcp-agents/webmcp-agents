@@ -11,7 +11,7 @@ import { useCallback, useMemo, useState } from "react";
 import { getDefaultAdapter } from "../adapter/cloud";
 import { toUIMessages } from "../adapter/wire";
 import type { WebAgent } from "../agent";
-import { suggestionsFor } from "../components/Suggestions";
+import { suggestionsFor } from "../hooks/use-suggestions";
 import { chatErrorCode } from "../customize/errors";
 import { createTranslator } from "../customize/translate";
 import type { ChatErrorCode, ChatMessagesInput, Translate } from "../customize/types";

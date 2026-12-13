@@ -72,7 +72,8 @@ describe("textSelection in the chat", () => {
     await user.click(quoteButton()!);
     await until(() => pending(chat).length === 1, 2000, "the chip");
     expect(document.activeElement).toBe(box(chat));
-    expect(send(chat).disabled).toBe(true);
+    // aria-disabled, never `disabled`: Stop turns into Send and a disabled button would drop the focus
+    expect(send(chat).getAttribute("aria-disabled")).toBe("true");
   });
 
   test("sending carries the quotes before the text; the chips and the page's mark go", async ({ user }) => {

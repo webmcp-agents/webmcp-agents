@@ -6,7 +6,7 @@ import type { AgentAdapter } from "../src/types";
 import { until } from "@webmcp-agents/testing";
 
 const adapter: AgentAdapter = { id: "fake", label: "Fake", async *run() {} };
-const launcher = () => document.querySelector<HTMLElement>(".wa-chat__launcher");
+const launcher = () => document.querySelector<HTMLElement>("[data-wa-part=launcher]");
 
 /** A computed colour as sRGB 0–255, whatever notation the browser reports it in. */
 function rgb(color: string): [number, number, number] {

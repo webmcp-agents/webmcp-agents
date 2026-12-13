@@ -151,7 +151,14 @@ export const ar = {
     waitingForYou: "بانتظارك: {tool}. أكّد على الصفحة للمتابعة.",
     waitingToConfirm: "بانتظارك: {tool}. أكّد أو ارفض هنا أو على الصفحة.",
   },
-  conversation: { label: "المحادثة", working: "المساعد يعمل", jumpToLatest: "الانتقال إلى الأحدث", workingLabel: "يعمل…" },
+  conversation: {
+    label: "المحادثة",
+    working: "المساعد يعمل",
+    jumpToLatest: "الانتقال إلى الأحدث",
+    workingLabel: "يعمل…",
+    youSaid: "قلتَ",
+    assistantSaid: "قال المساعد",
+  },
   status: {
     connecting: "جارٍ الاتصال بالمساعد…",
     needsDownload: "نزّل النموذج للبدء.",
