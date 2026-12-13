@@ -15,7 +15,11 @@ export const en: ChatMessages = {
     close: ({ title }) => `Close ${title.toLowerCase()}`,
   },
   header: { close: "Close assistant", newChat: "New chat" },
-  composer: { placeholder: "Ask about this page", send: "Send", stop: "Stop", label: "Message the assistant",
+  composer: {
+    placeholder: "Ask about this page",
+    send: "Send",
+    stop: "Stop",
+    label: "Message the assistant",
     placeholderAnswer: "Answer above, or write to skip the question",
   },
   empty: {
@@ -149,9 +153,7 @@ export const en: ChatMessages = {
     waitingForYou: "Waiting for you: {tool}. Confirm on the page to continue.",
     waitingToConfirm: "Waiting for you: {tool}. Confirm or decline here or on the page.",
   },
-  conversation: { label: "Conversation", working: "The assistant is working", jumpToLatest: "Jump to latest",
-    workingLabel: "Working…",
-  },
+  conversation: { label: "Conversation", working: "The assistant is working", jumpToLatest: "Jump to latest", workingLabel: "Working…" },
   status: {
     connecting: "Connecting to the assistant…",
     needsDownload: "Download the model to start.",

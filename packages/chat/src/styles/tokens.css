@@ -349,6 +349,30 @@ html[data-wa-chat-resizing] {
   user-select: none;
 }
 
+/* the primitives: a spinner's turn, and an overlay (tooltip, select) entering and leaving; reduced motion keeps
+   the fade and drops the scale */
+@keyframes wa-chat-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes wa-chat-enter {
+  from {
+    opacity: 0;
+    transform: scale(var(--wa-chat--motion-enter-scale, 0.96));
+  }
+}
+@keyframes wa-chat-exit {
+  to {
+    opacity: 0;
+    transform: scale(var(--wa-chat--motion-enter-scale, 0.96));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-chat {
+    --wa-chat--motion-enter-scale: 1;
+  }
+}
 @keyframes wa-chat-dot {
   0%,
   80%,

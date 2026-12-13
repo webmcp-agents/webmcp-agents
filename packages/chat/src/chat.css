@@ -686,60 +686,7 @@
   color: var(--wa-chat--color-muted);
   font-size: var(--wa-chat--font-size-small);
 }
-/* one pill: the text, then the microphone, then the main button (voice mode while empty, Send once there is text) */
-.wa-chat__field {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--wa-chat--space-xs);
-  padding: var(--wa-chat--space-xs);
-  border: var(--wa-chat--size-border) solid var(--wa-chat--color-input-line);
-  border-radius: var(--wa-chat--radius-composer);
-  background: var(--wa-chat--color-input-bg);
-  transition: border-color var(--wa-chat--motion-duration-fast) linear;
-}
-/* the ring is the pill's: the text box inside has none of its own */
-.wa-chat__field:has(textarea:focus-visible) {
-  border-color: var(--wa-chat--color-focus-ring);
-  box-shadow: 0 0 0 calc(var(--wa-chat--size-focus-ring) - var(--wa-chat--size-border)) var(--wa-chat--color-focus-ring);
-}
-.wa-chat__field:has(textarea:disabled) {
-  background: var(--wa-chat--color-soft);
-}
-.wa-chat__field textarea {
-  flex: 1;
-  min-inline-size: 0;
-  min-block-size: var(--wa-chat--size-input-min-height);
-  max-block-size: var(--wa-chat--size-input-max-height);
-  padding-block: calc(var(--wa-chat--space-md) + var(--wa-chat--size-border));
-  padding-inline: var(--wa-chat--space-md);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font-size: var(--wa-chat--font-size-input); /* no zoom on iOS */
-  line-height: var(--wa-chat--font-line-height-tight);
-  resize: none;
-  field-sizing: content;
-}
-.wa-chat__field textarea:focus-visible {
-  outline: none;
-}
-.wa-chat__send {
-  flex: none;
-  display: grid;
-  place-items: center;
-  inline-size: var(--wa-chat--size-input-min-height);
-  block-size: var(--wa-chat--size-input-min-height);
-  border: 0;
-  border-radius: var(--wa-chat--radius-pill);
-  background: var(--wa-chat--color-accent);
-  color: var(--wa-chat--color-accent-ink);
-  cursor: pointer;
-}
-.wa-chat__send:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+/* the message box's pill, its text box and Send / Stop: components/Composer.tsx (utilities on the primitives) */
 /* dictation: the microphone beside Send, its level ring, and why a press failed */
 .wa-chat__mic-wrap {
   position: relative;

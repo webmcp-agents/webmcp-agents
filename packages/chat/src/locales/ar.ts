@@ -12,7 +12,11 @@ export const ar = {
   title: "المساعد",
   launcher: { open: "فتح {title}", close: "إغلاق {title}" },
   header: { close: "إغلاق المساعد", newChat: "محادثة جديدة" },
-  composer: { placeholder: "اسأل عن هذه الصفحة", send: "إرسال", stop: "إيقاف", label: "راسل المساعد",
+  composer: {
+    placeholder: "اسأل عن هذه الصفحة",
+    send: "إرسال",
+    stop: "إيقاف",
+    label: "راسل المساعد",
     placeholderAnswer: "أجب عن السؤال أعلاه، أو اكتب لتتخطاه",
   },
   empty: {
@@ -147,9 +151,7 @@ export const ar = {
     waitingForYou: "بانتظارك: {tool}. أكّد على الصفحة للمتابعة.",
     waitingToConfirm: "بانتظارك: {tool}. أكّد أو ارفض هنا أو على الصفحة.",
   },
-  conversation: { label: "المحادثة", working: "المساعد يعمل", jumpToLatest: "الانتقال إلى الأحدث",
-    workingLabel: "يعمل…",
-  },
+  conversation: { label: "المحادثة", working: "المساعد يعمل", jumpToLatest: "الانتقال إلى الأحدث", workingLabel: "يعمل…" },
   status: {
     connecting: "جارٍ الاتصال بالمساعد…",
     needsDownload: "نزّل النموذج للبدء.",

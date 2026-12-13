@@ -15,7 +15,11 @@ export const es = {
     close: ({ title }: { title: string }) => `Cerrar ${title.toLocaleLowerCase("es")}`,
   },
   header: { close: "Cerrar el asistente", newChat: "Nuevo chat" },
-  composer: { placeholder: "Pregunta sobre esta página", send: "Enviar", stop: "Detener", label: "Escribe al asistente",
+  composer: {
+    placeholder: "Pregunta sobre esta página",
+    send: "Enviar",
+    stop: "Detener",
+    label: "Escribe al asistente",
     placeholderAnswer: "Responde arriba, o escribe para saltar la pregunta",
   },
   empty: {
@@ -151,7 +155,10 @@ export const es = {
     waitingForYou: "Esperándote: {tool}. Confirma en la página para continuar.",
     waitingToConfirm: "Esperándote: {tool}. Confirma o rechaza aquí o en la página.",
   },
-  conversation: { label: "Conversación", working: "El asistente está trabajando", jumpToLatest: "Ir a lo más reciente",
+  conversation: {
+    label: "Conversación",
+    working: "El asistente está trabajando",
+    jumpToLatest: "Ir a lo más reciente",
     workingLabel: "Trabajando…",
   },
   status: {
