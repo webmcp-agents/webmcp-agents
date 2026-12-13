@@ -8,7 +8,7 @@
  *   node scripts/size.mjs --dist <other dist> --report     # measure another build (no budget), e.g. v0.7.1's
  *
  * Budgets (design "Risks": size): the rebuild on React Aria (group 8, 2026-12-13), measured against v0.7.1 built from
- * its tag the same way. See openspec/changes/rebuild-chat-ui-on-shadcn-aria/notes/size.md for the numbers and what
+ * its tag the same way. See openspec/changes/archive/2026-12-13-rebuild-chat-ui-on-shadcn-aria/notes/size.md for the numbers and what
  * makes up the difference.
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
