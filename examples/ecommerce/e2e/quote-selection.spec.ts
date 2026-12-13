@@ -74,7 +74,7 @@ test("select a product description, quote it, and ask about it", async ({ page, 
   const sent = chat.locator('[data-wa-part="message"]').filter({ hasText: "Does a 15-inch laptop fit?" });
   await expect(sent.locator('[data-wa-part="quoteChip"]')).toContainText(DESCRIPTION);
   await expect(chat.locator('[data-wa-part="composer"] [data-wa-part="quoteChip"]')).toHaveCount(0);
-  await expect(chat.getByText("Yes, a 15-inch laptop fits.")).toBeVisible();
+  await expect(chat.getByRole("log").getByText("Yes, a 15-inch laptop fits.")).toBeVisible();
 
   // what the server got: the quote as its own part, before the text, from this page
   await expect.poll(() => posts.length).toBe(1);

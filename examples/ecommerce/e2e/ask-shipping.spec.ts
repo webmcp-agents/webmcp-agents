@@ -73,15 +73,17 @@ async function asked(page: Page) {
 
 test("the person picks Express in the chat; the agent reads it and goes on", async ({ page }) => {
   const { chat, question, posts } = await asked(page);
-  const group = question.getByRole("group", { name: SHIPPING.question });
-  await group.getByRole("radio", { name: "Express (1 day)" }).check();
+  const group = question.getByRole("radiogroup", { name: SHIPPING.question });
+  // the radio input is visually hidden inside its label (React Aria): press the label, as a person does
+  await group.getByText("Express (1 day)").click();
+  await expect(group.getByRole("radio", { name: "Express (1 day)" })).toBeChecked();
   await question.getByRole("button", { name: "Submit" }).click();
 
   await expect.poll(() => posts.length).toBe(2);
   // the result's structuredContent, however deep in the request's JSON it sits
   expect(posts[1]).toMatch(/\\*"outcome\\*":\\*"accept\\*"/);
   expect(posts[1]).toMatch(/\\*"value\\*":\\*"express\\*"/);
-  await expect(chat.getByText("Express it is.")).toBeVisible();
+  await expect(chat.getByRole("log").getByText("Express it is.")).toBeVisible();
   // the question stays as a read-only record of the answer
   await expect(question).toHaveAttribute("data-state", "answered");
   await expect(question.getByRole("radio", { name: "Express (1 day)" })).toBeChecked();
