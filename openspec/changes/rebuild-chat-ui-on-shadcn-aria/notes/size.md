@@ -6,12 +6,13 @@ left out (React, `ai`, `zod`, `yaml`, core). The primitives' libraries are inlin
 count. v0.7.1 was built from its tag (`git archive @webmcp-agents/chat@0.7.1`, its own tsdown config, the
 workspace's node_modules) and measured by the same script with `--dist <dir> --report`.
 
-`ui.js` is never imported without the main entry, so it is reported as what it adds on top of it.
+`ui.js` is never imported without the main entry, so it is reported as what it adds on top of it. Measured after the
+consumer check's fix (React's own `useSyncExternalStore` in place of the CommonJS shim, see `consumer-check.md`).
 
 | Entry | v0.7.1 | This change | Difference | Budget |
 | --- | --- | --- | --- | --- |
-| `dist/index.js` | 52.63 KB (53 897 B) | 147.48 KB (151 023 B) | +94.85 KB | 147.75 KB |
-| `dist/ui.js`, on top of `index.js` | 7.69 KB (7 871 B) | 41.32 KB (42 315 B) | +33.63 KB | 41.5 KB |
+| `dist/index.js` | 52.63 KB (53 897 B) | 146.46 KB (149 976 B) | +93.83 KB | 147.75 KB |
+| `dist/ui.js`, on top of `index.js` | 7.69 KB (7 871 B) | 41.36 KB (42 350 B) | +33.67 KB | 41.5 KB |
 
 `dist/chat.css` goes from 59.7 KB to 93.6 KB (unminified; the tokens, layout and the compiled utilities).
 

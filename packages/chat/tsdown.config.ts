@@ -35,7 +35,6 @@ export default defineConfig({
       /^class-variance-authority(\/|$)/,
       /^tailwind-merge(\/|$)/,
       /^clsx(\/|$)/,
-      /^use-sync-external-store(\/|$)/,
       /^client-only$/,
     ],
   },
@@ -47,5 +46,25 @@ export default defineConfig({
       await buildCss();
     },
   },
+  plugins: [reactSyncExternalStore()],
   publint: true,
 });
+
+/**
+ * React Aria's landmark code imports `use-sync-external-store/shim`, a CommonJS module that calls `require("react")`.
+ * Inlined into ESM with React external, that `require` throws in a browser bundle that has none (Vite, Rolldown: found
+ * by the consumer check). React 18 and later, the only ones the peer range allows, export `useSyncExternalStore`
+ * themselves, so the shim resolves to React's own.
+ */
+function reactSyncExternalStore() {
+  const id = "\0web-agents:use-sync-external-store";
+  return {
+    name: "web-agents:use-sync-external-store",
+    resolveId(source: string) {
+      return /^use-sync-external-store\/shim(\/index\.js)?$/.test(source) ? id : null;
+    },
+    load(loaded: string) {
+      return loaded === id ? 'export { useSyncExternalStore } from "react";' : null;
+    },
+  };
+}

@@ -1,8 +1,8 @@
 /**
  * Radio group: shadcn's aria-nova `radio-group` (shadcn@4.24.1, 2026-12-13, MIT) on React Aria's `RadioGroup` /
  * `Radio`, edited for the chat (design D1): `wa:` classes on tokens, disabled reads the disabled tokens instead of an
- * opacity, the selected dot is centered with logical insets. The adapter switcher and `ask_choice` are built on it.
- * Internal to the package.
+ * opacity, the selected dot is centered with logical insets. The adapter switcher and the catalog's single-answer
+ * question are built on it. Internal to the package.
  */
 import {
   composeRenderProps,

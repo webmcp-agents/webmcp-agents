@@ -2,7 +2,7 @@
  * Select: shadcn's aria-nova `select` (shadcn@4.24.1, 2026-12-13, MIT) on React Aria's `Select`, edited for the chat
  * (design D1): `wa:` classes on tokens; tw-animate-css classes became `animate-enter` / `animate-exit`; the chevron
  * and check are the chat's own icons; the search input was dropped (the chat's lists are short). The model picker and
- * the `ask_choice` dropdown are built on it. Its popover renders in React Aria's portal: keep the chat under
+ * the catalog question's dropdown are built on it. Its popover renders in React Aria's portal: keep the chat under
  * `ChatPortal` (`./portal`) so it lands inside `.wa-chat`. Internal to the package.
  */
 import type { ComponentProps, ReactNode } from "react";

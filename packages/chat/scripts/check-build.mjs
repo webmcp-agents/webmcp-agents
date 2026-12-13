@@ -54,6 +54,13 @@ for (const file of loaded) {
 }
 if (!readFileSync(join(dist, "themes/dga.js"), "utf8").match(DGA)) problems.push("dist/themes/dga.js does not hold the DGA values");
 
+// The browser entries are plain ESM: an inlined CommonJS module that calls `require` (React Aria's
+// use-sync-external-store shim did) throws in a bundler that provides none (Vite, Rolldown).
+for (const entry of ["ui.js", "agent.js", "locales/ar.js", "locales/es.js", "themes/dga.js"]) visit(join(dist, entry));
+for (const file of loaded) {
+  if (/\b__require\(/.test(readFileSync(file, "utf8"))) problems.push(`${file} (a browser entry) calls require()`);
+}
+
 if (problems.length) {
   console.error(`check-build: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
   process.exit(1);
