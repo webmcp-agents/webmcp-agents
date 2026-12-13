@@ -62,9 +62,12 @@ schemes unless it is given per scheme.
 The DGA preset SHALL take its values from the DGA "Platforms Code" design system: the SA green primary and its
 hover, pressed and selected steps; the neutral scale for text, surfaces and borders; the error, warning, success and
 info colours; the spacing, radius and shadow scales; the control heights; the type scale and font stack; and the
-states of buttons, inputs and links, including the focus indicator and the input's focus underline. Where a DGA
-value would fail R-THEME-5, the preset SHALL use the nearest step of the same DGA scale that passes, and the docs
-name the value DGA draws.
+states of buttons, inputs and links, including the focus indicator and the input's focus underline.
+
+#### Scenario: A DGA value that fails contrast
+
+- **WHEN** a DGA value would fail R-THEME-5 (the link green on white, the warning yellow as text)
+- **THEN** the preset uses the nearest step of the same DGA scale that passes, and the docs name the value DGA draws
 
 #### Scenario: The primary button
 

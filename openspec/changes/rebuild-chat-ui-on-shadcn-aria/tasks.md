@@ -85,14 +85,14 @@ Code style for every group (D7): a component file is markup that consumes a hook
 
 ## 8. Integration and the gate
 
-- [ ] 8.1 Merge the branches of groups 3 to 7 into `feat/chat-ui-shadcn-aria`; delete `src/chat.css` once no rule is left in it; turn the Biome `includes` list into the folder globs; verify `git grep "wa-chat__" packages/chat/src/styles` returns nothing
-- [ ] 8.2 Apply any row of `notes/ux-review.md` not yet applied; verify each row of its fix table is marked done or "not doing" with a reason
-- [ ] 8.3 Examples and e2e: update selectors in `examples/*/e2e` that depend on the old nesting; add `theme={dga()}` behind the ecommerce example's Arabic toggle only if the review asks for it, otherwise leave the examples' props alone; verify `pnpm e2e` passes
-- [ ] 8.4 Measure `dist/index.js` and `dist/ui.js` (min+gz) against v0.7.1, record both in `notes/size.md`, add a `size` script with budgets at the measured values, and wire it into the package's `check` path as core does; verify `pnpm --filter @webmcp-agents/chat size` passes
-- [ ] 8.5 The consumer check: pack `@webmcp-agents/chat`, install the tarball in a scratch Vite app with only `react` and `react-dom`, import the component and `chat.css`; verify it builds and renders with no missing peer and no Tailwind (R-PRIM-1, R-PRIM-2), and record the result in `notes/consumer-check.md`
-- [ ] 8.6 Run `pnpm check` (stop `pnpm dev` first), `pnpm e2e` and `pnpm turbo run check-exports`, one at a time; fix what fails; verify all three are green
-- [ ] 8.7 Live check in agent-browser (software compositing flags) on the four apps: a message with thoughts and a tool call, a gated tool confirmed in the chat and on the page, dictation, voice mode, a quoted selection, the `ask_*` forms, Arabic, phone width, `colorScheme="light"` under a dark page, and `theme={dga()}` in light and dark with every state; verify screenshots are saved under `verification/`
-- [ ] 8.8 `pnpm changeset` (minor, `@webmcp-agents/chat`) with the release note of the Migration Plan; update `CLAUDE.md`'s `packages/chat` entry and gotchas for the new layout; verify `pnpm check` is still green
+- [x] 8.1 Merge the branches of groups 3 to 7 into `feat/chat-ui-shadcn-aria`; delete `src/chat.css` once no rule is left in it; turn the Biome `includes` list into the folder globs; verify `git grep "wa-chat__" packages/chat/src/styles` returns nothing
+- [x] 8.2 Apply any row of `notes/ux-review.md` not yet applied; verify each row of its fix table is marked done or "not doing" with a reason
+- [x] 8.3 Examples and e2e: update selectors in `examples/*/e2e` that depend on the old nesting; add `theme={dga()}` behind the ecommerce example's Arabic toggle only if the review asks for it, otherwise leave the examples' props alone; verify `pnpm e2e` passes
+- [x] 8.4 Measure `dist/index.js` and `dist/ui.js` (min+gz) against v0.7.1, record both in `notes/size.md`, add a `size` script with budgets at the measured values, and wire it into the package's `check` path as core does; verify `pnpm --filter @webmcp-agents/chat size` passes
+- [x] 8.5 The consumer check: pack `@webmcp-agents/chat`, install the tarball in a scratch Vite app with only `react` and `react-dom`, import the component and `chat.css`; verify it builds and renders with no missing peer and no Tailwind (R-PRIM-1, R-PRIM-2), and record the result in `notes/consumer-check.md`
+- [x] 8.6 Run `pnpm check` (stop `pnpm dev` first), `pnpm e2e` and `pnpm turbo run check-exports`, one at a time; fix what fails; verify all three are green
+- [x] 8.7 Live check in agent-browser (software compositing flags) on the four apps: a message with thoughts and a tool call, a gated tool confirmed in the chat and on the page, dictation, voice mode, a quoted selection, the `ask_*` forms, Arabic, phone width, `colorScheme="light"` under a dark page, and `theme={dga()}` in light and dark with every state; verify screenshots are saved under `verification/`
+- [x] 8.8 `pnpm changeset` (minor, `@webmcp-agents/chat`) with the release note of the Migration Plan; update `CLAUDE.md`'s `packages/chat` entry and gotchas for the new layout; verify `pnpm check` is still green
 
 ## Workflow follow-up
 
