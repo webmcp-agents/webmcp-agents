@@ -59,11 +59,11 @@ Code style for every group (D7): a component file is markup that consumes a hook
 
 ## 5. Voice and text selection (R-PRIM-3; D7, D20)
 
-- [ ] 5.1 `components/MicButton.tsx` and `ReadAloud.tsx` as markup on `button` + `tooltip`, with `hooks/use-mic-button.ts` and `hooks/use-read-aloud-button.ts` wrapping the existing `micButtonProps` / `readAloudProps` builders (which keep their exports and signatures); verify the exported builders' types are unchanged in `dist`-facing `src/index.ts`
-- [ ] 5.2 `components/VoiceControl.tsx` + `hooks/use-voice-control.ts` (focus hand-over, states), pressed, busy and disabled looks from the state tokens; the three `*Download` components as markup; verify a test is written for focus moving from Start to End and back
-- [ ] 5.3 `components/QuoteButton.tsx` + `hooks/use-quote-button.ts` (placement, hold handlers), `QuoteChip.tsx` / `QuoteChips` / `SentQuotes` on `badge` + `button`, the list replaceable through `components.Quotes`; verify the selection is kept when the button is pressed (existing test, selectors updated)
-- [ ] 5.4 Apply this group's rows of `notes/ux-review.md` if the file exists; delete the legacy mic, voice, read-aloud and quote rules from `src/chat.css`; add the files to the Biome `includes` list; update the voice and selection browser tests' selectors; verify the typecheck of `packages/chat` passes
-- [ ] 5.5 Commit the group on its branch; verify `git status` is clean
+- [x] 5.1 `components/MicButton.tsx` and `ReadAloud.tsx` as markup on `button` + `tooltip`, with `hooks/use-mic-button.ts` and `hooks/use-read-aloud-button.ts` wrapping the existing `micButtonProps` / `readAloudProps` builders (which keep their exports and signatures); verify the exported builders' types are unchanged in `dist`-facing `src/index.ts`
+- [x] 5.2 `components/VoiceControl.tsx` + `hooks/use-voice-control.ts` (focus hand-over, states), pressed, busy and disabled looks from the state tokens; the three `*Download` components as markup; verify a test is written for focus moving from Start to End and back
+- [x] 5.3 `components/QuoteButton.tsx` + `hooks/use-quote-button.ts` (placement, hold handlers), `QuoteChip.tsx` / `QuoteChips` / `SentQuotes` on `badge` + `button`, the list replaceable through `components.Quotes`; verify the selection is kept when the button is pressed (existing test, selectors updated)
+- [x] 5.4 Apply this group's rows of `notes/ux-review.md` if the file exists; delete the legacy mic, voice, read-aloud and quote rules from `src/chat.css`; add the files to the Biome `includes` list; update the voice and selection browser tests' selectors; verify the typecheck of `packages/chat` passes
+- [x] 5.5 Commit the group on its branch; verify `git status` is clean
 
 ## 6. Generated UI catalog (R-UI-11, R-UI-13; D3, D7)
 

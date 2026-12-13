@@ -59,6 +59,8 @@ What `components.QuoteChip` gets, with `PartProps`.
 `QuoteChip`: an `<li>` (`quoteChip` part) with the text, the shortened mark and the remove button. `QuoteChips`: a
 labelled `<ul>` of chips (nothing when there are none), the notice, and a polite live region that is always rendered,
 so its first announcement is read. `SentQuotes`: the same chips without remove buttons, or nothing for no quotes.
+Inside `<AgentChat>`, `components.Quotes` replaces either list: it gets `ChatQuotesProps` (`quotes`, `remove` on the
+composer's list, `sent`, `label`, `notice`, `announcement`), `partProps`, and the built-in chips as `children`.
 
 ## Notes
 

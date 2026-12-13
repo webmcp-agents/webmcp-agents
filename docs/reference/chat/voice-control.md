@@ -64,10 +64,12 @@ What the built-in control renders from, and what `components.VoiceControl` gets 
 
 ## Returns
 
-`<VoiceControl>` renders the Start button with its level ring (`voiceLevel`, driven by the `--wa-chat-mic-level`
-property). While a session runs it fills the composer's row instead of the message box: an orb whose wave follows the
-person's voice while listening and the agent's while it speaks (`outputLevel`; a steady wave when the engine reports
-none), the state in words, mute, and End at the row's end. Then the end message and a live region.
+`<VoiceControl>` renders the Start button. While a session runs it fills the composer's row instead of the message
+box: an orb (`voiceLevel`, driven by the `--wa-chat-mic-level` property) whose wave follows the person's voice while
+listening and the agent's while it speaks (`outputLevel`; a steady wave when the engine reports none), the state in
+words, mute, and End at the row's end. Start and End are plain buttons (never `aria-pressed`); when one replaces the
+other, focus moves with it. Mute is named `t("voice.mode.mute")` in both states with `aria-pressed` while muted
+(`muteLabel` is its tooltip); End and mute are described by the state in words. Then the end message and a live region.
 `<VoiceModeDownload>` renders one download card for every model the engine would fetch, each named with its size,
 while `voice.download.card` is set, else nothing.
 

@@ -48,7 +48,11 @@ describe("read-aloud", () => {
     await ask(chat, "order it", 1);
     await until(() => buttons(chat).length === 1);
     expect(buttons(chat)[0]!.getAttribute("aria-label")).toBe("Read aloud");
-    expect(buttons(chat)[0]!.title).toMatch(/Generated voice/);
+    // the tooltip (no `title`: it never shows on focus or touch) says the voice is generated
+    expect(buttons(chat)[0]!.hasAttribute("title")).toBe(false);
+    await userEvent.hover(buttons(chat)[0]!);
+    await until(() => /Generated voice/.test(document.querySelector('[role="tooltip"]')?.textContent ?? ""), 2000, "the tooltip");
+    await userEvent.unhover(buttons(chat)[0]!);
     expect(buttons(chat)[0]!.closest('[data-wa-part="message"]')?.getAttribute("data-role")).toBe("assistant");
   });
 
@@ -100,8 +104,9 @@ describe("read-aloud", () => {
     const button = buttons(chat)[0]!;
     await userEvent.click(button);
     await until(() => button.dataset.state === "playing");
+    // one name, pressed while it reads (never a changing name *and* pressed: UX review V1)
     expect(button.getAttribute("aria-pressed")).toBe("true");
-    expect(button.getAttribute("aria-label")).toBe("Stop reading");
+    expect(button.getAttribute("aria-label")).toBe("Read aloud");
     expect(chat.panel.textContent).toContain("Reading aloud…");
 
     await userEvent.click(button);
