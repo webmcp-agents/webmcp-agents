@@ -414,6 +414,10 @@ describe("<AgentChat>", () => {
     const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
     await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "bump it{Enter}");
     await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Done.", 5000, "reply");
+    // the chip hangs over the bubble's bottom edge, under its words, never on them
+    const words = q('[data-role="user"] [data-wa-part=text]')!.getBoundingClientRect();
+    const chip = q('[aria-label^="Restore to before: "]')!.getBoundingClientRect();
+    expect(chip.top).toBeGreaterThanOrEqual(words.bottom);
     await userEvent.click(q('[aria-label^="Restore to before: "]')!);
     await userEvent.click(q('[aria-label="Remove this turn and everything after"]')!);
     await until(() => !q('[data-role="user"]'), 3000, "thread cleared");

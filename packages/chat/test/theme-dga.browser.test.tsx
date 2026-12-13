@@ -85,6 +85,15 @@ describe("the DGA preset in light", () => {
     expect(style.boxShadow).toContain("rgb(255, 255, 255) 0px 0px 0px 1px");
   });
 
+  it("the focused message box has one ring, on its frame: the text box inside draws no outline of its own", async () => {
+    document.documentElement.setAttribute("data-theme", "light");
+    await open();
+    await userEvent.click(textarea());
+    expect(textarea().matches(":focus-visible")).toBe(true);
+    expect(getComputedStyle(textarea()).outlineStyle).toBe("none");
+    expect(getComputedStyle(field()).boxShadow).not.toBe("none");
+  });
+
   it("the message box: #9da4ae, #384250 hovered, a 2 px #0c111b underline focused, a 4 px box", async () => {
     document.documentElement.setAttribute("data-theme", "light");
     await open();

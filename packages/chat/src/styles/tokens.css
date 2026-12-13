@@ -327,7 +327,10 @@
   font: inherit;
   color: inherit;
 }
-.wa-chat :focus-visible {
+/* Every focusable element gets the ring, strong enough that an app's `button:focus-visible { outline: none }` cannot
+   take it away; an element that draws its own (`wa:outline-none`: the composer's text box inside its ringed pill, a
+   list or a row) is left out, since a `:where`-scoped utility would lose to this rule. */
+.wa-chat :focus-visible:not(.wa\:outline-none) {
   outline: var(--wa-chat--size-focus-ring) solid var(--wa-chat--color-focus-ring);
   outline-offset: var(--wa-chat--size-focus-offset);
 }

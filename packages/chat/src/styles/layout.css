@@ -155,6 +155,17 @@
   }
 }
 
+/* ---------- restore: the chip hangs half over the user bubble's bottom edge, so the bubble makes room under its
+   text for that half (as v0.7.1 did): the chip covers padding, never words. 44 px chip under a coarse pointer. ---- */
+:where(.wa-chat) [data-wa-part="bubble"]:has(+ [data-wa-part="restore"]) {
+  padding-block-end: calc(var(--wa-chat--size-control-md) / 2 + var(--wa-chat--space-xs));
+}
+@media (pointer: coarse) {
+  :where(.wa-chat) [data-wa-part="bubble"]:has(+ [data-wa-part="restore"]) {
+    padding-block-end: calc(var(--wa-chat--size-target-coarse) / 2 + var(--wa-chat--space-xs));
+  }
+}
+
 /* ---------- composer: its frame above the safe area (the pill, the text box and Send are utilities) ---------- */
 :where(.wa-chat) [data-wa-part="composer"] {
   display: grid;
