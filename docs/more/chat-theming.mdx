@@ -58,6 +58,25 @@ theme switch writes `data-theme` on `<html>` needs nothing). `colorScheme` force
 
 `"light"` and `"dark"` always win, over the system and over an ancestor. `"auto"` is the default.
 
+### Hover, pressed, disabled: state tokens
+
+Every state of a control has its own color, so a brand theme can set exactly what hover and pressed look like instead
+of an opacity: `color.primaryHover`, `primaryPressed` and `primarySelected` for filled buttons such as Send, the same
+three for `neutral`, `subtle` (ghost icon buttons), `outline` and `danger`, the `disabled*` colors, the field borders
+(`inputLineHover`, `inputLineFocus`, `inputLineError`), and a focused field's underline (`inputUnderline` with
+`size.inputUnderline`, 0 by default). Their defaults are mixes of the base colors, so setting only `color.accent`
+already gives a matching hover. `extendChatTheme` changes a few keys of a theme without copying the rest, in both schemes
+or in one:
+
+<include meta='title="theme.ts"'>/_examples/chat/state-tokens.ts</include>
+
+### Forced schemes, high contrast
+
+`colorScheme="light"` under a dark page is light all the way through: the theme's `light` values, and `color-scheme:
+light`, so the chat's scrollbars and form controls are light too. Under Windows High Contrast (`forced-colors: active`)
+the chat draws with the system colors and keeps its focus rings and disabled states visible; with `prefers-contrast:
+more` its lines and secondary text take the text color. Neither needs anything from you.
+
 ### A page without React
 
 `themeToCssVars` turns a theme into the variables, for a server render that should not flash or a page that mounts

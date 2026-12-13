@@ -30,6 +30,38 @@
 | `--wa-chat-color-voice-end` | follows `--wa-chat-color-danger` |  |  |
 | `--wa-chat-color-voice-end-ink` | `#fff` |  |  |
 | `--wa-chat-color-quote-highlight` | `Mark` |  |  |
+| `--wa-chat-color-primary-hover` | `color-mix(in srgb, var(--wa-chat--color-accent) 88%, var(--wa-chat--color-fg))` |  |  |
+| `--wa-chat-color-primary-pressed` | `color-mix(in srgb, var(--wa-chat--color-accent) 80%, var(--wa-chat--color-fg))` |  |  |
+| `--wa-chat-color-primary-selected` | follows `--wa-chat-color-primary-pressed` |  |  |
+| `--wa-chat-color-neutral-ink` | follows `--wa-chat-color-fg` |  |  |
+| `--wa-chat-color-neutral-hover` | `color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))` |  |  |
+| `--wa-chat-color-neutral-pressed` | `color-mix(in srgb, var(--wa-chat--color-soft) 88%, var(--wa-chat--color-fg))` |  |  |
+| `--wa-chat-color-neutral-selected` | follows `--wa-chat-color-neutral-pressed` |  |  |
+| `--wa-chat-color-subtle-ink` | follows `--wa-chat-color-muted` |  |  |
+| `--wa-chat-color-subtle-hover` | follows `--wa-chat-color-soft` |  |  |
+| `--wa-chat-color-subtle-pressed` | `color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))` |  |  |
+| `--wa-chat-color-subtle-selected` | follows `--wa-chat-color-soft` |  |  |
+| `--wa-chat-color-outline-ink` | follows `--wa-chat-color-fg` |  |  |
+| `--wa-chat-color-outline-hover` | follows `--wa-chat-color-soft` |  |  |
+| `--wa-chat-color-outline-pressed` | `color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))` |  |  |
+| `--wa-chat-color-outline-selected` | follows `--wa-chat-color-soft` |  |  |
+| `--wa-chat-color-danger-ink` | follows `--wa-chat-color-bg` |  |  |
+| `--wa-chat-color-danger-hover` | `color-mix(in srgb, var(--wa-chat--color-danger) 88%, var(--wa-chat--color-fg))` |  |  |
+| `--wa-chat-color-danger-pressed` | `color-mix(in srgb, var(--wa-chat--color-danger) 80%, var(--wa-chat--color-fg))` |  |  |
+| `--wa-chat-color-danger-selected` | follows `--wa-chat-color-danger-pressed` |  |  |
+| `--wa-chat-color-disabled-bg` | `color-mix(in srgb, var(--wa-chat--color-accent) 40%, var(--wa-chat--color-bg))` |  |  |
+| `--wa-chat-color-disabled-ink` | `color-mix(in srgb, var(--wa-chat--color-accent-ink) 40%, var(--wa-chat--color-bg))` |  |  |
+| `--wa-chat-color-disabled-ink-subtle` | `color-mix(in srgb, var(--wa-chat--color-muted) 40%, var(--wa-chat--color-bg))` |  |  |
+| `--wa-chat-color-disabled-line` | `color-mix(in srgb, var(--wa-chat--color-line) 40%, transparent)` |  |  |
+| `--wa-chat-color-input-line-hover` | follows `--wa-chat-color-input-line` |  |  |
+| `--wa-chat-color-input-line-focus` | follows `--wa-chat-color-focus-ring` |  |  |
+| `--wa-chat-color-input-line-error` | follows `--wa-chat-color-danger` |  |  |
+| `--wa-chat-color-input-line-readonly` | follows `--wa-chat-color-input-line` |  |  |
+| `--wa-chat-color-input-underline` | follows `--wa-chat-color-focus-ring` |  |  |
+| `--wa-chat-color-link` | follows `--wa-chat-color-accent` |  |  |
+| `--wa-chat-color-link-hover` | follows `--wa-chat-color-link` |  |  |
+| `--wa-chat-color-link-pressed` | follows `--wa-chat-color-link-hover` |  |  |
+| `--wa-chat-color-focus-ring-gap` | `transparent` |  |  |
 | `--wa-chat-font-family` | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` |  | `--wa-chat-font` |
 | `--wa-chat-font-mono` | `ui-monospace, "SF Mono", Menlo, monospace` |  |  |
 | `--wa-chat-font-size` | `14px` |  |  |
@@ -83,6 +115,11 @@
 | `--wa-chat-size-accent-border` | `3px` |  |  |
 | `--wa-chat-size-underline-offset` | `3px` |  |  |
 | `--wa-chat-size-status-max` | `256px` |  |  |
+| `--wa-chat-size-control-sm` | follows `--wa-chat-size-target` |  |  |
+| `--wa-chat-size-control-md` | follows `--wa-chat-size-control` |  |  |
+| `--wa-chat-size-control-lg` | follows `--wa-chat-size-input-min-height` |  |  |
+| `--wa-chat-size-input-underline` | `0px` |  |  |
+| `--wa-chat-size-focus-ring-gap` | `0px` |  |  |
 | `--wa-chat-shadow-panel` | `0 12px 40px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08)` |  | `--wa-chat-shadow` |
 | `--wa-chat-shadow-launcher` | follows `--wa-chat-shadow-panel` |  |  |
 | `--wa-chat-shadow-card` | follows `--wa-chat-shadow-panel` |  |  |

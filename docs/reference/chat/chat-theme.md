@@ -12,7 +12,7 @@ without `!important`: set the variables in your CSS, or pass a theme object (JSO
 ## Import
 
 ```ts
-import { defineChatTheme, THEME_TOKENS } from "@webmcp-agents/chat";
+import { defineChatTheme, extendChatTheme, THEME_TOKENS } from "@webmcp-agents/chat";
 import type { ChatTheme, ChatThemeInput } from "@webmcp-agents/chat";
 ```
 
@@ -171,11 +171,28 @@ Every key, its variable and its default:
   dropped, so a theme from JSON can never write an invalid property ([`themeToCssVars`](./theme-to-css-vars.md)).
 - **Logical properties.** Layout uses `inline-start` / `inline-end`: in a right-to-left chat everything mirrors, the
   dock side included. `THEME_TOKENS` lists every variable suffix (`"color-accent"`, `"z"`…).
+- **States have their own tokens.** Hover, pressed and selected each have a color per kind of control, instead of an
+  opacity: `color.primary*` (filled buttons such as Send), `neutral*` (secondary), `subtle*` (ghost icon buttons),
+  `outline*` and `danger*`, each with `Hover`, `Pressed` and `Selected` (and `Ink` where the text color differs). Disabled
+  controls read `disabledBg`, `disabledInk`, `disabledInkSubtle` (a disabled control with no fill) and `disabledLine`;
+  fields read `inputLineHover`, `inputLineFocus`, `inputLineError`, `inputLineReadonly`, and `inputUnderline` with
+  `size.inputUnderline` (0 by default) for a focused field's underline; links read `link`, `linkHover`, `linkPressed`;
+  `focusRingGap` with `size.focusRingGap` draws a gap between a control and its focus ring. Control heights are
+  `size.controlSm`, `controlMd`, `controlLg`. The defaults are mixes of the base colors, so a theme that sets only
+  `color.accent` gets matching hover and pressed colors.
+- **Forced colors and more contrast.** Under Windows High Contrast (`forced-colors: active`) the chat uses the system
+  colors (`ButtonBorder`, `Highlight` for focus, `GrayText` when disabled) whatever the theme says. With
+  `prefers-contrast: more` lines, input borders and secondary text take the text color, and controls get an outline.
+- **The browser's own parts follow the scheme.** The chat sets `color-scheme` with the scheme it shows: `light dark`
+  while it follows the system, `light` or `dark` when `colorScheme` or a `data-theme` forces one, so scrollbars and form
+  controls match a chat forced light under a dark page.
+- [`extendChatTheme`](./extend-chat-theme.md) changes a few keys of a theme, in both schemes or one.
 - `unstyled` turns all of this off: no class, no variable ([`ChatComponents`](./chat-components.md#notes)).
 
 ## See also
 
 - [`themeToCssVars`](./theme-to-css-vars.md), the same theme as variables for a page without React
 - [`defineChatTheme`](./define-chat-theme.md)
+- [`extendChatTheme`](./extend-chat-theme.md), to change a few keys of a theme
 - [Chat parts](./chat-parts.md), to style one element
 - [`<AgentChat>`](./agent-chat.md)
