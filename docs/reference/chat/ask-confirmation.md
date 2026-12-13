@@ -44,7 +44,8 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 ## Notes
 
-- Everything the model writes is shown as text, never as markup.
+- Everything the model writes is shown as text, never as markup, and laid out in its own direction (`dir="auto"`): an Arabic line in an English chat reads right to left.
+- Once answered, the two buttons go: the answer note ("You confirmed." / "You declined.") is left, and takes focus when the button the person used was focused.
 - It is not core's confirm gate: it answers the model, and runs nothing on the page. To gate a tool on the person's click, use [`requireConfirmation`](../core/define-web-tool.md#options).
 - `AskConfirmationInput` types the input above, for a test or a component of your own built on it.
 

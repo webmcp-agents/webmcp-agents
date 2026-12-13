@@ -1,30 +1,19 @@
 /**
  * `show_details`: label / value pairs (an order's summary, a booking's facts) as a description list. Shown and
- * answered at once.
+ * answered at once. The data is `../hooks/use-show-details.ts`.
  */
 import { defineChatComponent } from "../define";
+import { type ShowDetailsInput, useShowDetails } from "../hooks/use-show-details";
 import type { ChatComponentProps } from "../types";
-import { Group, useUI } from "./shared";
+import { Details, Group } from "./shared";
 
-/** The input of `show_details`. */
-export interface ShowDetailsInput {
-  title?: string;
-  items: { label: string; value: string }[];
-}
+export type { ShowDetailsInput } from "../hooks/use-show-details";
 
-function ShowDetails({ id, input, state }: ChatComponentProps<ShowDetailsInput, never>) {
-  const { part } = useUI();
+function ShowDetails(props: ChatComponentProps<ShowDetailsInput, never>) {
+  const s = useShowDetails(props);
   return (
-    <Group callId={id} title={input.title} state={state}>
-      <dl {...part("uiDetails", "wa-chat__ui-details")}>
-        {input.items.map((item, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed once shown
-          <div key={i} {...part("uiDetail", "wa-chat__ui-detail")}>
-            <dt {...part("uiTerm")}>{item.label}</dt>
-            <dd {...part("uiValue")}>{item.value}</dd>
-          </div>
-        ))}
-      </dl>
+    <Group callId={props.id} title={props.input.title} state={props.state}>
+      <Details items={s.items} />
     </Group>
   );
 }

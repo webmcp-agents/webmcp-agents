@@ -33,7 +33,7 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `title` | `string` (≤ 200) | — | The table's caption. |
+| `title` | `string` (≤ 200) | — | Shown above the table, and its name (`aria-labelledby`). |
 | `columns` | `{ label, align? }[]` (1–8) | required | Column headers; `align: "end"` for numbers. |
 | `rows` | `string[][]` (≤ 50, ≤ 8 cells) | required | One array of cell texts per row, in column order. |
 
@@ -43,8 +43,8 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 ## Notes
 
-- Everything the model writes is shown as text, never as markup.
-- A wide table scrolls sideways inside the panel; the headers are `th scope="col"`.
+- Everything the model writes is shown as text, never as markup, and laid out in its own direction (`dir="auto"`): an Arabic line in an English chat reads right to left.
+- The chat's own table (React Aria's): column headers, the first column naming each row. The table is one tab stop; the arrow keys move through its cells, and a wide table scrolls sideways inside the panel to the cell in focus.
 - `ShowTableInput` types the input above.
 
 ## See also

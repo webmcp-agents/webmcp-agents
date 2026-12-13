@@ -156,7 +156,8 @@ export async function fakeUser(): Promise<FakeUser> {
             (i) => i.value === String(id),
           );
           if (!option) throw new Error(`user.answer("${component}"): it has no option "${String(id)}".`);
-          if (!option.checked) await userEvent.click(option);
+          // the label: React Aria's radios and checkboxes keep their input visually hidden (clipped), out of hit testing
+          if (!option.checked) await userEvent.click(option.closest("label") ?? option);
         }
       } else if (value && typeof value === "object") {
         for (const [name, v] of Object.entries(value as Record<string, unknown>)) {
@@ -166,7 +167,7 @@ export async function fakeUser(): Promise<FakeUser> {
           if (!field) throw new Error(`user.answer("${component}"): it has no field "${name}".`);
           if (field instanceof HTMLSelectElement) await userEvent.selectOptions(field, String(v));
           else if (field.type === "checkbox") {
-            if (field.checked !== (v === true)) await userEvent.click(field);
+            if (field.checked !== (v === true)) await userEvent.click(field.closest("label") ?? field);
           } else {
             await userEvent.clear(field);
             if (v !== null && v !== undefined && v !== "") await userEvent.type(field, String(v));

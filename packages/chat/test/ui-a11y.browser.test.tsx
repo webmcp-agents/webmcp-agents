@@ -1,7 +1,8 @@
 /**
  * Review fixes on the built-in components, rendered alone (each falls back to English outside a chat): a call not yet
  * waiting is inert and says so (fix 2), a default that does not fit is never sent (fix 4), "pick one" is announced and
- * moves focus to the options (fix 5), and focus lands on the answer note, not `<body>`, after an answer (fix 6).
+ * moves focus to the options (fix 5), and focus lands on the answer note, not `<body>`, after an answer (fix 6). R-UI-11
+ * on the primitives: a set of choices is one tab stop, and a required field's error is linked to it and focused.
  */
 import { test, until } from "@webmcp-agents/testing";
 import { describe, expect, vi } from "vitest";
@@ -68,7 +69,7 @@ describe("pending: a call the person cannot answer yet (fix 2)", () => {
         />
       </>,
     );
-    // `:disabled`, not `.disabled`: a radio is disabled by its fieldset, and its own property stays false
+    // React Aria's radios are native inputs it disables itself; `:disabled` covers both those and the buttons
     for (const b of screen.container.querySelectorAll("button, input")) expect(b.matches(":disabled"), b.outerHTML).toBe(true);
     expect(screen.container.querySelectorAll('[aria-busy="true"]')).toHaveLength(3);
     expect(screen.container.querySelector("a")).toBeNull();
@@ -123,7 +124,8 @@ describe("announcements and focus (fixes 5, 6)", () => {
       askChoice,
       choice,
       async (r) => {
-        await userEvent.click(r.querySelector('input[value="exp"]')!);
+        // the label: React Aria keeps the input itself visually hidden, out of hit testing
+        await userEvent.click(r.querySelector('input[value="exp"]')!.closest("label")!);
         await userEvent.click(r.querySelector('button[type="submit"]')!);
       },
     ],
@@ -169,5 +171,77 @@ describe("announcements and focus (fixes 5, 6)", () => {
     await userEvent.click(button);
     await new Promise((r) => setTimeout(r, 50));
     expect(document.activeElement).toBe(textarea);
+  });
+});
+
+describe("R-UI-11 on the primitives", () => {
+  test("a single choice of four options is one tab stop: Tab enters the group once, the next Tab leaves it", async () => {
+    const four = {
+      question: "Which size?",
+      options: ["s", "m", "l", "xl"].map((id) => ({ id, label: id.toUpperCase() })),
+    };
+    const screen = await render(
+      <>
+        <button type="button">before</button>
+        <Harness component={askChoice} input={four} />
+      </>,
+    );
+    screen.container.querySelector<HTMLButtonElement>("button")!.focus();
+    await userEvent.keyboard("{Tab}");
+    const radios = [...screen.container.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(radios).toHaveLength(4);
+    expect(document.activeElement).toBe(radios[0]);
+    // the arrow keys move through the options (and pick)
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(radios[1]);
+    expect(radios[1]!.checked).toBe(true);
+    // one more Tab leaves the group: the other three options are not stops
+    await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(screen.container.querySelector('button[type="submit"]'));
+  });
+
+  test("a required field submitted empty is focused, marked invalid, and its error is read with it (with its hint)", async () => {
+    const onAnswer = vi.fn();
+    const input = {
+      title: "Delivery",
+      fields: [
+        { name: "note", label: "Note", type: "text" },
+        { name: "name", label: "Name", type: "text", required: true, hint: "As on the door." },
+      ],
+    };
+    const screen = await render(<Harness component={askForm} input={input} onAnswer={onAnswer} />);
+    await userEvent.click(screen.container.querySelector<HTMLButtonElement>('button[type="submit"]')!);
+    const name = screen.container.querySelector<HTMLInputElement>('input[name="name"]')!;
+    expect(onAnswer).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(name);
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(name.getAttribute("aria-required")).toBe("true");
+    const described = name.getAttribute("aria-describedby")!.split(" ").map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual(["As on the door.", "Fill in this field."]);
+    // its label names it
+    expect(document.querySelector(`label[for="${name.id}"]`)?.textContent).toContain("Name");
+    // the optional field is not marked
+    expect(screen.container.querySelector('input[name="note"]')!.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  test("a required choice submitted empty focuses its button, and its error is linked to it", async () => {
+    const input = {
+      title: "Size",
+      fields: [{ name: "size", label: "Size", type: "choice", required: true, options: [{ id: "s", label: "Small" }] }],
+    };
+    const screen = await render(<Harness component={askForm} input={input} />);
+    await userEvent.click(screen.container.querySelector<HTMLButtonElement>('button[type="submit"]')!);
+    const trigger = screen.container.querySelector<HTMLButtonElement>('[data-slot="select-trigger"]')!;
+    expect(document.activeElement).toBe(trigger);
+    const error = screen.container.querySelector<HTMLElement>('[data-wa-part="uiError"]')!;
+    expect(trigger.getAttribute("aria-describedby")).toContain(error.id);
+  });
+
+  test("an answered ask_confirmation keeps only its note: no disabled buttons with aria-pressed (K1)", async () => {
+    const screen = await render(<Harness component={askConfirmation} input={{ question: "Remove it?" }} />);
+    await userEvent.click(screen.container.querySelector('[data-answer="accept"]')!);
+    await until(() => document.activeElement === status(), 2000, "the note focused");
+    expect(screen.container.querySelector("button")).toBeNull();
+    expect(screen.container.querySelector("[aria-pressed]")).toBeNull();
   });
 });

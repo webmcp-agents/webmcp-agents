@@ -4,7 +4,13 @@
  * token instead of `rounded-[4px]`. Used only by the `/ui` catalog (`ask_choice` with several answers): never import
  * it from the main entry (design D3, checked by scripts/check-build.mjs). Internal to the package.
  */
-import { Checkbox as CheckboxPrimitive, type CheckboxProps, composeRenderProps } from "react-aria-components";
+import {
+  CheckboxGroup as CheckboxGroupPrimitive,
+  type CheckboxGroupProps,
+  Checkbox as CheckboxPrimitive,
+  type CheckboxProps,
+  composeRenderProps,
+} from "react-aria-components";
 import { Icon } from "../components/icons";
 import { cn } from "./cn";
 
@@ -33,4 +39,9 @@ export function Checkbox({ className, children, ...props }: Omit<CheckboxProps, 
       ))}
     </CheckboxPrimitive>
   );
+}
+
+/** A group of checkboxes with one label: `value` (the checked values) + `onChange`. Each checkbox needs a `value`. */
+export function CheckboxGroup({ className, ...props }: Omit<CheckboxGroupProps, "className"> & { /** Extra classes. */ className?: string }) {
+  return <CheckboxGroupPrimitive data-slot="checkbox-group" className={cn("wa:grid wa:w-full wa:gap-2", className)} {...props} />;
 }

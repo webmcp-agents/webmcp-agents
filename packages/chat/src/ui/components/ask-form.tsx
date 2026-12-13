@@ -1,289 +1,210 @@
 /**
- * `ask_form`: a few fields the person fills in the chat. Field types are a closed list (text, number, yes/no, single
- * choice, date, email): no password, and no value is masked, so the person sees everything they send (R-UI-10). A
- * required field left empty shows its error on the field, linked to it, and the call keeps waiting.
+ * `ask_form`: a few fields the person fills in the chat, on the chat's `Field`, `Input`, `Select` and `Checkbox`. A
+ * required field left empty shows its error on the field, linked to it (`aria-describedby`, with its hint), focus
+ * moves to the first wrong field, and the call keeps waiting. The logic is `../hooks/use-ask-form.ts`.
  */
-import { type FormEvent, useRef, useState } from "react";
+import { Button } from "../../primitives/button";
+import { Checkbox } from "../../primitives/checkbox";
+import { cn } from "../../primitives/cn";
+import { Field, FieldDescription, FieldError, FieldLabel, FieldSet } from "../../primitives/field";
+import { Input } from "../../primitives/input";
+import { Label } from "../../primitives/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../primitives/select";
 import { defineChatComponent } from "../define";
-import type { ChatComponentProps, StandardSchemaV1 } from "../types";
-import { AnswerNote, domId, Paragraphs, useUI } from "./shared";
+import {
+  type AskFormInput,
+  type AskFormValues,
+  askFormRules,
+  FORM_FIELD_TYPES,
+  type FormField,
+  type FormFieldState,
+  NO_CHOICE,
+  useAskForm,
+} from "../hooks/use-ask-form";
+import type { ChatComponentProps } from "../types";
+import { ACTIONS_CLASS, AnswerNote, GROUP_CLASS, HINT_CLASS, Paragraphs, PendingSpinner, TITLE_CLASS, useUI } from "./shared";
 
-/** The field types `ask_form` offers. There is no password type, on purpose. */
-export const FORM_FIELD_TYPES = ["text", "number", "boolean", "choice", "date", "email"] as const;
+export { FORM_FIELD_TYPES, formFieldDefault } from "../hooks/use-ask-form";
+export type { AskFormInput, AskFormValues, FormField } from "../hooks/use-ask-form";
 
-/** One field of `ask_form`. */
-export interface FormField {
-  /** The key of its value in the answer. */
-  name: string;
-  label: string;
-  type: (typeof FORM_FIELD_TYPES)[number];
-  /** Default false. A yes/no field always has a value. */
-  required?: boolean;
-  /** The choices of a `choice` field. */
-  options?: { id: string; label: string }[];
-  /** A hint under the field. */
-  hint?: string;
-  /** The starting value, as text ("true" for a yes/no field, a number's digits, a date as YYYY-MM-DD). */
-  default?: string;
-}
-
-/** The input of `ask_form`. */
-export interface AskFormInput {
-  title: string;
-  description?: string;
-  fields: FormField[];
-  submitLabel?: string;
-}
-
-/** What `ask_form` answers with `accept` (as `values`): each field's value by name; an empty optional field is null. */
-export type AskFormValues = Record<string, string | number | boolean | null>;
-
-/** Rules the schema subset can't say: a choice field has options, names don't repeat. */
-const formRules: StandardSchemaV1<unknown, AskFormInput> = {
-  "~standard": {
-    version: 1,
-    vendor: "webmcp-agents",
-    validate(value) {
-      const input = value as AskFormInput;
-      const names = new Set<string>();
-      for (const [i, field] of input.fields.entries()) {
-        if (names.has(field.name)) return { issues: [{ message: `two fields are named "${field.name}"`, path: ["fields", i, "name"] }] };
-        names.add(field.name);
-        if (field.type === "choice" && !field.options?.length) {
-          return { issues: [{ message: "a choice field needs options", path: ["fields", i, "options"] }] };
-        }
-      }
-      return { value: input };
-    },
-  },
-};
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-type Draft = Record<string, string | boolean>;
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * A field's `default` as its control holds it, or `undefined` when it does not fit the field (R-UI-10): a choice that
- * is not one of the options, a number, date or email the control would show blank or reject, a yes/no other than
- * "true" / "false". A default that does not fit is dropped, so what is sent is always what was shown.
- */
-export function formFieldDefault(field: FormField): string | boolean | undefined {
-  const raw = field.default;
-  if (raw === undefined || raw === null) return undefined;
-  const text = String(raw);
-  switch (field.type) {
-    case "boolean":
-      return text === "true" ? true : text === "false" ? false : undefined;
-    case "choice":
-      return field.options?.some((o) => o.id === text) ? text : undefined;
-    case "number":
-      return text.trim() !== "" && Number.isFinite(Number(text)) ? text.trim() : undefined;
-    case "date": {
-      if (!DATE.test(text)) return undefined;
-      const d = new Date(`${text}T00:00:00Z`);
-      return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text ? text : undefined;
-    }
-    case "email":
-      return EMAIL.test(text.trim()) ? text.trim() : undefined;
-    default:
-      return text;
-  }
-}
-
-const initial = (fields: readonly FormField[]): Draft =>
-  Object.fromEntries(fields.map((f) => [f.name, formFieldDefault(f) ?? (f.type === "boolean" ? false : "")]));
-
-/** The draft as the answer's values, or the fields that are wrong (by name: the catalog key of the message). */
-function read(
-  fields: readonly FormField[],
-  draft: Draft,
-): { values: AskFormValues; errors: Record<string, "ui.fieldRequired" | "ui.invalidEmail" | "ui.invalidNumber"> } {
-  const values: AskFormValues = {};
-  const errors: Record<string, "ui.fieldRequired" | "ui.invalidEmail" | "ui.invalidNumber"> = {};
-  for (const field of fields) {
-    const raw = draft[field.name];
-    if (field.type === "boolean") {
-      values[field.name] = raw === true;
-      continue;
-    }
-    const text = typeof raw === "string" ? raw.trim() : "";
-    if (!text) {
-      if (field.required) errors[field.name] = "ui.fieldRequired";
-      values[field.name] = null;
-      continue;
-    }
-    if (field.type === "number") {
-      const n = Number(text);
-      if (!Number.isFinite(n)) errors[field.name] = "ui.invalidNumber";
-      values[field.name] = n;
-    } else if (field.type === "email" && !EMAIL.test(text)) {
-      errors[field.name] = "ui.invalidEmail";
-      values[field.name] = text;
-    } else values[field.name] = text;
-  }
-  return { values, errors };
-}
-
-function AskForm({ id, input, state, result, answer }: ChatComponentProps<AskFormInput, AskFormValues>) {
+/** The label of a field, with the required marker: a `*` on screen; the control itself carries `aria-required` (K7). */
+function FieldName({ field, s }: { field: FormField; s: FormFieldState }) {
   const { t, part } = useUI();
-  const open = state === "waiting";
-  const [draft, setDraft] = useState<Draft>(() => initial(input.fields));
-  const [errors, setErrors] = useState<ReturnType<typeof read>["errors"]>({});
-  const form = useRef<HTMLFormElement>(null);
-  const titleId = domId(id, "title");
-  // answered: what was sent, read back
-  const sent = result?.outcome === "accept" ? (result.values as AskFormValues | undefined) : undefined;
-  const value = (field: FormField): string | boolean => {
-    if (open || !sent) return draft[field.name] ?? "";
-    const v = sent[field.name];
-    return field.type === "boolean" ? v === true : v === null || v === undefined ? "" : String(v);
-  };
+  const label = part("uiLabel", "wa-chat__ui-label");
+  const required = part("uiRequired", "wa-chat__ui-required");
+  const content = (
+    <>
+      <span dir="auto">{field.label}</span>
+      {field.required && (
+        <span {...required} className={cn("wa:text-destructive", required.className)} aria-hidden="true" title={t("ui.required")}>
+          *
+        </span>
+      )}
+    </>
+  );
+  // a choice's label is wired to its Select by React Aria's context; the others name their control by id
+  return field.type === "choice" ? (
+    <Label {...label} className={cn("wa:gap-xxs", label.className)}>
+      {content}
+    </Label>
+  ) : (
+    <FieldLabel {...label} className={cn("wa:gap-xxs", label.className)} htmlFor={s.id}>
+      {content}
+    </FieldLabel>
+  );
+}
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!open) return;
-    const { values, errors: found } = read(input.fields, draft);
-    setErrors(found);
-    const first = input.fields.find((f) => found[f.name]);
-    if (first) {
-      // the first wrong field, so a keyboard user lands on the error
-      form.current?.querySelector<HTMLElement>(`#${CSS.escape(domId(id, `field-${first.name}`))}`)?.focus();
-      return;
-    }
-    answer("accept", values);
+/** A field's control: a text box (text, number, date, email), a select (choice). Yes/no is drawn by `FormRow`. */
+function Control({ field, s, open }: { field: FormField; s: FormFieldState; open: boolean }) {
+  const { t, part } = useUI();
+  const control = part("uiInput", "wa-chat__ui-input");
+  const aria = {
+    "aria-invalid": s.error ? true : undefined,
+    "aria-describedby": s.describedBy,
+    "aria-required": field.required || undefined,
+  } as const;
+  if (field.type === "choice") {
+    return (
+      <Select
+        className="wa:w-full"
+        name={field.name}
+        selectedKey={typeof s.value === "string" && s.value ? s.value : null}
+        onSelectionChange={(key) => s.set(key === null ? "" : String(key))}
+        placeholder={t("ui.choose")}
+        isDisabled={!open}
+        isInvalid={!!s.error}
+        isRequired={field.required}
+        validationBehavior="aria"
+        aria-describedby={s.describedBy}
+      >
+        <FieldName field={field} s={s} />
+        <SelectTrigger {...control}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {!field.required && (
+            <SelectItem {...part("uiSelectOption")} id={NO_CHOICE}>
+              {t("ui.choose")}
+            </SelectItem>
+          )}
+          {(field.options ?? []).map((o) => (
+            <SelectItem key={o.id} {...part("uiSelectOption")} id={o.id} textValue={o.label}>
+              <span dir="auto">{o.label}</span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
   }
+  return (
+    <>
+      <FieldName field={field} s={s} />
+      <Input
+        {...aria}
+        {...control}
+        id={s.id}
+        name={field.name}
+        // a closed list of types: never "password", and nothing masked
+        type={field.type === "number" ? "text" : field.type}
+        inputMode={field.type === "number" ? "decimal" : undefined}
+        autoComplete={field.type === "email" ? "email" : "off"}
+        maxLength={300}
+        dir="auto"
+        disabled={!open}
+        value={String(s.value)}
+        onChange={(e) => s.set(e.currentTarget.value)}
+      />
+    </>
+  );
+}
 
-  const summary = sent
-    ? input.fields
-        .filter((f) => sent[f.name] !== null && sent[f.name] !== undefined)
-        .map((f) => {
-          const v = sent[f.name];
-          const shown =
-            f.type === "boolean"
-              ? t(v ? "ui.yes" : "ui.no")
-              : f.type === "choice"
-                ? (f.options?.find((o) => o.id === v)?.label ?? String(v))
-                : String(v);
-          return `${f.label}: ${shown}`;
-        })
-        .join(", ")
-    : "";
+/** One field: its label and control, its hint and its error, all linked. */
+function FormRow({ field, s, open }: { field: FormField; s: FormFieldState; open: boolean }) {
+  const { t, part } = useUI();
+  const row = part("uiField", "wa-chat__ui-field");
+  const hint = part("uiHint", "wa-chat__ui-hint");
+  const error = part("uiError", "wa-chat__ui-error");
+  const check = part("uiLabel", "wa-chat__ui-check");
+  return (
+    <Field
+      {...row}
+      className={cn("wa:gap-xs", row.className)}
+      data-type={field.type}
+      data-field={field.name}
+      data-invalid={s.error ? "true" : undefined}
+    >
+      {field.type === "boolean" ? (
+        <Checkbox
+          {...check}
+          className={cn("wa:min-h-control-md wa:pointer-coarse:min-h-11", check.className)}
+          name={field.name}
+          isSelected={s.value === true}
+          onChange={(on) => s.set(on)}
+          isDisabled={!open}
+          aria-describedby={s.describedBy}
+        >
+          <span {...part("uiOptionLabel")} dir="auto">
+            {field.label}
+          </span>
+        </Checkbox>
+      ) : (
+        <Control field={field} s={s} open={open} />
+      )}
+      {field.hint && (
+        <FieldDescription {...hint} className={cn(HINT_CLASS, hint.className)} id={s.hintId} dir="auto">
+          {field.hint}
+        </FieldDescription>
+      )}
+      {s.error && (
+        // not an alert: focus moves to the field, which reads its error with it
+        <FieldError {...error} className={cn("wa:m-0 wa:text-xs", error.className)} id={s.errorId} role={undefined}>
+          {t(s.error)}
+        </FieldError>
+      )}
+    </Field>
+  );
+}
 
+function AskForm(props: ChatComponentProps<AskFormInput, AskFormValues>) {
+  const { input, state, result } = props;
+  const { t, part } = useUI();
+  const s = useAskForm(props);
+  const group = part("uiGroup", "wa-chat__ui-group");
+  const title = part("uiTitle", "wa-chat__ui-title");
+  const fields = part("uiFields", "wa-chat__ui-fields");
+  const actions = part("uiActions", "wa-chat__ui-actions");
   return (
     <form
-      ref={form}
-      {...part("uiGroup", "wa-chat__ui-group")}
+      ref={s.formRef}
+      {...group}
+      className={cn(GROUP_CLASS, group.className)}
       data-state={state}
       aria-busy={state === "pending" || undefined}
-      aria-labelledby={titleId}
-      onSubmit={submit}
+      aria-labelledby={s.titleId}
+      onSubmit={s.submit}
       noValidate
     >
-      <p {...part("uiTitle", "wa-chat__ui-title")} id={titleId}>
+      <p {...title} className={cn(TITLE_CLASS, title.className)} id={s.titleId} dir="auto">
         {input.title}
+        <PendingSpinner state={state} />
       </p>
       <Paragraphs text={input.description} />
-      <fieldset {...part("uiFields", "wa-chat__ui-fields")} disabled={!open} aria-labelledby={titleId}>
-        {input.fields.map((field) => {
-          const fieldId = domId(id, `field-${field.name}`);
-          const errorId = `${fieldId}-error`;
-          const hintId = field.hint ? `${fieldId}-hint` : undefined;
-          const error = errors[field.name];
-          const describedBy = [hintId, error ? errorId : undefined].filter(Boolean).join(" ") || undefined;
-          const common = {
-            id: fieldId,
-            name: field.name,
-            "aria-invalid": error ? true : undefined,
-            "aria-describedby": describedBy,
-            "aria-required": field.required || undefined,
-          };
-          const set = (v: string | boolean) => {
-            setDraft((d) => ({ ...d, [field.name]: v }));
-            if (error) {
-              setErrors((e) => {
-                const { [field.name]: _fixed, ...rest } = e;
-                return rest;
-              });
-            }
-          };
-          const v = value(field);
-          return (
-            <div key={field.name} {...part("uiField", "wa-chat__ui-field")} data-type={field.type} data-invalid={error ? "" : undefined}>
-              {field.type === "boolean" ? (
-                <label {...part("uiLabel", "wa-chat__ui-check")} htmlFor={fieldId}>
-                  <input
-                    {...common}
-                    {...part("uiInput")}
-                    type="checkbox"
-                    checked={v === true}
-                    onChange={(e) => set(e.currentTarget.checked)}
-                  />
-                  <span {...part("uiOptionLabel")}>{field.label}</span>
-                </label>
-              ) : (
-                <>
-                  <label {...part("uiLabel", "wa-chat__ui-label")} htmlFor={fieldId}>
-                    {field.label}
-                    {field.required && <span {...part("uiRequired", "wa-chat__ui-required")}>{` (${t("ui.required")})`}</span>}
-                  </label>
-                  {field.type === "choice" ? (
-                    <select
-                      {...common}
-                      {...part("uiInput", "wa-chat__ui-input")}
-                      value={String(v)}
-                      onChange={(e) => set(e.currentTarget.value)}
-                    >
-                      <option {...part("uiSelectOption")} value="">
-                        {t("ui.choose")}
-                      </option>
-                      {(field.options ?? []).map((o) => (
-                        <option key={o.id} {...part("uiSelectOption")} value={o.id}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      {...common}
-                      {...part("uiInput", "wa-chat__ui-input")}
-                      // a closed list of types: never "password", and nothing masked
-                      type={field.type === "number" ? "text" : field.type}
-                      inputMode={field.type === "number" ? "decimal" : undefined}
-                      autoComplete={field.type === "email" ? "email" : "off"}
-                      maxLength={300}
-                      value={String(v)}
-                      onChange={(e) => set(e.currentTarget.value)}
-                    />
-                  )}
-                </>
-              )}
-              {field.hint && (
-                <p {...part("uiHint", "wa-chat__ui-hint")} id={hintId}>
-                  {field.hint}
-                </p>
-              )}
-              {error && (
-                <p {...part("uiError", "wa-chat__ui-error")} id={errorId}>
-                  {t(error)}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </fieldset>
-      {open && (
-        <div {...part("uiActions", "wa-chat__ui-actions")}>
-          <button type="submit" {...part("uiButton", "wa-chat__button")} data-primary="">
+      <FieldSet {...fields} className={cn("wa:gap-md", fields.className)} disabled={!s.open} aria-labelledby={s.titleId}>
+        {input.fields.map((field) => (
+          <FormRow key={field.name} field={field} s={s.field(field)} open={s.open} />
+        ))}
+      </FieldSet>
+      {s.open && (
+        <div {...actions} className={cn(ACTIONS_CLASS, actions.className)}>
+          <Button type="submit" {...part("uiButton", "wa-chat__button")}>
             {input.submitLabel ?? t("ui.submit")}
-          </button>
-          <button type="button" {...part("uiButton", "wa-chat__button")} data-answer="decline" onClick={() => answer("decline")}>
+          </Button>
+          <Button {...part("uiButton", "wa-chat__button")} variant="outline" data-answer="decline" onPress={s.skip}>
             {t("ui.skip")}
-          </button>
+          </Button>
         </div>
       )}
-      <AnswerNote state={state} result={result} answered={summary} />
+      <AnswerNote state={state} result={result} answered={s.answered} />
     </form>
   );
 }
@@ -337,6 +258,6 @@ export const askForm = /* @__PURE__ */ defineChatComponent<AskFormInput, AskForm
     required: ["title", "fields"],
   },
   asks: true,
-  validate: formRules,
+  validate: askFormRules,
   render: (props) => <AskForm {...props} />,
 });

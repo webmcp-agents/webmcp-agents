@@ -46,7 +46,8 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 ## Notes
 
-- Everything the model writes is shown as text, never as markup.
+- Everything the model writes is shown as text, never as markup, and laid out in its own direction (`dir="auto"`): an Arabic line in an English chat reads right to left.
+- With actions: once one is picked the actions go, and the answer note names it (and takes focus when the action was focused). While the call is not ready yet, the actions are disabled buttons, never links, and a spinner shows by the title.
 - `ShowCardInput` types the input above, and `CardAction` one of its `actions`.
 
 ## See also
