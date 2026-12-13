@@ -1,4 +1,5 @@
 import { defineConfig } from "tsdown";
+import { buildCss } from "./scripts/build-css.mjs";
 
 export default defineConfig({
   // One build for the browser entry and the server/vite entries: everything platform-specific is external.
@@ -39,6 +40,13 @@ export default defineConfig({
       /^client-only$/,
     ],
   },
-  // `dist/chat.css` is written by scripts/build-css.mjs (the `build` script runs it after tsdown), not copied.
+  // `dist/chat.css` is compiled by scripts/build-css.mjs before the bundle (publint checks that every export,
+  // `./chat.css` included, exists), so the clean step leaves it alone.
+  clean: ["dist/**", "!dist/chat.css"],
+  hooks: {
+    "build:prepare": async () => {
+      await buildCss();
+    },
+  },
   publint: true,
 });

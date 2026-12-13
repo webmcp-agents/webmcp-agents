@@ -33,9 +33,15 @@ const visit = (file) => {
   for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+\.js)["']/g)) visit(join(file, "..", m[1]));
 };
 visit(join(dist, "index.js"));
+// The primitives only the catalog uses (design D3: field, checkbox, table, alert) stay out of the main entry too,
+// found by their `data-slot` strings: a page that never imports `/ui` ships none of them.
+const UI_ONLY_PRIMITIVES = /["'`](?:field-set|field-error|checkbox-indicator|table-container|alert-description)["'`]/;
 for (const file of loaded) {
-  const hit = readFileSync(file, "utf8").match(CATALOG);
+  const code = readFileSync(file, "utf8");
+  const hit = code.match(CATALOG);
   if (hit) problems.push(`${file} (loaded by dist/index.js) holds catalog code (${hit[0]})`);
+  const primitive = code.match(UI_ONLY_PRIMITIVES);
+  if (primitive) problems.push(`${file} (loaded by dist/index.js) holds a /ui-only primitive (data-slot ${primitive[0]})`);
 }
 if (!readFileSync(join(dist, "ui.js"), "utf8").match(/["'`]ask_choice["'`]/)) problems.push("dist/ui.js does not hold the catalog");
 
@@ -43,4 +49,4 @@ if (problems.length) {
   console.error(`check-build: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
-console.log("check-build: no provider code in the client entries or the types, no catalog code in the main entry");
+console.log("check-build: no provider code in the client entries or the types, no catalog code or /ui-only primitive in the main entry");

@@ -86,7 +86,7 @@ export function MessageScrollerButton({ direction = "end", className, label, ...
       direction={direction}
       className={cn(
         buttonVariants({ variant: "outline", size: "icon-sm" }),
-        "wa:absolute wa:start-1/2 wa:-translate-x-1/2 wa:rounded-full wa:shadow-chip wa:transition-[translate,scale,opacity] wa:ease-chat wa:rtl:translate-x-1/2 wa:data-[active=false]:pointer-events-none wa:data-[active=false]:scale-95 wa:data-[active=false]:opacity-0 wa:data-[active=true]:scale-100 wa:data-[active=true]:opacity-100 wa:data-[direction=end]:bottom-3 wa:data-[direction=start]:top-3 wa:data-[direction=start]:[&_svg]:rotate-180 wa:motion-reduce:transition-none",
+        "wa:absolute wa:start-1/2 wa:-translate-x-1/2 wa:rounded-full wa:shadow-chip wa:transition-all wa:ease-chat wa:rtl:translate-x-1/2 wa:data-[active=false]:pointer-events-none wa:data-[active=false]:scale-95 wa:data-[active=false]:opacity-0 wa:data-[active=true]:scale-100 wa:data-[active=true]:opacity-100 wa:data-[direction=end]:bottom-3 wa:data-[direction=start]:top-3 wa:data-[direction=start]:[&_svg]:rotate-180 wa:motion-reduce:transition-none",
         className,
       )}
       {...props}

@@ -59,7 +59,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsdown && node scripts/build-css.mjs",
+    "build": "tsdown",
     "dev": "node scripts/build-css.mjs --watch & tsdown --watch",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
@@ -145,7 +145,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
     "class-variance-authority": "^0.7.1",
-    "lightningcss": "^1.33.0",
     "react": "^19.3.1",
     "react-aria": "3.53.1",
     "react-aria-components": "^1.22.1",

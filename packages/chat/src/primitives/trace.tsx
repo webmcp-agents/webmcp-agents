@@ -119,7 +119,7 @@ export function TraceCollapsibleContent({ className, children, ...props }: Trace
   return (
     <CollapsibleContent
       data-slot="trace-collapsible-content"
-      className="wa:h-(--disclosure-panel-height) wa:min-w-0 wa:overflow-clip wa:transition-[height] wa:motion-reduce:transition-none"
+      className="wa:h-(--disclosure-panel-height) wa:min-w-0 wa:overflow-clip wa:transition-all wa:motion-reduce:transition-none"
       {...props}
     >
       <div

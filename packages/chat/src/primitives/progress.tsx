@@ -33,7 +33,7 @@ export function Progress({ className, children, ...props }: ProgressProps) {
             <span
               data-slot="progress-indicator"
               data-indeterminate={isIndeterminate || undefined}
-              className="wa:h-full wa:bg-primary wa:transition-[width] wa:motion-reduce:transition-none wa:data-indeterminate:animate-pulse"
+              className="wa:h-full wa:bg-primary wa:transition-all wa:motion-reduce:transition-none wa:data-indeterminate:animate-pulse"
               style={{ width: `${isIndeterminate ? 100 : (percentage ?? 0)}%` }}
             />
           </span>
