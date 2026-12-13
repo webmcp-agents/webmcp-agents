@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../src/styles/chat.css";
 import { AgentChat } from "../src/components/AgentChat";
@@ -31,6 +32,8 @@ describe("the chat's accent", () => {
     document.documentElement.setAttribute("data-theme", "light");
     await render(<AgentChat adapter={adapter} />);
     await until(() => !!launcher(), 2000);
+    // the pointer rests where an earlier test file left it, which can be on the launcher: at rest means not hovered
+    await userEvent.unhover(launcher() as HTMLElement);
     // the default agent is near black
     expect(light(accent())).toBeLessThan(40);
     expect(light(ink())).toBeGreaterThan(220);
