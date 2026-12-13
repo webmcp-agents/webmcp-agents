@@ -4,8 +4,8 @@ description: "A reply's speaker button and the on-device voice's download card, 
 
 # `ReadAloud`
 
-The chat's speaker button on one finished reply, for one [`useReadAloud`](./use-read-aloud.md): its accessible name
-says what a press does, it is pressed while it reads, the tooltip says the voice is generated, and a failure shows in
+The chat's speaker button on one finished reply, for one [`useReadAloud`](./use-read-aloud.md): one accessible name
+("Read aloud") with `aria-pressed` while it reads, the tooltip says what a press does and that the voice is generated, and a failure shows in
 the page's language with the button left usable.
 
 ## Import
@@ -59,7 +59,8 @@ What the built-in button renders from, and what `components.ReadAloud` gets (wit
 
 ## Returns
 
-`<ReadAloud>` renders the button and its failure message. `<ReadAloudDownload>` renders the chat's download card while
+`<ReadAloud>` renders the button (named `t("voice.read.start")` in every state, `aria-pressed` while it prepares or
+plays, `hint` as its tooltip; 32 px, 44 px under a coarse pointer) and its failure message. `<ReadAloudDownload>` renders the chat's download card while
 `read.download.card` is set (the voice's size, Download, Cancel, Retry after a failure), else nothing.
 
 `readAloudProps(read, message, t, locale, language)` returns a `ReadAloudProps`, every string worded with `t`.

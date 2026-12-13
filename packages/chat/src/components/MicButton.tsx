@@ -2,113 +2,74 @@
  * The composer's microphone (D38, R-STT-10): idle, preparing, listening, stopping; pressed while it listens; a level
  * meter that moves with the voice (none under reduced motion); "listening" and "stopped" said once each to assistive
  * technology; failures in the page's language with the button left usable. `components.MicButton` replaces it.
+ * Markup only: the logic is `hooks/use-mic-button.ts` (design D7).
  */
-import { useRef } from "react";
 import { SR_ONLY, slotProps, useChatContext, usePart } from "../customize/context";
-import type { MessageKey, Translate } from "../customize/types";
-import { languageName } from "../voice/language";
-import { useLevelMeter } from "../voice/level";
-import type { DictationControls, DictationState } from "../voice/use-dictation";
+import { type MicButtonState, useMicButton } from "../hooks/use-mic-button";
+import { Button } from "../primitives/button";
+import { cn } from "../primitives/cn";
+import { Tooltip, TooltipTrigger } from "../primitives/tooltip";
 import { DownloadCard } from "./DownloadCard";
+import type { DictationControls } from "../voice/use-dictation";
 import { Icon } from "./icons";
+import { LEVEL_RING, LEVEL_RING_ON, MIC_PRESSED, VOICE_BUTTON, VOICE_STATUS } from "./voice-looks";
 
-/** What the microphone button shows and does: the built-in one's props, and a replacement's (with `PartProps`). */
-export interface MicButtonProps {
-  /** Where dictation is. */
-  state: DictationState;
-  /** The press: start when idle (opens the microphone in this gesture), stop otherwise. */
-  toggle(): void;
-  /** The input level now, 0–1. Poll it once per frame while `state` is `listening` (skip under reduced motion). */
-  level(): number;
-  /** The button's accessible name for its state, in the page's language ("Dictate", "Stop dictating"…). */
-  label: string;
-  /** The transcriber cannot run here (a language it lacks, no WebGPU, an endpoint not set up): `aria-disabled`. */
-  unavailable: boolean;
-  /** What to tell the person after a failed press (blocked, no microphone, the reason it is unavailable), or null. */
-  message: string | null;
-  /** The live region's text: "Listening…" / "Stopped listening." / "Dictation discarded.", once each. */
-  announcement: string;
-}
-
-/** The catalog key of a state's accessible name. */
-const LABELS: Record<DictationState, MessageKey> = {
-  idle: "voice.mic.start",
-  preparing: "voice.mic.preparing",
-  listening: "voice.mic.stop",
-  stopping: "voice.mic.stopping",
-};
+export type { MicButtonProps } from "../hooks/use-mic-button";
+export { micButtonProps } from "../hooks/use-mic-button";
 
 /**
- * The props a microphone button gets from the dictation controls, worded in the page's language. `name`: the
- * transcriber's name, for "Whisper base doesn't support Arabic".
+ * The microphone's slot (design D8): calls `useMicButton` once, then renders the app's `components.MicButton` with its
+ * props, else the built-in `MicButtonView`.
  */
-export function micButtonProps(
-  dictation: DictationControls,
-  t: Translate,
-  locale: string,
-  language: string,
-  name?: string,
-): MicButtonProps {
-  const { state, error, status } = dictation;
-  let message: string | null = null;
-  if (error === "voice_language_unsupported")
-    message = t("voice.languageUnsupported", {
-      model: name ?? t("voice.download.fallbackModel"),
-      language: languageName(language, locale),
-    });
-  else if (error) message = t(`errors.${error}` as MessageKey);
-  const kind = dictation.announcement?.kind;
-  return {
-    state,
-    toggle: dictation.toggle,
-    level: dictation.level,
-    label: t(LABELS[state]),
-    unavailable: status?.state === "unavailable" || !dictation.languageSupported,
-    message,
-    announcement:
-      kind === "started"
-        ? t("voice.mic.started")
-        : kind === "stopped"
-          ? t("voice.mic.stopped")
-          : kind === "discarded"
-            ? t("voice.mic.discarded")
-            : "",
-  };
-}
-
-/** The built-in microphone button, or the app's `components.MicButton`. */
 export function MicButton({ dictation, language, name }: { dictation: DictationControls; language: string; name?: string }) {
   const ctx = useChatContext();
-  const part = usePart();
-  const props = micButtonProps(dictation, ctx.t, ctx.locale, language, name);
-  const meter = useRef<HTMLSpanElement>(null);
-  const listening = props.state === "listening";
-  useLevelMeter(meter, props.level, listening && !ctx.components.MicButton);
+  const state = useMicButton({ dictation, language, name });
   const Custom = ctx.components.MicButton;
   if (Custom) {
     const slot = slotProps(ctx, "micButton", "wa-chat__mic");
-    return <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": props.state } }} {...props} />;
+    return <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": state.props.state } }} {...state.props} />;
   }
+  return <MicButtonView {...state} />;
+}
+
+/**
+ * The built-in microphone, markup only: a round toggle with one name and `aria-pressed`, its level ring, the failure
+ * bubble and the live region.
+ */
+export function MicButtonView({ props, name, pressed, busy, disabled, listening, press, meterRef, levelStyle }: MicButtonState) {
+  const part = usePart();
+  const root = part("mic", "wa-chat__mic-wrap");
+  const button = part("micButton", "wa-chat__mic");
+  const meter = part("micLevel", "wa-chat__mic-level", levelStyle);
+  const status = part("micStatus", "wa-chat__mic-status");
+  const tooltip = part("tooltip");
   return (
-    <span {...part("mic", "wa-chat__mic-wrap")} data-state={props.state}>
-      <button
-        type="button"
-        {...part("micButton", "wa-chat__mic")}
-        data-state={props.state}
-        aria-label={props.label}
-        aria-pressed={listening || props.state === "stopping"}
-        aria-disabled={props.unavailable || props.state === "stopping" || undefined}
-        aria-busy={props.state === "preparing" || props.state === "stopping" || undefined}
-        title={props.label}
-        onClick={() => {
-          if (props.state !== "stopping") props.toggle();
-        }}
-      >
-        <Icon name="mic" />
-        <span ref={meter} {...part("micLevel", "wa-chat__mic-level")} aria-hidden="true" />
-      </button>
+    <span {...root} className={cn("wa:relative wa:inline-flex wa:flex-none", root.className)} data-state={props.state}>
+      <TooltipTrigger>
+        <Button
+          {...button}
+          className={cn(VOICE_BUTTON, MIC_PRESSED, "wa:size-input-min", button.className)}
+          variant="ghost"
+          size="icon"
+          data-state={props.state}
+          aria-label={name}
+          aria-pressed={pressed}
+          aria-disabled={disabled || undefined}
+          aria-busy={busy || undefined}
+          onPress={press}
+        >
+          <Icon name="mic" />
+          <span
+            ref={meterRef}
+            {...meter}
+            className={cn(LEVEL_RING, "wa:ring-mic-level", listening && LEVEL_RING_ON, meter.className)}
+            aria-hidden="true"
+          />
+        </Button>
+        <Tooltip {...tooltip}>{props.label}</Tooltip>
+      </TooltipTrigger>
       {props.message && (
-        <span {...part("micStatus", "wa-chat__mic-status")} role="alert">
+        <span {...status} className={cn(VOICE_STATUS, status.className)} role="alert">
           {props.message}
         </span>
       )}

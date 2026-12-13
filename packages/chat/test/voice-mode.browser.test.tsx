@@ -14,7 +14,8 @@ import { userEvent } from "vitest/browser";
 import "../src/styles/chat.css";
 
 const button = (chat: RenderedChat) => chat.part("voiceButton")!;
-const pressed = (chat: RenderedChat) => button(chat).getAttribute("aria-pressed") === "true";
+/** A session runs: the control holds the orb and End (Start and End are plain buttons, never `aria-pressed`). */
+const pressed = (chat: RenderedChat) => chat.part("voice")?.hasAttribute("data-active") ?? false;
 const bubbles = (chat: RenderedChat) => chat.parts("message").map((el) => [el.dataset.role, el.textContent ?? ""] as const);
 
 /** Render with `voice` and press its button like the person would. */
@@ -40,6 +41,38 @@ describe("voice mode in the chat", () => {
     await userEvent.click(button(chat));
     await until(() => voice.sessions.length === 1, 2000, "the session");
     expect(button(chat).getAttribute("aria-label")).toBe("End voice mode");
+    // End is a plain button: "End voice mode, toggle button, pressed" would be confusing (UX review V2)
+    expect(button(chat).hasAttribute("aria-pressed")).toBe(false);
+  });
+
+  test("focus moves from Start to End when a session starts, and back to Start when it ends (UX review V8)", async () => {
+    const voice = mockVoice([{ wait: 10_000 }]);
+    const chat = await renderChat({ props: { voice } });
+    const start = button(chat);
+    start.focus();
+    await userEvent.keyboard("{Enter}");
+    await until(() => pressed(chat), 2000, "voice mode on");
+    // Start left the page: focus is on End, never on the body
+    await until(() => document.activeElement === button(chat), 2000, "focus on End");
+    expect(button(chat)).not.toBe(start);
+    expect(button(chat).getAttribute("aria-label")).toBe("End voice mode");
+
+    await userEvent.keyboard("{Enter}");
+    await until(() => !pressed(chat), 2000, "voice mode off");
+    await until(() => document.activeElement === button(chat), 2000, "focus back on Start");
+    expect(button(chat).getAttribute("aria-label")).toBe("Start voice mode");
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  test("a focus outside the control is left alone when the session ends on its own", async () => {
+    const voice = mockVoice([{ wait: 300 }, { end: "idle" }]);
+    const chat = await renderChat({ props: { voice } });
+    await userEvent.click(button(chat));
+    await until(() => pressed(chat), 2000, "voice mode on");
+    const close = chat.part("close")!;
+    close.focus();
+    await until(() => !pressed(chat), 3000, "voice mode off");
+    expect(document.activeElement).toBe(close);
   });
 
   test("says its state in words, mutes, and writes both sides' words as the conversation", async () => {
@@ -54,7 +87,8 @@ describe("voice mode in the chat", () => {
     await userEvent.click(chat.part("voiceMute")!);
     await until(() => chat.part("voiceMute")?.getAttribute("aria-pressed") === "true", 1000, "muted");
     expect(chat.part("voiceState")?.textContent).toBe("Muted");
-    expect(chat.part("voiceMute")?.getAttribute("aria-label")).toBe("Unmute microphone");
+    // one name, pressed while muted (UX review V1)
+    expect(chat.part("voiceMute")?.getAttribute("aria-label")).toBe("Mute microphone");
     expect(voice.lastSession!.session.snapshot().muted).toBe(true);
   });
 

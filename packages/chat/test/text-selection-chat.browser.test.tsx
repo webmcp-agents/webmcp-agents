@@ -189,7 +189,7 @@ describe("quotes and voice", () => {
     await until(() => pending(chat).length === 1, 2000, "the chip");
 
     await user.click(chat.part("voiceButton")!);
-    await until(() => chat.part("voiceButton")?.getAttribute("aria-pressed") === "true", 2000, "voice mode on");
+    await until(() => chat.part("voice")?.hasAttribute("data-active") ?? false, 2000, "voice mode on");
     await user.select("Stoneware", { offer: false });
     await pause();
     expect(quoteButton()).toBeNull();

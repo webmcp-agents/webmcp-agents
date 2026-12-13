@@ -4,8 +4,8 @@ description: "The composer's microphone button and the dictation model's downloa
 
 # `MicButton`
 
-The chat's microphone button for one [`useDictation`](./use-dictation.md): its state as an accessible name, pressed
-while it listens, a level meter that moves with the voice (none under reduced motion), a failure in the page's language
+The chat's microphone button for one [`useDictation`](./use-dictation.md): one accessible name ("Dictate") with
+`aria-pressed` while it listens and its state's words as the tooltip, a level meter that moves with the voice (none under reduced motion), a failure in the page's language
 with the button left usable, and the start and stop said once to assistive technology.
 
 ## Import
@@ -61,7 +61,8 @@ What the built-in button renders from, and what `components.MicButton` gets (wit
 
 ## Returns
 
-`<MicButton>` renders the button, its level element (`micLevel`, driven by the `--wa-chat-mic-level` property), the
+`<MicButton>` renders the button (named `t("voice.mic.start")` in every state, `aria-pressed` while it listens or
+finishes, `aria-busy` while it starts or finishes, `label` as its tooltip), its level element (`micLevel`, driven by the `--wa-chat-mic-level` property), the
 failure message and a live region. `<DictationDownload>` renders the chat's download card while
 `dictation.download.card` is set (the model's name and size, Download, Cancel, Retry after a failure), else nothing.
 
