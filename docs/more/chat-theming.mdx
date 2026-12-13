@@ -87,9 +87,19 @@ the chat some other way:
 ## Level 3: replace a part
 
 `components` takes your own component for any of the replaceable parts: `Launcher`, `Header`, `Message`, `Text`,
-`ToolCard`, `Reasoning`, `Suggestions`, `Composer`, `DownloadCard`, `ModelPicker`, `Empty`, `Error`, `Icon` and
-`Restore`. Each receives `partProps` (spread them on your root element to keep the part's attribute, classes and
+`ToolCard`, `ToolResult`, `Reasoning`, `Suggestions`, `Composer`, `DownloadCard`, `ModelPicker`, `Empty`, `Error`,
+`Icon` and `Restore`. Each receives `partProps` (spread them on your root element to keep the part's attribute, classes and
 styles), the merged `messages`, the translate function `t`, and the part's own data.
+
+Thoughts and tool calls are rows of one trace. Replace the smallest piece you need:
+
+- `Reasoning` replaces the thoughts row. It gets `text`, `streaming` (still thinking) and `durationMs` (how long it
+  thought, once done; absent in a restored conversation). The built-in row is closed by default and titled "Thinking",
+  then "Thought for 5 seconds".
+- `ToolResult` replaces only a call's result inside its row: `text` (redacted, without its `Error [code]:` prefix),
+  `failed`, and `long` (the built-in block would clamp it). The row, its title, its question and Confirm / Decline stay.
+- `ToolCard` replaces the whole row. Spread `confirmProps` / `declineProps` on two native buttons of yours while the
+  call waits: the person's click on them confirms or declines.
 
 <include meta='title="chat.tsx"'>/_examples/chat/tool-card.tsx</include>
 

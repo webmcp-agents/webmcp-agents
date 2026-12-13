@@ -49,13 +49,13 @@ Code style for every group (D7): a component file is markup that consumes a hook
 
 ## 4. Thoughts, tool calls, sub-agents and confirmation (R-CHAT-12, R-CHAT-13, R-PRIM-4; D15 to D17)
 
-- [ ] 4.1 `components/Reasoning.tsx` + `hooks/use-reasoning.ts` on `trace` (D16), rendered by default from `MessageList`'s reasoning branch through one exported render function this group owns (`components/steps.tsx`), `components.Reasoning` still winning; verify tests are written for streaming, finished with a duration, a restored conversation, and no thoughts (R-CHAT-12)
-- [ ] 4.2 `components/ToolCallCard.tsx` + `hooks/use-tool-call.ts`: the trace row of D15 with the title sentence, states, args and result in `code-block`, the result replaceable through `components.ToolResult`; verify tests are written for running, failed, done and a clamped long result (R-CHAT-13)
-- [ ] 4.3 The parked confirmation inside the row: open by default, question, "Show on page", Confirm (primary) and Decline on the `button` primitive carrying `confirmProps` / `declineProps` (D17); verify `test/confirm-in-chat.browser.test.tsx` is updated only in its selectors and still covers a real click, a scripted click and Enter (R-PRIM-4)
-- [ ] 4.4 Sub-agent runs as a nested trace (`NestedRun`), and `components/UICall.tsx` as markup; verify a test is written that a sub-agent's steps render inside its row
-- [ ] 4.5 Apply this group's rows of `notes/ux-review.md` if the file exists; delete the legacy tool-card and nested rules from `src/chat.css`; add the files to the Biome `includes` list; update `test/v060-compat.browser.test.tsx`'s tool-card order list to the new order (D15); verify the part set assertion in that file is unchanged
-- [ ] 4.6 Docs: the thoughts row and the trace in `docs/more/chat-theming.mdx`'s "replace a part" section and `docs/reference/chat/chat-parts.md`; verify the typecheck of `packages/chat` passes
-- [ ] 4.7 Commit the group on its branch; verify `git status` is clean
+- [x] 4.1 `components/Reasoning.tsx` + `hooks/use-reasoning.ts` on `trace` (D16), rendered by default from `MessageList`'s reasoning branch through one exported render function this group owns (`components/steps.tsx`), `components.Reasoning` still winning; verify tests are written for streaming, finished with a duration, a restored conversation, and no thoughts (R-CHAT-12)
+- [x] 4.2 `components/ToolCallCard.tsx` + `hooks/use-tool-call.ts`: the trace row of D15 with the title sentence, states, args and result in `code-block`, the result replaceable through `components.ToolResult`; verify tests are written for running, failed, done and a clamped long result (R-CHAT-13)
+- [x] 4.3 The parked confirmation inside the row: open by default, question, "Show on page", Confirm (primary) and Decline on the `button` primitive carrying `confirmProps` / `declineProps` (D17); verify `test/confirm-in-chat.browser.test.tsx` is updated only in its selectors and still covers a real click, a scripted click and Enter (R-PRIM-4)
+- [x] 4.4 Sub-agent runs as a nested trace (`NestedRun`), and `components/UICall.tsx` as markup; verify a test is written that a sub-agent's steps render inside its row
+- [x] 4.5 Apply this group's rows of `notes/ux-review.md` if the file exists; delete the legacy tool-card and nested rules from `src/chat.css`; add the files to the Biome `includes` list; update `test/v060-compat.browser.test.tsx`'s tool-card order list to the new order (D15); verify the part set assertion in that file is unchanged
+- [x] 4.6 Docs: the thoughts row and the trace in `docs/more/chat-theming.mdx`'s "replace a part" section and `docs/reference/chat/chat-parts.md`; verify the typecheck of `packages/chat` passes
+- [x] 4.7 Commit the group on its branch; verify `git status` is clean
 
 ## 5. Voice and text selection (R-PRIM-3; D7, D20)
 

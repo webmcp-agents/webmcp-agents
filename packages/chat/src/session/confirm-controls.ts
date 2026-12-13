@@ -4,7 +4,7 @@
  * (`[data-web-agents-ui]`), so nothing here, and nothing a page script can call, confirms on the person's behalf.
  */
 import { CONFIRM_ATTR, DECLINE_ATTR } from "@webmcp-agents/core";
-import { toolLabel } from "../components/ToolCallCard";
+import { toolLabel } from "../lib/tool-step";
 import type { Translate } from "../customize/types";
 import type { AgentPart } from "../types";
 

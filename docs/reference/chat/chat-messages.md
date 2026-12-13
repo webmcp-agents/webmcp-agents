@@ -61,7 +61,10 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `model` | `{ label, pick, recommended, cached, onDevice, sizeCached, sizeDownload, size }` | | The model picker. |
 | `download` | 24 keys | | The on-device model: offer, download, load, failure. |
 | `tool` | `{ running, awaitingConfirmation, awaitingAnswer, done, failed, cancelled, confirmOnPage, showOnPage, confirm, decline, confirmLabel, declineLabel, agent, … }` | | A tool call's card; each state is a function of `{tool}`; Confirm and Decline, and their accessible names (`{tool}`, `{prompt}`). |
-| `subagent`, `reasoning`, `steps` | | | For custom parts (the built-in chat words a sub-agent with `tool.agent` and shows no reasoning). |
+| `reasoning` | `{ thinking, show, hide, thoughtFor, thoughtBriefly }` | | The thoughts row's title: thinking, then how long (`{seconds}`, plural); show / hide in a restored conversation. |
+| `step` | `{ running, done, failed, cancelled, declined, awaitingConfirmation, awaitingAnswer, waitingForYou, agentRunning, agentDone, agentFailed, agentCancelled, error, showMore, showLess }` | | A tool row's title per state (`{tool}`, or `{agent}` for a sub-agent), a failed result's header, and the clamp toggle of a long result. |
+| `code` | `{ copy, copied }` | | A code block's copy button. |
+| `subagent`, `steps` | | | For custom parts and announcers. |
 | `errors` | `Record<ChatErrorCode, string>` | | One text per [error code](./chat-error-codes.md). |
 | `retry` | `string` | `"Try again"` | The error's button. |
 | `live` | `{ thinking, answered, toolStarted, waitingForYou, waitingToConfirm }` | | Screen-reader announcements. |
@@ -131,7 +134,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `tool.failed` | "Failed" |
 | `tool.cancelled` | "Cancelled" |
 | `tool.confirmOnPage` | "Confirm on the page to continue." |
-| `tool.showOnPage` | "Show me" |
+| `tool.showOnPage` | "Show on page" |
 | `tool.confirm` | "Confirm" |
 | `tool.decline` | "Decline" |
 | `tool.confirmLabel` | "Confirm {tool}: {prompt}" |
@@ -141,6 +144,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `tool.output` | "Result" |
 | `tool.showDetails` | "Show details" |
 | `tool.hideDetails` | "Hide details" |
+| `tool.hidden` | "hidden" |
 | `ui.confirm` | "Confirm" |
 | `ui.decline` | "Decline" |
 | `ui.submit` | "Submit" |
@@ -168,6 +172,25 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `reasoning.thinking` | "Thinking" |
 | `reasoning.show` | "Show reasoning" |
 | `reasoning.hide` | "Hide reasoning" |
+| `reasoning.thoughtFor` | "{seconds, plural, one {Thought for # second} other {Thought for # seconds}}" |
+| `reasoning.thoughtBriefly` | "Thought for a moment" |
+| `step.running` | "Running {tool}" |
+| `step.done` | "Ran {tool}" |
+| `step.failed` | "{tool} failed" |
+| `step.cancelled` | "{tool} was cancelled" |
+| `step.declined` | "You declined {tool}" |
+| `step.awaitingConfirmation` | "{tool} is waiting for you to confirm" |
+| `step.awaitingAnswer` | "{tool} is waiting for your answer" |
+| `step.waitingForYou` | "{tool} is waiting for you on the page" |
+| `step.agentRunning` | "The {agent} agent is working" |
+| `step.agentDone` | "The {agent} agent finished" |
+| `step.agentFailed` | "The {agent} agent failed" |
+| `step.agentCancelled` | "The {agent} agent was cancelled" |
+| `step.error` | "Error" |
+| `step.showMore` | "Show all" |
+| `step.showLess` | "Show less" |
+| `code.copy` | "Copy" |
+| `code.copied` | "Copied" |
 | `steps` | "{count, plural, one {# step} other {# steps}}" |
 | `errors.chat_disabled` | "Chat isn't configured on this site." |
 | `errors.rate_limited` | "You're sending messages too fast. Try again in a minute." |

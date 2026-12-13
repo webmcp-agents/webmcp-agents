@@ -73,6 +73,10 @@ const ALLOW = [
   "Click Pay now.",
   "Add to cart",
   "qty: 2",
+  // a tool row's arguments, as indented JSON (design D15)
+  '"qty": 2',
+  // a failed call's error (the tool's words)
+  "Out of stock",
   "Added 2 mugs.",
   "Find order 1014",
   "Order 1014 is on its way.",
@@ -122,7 +126,11 @@ describe("no hard-coded text, in any state", () => {
       } catch (err) {
         throw new Error(`in state "${state}": ${(err as Error).message}`);
       }
-      const bare = [host, ...host.querySelectorAll("*")].filter((el) => !el.hasAttribute("data-wa-part") && !el.closest("svg"));
+      // a primitive's own inner element (`data-slot`: a trace line, a code block's header) sits inside a part
+      const inner = (el: Element) => el.hasAttribute("data-slot") && !!el.parentElement?.closest("[data-wa-part]");
+      const bare = [host, ...host.querySelectorAll("*")].filter(
+        (el) => !el.hasAttribute("data-wa-part") && !el.closest("svg") && !inner(el),
+      );
       expect(
         bare.map((el) => el.outerHTML.slice(0, 120)),
         `elements without data-wa-part in "${state}"`,
@@ -172,6 +180,9 @@ describe("no hard-coded text, in any state", () => {
       yield { type: "tool-call", messageId: "a1", id: "t1", name: "add_to_cart", input: { qty: 2 } };
       await parked.wait;
       yield { type: "tool-result", id: "t1", output: { content: [{ type: "text", text: "Added 2 mugs." }] } };
+      // a failed call: its row's result is framed as an error (`toolError`)
+      yield { type: "tool-call", messageId: "a1", id: "e1", name: "check_stock", input: {} };
+      yield { type: "tool-error", id: "e1", error: "Out of stock" };
       yield { type: "tool-call", messageId: "a1", id: "p1", name: "pay_now", input: {} };
       yield { type: "tool-result", id: "p1", output: await req.callTool({ id: "p1", name: "pay_now", input: {} }) };
       yield { type: "tool-call", messageId: "a1", id: "d1", name: "delegate_to_helper", input: { task: "Find order 1014" } };

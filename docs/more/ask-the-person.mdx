@@ -14,20 +14,20 @@ looking, with the same guarantee the page gives: only the person's own click cou
 
 ## Confirm in the chat
 
-While a `requireConfirmation` tool waits, its card in `<AgentChat>` shows the prompt, "Show me", and two buttons:
+While a `requireConfirmation` tool waits, its row in `<AgentChat>` opens by itself and shows the prompt, "Show on page" (it scrolls to the control), and two buttons:
 
 - **Confirm** continues the call exactly as a click on the page control does. The tool's `execute` runs once, the
   control's own `onClick` does not, and the cursor plays the press on the control so the person sees where the action
   happened. The call is committed like one confirmed on the page: the chat never restores to before it.
 - **Decline** ends the call without running it. The agent reads
   `Error [cancelled]: "place_order" was waiting for the user's confirmation; the user declined. Do not call it again unless they ask.`,
-  the card shows the call as cancelled, and the cursor leaves the control.
+  the row says "You declined Place order", and the cursor leaves the control.
 
 Confirming on the page still works, and the card's buttons go away when the call ends. A tool that waits on something
 only the page can take (a browser permission prompt, a declarative form paused on its submit button, a
 [`waitingForUser`](/reference/core/waiting-for-user) prompt) shows its prompt without the buttons.
 
-The buttons are reachable by keyboard after "Show me", their accessible names say the action and the prompt
+The buttons are native buttons, reachable by keyboard after "Show on page" (Enter or Space answers), their accessible names say the action and the prompt
 ("Confirm Place order: Click "Place order" to confirm"), and the wait is announced once to screen readers. Their words
 are in the [message catalog](/reference/chat/chat-messages) (`tool.confirm`, `tool.decline`, `tool.confirmLabel`,
 `tool.declineLabel`, `live.waitingToConfirm`), in English, Arabic and Spanish.
