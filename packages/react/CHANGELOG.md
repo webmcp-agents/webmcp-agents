@@ -1,5 +1,13 @@
 # @webmcp-agents/react
 
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [[`465db9b`](https://github.com/webmcp-agents/webmcp-agents/commit/465db9bcfaeb163defe99491cd901366cdbd9d09)]:
+  - @webmcp-agents/devtools@0.7.1
+  - @webmcp-agents/core@0.7.1
+
 ## 0.7.0
 
 ### Patch Changes
