@@ -125,7 +125,8 @@ Never import them from `src/components/**`. `radio-group` and `select` are share
 
 - `node packages/chat/scripts/build-css.mjs` writes `src/styles/chat.css` (gitignored) and `dist/chat.css`;
   `--watch` rebuilds `src/styles/chat.css` on change (the package's `dev` runs it). `pnpm --filter
-  @webmcp-agents/chat build` runs tsdown, then the CSS build.
+  @webmcp-agents/chat build` runs it inside tsdown (`build:prepare` hook; the clean step keeps `dist/chat.css`, so
+  publint finds the export).
 - The output is `src/styles/tokens.css` + the legacy `src/chat.css` + the compiled utilities. Every utility selector
   gets `:where(.wa-chat, .wa-chat *)`, theme variables land on `:where(.wa-chat)`. It fails (nothing written) on an
   `@layer`, a rule outside the chat, or a `@keyframes` not named `wa-chat-*`.
@@ -193,6 +194,9 @@ Never import them from `src/components/**`. `radio-group` and `select` are share
     classes come last, instead of the exact class list (the primitives add their utilities).
 11. Docs: `docs/reference/chat/meta.ts` has no `pages` list, so the new `extend-chat-theme.md` is listed
     automatically; it is also linked from the chat reference README.
+
+Bundle note: `tailwind-merge` and React Aria are now inlined into `dist/index.js` (about 1.1 MB unminified for the
+whole dist). There is no size budget on the chat package today; group 7 may want one.
 
 ## Not verified here
 
