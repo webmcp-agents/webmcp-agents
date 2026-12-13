@@ -56,6 +56,8 @@ describe("the DGA preset in light", () => {
     expect(ink(send())).toBe("#9da4ae");
 
     await userEvent.type(textarea(), "Hi");
+    // the pointer that typed rests where Send may now sit: at rest means not hovered
+    await userEvent.unhover(send());
     await settles(() => bg(send()), "#1b8354");
     expect(ink(send())).toBe("#ffffff");
 
