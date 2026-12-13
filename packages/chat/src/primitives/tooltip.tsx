@@ -43,7 +43,7 @@ export function Tooltip({ className, placement = "top", offset = 4, crossOffset 
       offset={offset}
       crossOffset={crossOffset}
       className={cn(
-        "wa:z-50 wa:inline-flex wa:w-fit wa:max-w-xs wa:origin-(--trigger-anchor-point) wa:items-center wa:gap-1.5 wa:rounded-control wa:bg-foreground wa:px-3 wa:py-1.5 wa:font-sans wa:text-xs wa:text-background wa:data-entering:animate-enter wa:data-exiting:animate-exit",
+        "wa:z-50 wa:inline-flex wa:w-fit wa:max-w-status-max wa:origin-(--trigger-anchor-point) wa:items-center wa:gap-1.5 wa:rounded-control wa:bg-foreground wa:px-3 wa:py-1.5 wa:font-sans wa:text-xs wa:text-background wa:data-entering:animate-enter wa:data-exiting:animate-exit",
         className,
       )}
       {...props}

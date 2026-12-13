@@ -57,11 +57,17 @@ function Restore({ message, confirming, ask, confirm, cancel }: RestoreProps) {
   const no = part("restoreCancel", "wa-chat__stage-cancel");
   const tip = part("tooltip");
   const chip = "wa:rounded-pill wa:bg-background wa:shadow-chip";
-  const icon = "wa:size-control-md wa:rounded-pill wa:pointer-coarse:size-target-coarse";
+  // small beside the words it belongs to (24 px, the minimum target); a full 44 px under a finger
+  const icon = "wa:size-control-sm wa:rounded-pill wa:pointer-coarse:size-target-coarse";
   return (
     <div
       {...root}
-      className={cn("wa:absolute wa:end-3 wa:bottom-0 wa:flex wa:translate-y-1/2", root.className)}
+      // beside the bubble, on the side the thread has room (the bubble never fills the row); the two-button
+      // question is wider than that room, so it takes a line of its own under the bubble
+      className={cn(
+        confirming ? "wa:flex wa:self-end" : "wa:absolute wa:end-full wa:top-1/2 wa:me-xs wa:flex wa:-translate-y-1/2",
+        root.className,
+      )}
       data-state={confirming ? "confirming" : "idle"}
     >
       {confirming ? (
@@ -171,8 +177,19 @@ function MessageItem({
   const user = message.role === "user";
   const bodyPart = part("messageBody", "wa-chat__message-body");
   const cutShort = part("cutShort", "wa-chat__cut-short");
+  // the restore control sits with the person's last words: inside that bubble's frame, which places it
+  const restoreAt = restorable ? visible.findLastIndex((p) => p.type === "text") : -1;
+  const restore = restorable && (
+    <Restore
+      message={message}
+      confirming={!!confirming}
+      ask={() => onAskRestore?.()}
+      confirm={() => onConfirmRestore?.()}
+      cancel={() => onCancelRestore?.()}
+    />
+  );
   const body = (
-    <MessageContent {...bodyPart} className={cn("wa:relative wa:items-start wa:gap-md", bodyPart.className)}>
+    <MessageContent {...bodyPart} className={cn("wa:relative wa:items-start wa:gap-0", bodyPart.className)}>
       {/* a person's quotes, above their words (R-SEL-5); the map below renders nothing for them */}
       <SentQuotes quotes={visible.filter((p): p is QuotePart => p.type === "quote")} />
       {visible.map((p, i) => {
@@ -180,11 +197,18 @@ function MessageItem({
         if (p.type === "text") {
           const bubble = part("bubble", "wa-chat__bubble");
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a message's parts only grow at the end
-            <Bubble key={i} {...bubble} variant={user ? "user" : "assistant"} align={user ? "end" : "start"}>
-              <BubbleContent className={cn("wa:grid wa:gap-md wa:whitespace-pre-wrap wa:wrap-anywhere", restorable && "wa:pb-xxl")}>
+            <Bubble
+              // biome-ignore lint/suspicious/noArrayIndexKey: a message's parts only grow at the end
+              key={i}
+              {...bubble}
+              className={cn(i === restoreAt && "wa:relative", bubble.className)}
+              variant={user ? "user" : "assistant"}
+              align={user ? "end" : "start"}
+            >
+              <BubbleContent className="wa:grid wa:gap-md wa:whitespace-pre-wrap wa:wrap-anywhere">
                 <Text text={p.text} streaming={streaming && i === visible.length - 1} />
               </BubbleContent>
+              {i === restoreAt && restore}
             </Bubble>
           );
         }
@@ -197,7 +221,7 @@ function MessageItem({
       })}
       {message.interrupted && (
         // a reply the person talked over in voice mode: what follows the last word was never heard (R-VOICE-6)
-        <span {...cutShort} className={cn("wa:mt-xs wa:inline-block wa:text-small wa:text-muted-foreground wa:italic", cutShort.className)}>
+        <span {...cutShort} className={cn("wa:inline-block wa:text-small wa:text-muted-foreground wa:italic", cutShort.className)}>
           {ctx.t("voice.mode.cutShort")}
         </span>
       )}
@@ -206,7 +230,7 @@ function MessageItem({
         <span
           {...cutShort}
           data-reason="stopped"
-          className={cn("wa:mt-xs wa:inline-block wa:text-small wa:text-muted-foreground wa:italic", cutShort.className)}
+          className={cn("wa:inline-block wa:text-small wa:text-muted-foreground wa:italic", cutShort.className)}
         >
           {ctx.t("conversation.stopped")}
         </span>
@@ -214,15 +238,7 @@ function MessageItem({
       {readAloud && !streaming && canReadAloud(message) && (
         <ReadAloud read={readAloud.controls} message={message} language={readAloud.language} />
       )}
-      {restorable && (
-        <Restore
-          message={message}
-          confirming={!!confirming}
-          ask={() => onAskRestore?.()}
-          confirm={() => onConfirmRestore?.()}
-          cancel={() => onCancelRestore?.()}
-        />
-      )}
+      {restoreAt < 0 && restore}
     </MessageContent>
   );
   const attrs = {
@@ -301,7 +317,7 @@ export function MessageListView({
         ref={logRef}
         {...log}
         className={cn(
-          "wa:flex wa:h-full wa:flex-col wa:gap-xl wa:overflow-y-auto wa:overscroll-contain wa:p-pad wa:outline-none wa:focus-visible:focus-ring",
+          "wa:flex wa:h-full wa:flex-col wa:gap-0 wa:overflow-y-auto wa:overscroll-contain wa:p-pad wa:outline-none wa:focus-visible:focus-ring",
           log.className,
         )}
         role="log"

@@ -254,6 +254,9 @@ describe("no hard-coded text, in any state", () => {
     await userEvent.click(part("restoreAsk")!);
     await waitFor("confirming", () => part("restoreConfirm") !== null);
     expect(part("restore")?.dataset.state).toBe("confirming");
+    // the question opens under the bubble, away from the pointer: point at it, so its tooltip shows
+    await userEvent.hover(part("restoreConfirm")!);
+    await waitFor("the confirm button's tooltip", () => part("tooltip") !== null);
     await check("restore confirming");
     await userEvent.click(part("restoreCancel")!);
     await waitFor("restore idle again", () => part("restoreAsk") !== null);

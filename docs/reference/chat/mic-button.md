@@ -49,6 +49,7 @@ What the built-in button renders from, and what `components.MicButton` gets (wit
 | `level()` | `() => number` | — | The input level now, 0–1. Poll it once per frame while `listening`; skip it under reduced motion. |
 | `label` | `string` | — | The button's accessible name for its state ("Dictate", "Stop dictating"…), in the page's language. |
 | `unavailable` | `boolean` | — | The transcriber cannot run here (a language it lacks, no WebGPU, an endpoint not set up): render `aria-disabled`. |
+| `hint` | `string` | — | The button's tooltip: `label`, or why dictation cannot run here when `unavailable` ("Voice isn't set up on this site."), so a disabled button explains itself. |
 | `message` | `string \| null` | — | Why the last press failed (blocked, no microphone, the reason it is unavailable), or `null`. Show it with `role="alert"`. |
 | `announcement` | `string` | — | "Listening…", "Stopped listening." or "Dictation discarded.", once each, for a polite live region. |
 

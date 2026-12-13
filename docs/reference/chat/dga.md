@@ -42,7 +42,7 @@ Built on with `extendChatTheme`:
 |---|---|
 | `color` | `bg`, `fg`, `muted`, `soft`, `line`, `accent`, `accentInk`, `danger`, `success`, `warning`, `inputBg`, `inputLine`, `focusRing`, `errorBg`, `micActive`, `micLevel`, `readAloudActive`, `voiceActive`, `voiceSpeaking`, `voiceEnd`, `voiceEndInk`; every state: `primary*`, `neutral*`, `subtle*`, `outline*`, `danger*` (`Ink`, `Hover`, `Pressed`, `Selected`), `disabledBg`, `disabledInk`, `disabledInkSubtle`, `disabledLine`, `inputLineHover`, `inputLineFocus`, `inputLineError`, `inputLineReadonly`, `inputUnderline`, `link`, `linkHover`, `linkPressed`, `focusRingGap` |
 | `radius` | `control` 4px, `card` and `bubble` 8px, `panel` 16px, `pill` and `launcher` 9999px, `composer` 4px, `send` 4px |
-| `space` | `xxs` 2px, `xs` 4px, `sm` 6px, `md` 8px, `lg` 12px, `xl` 16px, `xxl` 20px, `pad` 16px, `padBubble` 8px 12px, `gap` 24px |
+| `space` | `xxs` 2px, `xs` 4px, `sm` 6px, `md` 8px, `lg` 12px, `xl` 16px, `xxl` 20px, `pad` 12px, `padBubble` 8px 12px, `gap` 24px |
 | `size` | `controlSm` 24px, `controlMd` 32px, `controlLg` 40px, `target` 24px, `control` 32px, `icon` 32px, `button` 40px, `inputMinHeight` 40px, `border` 1px, `focusRing` 2px, `focusRingGap` 1px, `focusOffset` 1px, `inputUnderline` 2px |
 | `shadow` | `control` (DGA `xs`), `card` (`md`), `panel` (`2xl`) |
 | `motion` | `durationUnderline` 0.2s, `ease` ease-in-out (DGA's field underline) |

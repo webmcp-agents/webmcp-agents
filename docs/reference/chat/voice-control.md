@@ -53,6 +53,7 @@ What the built-in control renders from, and what `components.VoiceControl` gets 
 | `stateLabel` | `string` | — | The state in words ("Listening", "Muted"…), shown beside the button while a session runs; `""` when idle. |
 | `muteLabel` | `string` | — | The mute button's accessible name ("Mute microphone", "Unmute microphone"). |
 | `unavailable` | `boolean` | — | The engine cannot run here (a language it lacks, a missing package, an endpoint not set up): render `aria-disabled`. |
+| `hint` | `string` | — | The button's tooltip: `label`, or why voice mode cannot run here when `unavailable` ("Voice isn't set up on this site."), so a disabled button explains itself. |
 | `message` | `string \| null` | — | Why the last session ended or a press failed, shown while idle; `null` after the person's own end. |
 | `announcement` | `string` | — | Each state change, mute and the end, once each, for a polite live region. |
 

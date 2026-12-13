@@ -78,6 +78,7 @@ function ToolStepView({ state, part: sent, nested }: ToolStepViewProps) {
   const trigger = part("toolTrigger", "wa-chat__tool-trigger");
   const icon = part("toolIcon", "wa-chat__tool-icon");
   const detail = part("toolDetail", "wa-chat__tool-detail");
+  const chip = part("toolState", "wa-chat__chip");
   return (
     <TraceCollapsible
       {...card}
@@ -97,13 +98,19 @@ function ToolStepView({ state, part: sent, nested }: ToolStepViewProps) {
               {state.title}
             </TraceTitle>
             {/* the title already says the state in words: this is its short form, for the eye */}
-            <TraceDescription {...part("toolState", "wa-chat__chip")} data-state={state.call.state} aria-hidden="true">
+            <TraceDescription
+              {...chip}
+              data-state={state.call.state}
+              aria-hidden="true"
+              // a finished call's tick already says "done": the word shows only for a state that needs reading
+              className={cn("wa:data-[state=done]:hidden", chip.className)}
+            >
               {state.stateLabel}
             </TraceDescription>
           </TraceLine>
         </TraceCollapsibleTrigger>
       </div>
-      <TraceCollapsibleContent {...detail} className={cn("wa:flex wa:flex-col wa:gap-2", detail.className)}>
+      <TraceCollapsibleContent {...detail} className={cn("wa:flex wa:flex-col wa:gap-md", detail.className)}>
         {state.waiting && <ConfirmPrompt state={state} />}
         {state.input.text && (
           <TextBlock

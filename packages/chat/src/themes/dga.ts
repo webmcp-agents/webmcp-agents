@@ -236,7 +236,7 @@ const shared = {
     lg: SPACING.lg,
     xl: SPACING.xl,
     xxl: SPACING["2xl"],
-    pad: SPACING.xl,
+    pad: SPACING.lg,
     padBubble: `${SPACING.md} ${SPACING.lg}`,
     gap: SPACING["3xl"],
   },

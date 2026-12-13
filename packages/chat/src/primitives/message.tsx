@@ -21,7 +21,7 @@ export function Message({ className, align = "start", ...props }: MessageProps) 
       data-slot="message"
       data-align={align}
       className={cn(
-        "wa:group/message wa:relative wa:flex wa:w-full wa:min-w-0 wa:gap-2 wa:text-sm wa:data-[align=end]:flex-row-reverse",
+        "wa:group/message wa:relative wa:flex wa:w-full wa:min-w-0 wa:gap-md wa:text-sm wa:data-[align=end]:flex-row-reverse",
         className,
       )}
       {...props}
@@ -35,7 +35,7 @@ export function MessageContent({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="message-content"
       className={cn(
-        "wa:flex wa:w-full wa:min-w-0 wa:flex-col wa:gap-2 wa:wrap-break-word wa:group-data-[align=end]/message:items-end",
+        "wa:flex wa:w-full wa:min-w-0 wa:flex-col wa:gap-md wa:wrap-break-word wa:group-data-[align=end]/message:items-end",
         className,
       )}
       {...props}

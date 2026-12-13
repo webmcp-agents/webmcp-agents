@@ -13,7 +13,7 @@ import { cn } from "./cn";
  * surface) and `destructive` (an error).
  */
 export const bubbleVariants = cva(
-  "wa:group/bubble wa:relative wa:flex wa:w-fit wa:max-w-bubble-max wa:min-w-0 wa:flex-col wa:gap-1 wa:data-[align=end]:self-end wa:data-[variant=ghost]:max-w-full",
+  "wa:group/bubble wa:relative wa:flex wa:w-fit wa:max-w-bubble-max wa:min-w-0 wa:flex-col wa:gap-xs wa:data-[align=end]:self-end wa:data-[variant=ghost]:max-w-full",
   {
     variants: {
       variant: {
@@ -52,7 +52,7 @@ export function BubbleContent({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="bubble-content"
       className={cn(
-        "wa:w-fit wa:max-w-full wa:min-w-0 wa:overflow-hidden wa:rounded-bubble wa:border wa:border-transparent wa:px-3 wa:py-2 wa:text-sm wa:leading-normal wa:wrap-break-word wa:group-data-[align=end]/bubble:self-end",
+        "wa:w-fit wa:max-w-full wa:min-w-0 wa:overflow-hidden wa:rounded-bubble wa:border wa:border-transparent wa:p-(--wa-chat--space-pad-bubble) wa:text-sm wa:leading-normal wa:wrap-break-word wa:group-data-[align=end]/bubble:self-end",
         className,
       )}
       {...props}

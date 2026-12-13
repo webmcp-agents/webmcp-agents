@@ -44,6 +44,32 @@ describe("<MessageList>", () => {
     expect(theirs!.querySelector("p")?.getAttribute("dir")).toBe("auto");
   });
 
+  it("spaces the thread in three steps: rows of one reply together, the reply near them, turns apart", async () => {
+    const tool = (id: string) => ({ type: "tool" as const, id, name: "add_to_cart", input: {}, state: "done" as const });
+    const messages: AgentMessage[] = [
+      { id: "u1", role: "user", parts: [{ type: "text", text: "Add it." }] },
+      // one model step per message: two tool steps, then the words
+      { id: "a1", role: "assistant", parts: [tool("c1")] },
+      { id: "a2", role: "assistant", parts: [tool("c2"), { type: "text", text: "Added." }] },
+      { id: "u2", role: "user", parts: [{ type: "text", text: "Thanks." }] },
+    ];
+    const screen = await render(
+      <div className="wa-chat" style={{ height: 600, display: "flex", flexDirection: "column" }}>
+        <MessageList messages={messages} thinking={false} />
+      </div>,
+    );
+    const box = (sel: string, i = 0) => screen.container.querySelectorAll<HTMLElement>(sel)[i]!.getBoundingClientRect();
+    const rows = '[data-wa-part="toolCard"]';
+    const bubbles = '[data-wa-part="bubble"]';
+    const turn = box(rows, 0).top - box(bubbles, 0).bottom;
+    const rowToRow = box(rows, 1).top - box(rows, 0).bottom;
+    const rowToWords = box(bubbles, 1).top - box(rows, 1).bottom;
+    const nextTurn = box(bubbles, 2).top - box(bubbles, 1).bottom;
+    expect([rowToRow, rowToWords, turn, nextTurn].map(Math.round)).toEqual([4, 8, 14, 14]);
+    // a finished call's tick says it: no "Done" beside it
+    expect(getComputedStyle(screen.container.querySelector('[data-wa-part="toolState"]')!).display).toBe("none");
+  });
+
   it("sticks to the bottom while the person is there, as messages arrive", async () => {
     const screen = await render(<List messages={thread(12)} thinking={false} />);
     const el = log(screen.container);

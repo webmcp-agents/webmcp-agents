@@ -63,7 +63,7 @@ export function ReasoningView({ text, streaming, hasText, title, open, setOpen }
           {...body}
           dir="auto"
           aria-live="off"
-          className={cn("wa:flex wa:flex-col wa:gap-2 wa:text-sm wa:text-muted-foreground", body.className)}
+          className={cn("wa:flex wa:flex-col wa:gap-md wa:text-small wa:text-muted-foreground", body.className)}
         >
           <Text text={text} streaming={streaming} />
         </div>

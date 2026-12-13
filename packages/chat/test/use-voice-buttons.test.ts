@@ -64,6 +64,17 @@ describe("useMicButton", () => {
     expect(listening.props.label).toBe("Stop dictating");
   });
 
+  it("the tooltip says why a disabled button is off, without a press", () => {
+    // ready: the state's own words
+    expect(mic(dictation("idle")).props.hint).toBe("Dictate");
+    // a catalog code is worded by the chat; a bare reason is shown as the piece gave it
+    const noKey = dictation("idle", { status: { state: "unavailable", reason: "no key", code: "voice_not_configured" } });
+    expect(mic(noKey).props.hint).toBe("Voice isn't set up on this site.");
+    expect(mic(dictation("idle", { status: { state: "unavailable", reason: "no WebGPU" } })).props.hint).toBe("no WebGPU");
+    // a language the transcriber lacks
+    expect(mic(dictation("idle", { languageSupported: false })).props.hint).toMatch(/English/);
+  });
+
   it("passes the press through when unavailable (so it can say why), and ignores it while finishing", () => {
     const off = dictation("idle", { status: { state: "unavailable", reason: "no WebGPU" } });
     const unavailable = mic(off);
@@ -123,6 +134,12 @@ function voiceMode(state: VoiceModeState, muted = false): VoiceModeControls {
 const control = (v: VoiceModeControls): VoiceControlState => render(() => useVoiceControl({ voice: v }));
 
 describe("useVoiceControl", () => {
+  it("the tooltip says why voice mode is off, without a press", () => {
+    expect(control(voiceMode("idle")).props.hint).toBe("Start voice mode");
+    const off = { ...voiceMode("idle"), status: { state: "unavailable", reason: "no key", code: "voice_not_configured" } };
+    expect(control(off as VoiceModeControls).props.hint).toBe("Voice isn't set up on this site.");
+  });
+
   it("names mute once, says muted with aria-pressed, and keeps Start and End apart (V1, V2)", () => {
     const idle = control(voiceMode("idle"));
     expect(idle.active).toBe(false);

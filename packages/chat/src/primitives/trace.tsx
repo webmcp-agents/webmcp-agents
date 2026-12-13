@@ -13,7 +13,7 @@ import { Collapsible, CollapsibleContent } from "./collapsible";
 
 /** The list of steps. */
 export function Trace({ className, ...props }: ComponentProps<"div">) {
-  return <div data-slot="trace" className={cn("wa:flex wa:w-full wa:min-w-0 wa:flex-col wa:gap-2", className)} {...props} />;
+  return <div data-slot="trace" className={cn("wa:flex wa:w-full wa:min-w-0 wa:flex-col wa:gap-md", className)} {...props} />;
 }
 
 /** A step's state, which colors its line: running (shimmering title), error, or pending. Leave it out when done. */
@@ -32,7 +32,7 @@ export function TraceLine({ className, status, ...props }: TraceLineProps) {
       data-slot="trace-line"
       data-status={status}
       className={cn(
-        "wa:flex wa:w-fit wa:max-w-full wa:min-w-0 wa:items-center wa:gap-2 wa:text-sm wa:text-muted-foreground wa:transition-colors wa:data-[status=error]:text-destructive wa:data-[status=pending]:text-disabled-subtle-foreground wa:data-[status=running]:*:data-[slot=trace-title]:shimmer",
+        "wa:flex wa:w-fit wa:max-w-full wa:min-w-0 wa:items-center wa:gap-sm wa:text-small wa:text-muted-foreground wa:transition-colors wa:data-[status=error]:text-destructive wa:data-[status=pending]:text-disabled-subtle-foreground wa:data-[status=running]:*:data-[slot=trace-title]:shimmer",
         className,
       )}
       {...props}
@@ -94,12 +94,12 @@ export function TraceCollapsibleTrigger({ className, children, ...props }: Trace
       {...props}
       data-slot="trace-collapsible-trigger"
       className={cn(
-        "wa:group/trace-collapsible-trigger wa:flex wa:w-fit wa:max-w-full wa:min-w-0 wa:cursor-pointer wa:items-center wa:gap-1 wa:rounded-control wa:text-start wa:text-muted-foreground wa:transition-colors wa:outline-none wa:data-hovered:text-foreground wa:data-focus-visible:focus-ring",
+        "wa:group/trace-collapsible-trigger wa:flex wa:w-fit wa:max-w-full wa:min-w-0 wa:cursor-pointer wa:items-center wa:gap-xs wa:rounded-control wa:text-start wa:text-muted-foreground wa:transition-colors wa:outline-none wa:data-hovered:text-foreground wa:data-focus-visible:focus-ring",
         className,
       )}
     >
       {children}
-      <TraceIcon className="wa:transition-transform wa:group-aria-expanded/trace-collapsible-trigger:rotate-90 wa:rtl:group-aria-expanded/trace-collapsible-trigger:-rotate-90">
+      <TraceIcon className="wa:transition wa:[@media(hover:hover)]:opacity-0 wa:group-data-hovered/trace-collapsible-trigger:opacity-100 wa:group-data-focus-visible/trace-collapsible-trigger:opacity-100 wa:group-aria-expanded/trace-collapsible-trigger:opacity-100 wa:group-aria-expanded/trace-collapsible-trigger:rotate-90 wa:rtl:group-aria-expanded/trace-collapsible-trigger:-rotate-90">
         <Icon name="chevronRight" />
       </TraceIcon>
     </ButtonPrimitive>
@@ -125,7 +125,7 @@ export function TraceCollapsibleContent({ className, children, ...props }: Trace
       <div
         data-slot="trace-collapsible-content-inner"
         className={cn(
-          "wa:ms-2 wa:mt-2 wa:mb-1 wa:min-w-0 wa:border-s wa:border-border wa:ps-4 wa:pe-1 wa:leading-normal wa:wrap-break-word wa:text-muted-foreground",
+          "wa:ms-md wa:mt-xs wa:mb-xs wa:min-w-0 wa:border-s wa:border-border wa:ps-xl wa:pe-xs wa:leading-normal wa:wrap-break-word wa:text-muted-foreground",
           className,
         )}
       >

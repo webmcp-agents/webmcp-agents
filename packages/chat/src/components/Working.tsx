@@ -25,7 +25,7 @@ export function WorkingView({ label }: WorkingState) {
   return (
     <div
       {...row}
-      className={cn("wa:flex wa:items-center wa:gap-sm wa:px-xl wa:py-lg wa:text-small wa:text-muted-foreground", row.className)}
+      className={cn("wa:flex wa:items-center wa:gap-sm wa:py-xs wa:text-small wa:text-muted-foreground", row.className)}
       role="status"
     >
       {/* the ring: `workingSpinner` frames it, `workingDot` (0.4.0's dots) is the ring itself */}

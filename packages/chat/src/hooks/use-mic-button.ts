@@ -6,6 +6,7 @@
 import { type CSSProperties, type RefObject, useRef } from "react";
 import { useChatContext } from "../customize/context";
 import type { MessageKey, Translate } from "../customize/types";
+import { unavailableReason } from "../lib/unavailable-reason";
 import { languageName } from "../voice/language";
 import { useLevelMeter } from "../voice/level";
 import type { DictationControls, DictationState } from "../voice/use-dictation";
@@ -22,6 +23,11 @@ export interface MicButtonProps {
   label: string;
   /** The transcriber cannot run here (a language it lacks, no WebGPU, an endpoint not set up): `aria-disabled`. */
   unavailable: boolean;
+  /**
+   * The button's tooltip: `label`, or why dictation cannot run here when `unavailable` (not set up, a language the
+   * transcriber lacks), so a disabled button explains itself on hover and focus.
+   */
+  hint: string;
   /** What to tell the person after a failed press (blocked, no microphone, the reason it is unavailable), or null. */
   message: string | null;
   /** The live region's text: "Listening…" / "Stopped listening." / "Dictation discarded.", once each. */
@@ -48,12 +54,10 @@ export function micButtonProps(
   name?: string,
 ): MicButtonProps {
   const { state, error, status } = dictation;
+  const unsupported = (): string =>
+    t("voice.languageUnsupported", { model: name ?? t("voice.download.fallbackModel"), language: languageName(language, locale) });
   let message: string | null = null;
-  if (error === "voice_language_unsupported")
-    message = t("voice.languageUnsupported", {
-      model: name ?? t("voice.download.fallbackModel"),
-      language: languageName(language, locale),
-    });
+  if (error === "voice_language_unsupported") message = unsupported();
   else if (error) message = t(`errors.${error}` as MessageKey);
   const kind = dictation.announcement?.kind;
   return {
@@ -61,6 +65,7 @@ export function micButtonProps(
     toggle: dictation.toggle,
     level: dictation.level,
     label: t(LABELS[state]),
+    hint: unavailableReason(status, t) ?? (dictation.languageSupported ? t(LABELS[state]) : unsupported()),
     unavailable: status?.state === "unavailable" || !dictation.languageSupported,
     message,
     announcement:

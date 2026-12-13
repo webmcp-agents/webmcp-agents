@@ -7,6 +7,7 @@
 import { type CSSProperties, type FocusEvent, type RefObject, useCallback, useEffect, useId, useRef } from "react";
 import { useChatContext } from "../customize/context";
 import type { MessageKey, Translate } from "../customize/types";
+import { unavailableReason } from "../lib/unavailable-reason";
 import { useLevelMeter } from "../voice/level";
 import type { VoiceModeAnnouncement, VoiceModeControls, VoiceModeState } from "../voice/voice-mode/use-voice-mode";
 
@@ -39,6 +40,11 @@ export interface VoiceControlProps {
   muteLabel: string;
   /** The engine cannot run here (a language it lacks, a missing package, an endpoint not set up): `aria-disabled`. */
   unavailable: boolean;
+  /**
+   * The button's tooltip: `label`, or why voice mode cannot run here when `unavailable` ("Voice isn't set up on this
+   * site."), so a disabled button explains itself on hover and focus.
+   */
+  hint: string;
   /** Why the last session ended or a press failed, with the button to start again; null when there is nothing to say. */
   message: string | null;
   /** The live region's text: each state change, mute, the end, once each. */
@@ -74,6 +80,7 @@ function announcementText(kind: VoiceModeAnnouncement | undefined, voice: VoiceM
 /** The props a voice control gets from the voice-mode controls, worded in the page's language. */
 export function voiceControlProps(voice: VoiceModeControls, t: Translate): VoiceControlProps {
   const { state, muted } = voice;
+  const label = t(state === "idle" ? "voice.mode.start" : "voice.mode.end");
   return {
     state,
     muted,
@@ -83,7 +90,8 @@ export function voiceControlProps(voice: VoiceModeControls, t: Translate): Voice
     outputLevel: voice.outputLevel ?? (() => undefined),
     end: () => voice.end("user"),
     endLabel: t("voice.mode.hangUp"),
-    label: t(state === "idle" ? "voice.mode.start" : "voice.mode.end"),
+    label,
+    hint: unavailableReason(voice.status, t) ?? label,
     stateLabel: state === "idle" ? "" : muted ? t("voice.mode.state.muted") : t(STATES[state]),
     muteLabel: t(muted ? "voice.mode.unmute" : "voice.mode.mute"),
     unavailable: voice.status?.state === "unavailable",

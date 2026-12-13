@@ -155,15 +155,39 @@
   }
 }
 
-/* ---------- restore: the chip hangs half over the user bubble's bottom edge, so the bubble makes room under its
-   text for that half (as v0.7.1 did): the chip covers padding, never words. 44 px chip under a coarse pointer. ---- */
-:where(.wa-chat) [data-wa-part="bubble"]:has(+ [data-wa-part="restore"]) {
-  padding-block-end: calc(var(--wa-chat--size-control-md) / 2 + var(--wa-chat--space-xs));
+/* ---------- the thread scrolls without a scrollbar: no track takes width beside the messages. It still scrolls by
+   wheel, touch and keyboard (the log is focusable), and "jump to latest" says when there is more below. ---------- */
+:where(.wa-chat) [data-wa-part="messages"] {
+  scrollbar-width: none;
 }
-@media (pointer: coarse) {
-  :where(.wa-chat) [data-wa-part="bubble"]:has(+ [data-wa-part="restore"]) {
-    padding-block-end: calc(var(--wa-chat--size-target-coarse) / 2 + var(--wa-chat--space-xs));
-  }
+:where(.wa-chat) [data-wa-part="messages"]::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+/* ---------- the thread's rhythm: three steps, so spacing says what belongs together. Inside a reply, tool and
+   thought rows sit one small step apart, and a row and the words it led to one medium step. Between messages: the
+   same steps while the assistant keeps working, and one large step when the speaker changes (a new turn). -------- */
+:where(.wa-chat) [data-wa-part="messages"] > * + *,
+:where(.wa-chat) [data-wa-part="messageBody"] > * + * {
+  margin-block-start: var(--wa-chat--space-md);
+}
+:where(.wa-chat) [data-wa-part="messageBody"] > [data-slot="trace-collapsible"] + [data-slot="trace-collapsible"],
+:where(.wa-chat)
+  [data-wa-part="message"]:has(> [data-wa-part="messageBody"] > [data-slot="trace-collapsible"]:last-child)
+  + [data-wa-part="message"]:has(> [data-wa-part="messageBody"] > [data-slot="trace-collapsible"]:first-child) {
+  margin-block-start: var(--wa-chat--space-xs);
+}
+:where(.wa-chat) [data-wa-part="message"][data-role="user"] + [data-wa-part="message"],
+:where(.wa-chat) [data-wa-part="message"] + [data-wa-part="message"][data-role="user"] {
+  margin-block-start: var(--wa-chat--space-xxl);
+}
+/* read-aloud belongs to the reply above it: tucked under the bubble, its glyph on the bubble's edge (the button's
+   box is wider than the glyph, so it is pulled back by its own inset) */
+:where(.wa-chat) [data-wa-part="messageBody"] > [data-wa-part="readAloud"] {
+  margin-block-start: var(--wa-chat--space-xxs);
+  margin-inline-start: calc(var(--wa-chat--space-xs) * -1);
 }
 
 /* ---------- composer: its frame above the safe area (the pill, the text box and Send are utilities) ---------- */

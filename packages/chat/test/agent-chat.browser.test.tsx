@@ -414,10 +414,10 @@ describe("<AgentChat>", () => {
     const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
     await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "bump it{Enter}");
     await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Done.", 5000, "reply");
-    // the chip hangs over the bubble's bottom edge, under its words, never on them
-    const words = q('[data-role="user"] [data-wa-part=text]')!.getBoundingClientRect();
+    // the chip sits beside the bubble, never on its words
+    const surface = q('[data-role="user"] [data-slot=bubble-content]')!.getBoundingClientRect();
     const chip = q('[aria-label^="Restore to before: "]')!.getBoundingClientRect();
-    expect(chip.top).toBeGreaterThanOrEqual(words.bottom);
+    expect(chip.right).toBeLessThanOrEqual(surface.left);
     await userEvent.click(q('[aria-label^="Restore to before: "]')!);
     await userEvent.click(q('[aria-label="Remove this turn and everything after"]')!);
     await until(() => !q('[data-role="user"]'), 3000, "thread cleared");
@@ -457,7 +457,7 @@ describe("<AgentChat>", () => {
     await screen.unmount();
   });
 
-  it("offers restore only once the run has ended, as a chip on the bubble's bottom edge", async () => {
+  it("offers restore only once the run has ended, as a chip beside the bubble", async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => {
       release = r;
@@ -474,12 +474,13 @@ describe("<AgentChat>", () => {
     expect(q('[aria-label^="Restore to before: "]')).toBeNull();
     release();
     await until(() => !!q('[aria-label^="Restore to before: "]'), 2000, "restore after the run");
-    const bubble = q('[data-role="user"] [data-wa-part=bubble]')!.getBoundingClientRect();
+    const bubble = q('[data-role="user"] [data-slot=bubble-content]')!.getBoundingClientRect();
     const chip = q('[aria-label^="Restore to before: "]')!.getBoundingClientRect();
-    // half over the bubble, half below it, inset from its rounded corner
-    expect(Math.abs(chip.top + chip.height / 2 - bubble.bottom)).toBeLessThanOrEqual(1);
-    expect(chip.right).toBeLessThan(bubble.right);
-    expect(bubble.right - chip.right).toBeLessThanOrEqual(12);
+    // beside the bubble, level with its middle, and covering none of it: the bubble's padding stays even
+    expect(Math.abs(chip.top + chip.height / 2 - (bubble.top + bubble.height / 2))).toBeLessThanOrEqual(1);
+    expect(Math.round(bubble.left - chip.right)).toBe(4);
+    const pad = getComputedStyle(q('[data-role="user"] [data-slot=bubble-content]')!);
+    expect(pad.paddingBottom).toBe(pad.paddingTop);
     // with a mouse: hidden until its message is hovered
     if (matchMedia("(hover: hover)").matches) {
       const ask = q('[aria-label^="Restore to before: "]')!;

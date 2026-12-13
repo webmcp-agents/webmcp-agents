@@ -66,7 +66,7 @@ export function MicButtonView({ props, name, pressed, busy, disabled, listening,
             aria-hidden="true"
           />
         </Button>
-        <Tooltip {...tooltip}>{props.label}</Tooltip>
+        <Tooltip {...tooltip}>{props.hint}</Tooltip>
       </TooltipTrigger>
       {props.message && (
         <span {...status} className={cn(VOICE_STATUS, status.className)} role="alert">

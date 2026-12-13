@@ -167,7 +167,7 @@ export function VoiceControlView({ props, active, measured, muteName, stateId, b
           <Icon name="voice" />
           <span {...level} aria-hidden="true" />
         </Button>
-        <Tooltip {...tooltip}>{props.label}</Tooltip>
+        <Tooltip {...tooltip}>{props.hint}</Tooltip>
       </TooltipTrigger>
       {props.message && (
         <span {...status} className={cn(VOICE_STATUS, status.className)} role="alert">

@@ -59,6 +59,16 @@ describe("read-aloud", () => {
     expect(tip.closest('[data-wa-part="overlays"]')?.closest(".wa-chat")).not.toBeNull();
     const r = tip.getBoundingClientRect();
     expect(r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight).toBe(true);
+    // its words fit inside it on one line: a max-width that resolved to a spacing step once squeezed it to its padding
+    expect(tip.scrollWidth <= tip.clientWidth && r.height < 40).toBe(true);
+    // the button belongs to its reply: tucked under the bubble, its box starting just before the bubble's edge
+    const button = buttons(chat)[0]!.getBoundingClientRect();
+    const bubble = buttons(chat)[0]!
+      .closest('[data-wa-part="messageBody"]')!
+      .querySelector('[data-wa-part="bubble"]')!
+      .getBoundingClientRect();
+    expect(Math.round(button.top - bubble.bottom)).toBe(2);
+    expect(Math.round(bubble.left - button.left)).toBe(4);
     await userEvent.unhover(buttons(chat)[0]!);
     expect(buttons(chat)[0]!.closest('[data-wa-part="message"]')?.getAttribute("data-role")).toBe("assistant");
   });

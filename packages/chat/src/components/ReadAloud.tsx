@@ -44,11 +44,11 @@ export function ReadAloudView({ props, name, pressed, busy, disabled, icon }: Re
   const status = part("readAloudStatus", "wa-chat__read-status");
   const tooltip = part("tooltip");
   return (
-    <span {...root} className={cn("wa:mt-xs wa:flex wa:flex-wrap wa:items-center wa:gap-sm", root.className)} data-state={props.state}>
+    <span {...root} className={cn("wa:flex wa:flex-wrap wa:items-center wa:gap-sm", root.className)} data-state={props.state}>
       <TooltipTrigger>
         <Button
           {...button}
-          className={cn(VOICE_BUTTON, READ_PRESSED, "wa:size-control-md", button.className)}
+          className={cn(VOICE_BUTTON, READ_PRESSED, "wa:size-control-sm", button.className)}
           variant="ghost"
           size="icon"
           data-state={props.state}
