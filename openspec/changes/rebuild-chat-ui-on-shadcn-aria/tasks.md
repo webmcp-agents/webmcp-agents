@@ -67,12 +67,12 @@ Code style for every group (D7): a component file is markup that consumes a hook
 
 ## 6. Generated UI catalog (R-UI-11, R-UI-13; D3, D7)
 
-- [ ] 6.1 `src/ui/components/shared.tsx`: `Group`, `Paragraphs`, `AnswerNote`, `SafeLink`, `SafeImage` as markup on primitives, `useUI` and the focus logic in `src/ui/hooks/`; verify no primitive from the `/ui`-only list is imported outside `src/ui/**`
-- [ ] 6.2 `ask-choice` (RadioGroup / CheckboxGroup), `ask-confirmation`, `ask-form` (Field, text field, select, checkbox, linked errors) with `src/ui/hooks/use-ask-choice.ts`, `use-ask-confirmation.ts`, `use-ask-form.ts`; verify tests are written for one tab stop per choice group and for a required field's error being linked and focused (R-UI-11)
-- [ ] 6.3 `show-list`, `show-card`, `show-table` (Table), `show-details`, `show-notice` (Alert) with their hooks where they hold state; verify `data-answer` attributes and `data-component` are still written (the testing kit reads them)
-- [ ] 6.4 A test that a catalog holding a component with a built-in's id renders the app's component, and one that a preset's values reach an `ask_form` field (R-UI-13); verify both files exist under `packages/chat/test`
-- [ ] 6.5 Apply this group's rows of `notes/ux-review.md` if the file exists; delete the legacy `wa-chat__ui-*` rules from `src/chat.css`; add the files to the Biome `includes` list; docs: `docs/reference/chat/` pages of the catalog components where behaviour is described; verify the typecheck of `packages/chat` passes
-- [ ] 6.6 Commit the group on its branch; verify `git status` is clean
+- [x] 6.1 `src/ui/components/shared.tsx`: `Group`, `Paragraphs`, `AnswerNote`, `SafeLink`, `SafeImage` as markup on primitives, `useUI` and the focus logic in `src/ui/hooks/`; verify no primitive from the `/ui`-only list is imported outside `src/ui/**`
+- [x] 6.2 `ask-choice` (RadioGroup / CheckboxGroup), `ask-confirmation`, `ask-form` (Field, text field, select, checkbox, linked errors) with `src/ui/hooks/use-ask-choice.ts`, `use-ask-confirmation.ts`, `use-ask-form.ts`; verify tests are written for one tab stop per choice group and for a required field's error being linked and focused (R-UI-11)
+- [x] 6.3 `show-list`, `show-card`, `show-table` (Table), `show-details`, `show-notice` (Alert) with their hooks where they hold state; verify `data-answer` attributes and `data-component` are still written (the testing kit reads them)
+- [x] 6.4 A test that a catalog holding a component with a built-in's id renders the app's component, and one that a preset's values reach an `ask_form` field (R-UI-13); verify both files exist under `packages/chat/test`
+- [x] 6.5 Apply this group's rows of `notes/ux-review.md` if the file exists; delete the legacy `wa-chat__ui-*` rules from `src/chat.css`; add the files to the Biome `includes` list; docs: `docs/reference/chat/` pages of the catalog components where behaviour is described; verify the typecheck of `packages/chat` passes
+- [x] 6.6 Commit the group on its branch; verify `git status` is clean
 
 ## 7. The DGA preset (R-THEME-1, R-THEME-2, R-THEME-4, R-THEME-5; D13, D14)
 

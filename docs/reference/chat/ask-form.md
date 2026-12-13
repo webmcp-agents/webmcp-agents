@@ -44,9 +44,11 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 ## Notes
 
-- Everything the model writes is shown as text, never as markup.
+- Everything the model writes is shown as text, never as markup, and laid out in its own direction (`dir="auto"`): an Arabic line in an English chat reads right to left.
 - There is no password type, and no field is masked: never ask for a secret in the chat.
-- A required field left empty, a malformed email or number shows its error under the field (linked with `aria-describedby`), and focus moves to the first one.
+- Fields are the chat's own controls (a text box, a select for `choice`, a checkbox for `boolean`), so a theme styles them. A required field shows a `*` (its label says `ui.required` on hover; the field itself is `aria-required`).
+- A required field left empty, a malformed email or number is marked invalid and shows its error under the field, linked with its hint (`aria-describedby`), and focus moves to the first one (a choice's button).
+- An optional `choice` offers `ui.choose` first, to clear it. Once answered, the fields stay, disabled, showing what was sent.
 - `AskFormInput` types the input above, `FormField` one of its `fields`, and `AskFormValues` the answer's `values`.
 - `formFieldDefault(field)` is a field's `default` as its control holds it (a boolean for yes/no), or `undefined` when it does not fit the field (a choice not among the options, a malformed number, date or email): a default that does not fit is dropped, so what is sent is what was shown.
 

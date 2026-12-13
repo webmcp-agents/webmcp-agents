@@ -1,49 +1,75 @@
 /**
- * `show_table`: rows and columns in the conversation, as a real table: header cells with `scope="col"` and a caption
- * when a title is given (R-UI-11). Shown and answered at once. Wide tables scroll inside their own box.
+ * `show_table`: rows and columns in the conversation, on the chat's `Table` (React Aria): column headers, the first
+ * column naming each row, and the title as the table's name (R-UI-11). The table is one tab stop; the arrow keys move
+ * through its cells and scroll a wide table inside its own box (K2). Shown and answered at once. The data is
+ * `../hooks/use-show-table.ts`.
  */
+import { cn } from "../../primitives/cn";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../primitives/table";
 import { defineChatComponent } from "../define";
+import { type ShowTableInput, useShowTable } from "../hooks/use-show-table";
 import type { ChatComponentProps } from "../types";
-import { useUI } from "./shared";
+import { TITLE_CLASS, useUI } from "./shared";
 
-/** The input of `show_table`. */
-export interface ShowTableInput {
-  title?: string;
-  columns: { label: string; align?: "start" | "end" }[];
-  /** One list of cell texts per row, in the columns' order. */
-  rows: string[][];
-}
+export type { ShowTableInput } from "../hooks/use-show-table";
 
-function ShowTable({ input, state }: ChatComponentProps<ShowTableInput, never>) {
+function ShowTable(props: ChatComponentProps<ShowTableInput, never>) {
+  const { input, state } = props;
   const { t, part } = useUI();
+  const s = useShowTable(props);
+  const box = part("uiTableScroll", "wa-chat__ui-table-scroll");
+  const title = part("uiTitle", "wa-chat__ui-title");
+  const table = part("uiTable", "wa-chat__ui-table");
+  const end = (align?: string) => (align === "end" ? "wa:text-end" : undefined);
   return (
-    <div {...part("uiTableScroll", "wa-chat__ui-table-scroll")} data-state={state}>
-      <table {...part("uiTable", "wa-chat__ui-table")} aria-label={input.title ? undefined : t("ui.untitled")}>
-        {input.title && <caption {...part("uiTitle", "wa-chat__ui-title")}>{input.title}</caption>}
-        <thead {...part("uiTableHead")}>
-          <tr {...part("uiRow")}>
-            {input.columns.map((column, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed once shown
-              <th key={i} {...part("uiHeader")} scope="col" data-align={column.align}>
-                {column.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody {...part("uiTableBody")}>
-          {input.rows.map((row, r) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed once shown
-            <tr key={r} {...part("uiRow")}>
-              {input.columns.map((column, c) => (
+    <div {...box} className={cn("wa:grid wa:min-w-0 wa:gap-xs", box.className)} data-state={state}>
+      {input.title && (
+        <p {...title} className={cn(TITLE_CLASS, title.className)} id={s.titleId} dir="auto">
+          {input.title}
+        </p>
+      )}
+      <Table
+        {...table}
+        className={cn("wa:tabular-nums", table.className)}
+        aria-labelledby={input.title ? s.titleId : undefined}
+        aria-label={input.title ? undefined : t("ui.untitled")}
+      >
+        <TableHeader {...part("uiTableHead")}>
+          {input.columns.map((column, c) => {
+            const header = part("uiHeader");
+            return (
+              <TableHead
                 // biome-ignore lint/suspicious/noArrayIndexKey: fixed once shown
-                <td key={c} {...part("uiCell")} data-align={column.align}>
-                  {row[c] ?? ""}
-                </td>
-              ))}
-            </tr>
+                key={c}
+                id={`c${c}`}
+                {...header}
+                className={cn(end(column.align), header.className)}
+                isRowHeader={c === 0}
+                data-align={column.align}
+                dir="auto"
+              >
+                {column.label}
+              </TableHead>
+            );
+          })}
+        </TableHeader>
+        <TableBody {...part("uiTableBody")}>
+          {s.rows.map((row, r) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed once shown
+            <TableRow key={r} id={`r${r}`} {...part("uiRow")}>
+              {row.map((cell, c) => {
+                const p = part("uiCell");
+                return (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed once shown
+                  <TableCell key={c} {...p} className={cn("wa:align-top", end(input.columns[c]?.align), p.className)} data-align={input.columns[c]?.align} dir="auto">
+                    {cell}
+                  </TableCell>
+                );
+              })}
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

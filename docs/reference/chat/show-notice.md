@@ -35,7 +35,7 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 |---|---|---|---|
 | `text` | `string` (1–1000) | required | The notice. |
 | `title` | `string` (≤ 120) | — | A heading. |
-| `tone` | `"info" \| "success" \| "warning" \| "error"` | `"info"` | Its look (`data-tone`); screen readers hear the catalog's `ui.tone.*` word first. |
+| `tone` | `"info" \| "success" \| "warning" \| "error"` | `"info"` | Its look (`data-tone`) and icon; screen readers hear the catalog's `ui.tone.*` word first. |
 
 ## Answer
 
@@ -43,7 +43,8 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 ## Notes
 
-- Everything the model writes is shown as text, never as markup.
+- Everything the model writes is shown as text, never as markup, and laid out in its own direction (`dir="auto"`): an Arabic line in an English chat reads right to left.
+- The tone is never colour alone: each has its icon (info, a check, an alert sign) and its word. An `error` is announced at once (`role="alert"`), the others politely (`role="status"`).
 - `ShowNoticeInput` types the input above.
 
 ## See also
