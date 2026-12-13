@@ -9,18 +9,13 @@ import type { ComponentProps, ReactNode } from "react";
 import {
   Button as ButtonPrimitive,
   composeRenderProps,
-  Header as HeaderPrimitive,
   ListBoxItem as ListBoxItemPrimitive,
   ListBox as ListBoxPrimitive,
-  ListBoxSection as ListBoxSectionPrimitive,
-  type ListBoxProps,
-  type ListBoxSectionProps,
   Popover as PopoverPrimitive,
   Select as SelectPrimitive,
   type SelectProps,
   SelectValue as SelectValuePrimitive,
   type SelectValueProps,
-  Separator as SeparatorPrimitive,
 } from "react-aria-components";
 import { Icon } from "../components/icons";
 import { cn } from "./cn";
@@ -28,11 +23,6 @@ import { cn } from "./cn";
 /** The select: its `Label`, `SelectTrigger` and `SelectContent` go inside. `selectedKey` + `onSelectionChange`. */
 export function Select<T extends object>({ className, ...props }: Omit<SelectProps<T>, "className"> & { className?: string }) {
   return <SelectPrimitive data-slot="select" className={cn("wa:flex wa:w-fit wa:flex-col wa:gap-1", className)} {...props} />;
-}
-
-/** A titled group of options. */
-export function SelectGroup<T extends object>({ className, ...props }: ListBoxSectionProps<T>) {
-  return <ListBoxSectionPrimitive data-slot="select-group" className={cn("wa:p-1", className)} {...props} />;
 }
 
 /** The chosen option's text in the trigger (its placeholder while nothing is chosen). */
@@ -104,22 +94,6 @@ export function SelectContent({ className, children, placement = "bottom start",
   );
 }
 
-/** A list of options outside a popover (React Aria's `ListBox`). */
-export function SelectList<T extends object>({ className, ...props }: Omit<ListBoxProps<T>, "className"> & { className?: string }) {
-  return <ListBoxPrimitive data-slot="select-list" className={cn("wa:p-1 wa:outline-none", className)} {...props} />;
-}
-
-/** A group's title. */
-export function SelectLabel({ className, ...props }: ComponentProps<typeof HeaderPrimitive>) {
-  return (
-    <HeaderPrimitive
-      data-slot="select-label"
-      className={cn("wa:px-1.5 wa:py-1 wa:text-xs wa:text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
-
 /** Props of `SelectItem`: React Aria's `ListBoxItem` props with a string `className`. */
 export type SelectItemProps = Omit<ComponentProps<typeof ListBoxItemPrimitive>, "className"> & {
   /** Extra classes. */
@@ -151,12 +125,4 @@ export function SelectItem({ className, children, ...props }: SelectItemProps) {
       ))}
     </ListBoxItemPrimitive>
   );
-}
-
-/** A rule between groups. */
-export function SelectSeparator({
-  className,
-  ...props
-}: Omit<ComponentProps<typeof SeparatorPrimitive>, "className"> & { className?: string }) {
-  return <SeparatorPrimitive data-slot="select-separator" className={cn("wa:my-1 wa:h-px wa:bg-border", className)} {...props} />;
 }

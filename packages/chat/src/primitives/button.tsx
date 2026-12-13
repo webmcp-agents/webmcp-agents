@@ -1,5 +1,5 @@
 /**
- * Button: shadcn's aria-nova `button` (shadcn@4.24.1, 2026-12-13, MIT) on React Aria's `Button` / `Link`, edited for
+ * Button: shadcn's aria-nova `button` (shadcn@4.24.1, 2026-12-13, MIT) on React Aria's `Button`, edited for
  * the chat (design D1): classes carry the `wa:` prefix, colors come from the state tokens (D10: hover, pressed,
  * selected and disabled each have their own token instead of an opacity), focus is the `focus-ring` utility, sizes are
  * the control-size tokens. Internal to the package.
@@ -9,8 +9,6 @@ import { cva, type VariantProps } from "class-variance-authority";
 import {
   Button as ButtonPrimitive,
   type ButtonProps as ButtonPrimitiveProps,
-  Link as LinkPrimitive,
-  type LinkProps as LinkPrimitiveProps,
 } from "react-aria-components";
 import { cn } from "./cn";
 
@@ -54,7 +52,7 @@ export const buttonVariants = cva(
   },
 );
 
-/** The variant and size props shared by `Button` and `LinkButton`. */
+/** The variant and size props of `Button` (and of `buttonVariants`, for a native button styled like one). */
 export type ButtonVariantProps = VariantProps<typeof buttonVariants>;
 
 /** Props of `Button`: React Aria's `ButtonProps` with a plain string `className`, plus variant and size. */
@@ -76,30 +74,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   return (
     <ButtonPrimitive
-      ref={ref}
-      data-slot="button"
-      data-variant={variant}
-      data-size={size}
-      className={cn(buttonVariants({ variant, size }), className)}
-      {...props}
-    />
-  );
-});
-
-/** Props of `LinkButton`: React Aria's `LinkProps` with a plain string `className`, plus variant and size. */
-export type LinkButtonProps = Omit<LinkPrimitiveProps, "className"> &
-  ButtonVariantProps & {
-    /** Extra classes, merged after the variant's. */
-    className?: string;
-  };
-
-/** A link that looks like a button, on React Aria's `Link` (it keeps the link's role and its `href`). */
-export const LinkButton = forwardRef<HTMLAnchorElement, LinkButtonProps>(function LinkButton(
-  { className, variant = "default", size = "default", ...props },
-  ref,
-) {
-  return (
-    <LinkPrimitive
       ref={ref}
       data-slot="button"
       data-variant={variant}

@@ -4,10 +4,8 @@
  * details, a sub-agent's steps) style the trigger and panel. Internal to the package.
  */
 import {
-  Button as CollapsibleTriggerPrimitive,
   DisclosurePanel as CollapsibleContentPrimitive,
   Disclosure as CollapsiblePrimitive,
-  type ButtonProps,
   type DisclosurePanelProps,
   type DisclosureProps,
 } from "react-aria-components";
@@ -18,11 +16,6 @@ import {
  */
 export function Collapsible(props: DisclosureProps) {
   return <CollapsiblePrimitive data-slot="collapsible" {...props} />;
-}
-
-/** The button that opens and closes its `Collapsible` (`slot="trigger"`; `aria-expanded` is set for it). */
-export function CollapsibleTrigger(props: ButtonProps) {
-  return <CollapsibleTriggerPrimitive slot="trigger" data-slot="collapsible-trigger" {...props} />;
 }
 
 /** The content shown while open; its height is `--disclosure-panel-height` for a transition. */

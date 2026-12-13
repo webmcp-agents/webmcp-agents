@@ -20,29 +20,6 @@ export function FieldSet({ className, ...props }: ComponentProps<"fieldset">) {
   );
 }
 
-/** The set's legend; `variant="label"` for a label-sized one. */
-export function FieldLegend({
-  className,
-  variant = "legend",
-  ...props
-}: ComponentProps<"legend"> & { /** Its size. */ variant?: "legend" | "label" }) {
-  return (
-    <legend
-      data-slot="field-legend"
-      data-variant={variant}
-      className={cn("wa:mb-1.5 wa:p-0 wa:font-medium wa:data-[variant=label]:text-sm wa:data-[variant=legend]:text-base", className)}
-      {...props}
-    />
-  );
-}
-
-/** Fields stacked with room between them. */
-export function FieldGroup({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div data-slot="field-group" className={cn("wa:group/field-group wa:flex wa:w-full wa:flex-col wa:gap-4", className)} {...props} />
-  );
-}
-
 /** The field classes: `vertical` (label above) or `horizontal` (a checkbox and its label in a row). */
 export const fieldVariants = cva("wa:group/field wa:flex wa:w-full wa:gap-2 wa:data-[invalid=true]:text-destructive", {
   variants: {
@@ -70,25 +47,9 @@ export function Field({ className, orientation = "vertical", ...props }: Compone
   );
 }
 
-/** A label and its description stacked, beside a horizontal field's control. */
-export function FieldContent({ className, ...props }: ComponentProps<"div">) {
-  return <div data-slot="field-content" className={cn("wa:flex wa:flex-1 wa:flex-col wa:gap-0.5 wa:leading-snug", className)} {...props} />;
-}
-
 /** The field's label (a `Label`). */
 export function FieldLabel({ className, ...props }: ComponentProps<typeof Label>) {
   return <Label data-slot="field-label" className={cn("wa:w-fit wa:leading-snug", className as string | undefined)} {...props} />;
-}
-
-/** A label-looking title that is not a `<label>`. */
-export function FieldTitle({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="field-title"
-      className={cn("wa:flex wa:w-fit wa:items-center wa:gap-2 wa:text-sm wa:font-medium", className)}
-      {...props}
-    />
-  );
 }
 
 /** Help text under the control. */

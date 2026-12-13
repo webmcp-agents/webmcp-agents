@@ -137,7 +137,6 @@
     "@ai-sdk/openai-compatible": "^3.0.86",
     "@ai-sdk/xai": "^5.0.39",
     "@openrouter/ai-sdk-provider": "^3.1.0",
-    "@shadcn/react": "^0.3.1",
     "@tailwindcss/node": "^4.3.5",
     "@tailwindcss/oxide": "^4.3.5",
     "@types/node": "^24.19.2",

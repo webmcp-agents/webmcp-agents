@@ -1,11 +1,5 @@
-/**
- * Badge: shadcn's aria-nova `badge` (shadcn@4.24.1, 2026-12-13, MIT), edited for the chat (design D1): `wa:` classes
- * on tokens; the `render` escape hatch and link hover styles were dropped (a badge in the chat is never a link).
- * Internal to the package.
- */
-import type { ComponentProps } from "react";
-import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "./cn";
+
+import { cva, } from "class-variance-authority";
 
 /** The badge classes: `default`, `secondary`, `destructive`, `outline`. */
 export const badgeVariants = cva(
@@ -24,11 +18,3 @@ export const badgeVariants = cva(
     },
   },
 );
-
-/** Props of `Badge`. */
-export type BadgeProps = ComponentProps<"span"> & VariantProps<typeof badgeVariants>;
-
-/** A small label (a model's state, "optional"). */
-export function Badge({ className, variant = "default", ...props }: BadgeProps) {
-  return <span data-slot="badge" data-variant={variant} className={cn(badgeVariants({ variant }), className)} {...props} />;
-}

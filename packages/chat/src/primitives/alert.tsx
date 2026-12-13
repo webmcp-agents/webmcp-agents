@@ -43,17 +43,3 @@ export function AlertContent({ className, ...props }: ComponentProps<"div">) {
 export function AlertTitle({ className, ...props }: ComponentProps<"div">) {
   return <div data-slot="alert-title" className={cn("wa:font-medium", className)} {...props} />;
 }
-
-/** The alert's body. */
-export function AlertDescription({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-description"
-      className={cn(
-        "wa:text-sm wa:text-pretty wa:text-muted-foreground wa:group-data-[variant=destructive]/alert:text-destructive",
-        className,
-      )}
-      {...props}
-    />
-  );
-}

@@ -2,16 +2,14 @@
  * Input group: shadcn's aria-nova `input-group` (shadcn@4.24.1, 2026-12-13, MIT) on React Aria's `Group`, edited for
  * the chat (design D1): `wa:` classes on tokens; the frame takes the input's state borders (hover, focus, error,
  * disabled from the input-line and disabled tokens, D10) and an optional focus underline (`input-underline`, a DGA
- * look; 0 px by default); the combobox and popover exceptions were dropped (no combobox inside the chat). A field
- * with addons around it: the composer is a textarea with its buttons in a `block-end` addon. Internal to the
- * package.
+ * look; 0 px by default); the combobox and popover exceptions were dropped (no combobox inside the chat), and so
+ * were the addons, text and single-line control the chat never used. A field with its buttons inside: the composer
+ * is a textarea with the microphone, voice and Send beside it. Internal to the package.
  */
 import { type ComponentProps, forwardRef } from "react";
-import { cva, type VariantProps } from "class-variance-authority";
 import { Group, type GroupProps } from "react-aria-components";
 import { Button, type ButtonProps } from "./button";
 import { cn } from "./cn";
-import { Input } from "./input";
 import { Textarea } from "./textarea";
 
 /** Props of `InputGroup`: React Aria's `GroupProps` with a string `className`. */
@@ -44,50 +42,6 @@ export function InputGroup({ className, focusRing = false, ...props }: InputGrou
   );
 }
 
-/** The addon classes for its place: either side of the control (`inline-*`) or above / below it (`block-*`). */
-export const inputGroupAddonVariants = cva(
-  "wa:flex wa:h-auto wa:items-center wa:gap-1 wa:py-1.5 wa:text-sm wa:font-medium wa:text-muted-foreground wa:select-none wa:group-data-disabled/input-group:text-disabled-subtle-foreground",
-  {
-    variants: {
-      align: {
-        "inline-start": "wa:order-first wa:ps-2",
-        "inline-end": "wa:order-last wa:pe-2",
-        "block-start": "wa:order-first wa:w-full wa:justify-start wa:px-2 wa:pt-2",
-        "block-end": "wa:order-last wa:w-full wa:justify-between wa:px-2 wa:pb-2",
-      },
-    },
-    defaultVariants: {
-      align: "inline-start",
-    },
-  },
-);
-
-/** Props of `InputGroupAddon`. */
-export type InputGroupAddonProps = ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>;
-
-/**
- * Text or buttons beside the control. A click on the addon's empty space focuses the control, as on a single
- * field; a click on a button inside it does not.
- */
-export function InputGroupAddon({ className, align = "inline-start", onClick, ...props }: InputGroupAddonProps) {
-  return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: a pointer convenience; the control is reachable by Tab itself
-    // biome-ignore lint/a11y/useSemanticElements: shadcn's markup; a <fieldset> would bring its own border and legend rules
-    <div
-      role="group"
-      data-slot="input-group-addon"
-      data-align={align}
-      className={cn(inputGroupAddonVariants({ align }), className)}
-      onClick={(event) => {
-        onClick?.(event);
-        if (event.defaultPrevented || (event.target as HTMLElement).closest("button")) return;
-        event.currentTarget.parentElement?.querySelector<HTMLElement>("input, textarea")?.focus();
-      }}
-      {...props}
-    />
-  );
-}
-
 /** A button inside the group: a `Button`, ghost and icon-sized by default. */
 export const InputGroupButton = forwardRef<HTMLButtonElement, ButtonProps>(function InputGroupButton(
   { className, variant = "ghost", size = "icon-sm", ...props },
@@ -101,35 +55,6 @@ export const InputGroupButton = forwardRef<HTMLButtonElement, ButtonProps>(funct
       size={size}
       // no shadow of its own, but the focus ring's gap (a box-shadow) still shows on keyboard focus
       className={cn("wa:not-data-focus-visible:shadow-none", className)}
-      {...props}
-    />
-  );
-});
-
-/** Plain text inside an addon. */
-export function InputGroupText({ className, ...props }: ComponentProps<"span">) {
-  return (
-    <span
-      data-slot="input-group-text"
-      className={cn("wa:flex wa:items-center wa:gap-2 wa:text-sm wa:text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
-
-/** The group's single-line control: an `Input` without its own frame. */
-export const InputGroupInput = forwardRef<HTMLInputElement, ComponentProps<typeof Input>>(function InputGroupInput(
-  { className, ...props },
-  ref,
-) {
-  return (
-    <Input
-      ref={ref}
-      data-slot="input-group-control"
-      className={cn(
-        "wa:flex-1 wa:rounded-none wa:border-0 wa:bg-transparent wa:shadow-none wa:data-focus-visible:shadow-none wa:data-focus-visible:outline-none",
-        className as string | undefined,
-      )}
       {...props}
     />
   );

@@ -8,11 +8,6 @@ import type { ComponentProps } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "./cn";
 
-/** Bubbles that belong together, stacked. */
-export function BubbleGroup({ className, ...props }: ComponentProps<"div">) {
-  return <div data-slot="bubble-group" className={cn("wa:flex wa:min-w-0 wa:flex-col wa:gap-1", className)} {...props} />;
-}
-
 /**
  * The bubble classes for a variant: `user` (the person's turn), `assistant`, `outline`, `ghost` (text with no
  * surface) and `destructive` (an error).

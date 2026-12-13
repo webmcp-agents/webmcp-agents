@@ -53,20 +53,6 @@ export function CodeBlockTitle({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** The actions; outside a header they float at the block's top end. */
-export function CodeBlockActions({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="code-block-actions"
-      className={cn(
-        "wa:absolute wa:end-1 wa:top-1 wa:z-10 wa:flex wa:shrink-0 wa:items-center wa:gap-1 wa:opacity-0 wa:transition-opacity wa:group-focus-within/code-block:opacity-100 wa:group-hover/code-block:opacity-100 wa:pointer-coarse:opacity-100",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 /** Props of `CodeBlockCopyButton`. */
 export type CodeBlockCopyButtonProps = Omit<ButtonProps, "children" | "onPress" | "aria-label"> & {
   /** True right after a copy (from `useCopy`): the check icon and the "copied" announcement. */

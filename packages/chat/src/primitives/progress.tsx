@@ -5,12 +5,12 @@
  * are built on it. Internal to the package.
  */
 import type { HTMLAttributes, ReactNode } from "react";
-import { Label as LabelPrimitive, type LabelProps, ProgressBar as ProgressPrimitive, type ProgressBarProps } from "react-aria-components";
+import { ProgressBar as ProgressPrimitive, type ProgressBarProps } from "react-aria-components";
 import { cn } from "./cn";
 
 /** Props of `Progress`. */
 export type ProgressProps = Omit<ProgressBarProps, "children" | "className"> & {
-  /** A `ProgressLabel` and anything else above the bar. */
+  /** Anything above the bar (a label). */
   children?: ReactNode;
   /** Extra classes. */
   className?: string;
@@ -47,9 +47,4 @@ export function Progress({ className, children, indicatorProps, ...props }: Prog
       )}
     </ProgressPrimitive>
   );
-}
-
-/** The bar's label, wired to it by React Aria. */
-export function ProgressLabel({ className, ...props }: LabelProps) {
-  return <LabelPrimitive data-slot="progress-label" className={cn("wa:text-sm wa:font-medium", className)} {...props} />;
 }

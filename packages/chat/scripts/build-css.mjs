@@ -10,6 +10,7 @@
 // beat the chat) or a rule outside the chat: every selector must name `.wa-chat` (the root, its parts, the scope this
 // script adds to each utility), except the documented page-level rules below.
 import { mkdirSync, readFileSync, watch, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
 import { compile, optimize, Polyfills } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
@@ -25,6 +26,19 @@ const OUT_DIST = join(root, "dist/chat.css");
 
 /** The scope every utility gets: the chat's root or anything inside it, at zero specificity. */
 const SCOPE = ":where(.wa-chat, .wa-chat *)";
+
+/**
+ * Tailwind's own stylesheets, which the entry imports (`tailwindcss/theme.css`, `tailwindcss/utilities.css`) and the
+ * compiler loads from node_modules: resolved up front so a missing install fails here, by name, not as an import error
+ * deep in the compiler.
+ */
+const require = createRequire(import.meta.url);
+try {
+  require.resolve("tailwindcss/theme.css");
+  require.resolve("tailwindcss/utilities.css");
+} catch {
+  throw new Error("build-css: Tailwind's stylesheets were not found; install the chat package's devDependencies (pnpm install)");
+}
 
 /**
  * Selectors allowed outside `.wa-chat`, each documented in tokens.css: the room the docked panel makes on the page,

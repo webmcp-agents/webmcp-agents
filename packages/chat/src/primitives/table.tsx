@@ -1,10 +1,4 @@
-/**
- * Table: shadcn's aria-nova `table` (shadcn@4.24.1, 2026-12-13, MIT) on React Aria's `Table`, edited for the chat
- * (design D1): `wa:` classes on tokens, selected and hovered rows read the subtle state tokens instead of an opacity.
- * Used only by the `/ui` catalog (`show_table`): never import it from the main entry (design D3, checked by
- * scripts/check-build.mjs). Internal to the package.
- */
-import type { ComponentProps } from "react";
+
 import {
   Cell as CellPrimitive,
   type CellProps,
@@ -82,9 +76,4 @@ export function TableCell({ className, ...props }: WithClass<CellProps>) {
       {...props}
     />
   );
-}
-
-/** The table's caption, under it. */
-export function TableCaption({ className, ...props }: ComponentProps<"caption">) {
-  return <caption data-slot="table-caption" className={cn("wa:mt-4 wa:text-sm wa:text-muted-foreground", className)} {...props} />;
 }
