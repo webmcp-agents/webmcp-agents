@@ -44,9 +44,6 @@ Method:
 
 ## Seen, not changed (reported)
 
-- With the cloud adapter a thought row says "Show reasoning", never "Thought for N seconds". `adapter/wire.ts` yields
-  the reasoning only at `reasoning-end`, so `useReasoning` never sees it stream and has nothing to time. Timing it
-  needs a reasoning delta in `AgentStreamPart`, a public type change outside this group.
 - Under `dga()` on this Mac, "$" draws as a riyal sign in the chat. The locally installed IBM Plex Sans Arabic, first
   in DGA's font stack, maps the glyph that way. The page's own font shows "$". Not chat code.
 - The chat renders model text as plain text, so `**…**` and links show as typed. v0.7.1 did the same.

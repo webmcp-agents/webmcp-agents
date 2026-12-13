@@ -86,7 +86,9 @@ What an adapter reports while it runs, in order. Start each assistant message wi
 |---|---|---|
 | `message-start` | `messageId` | A new assistant message begins. |
 | `text-delta` | `messageId`, `delta` | More text for the message. |
-| `reasoning` | `messageId`, `text`, `providerMetadata?` | The model's reasoning, kept for the next request, not rendered. |
+| `reasoning` | `messageId`, `text`, `providerMetadata?`, `id?` | A finished thought, kept and sent back on the next request (Claude's signature rides in `providerMetadata`). With the `id` of a streamed thought it replaces the part that `reasoning-start` began; without one it is added as a part of its own. |
+| `reasoning-start` | `messageId`, `id` | Optional. A thought started streaming: the chat shows "Thinking" at once and times the thought until its `reasoning` arrives. |
+| `reasoning-delta` | `messageId`, `id`, `delta` | Optional. More of a streaming thought's text. |
 | `tool-call` | `messageId`, `id`, `name`, `input`, `providerMetadata?` | The model calls a tool. `providerMetadata` is provider data that must travel with the call (Gemini thought signatures, OpenAI item ids). |
 | `tool-result` | `id`, `output` | The call finished. |
 | `tool-error` | `id`, `error` | The call failed. A text starting `Error [cancelled]` shows as cancelled, not failed. |
@@ -103,7 +105,7 @@ One turn of the conversation: `{ id: string; role: "user" | "assistant"; parts: 
 |---|---|---|
 | `text` | `text` | Plain text. |
 | `quote` | `text`, `shortened?`, `source?` | A passage the person quoted from the page (`QuotePart`), on user messages only, before the text part. `text` is at most 2000 characters; `shortened: true` when the selection was cut to fit; `source` is `{ path }`, the page it came from. The model receives it as quoted data, never merged into the person's words. |
-| `reasoning` | `text`, `providerMetadata?` | The model's reasoning, kept so the next request can send it back (Claude requires its signed thinking alongside its tool calls). Not rendered. |
+| `reasoning` | `text`, `providerMetadata?` | The model's reasoning, kept so the next request can send it back (Claude requires its signed thinking alongside its tool calls). Shown as a collapsed thought row. |
 | `tool` | `id`, `name`, `input`, `state`, `output?`, `error?`, `prompt?`, `agent?`, `providerMetadata?` | A tool call. `state` is a [`ToolCallState`](#toolcallstate). `prompt` is what the person should click while the call awaits confirmation. `agent` is `{ id, messages }`: a sub-agent's nested run behind a `delegate_to_<id>` call, rendered nested. `providerMetadata` travels with the call like reasoning's. |
 
 `QuoteInput` is a `QuotePart` without its `type`, what a caller passes in `SendOptions` (`{ quotes?: readonly QuoteInput[] }`), the second argument of [`useAgentSession`](./use-agent-session.md)'s `send(text, options)`.

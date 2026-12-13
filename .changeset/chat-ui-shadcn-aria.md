@@ -4,7 +4,7 @@
 
 The chat is rebuilt on shadcn components over React Aria, kept inside the package and bundled with it. An app installs nothing new: no React Aria, no Tailwind and no icon set. `@webmcp-agents/chat/chat.css` keeps its path, is compiled at build time, stays unlayered, and every value still resolves to a `--wa-chat-*` variable.
 
-The model's thoughts show by default as a collapsed row ("Thinking…", then "Thought for 5s"). Tool calls and sub-agent runs use the same row shape. A parked confirmation stays open with Confirm and Decline. The eight `ui` catalog components use the same fields, radio and checkbox groups, table and alert.
+The model's thoughts show by default as a collapsed row ("Thinking…", then "Thought for 5s"). The cloud adapter now streams them: `AgentStreamPart` gains two optional parts, `reasoning-start` and `reasoning-delta`, and `reasoning` an optional `id` that ties the finished, signed thought to them. A custom adapter that yields only the finished `reasoning` keeps working, and what is stored and sent back is unchanged. Tool calls and sub-agent runs use the same row shape. A parked confirmation stays open with Confirm and Decline. The eight `ui` catalog components use the same fields, radio and checkbox groups, table and alert.
 
 New theme keys cover hover, pressed, selected and disabled for each button variant, input borders (hover, focus, error, read-only, the focus underline), links and control sizes. Their defaults reproduce the previous look.
 
