@@ -113,6 +113,19 @@ classes. Do not import `@webmcp-agents/chat/chat.css` then.
 
 <include meta='title="chat.tsx"'>/_examples/chat/unstyled.tsx</include>
 
+## Write your own theme
+
+A preset is nothing more than a theme: an object with `light` and `dark`, each holding the same groups (`color` and
+its states, `radius`, `space`, `size`, `shadow`, `motion`, `font`). A theme of your own built from the same keys is
+applied exactly the same way. Wrap it in `defineChatTheme` for autocomplete, and build variants with `extendChatTheme`,
+which keeps every key the override leaves out:
+
+<include meta='title="theme.ts"'>/_examples/chat/own-theme.ts</include>
+
+Set a key in both schemes when it should not change between them: a key only `light` sets falls back to the chat's
+default in dark. To start from a design system instead of from scratch, extend a preset: [The DGA
+theme](/more/chat-theme-dga) is the first.
+
 ## Every token
 
 The table is generated from `chat.css`. "Follows" means the token takes another token's value unless you set it. In

@@ -77,6 +77,7 @@ plugins: [react(), webAgentsChatDev({ agents })],
 | [`themeToCssVars`](./theme-to-css-vars.md) | `@webmcp-agents/chat` | A theme as CSS variables, for a page without React. Includes `ChatCssVar`. |
 | [`defineChatTheme`](./define-chat-theme.md) | `@webmcp-agents/chat` | A theme, typed where it is written. |
 | [`extendChatTheme`](./extend-chat-theme.md) | `@webmcp-agents/chat` | A theme with a few keys changed, in both color schemes or one. |
+| [`dga`](./dga.md) | `@webmcp-agents/chat/themes/dga` | The DGA Platforms Code theme, light and dark. Includes `DgaThemeOptions` and DGA's scales. |
 | [`ChatMessages`](./chat-messages.md) | `@webmcp-agents/chat` | Every string the chat shows, by key; `en`, the English catalog. Includes `ChatMessagesInput`, `Message`, `MessageKey`, `DeepPartial`. |
 | [`defineChatMessages`](./define-chat-messages.md) | `@webmcp-agents/chat` | A catalog override, typed where it is written. |
 | [`createTranslator`](./create-translator.md) | `@webmcp-agents/chat` | The catalog as a translate function, with locale formatting. Includes `Translate`, `ChatFormat`, `MessageValues`, `deepMerge`, `directionOf`. |

@@ -20,7 +20,7 @@
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
     },
     "packages/chat": {
-      "entry": ["src/locales/*.ts", "test/global-setup.ts"],
+      "entry": ["src/locales/*.ts", "src/themes/*.ts", "test/global-setup.ts"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
     },
     "examples/*": {

@@ -76,12 +76,12 @@ Code style for every group (D7): a component file is markup that consumes a hook
 
 ## 7. The DGA preset (R-THEME-1, R-THEME-2, R-THEME-4, R-THEME-5; D13, D14)
 
-- [ ] 7.1 `src/themes/dga.ts`: the named scales and `dga(options?)` returning `{ light, dark }` per D13, with TSDoc on the function, the options and each scale, and the source header; verify `test/theme-dga.test.ts` asserts the values of R-THEME-4's scenarios and that `font: false` leaves the font keys out
-- [ ] 7.2 `test/theme-dga.browser.test.tsx`: the send button's computed colours at rest, hovered, pressed and disabled; the focus ring; the composer's hover border and focus underline; dark; `colorScheme="light"` under a dark ancestor (R-THEME-1, R-THEME-4); verify the file exists and type-checks
-- [ ] 7.3 A contrast test over the documented pairs in both schemes (R-THEME-5), using the contrast helper the theming tests already use; verify the file exists and type-checks
-- [ ] 7.4 `scripts/check-build.mjs`: no DGA value reachable from `dist/index.js` (R-THEME-2); `knip.json`: the new entry; verify the check is written beside the catalog-id check
-- [ ] 7.5 Docs: `docs/more/chat-theme-dga.mdx` (turn it on, the options, the font, what it sets, the statements of D14, a still placeholder to capture later), `docs/reference/chat/dga.md`, a "write your own theme" section in `docs/more/chat-theming.mdx` using `extendChatTheme`, and `docs/_examples/chat/theme-dga.tsx`; add the pages to `meta.ts`; verify the example file type-checks in `@webmcp-agents/docs-examples`
-- [ ] 7.6 Commit the group on its branch; verify `git status` is clean
+- [x] 7.1 `src/themes/dga.ts`: the named scales and `dga(options?)` returning `{ light, dark }` per D13, with TSDoc on the function, the options and each scale, and the source header; verify `test/theme-dga.test.ts` asserts the values of R-THEME-4's scenarios and that `font: false` leaves the font keys out
+- [x] 7.2 `test/theme-dga.browser.test.tsx`: the send button's computed colours at rest, hovered, pressed and disabled; the focus ring; the composer's hover border and focus underline; dark; `colorScheme="light"` under a dark ancestor (R-THEME-1, R-THEME-4); verify the file exists and type-checks
+- [x] 7.3 A contrast test over the documented pairs in both schemes (R-THEME-5), using the contrast helper the theming tests already use; verify the file exists and type-checks
+- [x] 7.4 `scripts/check-build.mjs`: no DGA value reachable from `dist/index.js` (R-THEME-2); `knip.json`: the new entry; verify the check is written beside the catalog-id check
+- [x] 7.5 Docs: `docs/more/chat-theme-dga.mdx` (turn it on, the options, the font, what it sets, the statements of D14, a still placeholder to capture later), `docs/reference/chat/dga.md`, a "write your own theme" section in `docs/more/chat-theming.mdx` using `extendChatTheme`, and `docs/_examples/chat/theme-dga.tsx`; add the pages to `meta.ts`; verify the example file type-checks in `@webmcp-agents/docs-examples`
+- [x] 7.6 Commit the group on its branch; verify `git status` is clean
 
 ## 8. Integration and the gate
 
