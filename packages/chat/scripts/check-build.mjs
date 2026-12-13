@@ -45,8 +45,17 @@ for (const file of loaded) {
 }
 if (!readFileSync(join(dist, "ui.js"), "utf8").match(/["'`]ask_choice["'`]/)) problems.push("dist/ui.js does not hold the catalog");
 
+// A preset costs nothing when it is not used (R-THEME-2): no DGA value is reachable from the main entry; they live in
+// `themes/dga.js`. Found by values no other code has: the SA green steps, DGA's font and its shadow colour.
+const DGA = /#1b8354|#166a45|#104631|#14573a|IBM Plex Sans Arabic|rgba\(16, 24, 40/i;
+for (const file of loaded) {
+  const hit = readFileSync(file, "utf8").match(DGA);
+  if (hit) problems.push(`${file} (loaded by dist/index.js) holds a DGA preset value (${hit[0]})`);
+}
+if (!readFileSync(join(dist, "themes/dga.js"), "utf8").match(DGA)) problems.push("dist/themes/dga.js does not hold the DGA values");
+
 if (problems.length) {
   console.error(`check-build: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
-console.log("check-build: no provider code in the client entries or the types, no catalog code or /ui-only primitive in the main entry");
+console.log("check-build: no provider code in the client entries or the types, no catalog code, /ui-only primitive or DGA value in the main entry");

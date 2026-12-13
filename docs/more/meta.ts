@@ -12,6 +12,7 @@ export default defineMeta({
     "read-aloud",
     "voice-mode",
     "chat-theming",
+    "chat-theme-dga",
     "chat-localization",
     "on-device-agent",
     "agent-skills",
