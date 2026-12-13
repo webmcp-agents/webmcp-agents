@@ -16,10 +16,10 @@ Code style for every group (D7): a component file is markup that consumes a hook
 
 ## 1. UX review (D20)
 
-- [ ] 1.1 Run the four example apps and walk the chat on desktop and phone width, in English and Arabic, light and dark: open and close, send, stop, restore, suggestions, model and adapter switch, download offer, error and retry; verify each finding is written in `notes/ux-review.md` with area, severity, what happens, and the fix
-- [ ] 1.2 Review thoughts, tool calls, sub-agent runs and a confirm-gated tool (confirm in chat, decline, confirm on the page): what is shown while running, on failure and while waiting; verify the findings are in the note under "Thoughts and tools"
-- [ ] 1.3 Review dictation, read-aloud and voice mode (start, mute, end, consent and download cards) and the text-selection quote button and chips, by mouse, keyboard and touch; verify the findings are in the note under "Voice" and "Selection"
-- [ ] 1.4 Review the eight catalog components by keyboard and with a screen reader's accessibility tree (`read_page` / agent-browser snapshot); verify the findings are in the note under "Catalog", and that the note ends with a table of fixes per group (3 to 7)
+- [x] 1.1 Run the four example apps and walk the chat on desktop and phone width, in English and Arabic, light and dark: open and close, send, stop, restore, suggestions, model and adapter switch, download offer, error and retry; verify each finding is written in `notes/ux-review.md` with area, severity, what happens, and the fix
+- [x] 1.2 Review thoughts, tool calls, sub-agent runs and a confirm-gated tool (confirm in chat, decline, confirm on the page): what is shown while running, on failure and while waiting; verify the findings are in the note under "Thoughts and tools"
+- [x] 1.3 Review dictation, read-aloud and voice mode (start, mute, end, consent and download cards) and the text-selection quote button and chips, by mouse, keyboard and touch; verify the findings are in the note under "Voice" and "Selection"
+- [x] 1.4 Review the eight catalog components by keyboard and with a screen reader's accessibility tree (`read_page` / agent-browser snapshot); verify the findings are in the note under "Catalog", and that the note ends with a table of fixes per group (3 to 7)
 
 ## 2. Foundation (R-PRIM-1, R-PRIM-2, R-CHAT-3, R-THEME-3; D1 to D12, D15)
 
