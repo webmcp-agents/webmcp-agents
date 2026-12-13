@@ -3,7 +3,7 @@
  * Every key becomes one CSS variable, `--wa-chat-<group>-<key in kebab-case>` (`color.accentInk` →
  * `--wa-chat-color-accent-ink`); `z` and `zHandle` are `--wa-chat-z` and `--wa-chat-z-handle`.
  *
- * `chat.css` never declares these public names: it reads each one with its default as the fallback, so a value set
+ * `styles/tokens.css` never declares these public names: it reads each one with its default as the fallback, so a value set
  * anywhere above the chat (`:root`, an ancestor, the chat's own `style`) wins without `!important`.
  */
 
@@ -36,6 +36,41 @@ export const THEME_GROUPS = {
     "voiceActive",
     "voiceSpeaking",
     "quoteHighlight",
+    "voiceEnd",
+    "voiceEndInk",
+    // the states (design D10): each derives from the colours above unless set
+    "primaryHover",
+    "primaryPressed",
+    "primarySelected",
+    "neutralInk",
+    "neutralHover",
+    "neutralPressed",
+    "neutralSelected",
+    "subtleInk",
+    "subtleHover",
+    "subtlePressed",
+    "subtleSelected",
+    "outlineInk",
+    "outlineHover",
+    "outlinePressed",
+    "outlineSelected",
+    "dangerInk",
+    "dangerHover",
+    "dangerPressed",
+    "dangerSelected",
+    "disabledBg",
+    "disabledInk",
+    "disabledInkSubtle",
+    "disabledLine",
+    "inputLineHover",
+    "inputLineFocus",
+    "inputLineError",
+    "inputLineReadonly",
+    "inputUnderline",
+    "link",
+    "linkHover",
+    "linkPressed",
+    "focusRingGap",
   ],
   font: [
     "family",
@@ -50,7 +85,7 @@ export const THEME_GROUPS = {
     "weight",
     "weightStrong",
   ],
-  radius: ["panel", "bubble", "control", "launcher", "card", "pill"],
+  radius: ["panel", "bubble", "control", "launcher", "card", "pill", "composer"],
   space: ["gap", "pad", "padBubble", "insetLeft", "insetRight", "insetBottom", "xxs", "xs", "sm", "md", "lg", "xl", "xxl"],
   size: [
     "width",
@@ -75,6 +110,13 @@ export const THEME_GROUPS = {
     "focusOffset",
     "accentBorder",
     "underlineOffset",
+    "waveBar",
+    "statusMax",
+    "controlSm",
+    "controlMd",
+    "controlLg",
+    "inputUnderline",
+    "focusRingGap",
   ],
   shadow: ["panel", "launcher", "card", "control", "chip"],
   motion: [
@@ -89,6 +131,7 @@ export const THEME_GROUPS = {
     "slide",
     "bounce",
     "pulse",
+    "durationWave",
   ],
 } as const;
 
@@ -102,7 +145,7 @@ const kebab = (key: string): string => key.replace(/[A-Z]/g, (c) => `-${c.toLowe
 
 /**
  * Every token's suffix (what follows `--wa-chat-`), e.g. `"color-accent-ink"`, `"z"`. The stylesheet test checks that
- * `chat.css` reads each one.
+ * the stylesheet reads each one.
  */
 export const THEME_TOKENS: readonly string[] = [
   ...Object.entries(THEME_GROUPS).flatMap(([group, keys]) => keys.map((key) => `${group}-${kebab(key)}`)),

@@ -2,7 +2,7 @@
  * The public shapes of chat customization: the parts, the theme, the message catalog and the replaceable components.
  * Plain data where it can be (a theme and a catalog are valid JSON), so a page can load them from a CMS.
  */
-import type { ComponentType, CSSProperties, KeyboardEvent, ReactNode, RefObject } from "react";
+import type { ComponentType, CSSProperties, KeyboardEvent, PointerEvent, ReactNode, RefObject } from "react";
 import type { WebAgentStep } from "../agent";
 import type { ConfirmProps, DeclineProps } from "../session/confirm-controls";
 import type { MicButtonProps } from "../components/MicButton";
@@ -10,7 +10,7 @@ import type { QuoteButtonProps } from "../components/QuoteButton";
 import type { QuoteChipProps } from "../components/QuoteChip";
 import type { ReadAloudProps } from "../components/ReadAloud";
 import type { VoiceControlProps } from "../components/VoiceControl";
-import type { AdapterStatus, AgentMessage, AgentPart, ModelChoice } from "../types";
+import type { AdapterStatus, AgentAdapter, AgentMessage, AgentPart, ModelChoice, QuoteInput } from "../types";
 import type { ChatUICall } from "../ui/types";
 import type { CHAT_PARTS } from "./parts";
 import type { THEME_GROUPS } from "./tokens";
@@ -25,17 +25,115 @@ export type ChatPart = (typeof CHAT_PARTS)[number];
 type Group<K extends readonly string[]> = Partial<Record<K[number], string>>;
 
 /**
+ * The colours of every interactive state (design D10), part of `ChatTheme.color`. Each is optional and derives from
+ * the base colours unless set, so a theme that sets only `accent` keeps the looks of the chat before these existed.
+ * The five button variants: `primary` (filled with `accent`: Send, Confirm), `neutral` (filled with `soft`),
+ * `subtle` (no surface until hovered: the header's icon buttons), `outline` (bordered: the suggestions), `danger`.
+ */
+export interface ChatStateColors {
+  /** The primary button hovered. Default: `accent` mixed with 12% `fg`. */
+  primaryHover?: string;
+  /** The primary button pressed. Default: `accent` mixed with 20% `fg`. */
+  primaryPressed?: string;
+  /** The primary button selected (pressed in, `aria-pressed`). Default: `primaryPressed`. */
+  primarySelected?: string;
+  /** The neutral button's text and icon. Default: `fg`. */
+  neutralInk?: string;
+  /** The neutral button hovered. Default: `soft` mixed with 6% `fg`. */
+  neutralHover?: string;
+  /** The neutral button pressed. Default: `soft` mixed with 12% `fg`. */
+  neutralPressed?: string;
+  /** The neutral button selected. Default: `neutralPressed`. */
+  neutralSelected?: string;
+  /** The subtle (icon) button's text and icon at rest. Default: `muted`; hovered it takes `fg`. */
+  subtleInk?: string;
+  /** The subtle button hovered. Default: `soft`. */
+  subtleHover?: string;
+  /** The subtle button pressed. Default: `soft` mixed with 6% `fg`. */
+  subtlePressed?: string;
+  /** The subtle button selected (a toggle that is on). Default: `soft`. */
+  subtleSelected?: string;
+  /** The outline button's text. Default: `fg`. */
+  outlineInk?: string;
+  /** The outline button hovered. Default: `soft`. */
+  outlineHover?: string;
+  /** The outline button pressed. Default: `soft` mixed with 6% `fg`. */
+  outlinePressed?: string;
+  /** The outline button selected. Default: `soft`. */
+  outlineSelected?: string;
+  /** The danger button's text and icon. Default: `bg`. */
+  dangerInk?: string;
+  /** The danger button hovered. Default: `danger` mixed with 12% `fg`. */
+  dangerHover?: string;
+  /** The danger button pressed. Default: `danger` mixed with 20% `fg`. */
+  dangerPressed?: string;
+  /** The danger button selected. Default: `dangerPressed`. */
+  dangerSelected?: string;
+  /** A disabled filled button's surface. Default: what 40% opacity drew: `accent` 40% over `bg`. */
+  disabledBg?: string;
+  /** A disabled filled button's text and icon. Default: `accentInk` 40% over `bg`. */
+  disabledInk?: string;
+  /** A disabled subtle, outline or link button's text and icon. Default: `muted` 40% over `bg`. */
+  disabledInkSubtle?: string;
+  /** A disabled control's border. Default: `line` at 40%. */
+  disabledLine?: string;
+  /** A field's border hovered. Default: `inputLine` (no change). */
+  inputLineHover?: string;
+  /** A field's border while focused. Default: `focusRing`. */
+  inputLineFocus?: string;
+  /** An invalid field's border. Default: `danger`. */
+  inputLineError?: string;
+  /** A read-only field's border. Default: `inputLine`. */
+  inputLineReadonly?: string;
+  /** The underline drawn inside a focused field's bottom edge, `size.inputUnderline` thick (0 by default). Default: `focusRing`. */
+  inputUnderline?: string;
+  /** A link in the thread. Default: `accent`. */
+  link?: string;
+  /** A link hovered. Default: `link`. */
+  linkHover?: string;
+  /** A link pressed. Default: `linkHover`. */
+  linkPressed?: string;
+  /** The focus ring's inner stroke, between the control and the ring, `size.focusRingGap` thick (0 by default). Default: transparent. */
+  focusRingGap?: string;
+  /** Voice mode's End button. Default: `danger`. */
+  voiceEnd?: string;
+  /** The text and icon on End. Default: white. */
+  voiceEndInk?: string;
+}
+
+/** The control sizes and the state strokes of `ChatTheme.size` (design D10), each optional. */
+export interface ChatControlSizes {
+  /** A small control's height (an inline icon button). Default: `target` (24px, the minimum target). */
+  controlSm?: string;
+  /** A medium control's height (the header's buttons). Default: `control` (32px). */
+  controlMd?: string;
+  /** A large control's height (Send, the message box's one line). Default: `inputMinHeight` (40px). */
+  controlLg?: string;
+  /** The underline inside a focused field's bottom edge. Default 0 (none). */
+  inputUnderline?: string;
+  /** The focus ring's inner gap (`color.focusRingGap`). Default 0 (none). */
+  focusRingGap?: string;
+  /** The width of one bar of voice mode's wave. Default 3px. */
+  waveBar?: string;
+  /** The widest a status line under a button grows. Default 256px. */
+  statusMax?: string;
+}
+
+/**
  * A serializable theme: every key maps to one `--wa-chat-*` variable (`color.accentInk` → `--wa-chat-color-accent-ink`).
  * Any CSS value works (`"oklch(0.62 0.19 255)"`, `"var(--brand)"`, `"clamp(…)"`). Keys that are not tokens are
  * ignored, and a value holding `;`, `{` or `}` is dropped, so JSON from a CMS can never write an invalid property.
  */
 export interface ChatTheme {
   /** Colors. `accent` is the launcher, the send button and the person's bubble. Default: the 0.4.0 palette. */
-  color?: Group<(typeof THEME_GROUPS)["color"]>;
+  color?: Group<(typeof THEME_GROUPS)["color"]> & ChatStateColors;
   /** Type. `size` is the body text (14px), `sizeInput` the composer (16px: no zoom on iOS). */
   font?: Group<(typeof THEME_GROUPS)["font"]>;
   /** Corner radii. `bubble`, `card` and `control` follow `panel` (2, 4 and 6 px less) unless set. */
-  radius?: Group<(typeof THEME_GROUPS)["radius"]>;
+  radius?: Group<(typeof THEME_GROUPS)["radius"]> & {
+    /** The message box: a pill on one line, a rounded box as it grows. Default 24px. */
+    composer?: string;
+  };
   /**
    * Spacing: `gap` (the floating chat's distance from the edges), `pad` (the panel's padding), `padBubble`, a scale
    * `xxs`…`xxl` (2–14 px), `insetBottom`. `insetLeft` / `insetRight` are written by the chat on `<html>` while it
@@ -43,11 +141,14 @@ export interface ChatTheme {
    */
   space?: Group<(typeof THEME_GROUPS)["space"]>;
   /** Sizes: the floating panel (`width`, `maxHeight`), the docked panel's first width (`dockWidth`), controls, borders. */
-  size?: Group<(typeof THEME_GROUPS)["size"]>;
+  size?: Group<(typeof THEME_GROUPS)["size"]> & ChatControlSizes;
   /** Shadows of the panel, the launcher, the floating "jump" button (`card`), the chosen switch and the restore chip. */
   shadow?: Group<(typeof THEME_GROUPS)["shadow"]>;
   /** Easing, durations and the distances things move. Reduced motion turns movement off whatever these say. */
-  motion?: Group<(typeof THEME_GROUPS)["motion"]>;
+  motion?: Group<(typeof THEME_GROUPS)["motion"]> & {
+    /** One swing of voice mode's wave when it has no level to follow. Default 0.9s. */
+    durationWave?: string;
+  };
   /** The chat's stacking order. Default: just under the agent cursor (`calc(var(--agent-z) - 2)`). */
   z?: string;
   /** The resize handle's stacking order inside the panel. Default 1. */
@@ -110,7 +211,14 @@ export interface ChatMessages {
   /** The header's icon buttons. */
   header: { close: string; newChat: string };
   /** The message box. `label` is its accessible name, `placeholder` the hint inside it. */
-  composer: { placeholder: string; send: string; stop: string; label: string };
+  composer: {
+    placeholder: string;
+    send: string;
+    stop: string;
+    label: string;
+    /** The placeholder while a question the model asked in the thread waits: the person may answer it or write instead. */
+    placeholderAnswer: string;
+  };
   /** The empty conversation: an optional heading (`title`, empty by default: not shown) and the paragraph. */
   empty: { title: string; hint: string };
   /**
@@ -194,8 +302,42 @@ export interface ChatMessages {
   };
   /** A sub-agent's run, for custom cards (the built-in card names the agent with `tool.agent`). */
   subagent: { working: Message<{ agent: string }>; finished: Message<{ agent: string }> };
-  /** The model's reasoning, for a custom `Reasoning` part (the built-in chat does not show reasoning). */
-  reasoning: { thinking: string; show: string; hide: string };
+  /**
+   * The model's thoughts: the row while it thinks (`thinking`), its title once done (`thoughtFor`, the whole
+   * seconds in `{seconds}`, plural-aware; `thoughtBriefly` under one second), and `show` / `hide` (also the title
+   * of a restored conversation's row, whose duration is not known).
+   */
+  reasoning: {
+    thinking: string;
+    show: string;
+    hide: string;
+    thoughtFor: Message<{ seconds: number }>;
+    thoughtBriefly: string;
+  };
+  /**
+   * A step's title in the built-in steps list (a tool call, a skill, a sub-agent's run): one sentence that says what
+   * happens or happened, so the state is never colour alone. `{tool}` is the tool's name in words, `{agent}` a
+   * sub-agent's. `error` names the failure's text in the opened row.
+   */
+  step: {
+    running: Message<{ tool: string }>;
+    done: Message<{ tool: string }>;
+    failed: Message<{ tool: string }>;
+    cancelled: Message<{ tool: string }>;
+    awaitingConfirmation: Message<{ tool: string }>;
+    awaitingAnswer: Message<{ tool: string }>;
+    waitingForYou: Message<{ tool: string }>;
+    agentRunning: Message<{ agent: string }>;
+    agentDone: Message<{ agent: string }>;
+    agentFailed: Message<{ agent: string }>;
+    agentCancelled: Message<{ agent: string }>;
+    error: string;
+    /** The label of a long result that is cut short, and of the control that shows it whole. */
+    showMore: string;
+    showLess: string;
+  };
+  /** A code block's copy button (a tool's input and result): its name, and what it says (and announces) once copied. */
+  code: { copy: string; copied: string };
   /** A step count, for custom parts: `"{count, plural, one {# step} other {# steps}}"`. */
   steps: Message<{ count: number }>;
   /** Keyed by error code (adapter, session and server). `unknown` is the fallback. */
@@ -215,9 +357,21 @@ export interface ChatMessages {
     waitingToConfirm: Message<{ tool: string }>;
   };
   /** The message list: its accessible name, the "working" indicator, and the button back to the newest message. */
-  conversation: { label: string; working: string; jumpToLatest: string };
+  conversation: {
+    label: string;
+    working: string;
+    jumpToLatest: string;
+    /** The working indicator's visible label beside its spinner (`working` is what the status announces). */
+    workingLabel: string;
+  };
   /** The line above the composer while the adapter gets ready (`notReady`: the registry block's catch-all). */
-  status: { connecting: string; needsDownload: string; notReady: string };
+  status: {
+    connecting: string;
+    needsDownload: string;
+    notReady: string;
+    /** A spinner's name when nothing more specific is known. */
+    loading: string;
+  };
   /**
    * The registry blocks' trace lines (`@webmcp-agents` shadcn registry): a tool call (`{tool}`, its name in words),
    * a call parked on the page, a sub-agent's run (`{agent}`), and reasoning once it is done (`thought`).
@@ -242,6 +396,8 @@ export interface ChatMessages {
   suggestions: { label: string; fallback: string };
   /** The docked panel's resize handle. */
   resize: string;
+  /** The resize handle's tooltip: how to use it. */
+  resizeHint: string;
   /**
    * The UI catalog's built-in components (`@webmcp-agents/chat/ui`): their buttons, the form's field messages, the
    * line that says how a question ended (`answered` with `{answer}`, the answer in words), a notice's tone said in
@@ -266,6 +422,8 @@ export interface ChatMessages {
     dismissed: string;
     untitled: string;
     opensInNewTab: string;
+    /** The mark on a field the person may leave empty. */
+    optional: string;
     tone: { info: string; success: string; warning: string; error: string };
   };
   /**
@@ -433,7 +591,14 @@ export type IconName =
   | "speaker"
   | "voice"
   | "hangUp"
-  | "quote";
+  | "quote"
+  | "chevronDown"
+  | "chevronRight"
+  | "spinner"
+  | "copy"
+  | "search"
+  | "alert"
+  | "info";
 
 /** Props every replaceable part receives. Spread `partProps` on your root element to keep the hooks and a11y. */
 export interface PartProps {
@@ -475,8 +640,11 @@ export interface ChatComponents {
    * component's own rendering. Wrap it, or render `call` your own way (`call.answer(outcome, value)` answers it).
    */
   UIComponent: ComponentType<PartProps & { call: ChatUICall }>;
-  /** The model's reasoning. Not shown unless you pass one. */
-  Reasoning: ComponentType<PartProps & { text: string }>;
+  /**
+   * The model's thoughts. The built-in row is closed by default; yours replaces it. `streaming`: the model is still
+   * thinking. `durationMs`: how long it thought, once it is done and when known (a restored conversation has none).
+   */
+  Reasoning: ComponentType<PartProps & { text: string; streaming: boolean; durationMs?: number }>;
   /** Starter prompts for an empty conversation. */
   Suggestions: ComponentType<PartProps & { items: readonly string[]; pick(text: string): void }>;
   /**
@@ -574,6 +742,97 @@ export interface ChatComponents {
   Icon: ComponentType<{ name: IconName; size?: number }>;
   /** The restore control of one user message (0.4.0): idle, or asking to confirm. */
   Restore: ComponentType<PartProps & { message: AgentMessage; confirming: boolean; ask(): void; confirm(): void; cancel(): void }>;
+  /**
+   * The adapter switcher, when the chat has several adapters: its group `label`, the `adapters` in order, the
+   * `selected` id, `select` (call it from the person's choice), and whether switching is `disabled` (a run streams).
+   */
+  AdapterSwitcher: ComponentType<PartProps & ChatAdapterSwitcherProps>;
+  /** The working indicator, while the agent works: `label` is the status it announces (`role="status"`). */
+  Working: ComponentType<PartProps & { label: string }>;
+  /**
+   * The button back to the newest message: `visible` while the person has scrolled away from it, `jump` (scrolls
+   * to the end and follows it again) and its `label`.
+   */
+  JumpButton: ComponentType<PartProps & { visible: boolean; jump(): void; label: string }>;
+  /** The docked panel's resize handle: a focusable splitter. Spread `onPointerDown` and `onKeyDown` on it. */
+  ResizeHandle: ComponentType<PartProps & ChatResizeHandleProps>;
+  /**
+   * A list of quote chips: the composer's pending quotes (`remove` given) or a sent message's (`sent`, no
+   * `remove`). `notice` and `announcement` are the composer's only (why a quote was refused, the live region).
+   */
+  Quotes: ComponentType<PartProps & ChatQuotesProps>;
+  /**
+   * A tool's result (or error) inside its row: `text` already redacted and without the `Error [code]:` prefix,
+   * `failed` for an error, `long` when the built-in row would clamp it. `call` and `part` as `ToolCard` gets them.
+   */
+  ToolResult: ComponentType<
+    PartProps & { call: WebAgentStep; part: Extract<AgentPart, { type: "tool" }>; text: string; failed: boolean; long: boolean }
+  >;
+}
+
+/** One adapter as the adapter switcher shows it. */
+export interface ChatAdapterChoice {
+  /** The adapter's id (`select` takes it). */
+  id: string;
+  /** Its name in the page's language. */
+  label: string;
+  /** Whether it can run now (`ready`), is getting ready (`pending`: loading, downloading) or cannot (`off`). */
+  state: "ready" | "pending" | "off";
+  /** Why it cannot run, in the page's language, when `state` is `off`. */
+  unavailable?: string;
+  /** The adapter itself. */
+  adapter: AgentAdapter;
+}
+
+/** What `components.AdapterSwitcher` receives besides `PartProps`. */
+export interface ChatAdapterSwitcherProps {
+  /** The group's accessible name. */
+  label: string;
+  /** Every adapter, in the order the chat was given them. */
+  adapters: readonly ChatAdapterChoice[];
+  /** The selected adapter's id. */
+  selected: string;
+  /** Switch to an adapter. */
+  select(id: string): void;
+  /** Switching is off (a run streams). */
+  disabled: boolean;
+}
+
+/** What `components.ResizeHandle` receives besides `PartProps`. */
+export interface ChatResizeHandleProps {
+  /** The physical side the panel is docked on (its edge away from the page is the other one). */
+  side: "left" | "right";
+  /** The panel's width now, in CSS pixels (`aria-valuenow`). */
+  width: number;
+  /** The narrowest and widest the panel may be (`aria-valuemin` / `aria-valuemax`). */
+  min: number;
+  max: number;
+  /** The handle's accessible name. */
+  label: string;
+  /** Its tooltip: how to use it. */
+  hint: string;
+  /** Set a width (clamped). */
+  resize(width: number): void;
+  /** Starts a drag: spread on the handle. */
+  onPointerDown(e: PointerEvent<HTMLElement>): void;
+  /** Arrow keys (Shift for bigger steps), Home and End: spread on the handle. */
+  onKeyDown(e: KeyboardEvent<HTMLElement>): void;
+}
+
+/** What `components.Quotes` receives besides `PartProps`. */
+export interface ChatQuotesProps {
+  /** The quotes in order; the composer's carry an `id`. */
+  quotes: readonly (QuoteInput & { id?: string })[];
+  /** Remove a pending quote by id; absent on a sent message's list. */
+  remove?: (id: string) => void;
+  /** A sent message's quotes (read only). */
+  sent: boolean;
+  /** The list's accessible name. */
+  label: string;
+  /** Why the last quote was not added, or null (the composer's list only). */
+  notice: string | null;
+  /** The live region's text (the composer's list only; "" otherwise). */
+  announcement: string;
 }
 
 /** What `<AgentChat>` takes to look and read the way a page wants. Every key is optional. */

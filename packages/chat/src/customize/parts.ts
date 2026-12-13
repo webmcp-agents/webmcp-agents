@@ -1,6 +1,7 @@
 /**
  * Every part of the chat, by name: the value of `data-wa-part`, the keys of `classNames` and `styles`. The first group
- * is the design's list; the second is what the 0.4.0 chat renders that it did not name (found by the inventory).
+ * is the design's list; the second is what the 0.4.0 chat renders that it did not name (found by the inventory); the
+ * last ones came with the rebuild on primitives (0.8.0). No name ever leaves this list: a page may select by any.
  */
 export const CHAT_PARTS = [
   "root",
@@ -144,4 +145,21 @@ export const CHAT_PARTS = [
   "quoteShortened",
   "quoteRemove",
   "quoteNotice",
+  // the steps of a reply (design D15): the list itself, a thoughts row (its trigger, title and text), a tool row's
+  // trigger (the toolHead's button), its icon, the part that opens (input, result, confirmation), the error text, a
+  // sub-agent's nested steps, and a code block's copy button
+  "steps",
+  "reasoningTrigger",
+  "reasoningTitle",
+  "reasoningText",
+  "toolTrigger",
+  "toolIcon",
+  "toolDetail",
+  "toolError",
+  "subagentSteps",
+  "copyButton",
+  // the working indicator's spinner (beside `workingLabel`), the composer's row of buttons, and a tooltip
+  "workingSpinner",
+  "composerActions",
+  "tooltip",
 ] as const;

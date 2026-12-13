@@ -47,15 +47,20 @@
       "types": "./dist/locales/es.d.ts",
       "import": "./dist/locales/es.js"
     },
+    "./themes/dga": {
+      "@webmcp-agents/source": "./src/themes/dga.ts",
+      "types": "./dist/themes/dga.d.ts",
+      "import": "./dist/themes/dga.js"
+    },
     "./chat.css": {
-      "@webmcp-agents/source": "./src/chat.css",
+      "@webmcp-agents/source": "./src/styles/chat.css",
       "default": "./dist/chat.css"
     },
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsdown",
-    "dev": "tsdown --watch",
+    "build": "tsdown && node scripts/build-css.mjs",
+    "dev": "node scripts/build-css.mjs --watch & tsdown --watch",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./chat.css && node scripts/check-build.mjs"
@@ -132,12 +137,20 @@
     "@ai-sdk/openai-compatible": "^3.0.86",
     "@ai-sdk/xai": "^5.0.39",
     "@openrouter/ai-sdk-provider": "^3.1.0",
+    "@shadcn/react": "^0.3.1",
+    "@tailwindcss/node": "^4.3.5",
+    "@tailwindcss/oxide": "^4.3.5",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
+    "class-variance-authority": "^0.7.1",
+    "lightningcss": "^1.33.0",
     "react": "^19.3.1",
+    "react-aria-components": "^1.22.1",
     "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
     "tsdown": "^0.23.7",
     "vite": "^8.3.6",
     "vitest-browser-react": "^2.3.0"

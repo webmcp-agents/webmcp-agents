@@ -67,6 +67,52 @@ const DRAWINGS: Record<IconName, { size: number; body: ReactNode }> = {
       </>
     ),
   },
+  /** A select's trigger, a menu that opens downward. */
+  chevronDown: { size: 16, body: <path d="m6 9 6 6 6-6" /> },
+  /** A row that opens (a step of a reply); it turns a quarter when the row is open. Mirrored in RTL. */
+  chevronRight: { size: 16, body: <path d="m9 6 6 6-6 6" /> },
+  /** Work under way: an open arc the spinner turns (still under reduced motion). */
+  spinner: { size: 16, body: <path d="M21 12a9 9 0 1 1-6.2-8.56" /> },
+  /** Copy a code block. */
+  copy: {
+    size: 14,
+    body: (
+      <>
+        <rect x="9" y="9" width="12" height="12" rx="2" />
+        <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+      </>
+    ),
+  },
+  /** Search in a list. */
+  search: {
+    size: 16,
+    body: (
+      <>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </>
+    ),
+  },
+  /** A warning or an error notice. */
+  alert: {
+    size: 16,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 8v5M12 16h.01" />
+      </>
+    ),
+  },
+  /** An information notice. */
+  info: {
+    size: 16,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5M12 8h.01" />
+      </>
+    ),
+  },
 };
 
 /** A built-in icon, drawn as an `icon` part. In RTL, the arrows that point along the line are mirrored. */
@@ -74,7 +120,7 @@ function BuiltInIcon({ name, size }: { name: IconName; size?: number }) {
   const { dir } = useChatContext();
   const drawing = DRAWINGS[name];
   const px = size ?? drawing.size;
-  const mirror = dir === "rtl" && (name === "send" || name === "restore");
+  const mirror = dir === "rtl" && (name === "send" || name === "restore" || name === "chevronRight");
   return (
     <svg
       data-wa-part="icon"

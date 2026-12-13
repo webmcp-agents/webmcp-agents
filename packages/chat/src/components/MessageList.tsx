@@ -153,8 +153,9 @@ function Message({
             <Text text={p.text} streaming={streaming && i === visible.length - 1} />
           </div>
         ) : p.type === "reasoning" && Reasoning ? (
+          // streaming until a later part follows it; the duration is measured by the built-in row (task group 4)
           // biome-ignore lint/suspicious/noArrayIndexKey: a message's parts only grow at the end
-          <Reasoning key={i} {...slotProps(ctx, "reasoning")} text={p.text} />
+          <Reasoning key={i} {...slotProps(ctx, "reasoning")} text={p.text} streaming={streaming && i === visible.length - 1} />
         ) : null,
       )}
       {message.interrupted && (

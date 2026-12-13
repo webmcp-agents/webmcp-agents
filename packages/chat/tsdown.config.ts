@@ -12,12 +12,33 @@ export default defineConfig({
     // one entry per locale, so a page ships only the ones it imports
     "locales/ar": "src/locales/ar.ts",
     "locales/es": "src/locales/es.ts",
+    // theme presets: one entry each, so a page that does not use one ships none of its values
+    "themes/dga": "src/themes/dga.ts",
   },
   format: "esm",
   platform: "neutral",
   dts: true,
-  deps: { neverBundle: [/^node:/] },
-  // Shipped as a separate file: consumers `import "@webmcp-agents/chat/chat.css"` (like core's cursor.css).
-  copy: [{ from: "src/chat.css", to: "dist" }],
+  deps: {
+    neverBundle: [/^node:/],
+    // The primitives' libraries are devDependencies inlined into `dist` (design D2): an app installs nothing, and the
+    // copy's React contexts stay private, so an app's own React Aria of another version never meets this one.
+    alwaysBundle: [
+      /^react-aria-components(\/|$)/,
+      /^react-aria(\/|$)/,
+      /^react-stately(\/|$)/,
+      /^@react-aria\//,
+      /^@react-stately\//,
+      /^@react-types\//,
+      /^@internationalized\//,
+      /^@swc\/helpers(\/|$)/,
+      /^@shadcn\/react(\/|$)/,
+      /^class-variance-authority(\/|$)/,
+      /^tailwind-merge(\/|$)/,
+      /^clsx(\/|$)/,
+      /^use-sync-external-store(\/|$)/,
+      /^client-only$/,
+    ],
+  },
+  // `dist/chat.css` is written by scripts/build-css.mjs (the `build` script runs it after tsdown), not copied.
   publint: true,
 });
