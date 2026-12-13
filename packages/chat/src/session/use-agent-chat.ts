@@ -14,7 +14,7 @@ import type { WebAgent } from "../agent";
 import { suggestionsFor } from "../hooks/use-suggestions";
 import { chatErrorCode } from "../customize/errors";
 import { createTranslator } from "../customize/translate";
-import type { ChatErrorCode, ChatMessagesInput, Translate } from "../customize/types";
+import type { ChatErrorCode, ChatLocale, ChatMessagesInput, Translate } from "../customize/types";
 import type { AdapterStatus, AgentAdapter, AgentMessage, AgentPart, ModelChoice, QuoteInput, ToolDescriptor } from "../types";
 import { type ConfirmProps, confirmControls, type DeclineProps } from "./confirm-controls";
 import { canRestoreTo, type SessionError } from "./reducer";
@@ -22,7 +22,7 @@ import type { RestoreResult } from "./restore-journal";
 import type { ChatRestoreSnapshots } from "./restore-snapshot";
 import { type AgentSession, useAgentSession } from "./use-agent-session";
 import type { UIMessage } from "ai";
-import type { ChatCatalog, ChatUICall } from "../ui/types";
+import type { ChatCatalogInput, ChatUICall } from "../ui/types";
 
 const ADAPTER_KEY = "web-agents:chat:adapter";
 
@@ -42,12 +42,12 @@ export interface UseAgentChatOptions extends ChatRestoreSnapshots {
    */
   messages?: ChatMessagesInput;
   /** BCP 47, for plurals and number formatting in that text. Default "en" (an invalid tag is "en"). */
-  locale?: string;
+  locale?: ChatLocale;
   /**
    * Components the model may show in the conversation (`@webmcp-agents/chat/ui`): offered as tools, rendered from
    * `toolPhase(part).ui`, answered by the person. Default: none.
    */
-  ui?: ChatCatalog;
+  ui?: ChatCatalogInput;
 }
 
 /** The last run's failure, worded: the session's error with its catalog code and the catalog's text for it. */

@@ -27,11 +27,13 @@ import type { ModelId } from "../model-ids";
 import { describeModelError, isDev } from "./model-error";
 import {
   checkModel,
+  type LanguageModelInstance,
   type ModelCheck,
   maskProviderKeys,
   modelAvailability,
   ModelUnavailableError,
   parseModelId,
+  type ProviderLanguageModel,
   PROVIDERS,
   providerOptionsFor,
   type ReasoningLevel,
@@ -88,7 +90,7 @@ export interface ChatHandlerOptions {
    * miss or a capability problem is logged once, with the closest ids. The check never refuses or delays a production
    * request; in development the first request waits up to 2 s for it, so a 404's message can name the closest id.
    */
-  model?: LanguageModel | ModelId;
+  model?: ModelId | LanguageModelInstance;
   /** System prompt. Default `DEFAULT_SYSTEM_PROMPT` (acting on a live page, confirmations, short replies). */
   system?: string;
   /**
@@ -294,7 +296,7 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
       return configured;
     }
   })();
-  const instance = typeof opts.model === "object" ? opts.model : undefined;
+  const instance = typeof opts.model === "object" ? (opts.model as ProviderLanguageModel) : undefined;
   const registry = flattenWebAgents(opts.agents ?? []);
   const level: ReasoningLevel = opts.effort
     ? opts.effort === "xhigh" || opts.effort === "max"

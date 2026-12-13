@@ -23,7 +23,7 @@ import { SR_ONLY_CLASS } from "../primitives/sr-only";
 import { Tooltip, TooltipTrigger } from "../primitives/tooltip";
 import type { ChatRestoreSnapshots } from "../session/restore-snapshot";
 import type { AgentAdapter, Speaker, Transcriber, VoiceEngine } from "../types";
-import type { ChatCatalog } from "../ui/types";
+import type { ChatCatalogInput } from "../ui/types";
 import type { TextSelectionOptions } from "../selection/types";
 import type { WebAgent } from "../agent";
 import { AdapterSwitcher } from "./AdapterSwitcher";
@@ -54,10 +54,12 @@ export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization 
   /**
    * Components the model may show in the conversation and ask the person through: the built-in `catalog` from
    * `@webmcp-agents/chat/ui`, a few of its components (`[askChoice, showCard]`), or your own (`defineChatComponent`).
+   * A list, or an object by name whose built-in names the editor offers: `{ askChoice, showCard, showSeatMap }`,
+   * `{ ...catalog, showSeatMap }`.
    * Each is offered to the model as a tool beside the page's (a page tool with the same name wins) and goes through
    * the agent's `tools` filter and the server's allowlist. Only what you import ships. Default: none.
    */
-  ui?: ChatCatalog;
+  ui?: ChatCatalogInput;
   /**
    * Dictation: a microphone button in the composer that puts the person's speech in the message box, at the caret,
    * for them to read and send. `createLocalTranscriber`, `createBrowserTranscriber` or `createCloudTranscriber` from

@@ -26,7 +26,7 @@ import type { SpeechHandlerOptions, SpeechRequestContext } from "@webmcp-agents/
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `model` | `SpeechModelId \| ProviderSpeechModel` | env `WEB_AGENTS_SPEECH_MODEL` ?? `"openai/gpt-4o-mini-tts"` | A `"<provider>/<model>"` id, resolved with that provider's key from `env`, or a model instance from a provider package. An id with an unknown provider, or one without speech models, throws when the handler is created. |
+| `model` | `SpeechModelId \| SpeechModelInstance` | env `WEB_AGENTS_SPEECH_MODEL` ?? `"openai/gpt-4o-mini-tts"` | A `"<provider>/<model>"` id, resolved with that provider's key from `env`, or a model instance from a provider package. An id with an unknown provider, or one without speech models, throws when the handler is created. |
 | `voice` | `string` | the provider's | The provider's voice: `"alloy"`, an ElevenLabs voice id… |
 | `instructions` | `string` | none | How to speak, where the model takes it (OpenAI's `gpt-4o-mini-tts`). |
 | `speed` | `number` | the provider's | Speaking rate, where the provider has one. |

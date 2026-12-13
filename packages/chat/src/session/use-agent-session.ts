@@ -11,7 +11,7 @@
 import { getRegisteredWebTool, onAgentEvent, whenModelContext } from "@webmcp-agents/core";
 import { getRedactor } from "@webmcp-agents/core/redact";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { ChatCatalog, ChatUICall } from "../ui/types";
+import type { ChatCatalog, ChatCatalogInput, ChatUICall } from "../ui/types";
 import { selectTools, type WebAgent } from "../agent";
 import { en } from "../customize/en";
 import { newId } from "../shared";
@@ -49,7 +49,7 @@ import {
 } from "./restore-journal";
 import { clearAppSnapshots, type ChatRestoreSnapshots, loadAppSnapshots, reapplyCheckpoint, saveAppSnapshots } from "./restore-snapshot";
 import { type ChatToolRegistry, createChatToolRegistry, offeredTools, warnDroppedChatTools } from "./chat-tools";
-import { registerCatalog, uiCallOf } from "./chat-ui";
+import { registerCatalog, toCatalog, uiCallOf } from "./chat-ui";
 import { pagePath, type RunAgentResult, runAgent, toolsSettled } from "./run-agent";
 import { runId } from "./run-events";
 import { createVoiceBridge, type ObservedVoiceBridge, type OpenVoiceOptions, type VoiceBridge, type VoiceTurn } from "./voice-bridge";
@@ -72,7 +72,7 @@ export interface UseAgentSessionOptions extends ChatRestoreSnapshots {
    * as a tool beside the page's (a page tool with the same name wins) and through the agent's `tools` filter; a call
    * renders through `uiCall(part)` and is answered by the person. Default: none (no catalog tool is offered).
    */
-  ui?: ChatCatalog;
+  ui?: ChatCatalogInput;
 }
 
 type ToolPart = Extract<AgentPart, { type: "tool" }>;
@@ -143,7 +143,8 @@ const outputText = (output: ToolOutput): string =>
  * The same catalog while its components are the same ones: `ui={[askChoice, showCard]}` written inline is a new array
  * on every render, and registering it again each time would loop (a registration re-renders).
  */
-function useStableCatalog(ui: ChatCatalog | undefined): ChatCatalog | undefined {
+function useStableCatalog(given: ChatCatalogInput | undefined): ChatCatalog | undefined {
+  const ui = toCatalog(given);
   const kept = useRef(ui);
   const prev = kept.current;
   if (ui !== prev && !(ui && prev && ui.length === prev.length && ui.every((c, i) => c === prev[i]))) kept.current = ui;

@@ -865,6 +865,12 @@ export interface ChatQuotesProps {
   announcement: string;
 }
 
+/**
+ * A locale: one this package has words for (offered by the editor), or any other BCP 47 tag. `(string & {})` keeps the
+ * suggestions while accepting every string.
+ */
+export type ChatLocale = "en" | "ar" | "es" | (string & {});
+
 /** What `<AgentChat>` takes to look and read the way a page wants. Every key is optional. */
 export interface ChatCustomization {
   /** CSS variable values, as one theme or one per scheme. Applied on the chat's root, so nothing else on the page changes. */
@@ -877,8 +883,12 @@ export interface ChatCustomization {
   colorScheme?: "auto" | "light" | "dark";
   /** Overrides of the message catalog (any depth, plain JSON or functions). Missing keys stay English. */
   messages?: ChatMessagesInput;
-  /** BCP 47. Drives number, byte and percent formatting, plural rules and the direction. Default: `<html lang>`, else "en". */
-  locale?: string;
+  /**
+   * BCP 47. Drives number, byte and percent formatting, plural rules and the direction. Default: `<html lang>`, else "en".
+   * The editor offers the languages this package has words for (`en` built in, `ar` and `es` from `/locales/*`); any
+   * other tag is accepted and shows English until `messages` gives it words.
+   */
+  locale?: ChatLocale;
   /** Text direction. Default: from `locale` (ar, he, fa, ur and their regions → "rtl"), else `<html dir>`, else "ltr". */
   dir?: "ltr" | "rtl";
   /** Extra classes per part, added to the built-in ones. */

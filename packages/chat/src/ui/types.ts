@@ -6,6 +6,14 @@
  * The runtime (the checker, the eight built-ins) lives in `@webmcp-agents/chat/ui`.
  */
 import type { ReactNode } from "react";
+import type { askChoice } from "./components/ask-choice";
+import type { askConfirmation } from "./components/ask-confirmation";
+import type { askForm } from "./components/ask-form";
+import type { showCard } from "./components/show-card";
+import type { showDetails } from "./components/show-details";
+import type { showList } from "./components/show-list";
+import type { showNotice } from "./components/show-notice";
+import type { showTable } from "./components/show-table";
 
 /**
  * The JSON Schema subset a catalog component's input is written in (D14): objects, strings, numbers, integers,
@@ -140,6 +148,42 @@ export interface ChatComponent<Input = unknown, Value = unknown> {
  * where it is made; the chat refuses them too.
  */
 export type ChatCatalog = readonly ChatComponent<any, any>[];
+
+/**
+ * The built-in components by name: what `catalog` carries (`catalog.askChoice`), and the names an editor offers
+ * inside `ui={{ … }}`.
+ */
+export interface BuiltInComponents {
+  /** `ask_confirmation`: a yes / no question. */
+  readonly askConfirmation: typeof askConfirmation;
+  /** `ask_choice`: pick one, or several, of a few options. */
+  readonly askChoice: typeof askChoice;
+  /** `ask_form`: a short form the person fills in. */
+  readonly askForm: typeof askForm;
+  /** `show_list`: a list of items. */
+  readonly showList: typeof showList;
+  /** `show_card`: one item with a picture, details and actions. */
+  readonly showCard: typeof showCard;
+  /** `show_table`: rows and columns. */
+  readonly showTable: typeof showTable;
+  /** `show_details`: label and value pairs. */
+  readonly showDetails: typeof showDetails;
+  /** `show_notice`: a short notice (info, success, warning, error). */
+  readonly showNotice: typeof showNotice;
+}
+
+/**
+ * `ui` as an object: components by name. The built-in names are known, so an editor offers them and checks that each
+ * holds its own component; any other name takes any component (`{ askChoice, showCard, showSeatMap }`). The names
+ * only label the entries: the model sees each component's `id`. Spreading the built-in `catalog` in works too
+ * (`{ ...catalog, showSeatMap }`).
+ */
+export type ChatCatalogMap = { readonly [Name in keyof BuiltInComponents]?: BuiltInComponents[Name] } & {
+  readonly [name: string]: ChatComponent<any, any> | undefined;
+};
+
+/** What `ui` takes: a list of components (`ChatCatalog`), or an object of them by name (`ChatCatalogMap`). */
+export type ChatCatalogInput = ChatCatalog | ChatCatalogMap;
 
 /**
  * One catalog call as a chat renders it (`useAgentChat().toolPhase(part).ui`, `ChatComponents.UIComponent`): the

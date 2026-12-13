@@ -34,7 +34,7 @@ A one-field chat: it sends the message, lists the replies' text, and offers Try 
 | `chatTools` | `ChatToolRegistry` | the session's own registry | Internal, not public API yet: the tools the chat answers itself (the UI catalog), offered with the page's tools and answered in the chat. Keep one registry for the session's life. |
 | `getSnapshot` | `() => unknown` | — | Optional JSON-serializable app state captured when the person sends a message. Persisted next to the conversation (`<storageKey>:snapshots`). The URL is stored on the message as `page`. |
 | `applySnapshot` | `(snapshot: { url?: string; app?: unknown }) => void \| Promise<void>` | default URL via `history.replaceState` + `popstate` | Reapply that checkpoint after the fills are rewound (last word for URL + app). With it, no tool `revert` runs. Pass the app's `navigate` for SPA routes. |
-| `ui` | `ChatCatalog` | — | Components the model may show in the thread ([UI catalog](./chat-ui-catalog.md)), offered as tools through the agent's filter and answered in the chat, not on the page. |
+| `ui` | `ChatCatalog \| ChatCatalogMap` | — | Components the model may show in the thread ([UI catalog](./chat-ui-catalog.md)), offered as tools through the agent's filter and answered in the chat, not on the page. |
 
 ## Returns
 

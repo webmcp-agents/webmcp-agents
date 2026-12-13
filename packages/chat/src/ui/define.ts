@@ -53,8 +53,11 @@ export function defineChatComponent<Input = Record<string, unknown>, Value = unk
  * model could not tell them apart), or when an entry is not a component.
  *
  *   <AgentChat ui={createChatCatalog([askChoice, showCard, showSeatMap])} />
+ *
+ * The result keeps each component's own type by position (`ChatCatalog` itself is only "a list of components", which
+ * is what `ui` accepts).
  */
-export function createChatCatalog(components: readonly ChatComponent<any, any>[]): ChatCatalog {
+export function createChatCatalog<const Components extends ChatCatalog>(components: Components): Readonly<Components> {
   const seen = new Set<string>();
   for (const component of components) {
     if (!component || typeof component.id !== "string" || typeof component.render !== "function") {
@@ -63,5 +66,6 @@ export function createChatCatalog(components: readonly ChatComponent<any, any>[]
     if (seen.has(component.id)) throw new TypeError(`createChatCatalog: two components have the id "${component.id}".`);
     seen.add(component.id);
   }
-  return Object.freeze([...components]);
+  // the same components in the same order: the result keeps each one's own type, by position
+  return Object.freeze([...components]) as unknown as Readonly<Components>;
 }

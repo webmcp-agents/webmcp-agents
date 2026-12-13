@@ -31,7 +31,8 @@ import type { ChatRestoreSnapshots } from "../session/restore-snapshot";
 import { type AgentChat as AgentChatState, useAgentChat } from "../session/use-agent-chat";
 import { findParked, stepName, type ToolPart, toolLabel } from "../lib/tool-step";
 import type { AdapterStatus, AgentAdapter, AgentMessage, Speaker, Transcriber, VoiceEngine } from "../types";
-import type { ChatCatalog } from "../ui/types";
+import { toCatalog } from "../session/chat-ui";
+import type { ChatCatalogInput } from "../ui/types";
 import { AUTO_LANGUAGE } from "../voice/language";
 import { type ReadAloudControls, useReadAloud } from "../voice/read-aloud";
 import { selectedModel } from "../voice/resource";
@@ -51,7 +52,7 @@ export interface UseChatShellOptions extends ChatRestoreSnapshots, ChatCustomiza
   /** The agent for this page (`defineWebAgent`). */
   agent?: WebAgent;
   /** The catalog of components the model may show. */
-  ui?: ChatCatalog;
+  ui?: ChatCatalogInput;
   /** Dictation. */
   transcriber?: Transcriber;
   /** Read-aloud. */
@@ -390,7 +391,7 @@ export function useChatShell({
       styles: styles ?? {},
       components: components ?? {},
       unstyled,
-      uiCall: ui?.length ? uiCall : undefined,
+      uiCall: toCatalog(ui)?.length ? uiCall : undefined,
     }),
     [t, dir, classNames, styles, components, unstyled, ui, uiCall],
   );

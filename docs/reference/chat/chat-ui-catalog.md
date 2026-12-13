@@ -22,8 +22,16 @@ import type { SafeUrl } from "@webmcp-agents/chat/ui";
 
 ## Options
 
-`createChatCatalog(components)` checks a list of components and returns it as a `ChatCatalog`; the chat's `ui` also
-takes a plain array.
+`createChatCatalog(components)` checks a list of components and returns it, each component keeping its own type by
+position; the chat's `ui` also takes a plain array (`ChatCatalog` is any list of components).
+
+`catalog` is that list for the eight built-ins, and it also has each of them under its name, so an editor lists them
+after `catalog.`: `ui={[catalog.askChoice, catalog.showCard]}`, or `ui={[...catalog, showSeatMap]}` to add your own.
+`ui` also takes an object of components by name (`ChatCatalogMap`), where an editor offers the built-in names and
+checks that each holds its own component: `ui={{ askChoice, showCard, showSeatMap }}`, or
+`ui={{ ...catalog, showSeatMap }}`. The names only label the entries (the model sees each component's `id`), and the
+components are offered in the order written. Taking components from `catalog` ships all eight; the named imports
+(`import { askChoice }`) ship only what you import.
 
 | Name | Type | Default | Description |
 |---|---|---|---|

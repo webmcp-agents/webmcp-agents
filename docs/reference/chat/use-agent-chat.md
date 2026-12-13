@@ -40,8 +40,8 @@ The `agent-chat` block of the `@webmcp-agents` registry is a complete chat built
 | `getSnapshot` | `() => unknown` | — | Optional JSON-serializable app state captured per user turn (passed through; persisted with the session). |
 | `applySnapshot` | `(snapshot: { url?: string; app?: unknown }) => void \| Promise<void>` | default URL restore | Reapply a stage checkpoint once the fills are rewound; with it, no tool `revert` runs (SPA apps should `navigate(url)` and rehydrate `app`). |
 | `messages` | `ChatMessagesInput` | English | Overrides of the [message catalog](./chat-messages.md), for the text the hook words: `error.text`, the built-in suggestion, and `t`. |
-| `locale` | `string` | `"en"` | BCP 47, for plurals and number formatting in that text. An invalid tag is `"en"`. |
-| `ui` | `ChatCatalog` | — | Components the model may show in the thread ([UI catalog](./chat-ui-catalog.md)): each is offered as a tool, through the agent's `tools` filter. `toolPhase(part).ui` holds a catalog call. |
+| `locale` | `ChatLocale` | `"en"` | BCP 47, for plurals and number formatting in that text. An invalid tag is `"en"`. |
+| `ui` | `ChatCatalog \| ChatCatalogMap` | — | Components the model may show in the thread ([UI catalog](./chat-ui-catalog.md)): each is offered as a tool, through the agent's `tools` filter. `toolPhase(part).ui` holds a catalog call. |
 
 ## Returns
 

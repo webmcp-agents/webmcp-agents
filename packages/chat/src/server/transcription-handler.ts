@@ -12,6 +12,7 @@ import {
   maskProviderKeys,
   ModelUnavailableError,
   type ProviderTranscriptionModel,
+  type TranscriptionModelInstance,
   parseVoiceModelId,
   resolveTranscriptionModel,
   voiceModelAvailability,
@@ -100,7 +101,7 @@ export interface TranscriptionHandlerOptions {
    * with the provider's key from `env`, or a transcription model instance. Default: env
    * `WEB_AGENTS_TRANSCRIPTION_MODEL`, else `"openai/gpt-4o-mini-transcribe"`. A malformed id throws here, at start.
    */
-  model?: TranscriptionModelId | ProviderTranscriptionModel;
+  model?: TranscriptionModelId | TranscriptionModelInstance;
   /** Where the provider keys come from. Default `process.env`. */
   env?: Record<string, string | undefined>;
   /**
@@ -229,7 +230,7 @@ export function createTranscriptionHandler(
   opts: TranscriptionHandlerOptions = {},
 ): (req: Request, ...host: unknown[]) => Promise<Response> {
   const env = opts.env ?? (typeof process === "undefined" ? {} : process.env);
-  const instance = typeof opts.model === "object" ? opts.model : undefined;
+  const instance = typeof opts.model === "object" ? (opts.model as ProviderTranscriptionModel) : undefined;
   const configured =
     typeof opts.model === "string" ? opts.model.trim() : env.WEB_AGENTS_TRANSCRIPTION_MODEL?.trim() || DEFAULT_TRANSCRIPTION_MODEL;
   // a bad id fails at start, not on the first phrase
