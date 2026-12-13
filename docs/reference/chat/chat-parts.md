@@ -53,12 +53,18 @@ kept, so selectors written for 0.4.0 still match).
 | `scroll`, `messages` | `<div>`, `<div role="log">` | | The conversation; `data-busy` on `messages` during a run. |
 | `message`, `messageBody` | | | `data-role` (`user` / `assistant`), `data-confirming` while its restore asks. |
 | `bubble`, `text` | | | A message's text; `text` is one paragraph. |
-| `reasoning` | | | Only with a `Reasoning` component of yours. |
-| `toolCard` | | | `data-state`: `running`, `awaiting-confirmation`, `done`, `error`, `cancelled` (and the 0.4.0 `data-status`); `data-agent` for a sub-agent. |
-| `toolHead`, `toolName`, `toolState`, `toolInput`, `toolOutput` | | | Inside a card; `toolState` carries `data-state` too. |
-| `toolPrompt`, `toolPromptText`, `showOnPage` | | | While the call waits for the person's click on the page. |
-| `toolActions`, `toolConfirm`, `toolDecline` | | | While core's confirm gate waits on the call: the row of the card's Confirm and Decline buttons, and each button. |
-| `subagent` | | | A sub-agent's run, nested in its card. |
+| `reasoning` | disclosure | | The model's thoughts, one row closed by default; `data-state`: `thinking`, `done`. Your `Reasoning` component replaces it. |
+| `reasoningTrigger`, `reasoningTitle`, `reasoningText` | `<button>`, `<span>`, `<div>` | | The row's button (`aria-expanded`), its title ("Thinking", then "Thought for 5 seconds"; "Show reasoning" in a restored conversation) and the thoughts. Before the first words the row is a plain "Thinking" line with no button. |
+| `toolCard` | disclosure | | One tool call as a row of the trace. `data-state`: `running`, `awaiting-confirmation`, `awaiting-answer`, `done`, `error`, `cancelled` (and the 0.4.0 `data-status`); `data-agent` for a sub-agent. Closed, except while the call (or one inside its sub-agent) waits for the person. |
+| `toolHead`, `toolTrigger` | `<div>`, `<button>` | | The row's head and the button that opens it (`aria-expanded`). Focus returns to `toolTrigger` when the row's Confirm or Decline disappears. |
+| `toolIcon`, `toolName`, `toolState` | `<span>` | | The line: the state's icon, the title, a sentence that says what happened ("Ran Add to cart", "You declined Checkout"), and the short state word (`data-state` too; hidden from screen readers, the title says it). |
+| `toolDetail` | `<div role="group">` | | What opens: the question, the arguments, a sub-agent's steps, the result. |
+| `toolInput`, `toolOutput` | `<pre>` | | The arguments (a sub-agent's task) and the whole result, each in a code block with a copy button; a long result is clamped behind "Show all". Your `ToolResult` component replaces the result. Masked values show as dots, read as "hidden". |
+| `toolError` | `<div>` | | The frame of a failed call's result (`toolOutput` holds the error text). |
+| `copyButton` | `<button>` | | A code block's copy button. |
+| `toolPrompt`, `toolPromptText`, `showOnPage` | | | While the call waits for the person: the question, then "Show on page", which scrolls to the control the cursor marked. |
+| `toolActions`, `toolConfirm`, `toolDecline` | | | While core's confirm gate waits on the call: the row of Confirm and Decline, native `<button>`s described by the question. |
+| `subagent`, `subagentSteps` | `<div>` | | A sub-agent's run inside its row, and its own list of steps (rows and replies). |
 | `uiComponent` | `<div>` | | One [UI catalog](./chat-ui-catalog.md) call in the thread: `data-component` (its id), `data-state` (`waiting`, `answered`, `dismissed`, `shown`). |
 | `uiGroup`, `uiTitle`, `uiSubtitle`, `uiText`, `uiHint`, `uiStatus`, `uiActions`, `uiButton` | | | A component's frame, its model-written title and text, a hint, the line that says how it ended (`role="status"`, `data-outcome`), and its buttons (`data-answer` names what a button answers). |
 | `uiOptions`, `uiOption`, `uiOptionLabel`, `uiOptionHint` | `<fieldset>`, `<label>` | | `ask_choice`'s options. |

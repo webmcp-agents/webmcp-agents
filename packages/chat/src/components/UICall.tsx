@@ -1,4 +1,5 @@
 import { slotProps, useChatContext, usePart } from "../customize/context";
+import { useUICall } from "../hooks/use-uicall";
 import type { ChatUICall } from "../ui/types";
 
 /**
@@ -9,8 +10,7 @@ import type { ChatUICall } from "../ui/types";
 export function UICall({ call }: { call: ChatUICall }) {
   const ctx = useChatContext();
   const part = usePart();
-  const attrs = { "data-state": call.state, "data-component": call.name };
-  const body = call.component.render(call);
+  const { attrs, body } = useUICall(call);
   const Custom = ctx.components.UIComponent;
   if (Custom) {
     const props = slotProps(ctx, "uiComponent", "wa-chat__ui", body);

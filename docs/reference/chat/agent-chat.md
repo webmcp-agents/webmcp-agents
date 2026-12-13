@@ -130,7 +130,7 @@ A worked example, with the cursor: [Style the cursor and the chat](/build/style-
 - Every string, label and announcement comes from the [message catalog](./chat-messages.md); a tool parked on the page
   is announced to screen readers once (`live.waitingToConfirm` for a confirm-gated call, `live.waitingForYou` for
   any other wait).
-- A call parked on its confirmation shows Confirm and Decline on its card, beside the prompt and "Show me". The
+- A call parked on its confirmation shows Confirm and Decline in its row, under the prompt and "Show on page". The
   person's click on either answers the call as a click on the page control would (Decline: `Error [cancelled]`);
   a script's click does nothing. See [Ask the person](../../more/ask-the-person.mdx).
 - User messages that already have a reply (or a later turn) show a restore icon under the bubble, unless a confirmed

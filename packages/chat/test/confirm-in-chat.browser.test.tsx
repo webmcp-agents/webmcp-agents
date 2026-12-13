@@ -117,6 +117,24 @@ describe("Confirm and Decline on a parked tool's card", () => {
     off();
   });
 
+  test("Enter on the focused Confirm runs the tool once (a keyboard press is the person's own)", async () => {
+    visuals = installAgentVisuals({ yieldToUser: false });
+    const { name, counts, off, adapter } = placeOrder();
+    const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
+    await parked(name);
+    const confirm = q<HTMLButtonElement>(`[${CONFIRM_ATTR}="${name}"]`)!;
+    expect(confirm.tagName).toBe("BUTTON");
+    confirm.focus();
+    await userEvent.keyboard("{Enter}");
+    await until(() => q(".wa-chat__tool")?.dataset.status === "done", 5000, "done card");
+    expect(counts.executed).toBe(1);
+    expect(counts.page).toBe(0);
+    // answered, the button is gone and focus is on the row's header, not on <body> (UX T1)
+    await until(() => document.activeElement?.getAttribute("data-wa-part") === "toolTrigger", 2000, "focus on the row");
+    await screen.unmount();
+    off();
+  });
+
   test("a script's click on the card's Confirm or Decline does nothing", async ({ user }) => {
     visuals = installAgentVisuals({ yieldToUser: false });
     const { name, counts, off, adapter } = placeOrder();

@@ -104,7 +104,7 @@ export function CodeBlockCopyButton({
       >
         <Icon name={copied ? "check" : "copy"} />
       </Button>
-      <span aria-live="polite" className={SR_ONLY_CLASS}>
+      <span data-slot="code-block-copy-status" aria-live="polite" className={SR_ONLY_CLASS}>
         {copied ? copiedLabel : ""}
       </span>
     </>

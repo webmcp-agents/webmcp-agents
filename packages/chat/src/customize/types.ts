@@ -299,6 +299,8 @@ export interface ChatMessages {
     output: string;
     showDetails: string;
     hideDetails: string;
+    /** Read in place of a masked value (drawn as dots) in a call's input or result. */
+    hidden: string;
   };
   /** A sub-agent's run, for custom cards (the built-in card names the agent with `tool.agent`). */
   subagent: { working: Message<{ agent: string }>; finished: Message<{ agent: string }> };
@@ -331,6 +333,8 @@ export interface ChatMessages {
     agentDone: Message<{ agent: string }>;
     agentFailed: Message<{ agent: string }>;
     agentCancelled: Message<{ agent: string }>;
+    /** A call the person refused (Decline in the chat or on the page): "You declined {tool}". */
+    declined: Message<{ tool: string }>;
     error: string;
     /** The label of a long result that is cut short, and of the control that shows it whole. */
     showMore: string;
