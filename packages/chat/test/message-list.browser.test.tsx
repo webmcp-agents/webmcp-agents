@@ -64,6 +64,8 @@ describe("<MessageList>", () => {
     // stays where the person is reading
     expect(el.scrollTop).toBe(0);
     await until(() => !!jump(screen.container), 2000, "the jump button");
+    // something arrived while scrolled up: it says so (UX review M6)
+    expect(jump(screen.container)!.textContent?.trim()).toBe("New messages");
     await userEvent.click(jump(screen.container)!);
     expect(atBottom(el)).toBe(true);
     // focus goes to the log, not to <body>, when the button goes away (UX review M4)
@@ -77,6 +79,7 @@ describe("<MessageList>", () => {
     el.scrollTop = 0;
     el.dispatchEvent(new Event("scroll"));
     await until(() => !!jump(screen.container), 2000, "the jump button");
+    expect(jump(screen.container)!.textContent?.trim()).toBe("Jump to latest");
   });
 });
 

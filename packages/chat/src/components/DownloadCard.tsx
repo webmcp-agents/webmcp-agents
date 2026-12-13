@@ -33,6 +33,11 @@ export interface DownloadCardProps {
   onDownload(): void;
   /** Abort the running download. */
   onCancel(): void;
+  /**
+   * Not now: close the offer (UX review S9); focus returns to the control that opened it. Give it where the offer can
+   * wait (a voice download); the adapter's own card has none, since the chat needs its model to answer.
+   */
+  onDismiss?: () => void;
   /** Switch to another assistant (shown when there is one). */
   onUseOther?: () => void;
   /** The other assistant's name, already worded for the page. */
@@ -56,6 +61,7 @@ export function DownloadCard(props: DownloadCardProps) {
     bytes: props.bytes,
     onDownload: props.onDownload,
     onCancel: props.onCancel,
+    onDismiss: props.onDismiss,
     t: ctx.t,
   });
   const Custom = ctx.components.DownloadCard;
@@ -69,6 +75,7 @@ export function DownloadCard(props: DownloadCardProps) {
         bytes={props.bytes}
         start={state.start}
         cancel={state.cancel}
+        dismiss={state.dismiss}
         useOther={props.onUseOther}
         otherLabel={props.otherLabel}
         title={props.title}
@@ -92,6 +99,7 @@ export function DownloadCardView({
   rootRef,
   start,
   cancel,
+  dismiss,
   progress,
 }: DownloadCardViewProps) {
   const { t } = useChatContext();
@@ -109,7 +117,12 @@ export function DownloadCardView({
       </p>
     );
   };
-  const button = (action: "start" | "retry" | "cancel" | "use-other", primary: boolean, onPress: () => void, label: ReactNode) => {
+  const button = (
+    action: "start" | "retry" | "cancel" | "use-other" | "dismiss",
+    primary: boolean,
+    onPress: () => void,
+    label: ReactNode,
+  ) => {
     const b = part("downloadButton", "wa-chat__button");
     return (
       <Button
@@ -165,18 +178,22 @@ export function DownloadCardView({
     );
   }
   if (status.state !== "needs-download") return null;
+  const size = status.bytes ? t.format.bytes(status.bytes) : undefined;
+  const sizeLine = size && title?.includes(size) ? "" : size ? t("download.size", { size }) : t("download.sizeUnknown");
   return (
     <div ref={rootRef} {...card} className={cardClass} data-state="needs-download">
       {heading(title ?? t("download.offer"))}
       <p {...text} className={cn("wa:m-0", text.className)}>
-        {/* the same text nodes as 0.4.0 (a node boundary changes how the line is shaped) */}
-        {status.bytes ? t("download.size", { size: t.format.bytes(status.bytes) }) : t("download.sizeUnknown")}
-        {` ${privacy ?? t("download.privacy")}`}
+        {/* the same text nodes as 0.4.0 (a node boundary changes how the line is shaped); the size once (UX review
+            S9): not again when the heading already says it */}
+        {sizeLine}
+        {sizeLine ? ` ${privacy ?? t("download.privacy")}` : (privacy ?? t("download.privacy"))}
         {status.note ? ` ${status.note}` : ""}
       </p>
       <ActionsRow>
         {button("start", true, start, t("download.start"))}
         {useOther}
+        {dismiss && button("dismiss", false, dismiss, t("download.notNow"))}
       </ActionsRow>
     </div>
   );

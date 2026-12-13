@@ -197,6 +197,7 @@ export function VoiceModeDownload({ voice }: { voice: VoiceModeControls }) {
       bytes={bytes}
       onDownload={start}
       onCancel={cancel}
+      onDismiss={cancel}
       title={t("voice.mode.download.offer", { models: models || t("voice.mode.download.fallbackModels") })}
       privacy={t("voice.mode.download.privacy")}
     />

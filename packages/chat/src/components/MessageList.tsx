@@ -138,6 +138,8 @@ interface ReadAloudFor {
 interface MessageItemProps {
   message: AgentMessage;
   streaming: boolean;
+  /** The person stopped this reply with Stop: a "Stopped" note under it. */
+  stopped?: boolean;
   /** Read-aloud, when the chat has a speaker: a finished reply with words gets its button. */
   readAloud?: ReadAloudFor;
   restorable?: boolean;
@@ -154,6 +156,7 @@ interface MessageItemProps {
 function MessageItem({
   message,
   streaming,
+  stopped,
   readAloud,
   restorable,
   confirming,
@@ -196,6 +199,16 @@ function MessageItem({
         // a reply the person talked over in voice mode: what follows the last word was never heard (R-VOICE-6)
         <span {...cutShort} className={cn("wa:mt-xs wa:inline-block wa:text-small wa:text-muted-foreground wa:italic", cutShort.className)}>
           {ctx.t("voice.mode.cutShort")}
+        </span>
+      )}
+      {stopped && !message.interrupted && (
+        // a reply the person stopped with Stop: the same note, worded for it (UX review M12)
+        <span
+          {...cutShort}
+          data-reason="stopped"
+          className={cn("wa:mt-xs wa:inline-block wa:text-small wa:text-muted-foreground wa:italic", cutShort.className)}
+        >
+          {ctx.t("conversation.stopped")}
         </span>
       )}
       {readAloud && !streaming && canReadAloud(message) && (
@@ -243,12 +256,14 @@ export interface MessageListProps {
   onRestore?: (messageId: string) => void;
   /** Read-aloud (the chat's `speaker`): each finished reply with words gets a speaker button. */
   readAloud?: ReadAloudFor;
+  /** The reply the person stopped with Stop: it carries a "Stopped" note (UX review M12). */
+  stoppedId?: string | null;
 }
 
 /** The conversation: a focusable log of messages, the working indicator, and a way back to the newest message. */
-export function MessageList({ messages, thinking, busy = false, onRestore, readAloud }: MessageListProps) {
+export function MessageList({ messages, thinking, busy = false, onRestore, readAloud, stoppedId }: MessageListProps) {
   const state = useMessageList({ messages, thinking, busy, onRestore });
-  return <MessageListView {...state} messages={messages} thinking={thinking} busy={busy} readAloud={readAloud} />;
+  return <MessageListView {...state} messages={messages} thinking={thinking} busy={busy} readAloud={readAloud} stoppedId={stoppedId} />;
 }
 
 /** Props of `MessageListView`: the list's props and the hook's state. */
@@ -263,9 +278,11 @@ export function MessageListView({
   thinking,
   busy = false,
   readAloud,
+  stoppedId,
   logRef,
   onScroll,
   jumpVisible,
+  jumpHasNew,
   jump,
   restorable,
   confirmingId,
@@ -303,6 +320,7 @@ export function MessageListView({
               key={m.id}
               message={m}
               streaming={busy && m.id === lastId}
+              stopped={m.id === stoppedId}
               readAloud={readAloud}
               restorable={canRestore}
               confirming={confirmingId === m.id}
@@ -314,7 +332,7 @@ export function MessageListView({
         })}
         {thinking && <Working />}
       </div>
-      <JumpButton visible={jumpVisible} jump={jump} label={t("conversation.jumpToLatest")} />
+      <JumpButton visible={jumpVisible} jump={jump} label={t(jumpHasNew ? "conversation.newMessages" : "conversation.jumpToLatest")} />
     </div>
   );
 }

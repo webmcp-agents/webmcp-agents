@@ -339,6 +339,7 @@ function AgentChatView(shell: ChatShellState) {
               thinking={shell.thinking}
               busy={streaming}
               onRestore={shell.restore}
+              stoppedId={shell.stoppedId}
               readAloud={readAloudOn ? { controls: shell.readAloud, language: shell.spokenLanguage } : undefined}
             />
             {downloadCard}
@@ -374,7 +375,7 @@ function AgentChatView(shell: ChatShellState) {
           value={shell.draft}
           onChange={shell.setDraft}
           onSend={shell.send}
-          onStop={session.stop}
+          onStop={shell.stop}
           quotes={
             shell.quoting.enabled ? (
               <QuoteChips

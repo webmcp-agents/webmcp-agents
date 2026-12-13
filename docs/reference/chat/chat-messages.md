@@ -68,7 +68,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `errors` | `Record<ChatErrorCode, string>` | | One text per [error code](./chat-error-codes.md). |
 | `retry` | `string` | `"Try again"` | The error's button. |
 | `live` | `{ thinking, answered, toolStarted, waitingForYou, waitingToConfirm }` | | Screen-reader announcements. |
-| `conversation` | `{ label, working, jumpToLatest }` | | The message list. |
+| `conversation` | `{ label, working, jumpToLatest, newMessages, stopped, … }` | | The message list. |
 | `status` | `{ connecting, needsDownload, notReady }` | | The line above the composer while the adapter gets ready. |
 | `suggestions` | `{ label, fallback }` | | The starter prompts' list, and the one built-in prompt. |
 | `resize` | `string` | `"Resize the assistant"` | The docked panel's resize handle. |
@@ -91,7 +91,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `composer.label` | "Message the assistant" |
 | `empty.title` | (empty: not shown) |
 | `empty.hint` | "Ask me to do something on this page. You'll see each step happen, and anything that orders, books or deletes waits for your click." |
-| `adapter.label` | "Assistant" |
+| `adapter.label` | "Who answers" |
 | `adapter.cloud` | "Cloud" |
 | `adapter.cloudNamed` | "{model} (cloud)" |
 | `adapter.onDevice` | "On this device" |
@@ -109,6 +109,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `download.sizeUnknown` | "Needs a one-time download." |
 | `download.privacy` | "Nothing you type leaves your browser." |
 | `download.start` | "Download" |
+| `download.notNow` | "Not now" |
 | `download.useOther` | "Use {adapter} instead" |
 | `download.otherFallback` | "another assistant" |
 | `download.title` | "Downloading the model…" |
@@ -229,6 +230,8 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `conversation.label` | "Conversation" |
 | `conversation.working` | "The assistant is working" |
 | `conversation.jumpToLatest` | "Jump to latest" |
+| `conversation.newMessages` | "New messages" |
+| `conversation.stopped` | "Stopped" |
 | `status.connecting` | "Connecting to the assistant…" |
 | `status.needsDownload` | "Download the model to start." |
 | `status.notReady` | "The model isn't ready yet." |

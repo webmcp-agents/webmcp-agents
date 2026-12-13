@@ -6,7 +6,7 @@ import type { AdapterStatus } from "../types";
 export type DownloadStatus = Extract<AdapterStatus, { state: "needs-download" | "downloading" | "loading" | "error" }>;
 
 /** Which of the card's buttons a press leads to (`data-action` on the button). */
-export type DownloadAction = "start" | "retry" | "cancel" | "use-other";
+export type DownloadAction = "start" | "retry" | "cancel" | "use-other" | "dismiss";
 
 /** Options of `useDownloadCard`. */
 export interface UseDownloadCardOptions {
@@ -18,6 +18,8 @@ export interface UseDownloadCardOptions {
   onDownload(): void;
   /** Abort the running download. */
   onCancel(): void;
+  /** Not now: close the offer (a voice download); focus returns to the control that opened it. Absent: no Not now. */
+  onDismiss?: () => void;
   /** The chat's translate function. */
   t: Translate;
 }
@@ -48,6 +50,8 @@ export interface DownloadCardState {
   start(): void;
   /** Abort the download; focus moves to Download (or Try again) once the offer is back. */
   cancel(): void;
+  /** Not now (when the card offers it): close the offer and put focus back on the control that opened it (UX review S9). */
+  dismiss?: () => void;
   /** The progress, while downloading or loading; `undefined` otherwise. */
   progress?: DownloadProgress;
 }
@@ -62,9 +66,15 @@ function focusAfter(action: "start" | "cancel"): DownloadAction[] {
  * buttons (Download → the progress's Cancel, Cancel → the offer's Download), so it never falls to `<body>`
  * (UX review S1). The built-in card and an app's `components.DownloadCard` share `start` and `cancel`.
  */
-export function useDownloadCard({ status, bytes, onDownload, onCancel, t }: UseDownloadCardOptions): DownloadCardState {
+export function useDownloadCard({ status, bytes, onDownload, onCancel, onDismiss, t }: UseDownloadCardOptions): DownloadCardState {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const pending = useRef<DownloadAction[] | null>(null);
+  // the control the person pressed to bring the card up (focus is still on it as the card mounts): Not now returns there
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body) opener.current = active;
+  }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the card changes state
   useEffect(() => {
@@ -89,8 +99,18 @@ export function useDownloadCard({ status, bytes, onDownload, onCancel, t }: UseD
     pending.current = focusAfter("cancel");
     onCancel();
   };
+  const dismiss = onDismiss
+    ? (): void => {
+        const back = opener.current;
+        onDismiss();
+        // the card goes; never leave focus on <body> (UX review S1)
+        requestAnimationFrame(() => {
+          if (back?.isConnected) back.focus();
+        });
+      }
+    : undefined;
 
-  if (status.state !== "downloading" && status.state !== "loading") return { rootRef, start, cancel };
+  if (status.state !== "downloading" && status.state !== "loading") return { rootRef, start, cancel, dismiss };
   const value = status.state === "downloading" ? status.progress : (status.progress ?? 0);
   const fromDisk = status.state === "loading";
   const percent = Math.round(value * 100);
@@ -101,6 +121,7 @@ export function useDownloadCard({ status, bytes, onDownload, onCancel, t }: UseD
     rootRef,
     start,
     cancel,
+    dismiss,
     progress: {
       percent,
       formatted,

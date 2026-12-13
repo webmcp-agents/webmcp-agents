@@ -94,6 +94,7 @@ export function DictationDownload({ dictation, name }: { dictation: DictationCon
       bytes={bytes}
       onDownload={start}
       onCancel={cancel}
+      onDismiss={cancel}
       title={t("voice.download.offer", { model: name ?? t("voice.download.fallbackModel") })}
       privacy={t("voice.download.privacy")}
     />

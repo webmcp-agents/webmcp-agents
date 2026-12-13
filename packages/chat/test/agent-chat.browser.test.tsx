@@ -172,6 +172,21 @@ describe("<AgentChat>", () => {
     await screen.unmount();
   });
 
+  it("a reply stopped with Stop says so until the next turn (UX review M12)", async () => {
+    const adapter = mockAdapter(async function* (req) {
+      yield { type: "message-start", messageId: "a1" };
+      yield { type: "text-delta", messageId: "a1", delta: "Looking" };
+      await new Promise((r) => req.signal.addEventListener("abort", r));
+    });
+    const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
+    await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "go{Enter}");
+    await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Looking", 2000, "the reply");
+    await userEvent.click(q('[aria-label="Stop"]')!);
+    await until(() => q('[data-wa-part="cutShort"][data-reason="stopped"]')?.textContent === "Stopped", 2000, "the note");
+    expect(q('[data-role="assistant"]')!.hasAttribute("data-interrupted")).toBe(false);
+    await screen.unmount();
+  });
+
   it("Stop pressed before the run starts never starts it", async () => {
     let started = false;
     const adapter = mockAdapter(async function* () {

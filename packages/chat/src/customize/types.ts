@@ -265,6 +265,8 @@ export interface ChatMessages {
     sizeUnknown: string;
     privacy: string;
     start: string;
+    /** Closes an offer nobody has to take now (a voice download), and returns to the control that opened it. */
+    notNow: string;
     useOther: Message<{ adapter: string }>;
     otherFallback: string;
     title: string;
@@ -379,6 +381,10 @@ export interface ChatMessages {
     label: string;
     working: string;
     jumpToLatest: string;
+    /** The same button's label when something arrived while the person was scrolled up. */
+    newMessages: string;
+    /** Under a reply the person stopped with Stop (voice mode's barge-in says `voice.mode.cutShort` instead). */
+    stopped: string;
     /** The working indicator's visible label beside its spinner (`working` is what the status announces). */
     workingLabel: string;
     /** Read before each of the person's messages by screen readers, so the two sides of the conversation are told apart. */
@@ -711,6 +717,8 @@ export interface ChatComponents {
       bytes?: number;
       start(): void;
       cancel(): void;
+      /** Not now, where the offer can wait (a voice download): closes it and returns focus to its control. */
+      dismiss?: () => void;
       useOther?: () => void;
       otherLabel?: string;
       /** The heading in place of the default offer ("Download Whisper base to dictate"). */

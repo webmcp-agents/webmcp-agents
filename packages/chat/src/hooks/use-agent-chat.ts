@@ -148,6 +148,13 @@ export interface ChatShellState {
   send(text: string): boolean;
   /** Starts a new conversation; focus moves to the composer (the New chat button goes away; UX review S1). */
   reset(): void;
+  /** Stops the run, and marks the reply it cut off "Stopped" (UX review M12). */
+  stop(): void;
+  /**
+   * The reply the person stopped with Stop, marked "Stopped" until the next turn (UX review M12). Kept in the shell,
+   * not in the conversation: a reload drops the mark, and nothing about it reaches the model.
+   */
+  stoppedId: string | null;
   /** Restores the conversation to before a user message. */
   restore(messageId: string): void;
   /** Retries the failed run, when retrying can help; focus moves to the composer (the error goes away). */
@@ -535,6 +542,17 @@ export function useChatShell({
   const parked = findParked(last?.parts);
   const parkedText = parked ? t(parked.confirm ? "live.waitingToConfirm" : "live.waitingForYou", { tool: toolLabel(parked.name) }) : "";
 
+  // the "Stopped" mark: on the reply Stop cut off, gone once another message follows it (or a new chat)
+  const [stoppedId, setStoppedId] = useState<string | null>(null);
+  useEffect(() => {
+    if (stoppedId && last?.id !== stoppedId) setStoppedId(null);
+  }, [last?.id, stoppedId]);
+
+  function stop() {
+    if (streaming && last?.role === "assistant") setStoppedId(last.id);
+    session.stop();
+  }
+
   /** `false` while a restore is under way: the session won't send, so the composer keeps the text (merged after). */
   function send(text: string): boolean {
     if (restoring.current) return false;
@@ -621,6 +639,8 @@ export function useChatShell({
     open,
     toggle: () => (open ? close() : setOpen(true)),
     close,
+    stop,
+    stoppedId,
     onPanelKeyDown,
     launcherLabel: t(open ? "launcher.close" : "launcher.open", { title }),
     launcherRef,

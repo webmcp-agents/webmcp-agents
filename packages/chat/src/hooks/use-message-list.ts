@@ -65,6 +65,8 @@ export interface MessageListState {
   onScroll(event: UIEvent<HTMLElement>): void;
   /** Show the jump button: scrolled away and something new arrived, or more than a screen from the end (UX review M6). */
   jumpVisible: boolean;
+  /** Something new arrived while the person was scrolled up: the button says "New messages", not "Jump to latest". */
+  jumpHasNew: boolean;
   /** Scrolls to the newest message, follows it again, and puts focus on the log (the button goes away; M4). */
   jump(): void;
   /** The ids of the user messages a restore control shows under. */
@@ -140,6 +142,7 @@ export function useMessageList({ messages, thinking, busy, onRestore }: UseMessa
     logRef,
     onScroll,
     jumpVisible: !pinned && (behind || far),
+    jumpHasNew: !pinned && behind,
     jump,
     restorable,
     confirmingId,

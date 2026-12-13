@@ -405,48 +405,48 @@ from M7 in the group header while `state === "pending"`.
 
 ## Fixes per implementation group
 
-| Group | Fix | Findings |
-| --- | --- | --- |
-| 3 shell, messages, composer | Never leave focus on `<body>`: focus targets for New chat, Download/Cancel, Retry, Stop, jump-to-latest | S1, M4, C1 |
-| 3 | Docked panel is `<aside>` (complementary); dialog only for sheet / floating; F6 between page and panel | S2 |
-| 3 | 32 px targets, 44 px under `(pointer: coarse)`; Tooltip on every icon button, no `title` | S3, S4 |
-| 3 | Sheet with peek height, drag handle, auto-peek while a tool runs or parks | S5 |
-| 3 | Adapter RadioGroup labelled "Who answers", unavailable reason visible and linked; one-line names | S6, S7 |
-| 3 | Composer focusable when the adapter is not ready; placeholder = reason / waiting question | S8, C2 |
-| 3 | One `DownloadCard`: Not now, size once, focus to Download, "use other" on error too | S9 |
-| 3 | Voice offered only when the adapter is ready | S10 |
-| 3 | Messages named "You said" / "Assistant said"; announce the finished reply once; `aria-busy` while streaming | M1, M2 |
-| 3 | `dir="auto"` on model/page text (Text, model brief) | M3, S11 |
-| 3 | Focusable scroll region; jump button whenever far from the bottom | M5, M6 |
-| 3 | Spinner + visible label for working | M7 |
-| 3 | Retry as a Button in an Alert | M9 |
-| 3 | Restore: visible on focus, labelled confirm step, focus kept | M10 |
-| 3 | Merge adjacent text parts; "Stopped" note; one announcer with a queue | M11, M12, M13 |
-| 3 | Send and voice side by side, Send/Stop one control | C3, M4 |
-| 3 | New chat undo; resize handle order and value text | S14, S15 |
-| 4 thoughts, tools, confirmation | Focus after Confirm/Decline to the row header or composer | T1 |
-| 4 | Announce a parked call found in nested runs, with its label | T2, T13 |
-| 4 | "Show on page" scrolls to `[data-agent-active]`; real button size | T3 |
-| 4 | Trace rows: title sentence per state, icon per state, result behind the disclosure, no clamp | T4, T5, T6, M8 |
-| 4 | "You declined …" wording for a declined call | T7 |
-| 4 | Masked values as `••••` + hidden text | T8 |
-| 4 | Confirm/Decline short names, question as description; question on its own line | T9, T10 |
-| 4 | Parked accent bar via logical property; forced-colors border | T11 |
-| 4 | Thoughts row: labelled, collapsed, not announced | T12 |
-| 4 | `dir="auto"` on tool name, args, result, nested bubbles | M3 |
-| 5 voice, selection | Toggle buttons: stable names + `aria-pressed` (ToggleButton); End is a plain button | V1, V2 |
-| 5 | Unavailable voice controls: `aria-disabled` + tooltip + inline reason on press | V3 |
-| 5 | Read-aloud in a message action row at target size; card near it, focus to Download | V4, V5 |
-| 5 | Shared pressed/busy/disabled looks from state tokens; keep Start↔End focus hand-over | V6, V7, V8 |
-| 5 | Quote button while closed (opens at peek), placed off the selection, 32 px; chip ellipsis + tooltip | V-Q1, V-Q2, V-Q3 |
-| 5 | Hover rules inside `@media (hover: hover)` (quote remove, resize) | V-Q5 |
-| 6 catalog | Answered state: note only, no disabled `aria-pressed` buttons | K1 |
-| 6 | Table scroll region focusable and named | K2 |
-| 6 | Optional answer-on-pick for single `ask_choice` | K3 |
-| 6 | `dir="auto"` on titles, labels, cells, values, notice text | K4 |
-| 6 | Notice as Alert with an icon per tone; RadioGroup/CheckboxGroup indicators; Field required marker; pending spinner | K5–K8 |
-| 6 | `.wa-chat__ui-item-button:hover` inside `@media (hover: hover)` | V-Q5 |
-| 7 DGA preset | Nothing from this review beyond the state tokens below | — |
+| Group | Fix | Findings | Status (group 8) |
+| --- | --- | --- | --- |
+| 3 shell, messages, composer | Never leave focus on `<body>`: focus targets for New chat, Download/Cancel, Retry, Stop, jump-to-latest | S1, M4, C1 | done (group 3) |
+| 3 | Docked panel is `<aside>` (complementary); dialog only for sheet / floating; F6 between page and panel | S2 | `<aside>` done (group 3). F6: not doing: a page-wide shortcut the chat would claim on every page it is on; the launcher and Tab reach the panel |
+| 3 | 32 px targets, 44 px under `(pointer: coarse)`; Tooltip on every icon button, no `title` | S3, S4 | done: tooltips (group 3), 44 px under a coarse pointer through `size.targetCoarse` (group 8) |
+| 3 | Sheet with peek height, drag handle, auto-peek while a tool runs or parks | S5 | not doing: peek height, drag handle and auto-peek are a new interaction (a drag gesture, a third sheet state) beyond this rebuild; the sheet opens and closes as before |
+| 3 | Adapter RadioGroup labelled "Who answers", unavailable reason visible and linked; one-line names | S6, S7 | done: "Who answers", the reasons line (`adapterReasons`) as the group's description (group 8), one line with an ellipsis (group 3). No hover tooltip with the full name: the radio's label is not a tooltip trigger (the hidden input takes focus); screen readers read the full name |
+| 3 | Composer focusable when the adapter is not ready; placeholder = reason / waiting question | S8, C2 | done (group 3) |
+| 3 | One `DownloadCard`: Not now, size once, focus to Download, "use other" on error too | S9 | done for voice downloads (group 8): Not now (closes the offer, focus back on the control that opened it), the size said once, Use other on error. Not doing: Not now on the adapter's own card (the chat cannot answer without that model), moving the card next to its button (V5) |
+| 3 | Voice offered only when the adapter is ready | S10 | done (group 3) |
+| 3 | Messages named "You said" / "Assistant said"; announce the finished reply once; `aria-busy` while streaming | M1, M2 | done (group 3) |
+| 3 | `dir="auto"` on model/page text (Text, model brief) | M3, S11 | done (groups 3, 4, 6) |
+| 3 | Focusable scroll region; jump button whenever far from the bottom | M5, M6 | done: focusable log, jump whenever far (group 3), "New messages" when something arrived (group 8) |
+| 3 | Spinner + visible label for working | M7 | done (group 3) |
+| 3 | Retry as a Button in an Alert | M9 | done (group 3) |
+| 3 | Restore: visible on focus, labelled confirm step, focus kept | M10 | done (group 3) |
+| 3 | Merge adjacent text parts; "Stopped" note; one announcer with a queue | M11, M12, M13 | M11 done (group 3). M12 done (group 8): "Stopped" under the reply, kept in the shell until the next turn (not stored in the conversation: that would change `AgentMessage` and the server's request schema). M13: one shell announcer for replies, waits, sub-agents and read-aloud; not doing for the mic, voice and quote failure lines, which stay `role="alert"` beside their control |
+| 3 | Send and voice side by side, Send/Stop one control | C3, M4 | M4 done (group 3). C3 not doing: Send and voice side by side changes documented behaviour (an empty box offers voice in Send's place) |
+| 3 | New chat undo; resize handle order and value text | S14, S15 | S15 done (group 3). S14 not doing: Undo needs a way to put a conversation back into the session (a new `AgentSession` method, a public API change this rebuild rules out), and a two-step confirm would add a step to every new chat |
+| 4 thoughts, tools, confirmation | Focus after Confirm/Decline to the row header or composer | T1 | done: focus goes to the row's trigger, which stays in place ("or the composer" not needed) |
+| 4 | Announce a parked call found in nested runs, with its label | T2, T13 | done (group 8: `findParked` at any depth, sub-agent start and finish announced once) |
+| 4 | "Show on page" scrolls to `[data-agent-active]`; real button size | T3 | done (group 4) |
+| 4 | Trace rows: title sentence per state, icon per state, result behind the disclosure, no clamp | T4, T5, T6, M8 | done (group 4) |
+| 4 | "You declined …" wording for a declined call | T7 | done (group 4) |
+| 4 | Masked values as `••••` + hidden text | T8 | done (group 4) |
+| 4 | Confirm/Decline short names, question as description; question on its own line | T9, T10 | T10 done (group 4). T9 done as the integration brief set it: visible names "Confirm" / "Decline", the question as `aria-describedby`; the accessible name keeps the question (`confirmProps` / `declineProps`, asserted by confirm-in-chat and relied on by v0.6 pages) |
+| 4 | Parked accent bar via logical property; forced-colors border | T11 | done: start accent bar (group 4), forced-colors `Highlight` border in layout.css (group 8) |
+| 4 | Thoughts row: labelled, collapsed, not announced | T12 | done (group 4) |
+| 4 | `dir="auto"` on tool name, args, result, nested bubbles | M3 | done (group 4) |
+| 5 voice, selection | Toggle buttons: stable names + `aria-pressed` (ToggleButton); End is a plain button | V1, V2 | done (group 5) |
+| 5 | Unavailable voice controls: `aria-disabled` + tooltip + inline reason on press | V3 | done (group 5) |
+| 5 | Read-aloud in a message action row at target size; card near it, focus to Download | V4, V5 | V4: 32 / 44 px done (group 5); not doing: a hover-only action row (it would hide read-aloud from touch and keyboard users until focus). V5 not doing: the card renders where the chat's cards render; Not now returns focus to the button (S9) |
+| 5 | Shared pressed/busy/disabled looks from state tokens; keep Start↔End focus hand-over | V6, V7, V8 | done (group 5) |
+| 5 | Quote button while closed (opens at peek), placed off the selection, 32 px; chip ellipsis + tooltip | V-Q1, V-Q2, V-Q3 | 32 px done (group 5). Not doing: V-Q1 (opening the panel from a closed chat drops the selection), V-Q2's placement (`placeQuoteButton` is public and its positions are tested), V-Q3 (a chip is not focusable: it clamps with an ellipsis and screen readers read it all) |
+| 5 | Hover rules inside `@media (hover: hover)` (quote remove, resize) | V-Q5 | done (groups 3, 5, 6) |
+| 6 catalog | Answered state: note only, no disabled `aria-pressed` buttons | K1 | done (group 6) |
+| 6 | Table scroll region focusable and named | K2 | done (group 6) |
+| 6 | Optional answer-on-pick for single `ask_choice` | K3 | done (group 6) |
+| 6 | `dir="auto"` on titles, labels, cells, values, notice text | K4 | done (group 6) |
+| 6 | Notice as Alert with an icon per tone; RadioGroup/CheckboxGroup indicators; Field required marker; pending spinner | K5–K8 | done (group 6) |
+| 6 | `.wa-chat__ui-item-button:hover` inside `@media (hover: hover)` | V-Q5 | done (groups 3, 5, 6) |
+| 7 DGA preset | Nothing from this review beyond the state tokens below | — | — |
 
 ## Fixes that need a new theme token or message string
 

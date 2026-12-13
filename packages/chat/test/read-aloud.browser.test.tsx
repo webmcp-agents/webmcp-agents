@@ -198,6 +198,26 @@ describe("read-aloud", () => {
     await until(() => speaker.spoken.length === 1);
   });
 
+  it("the offer says its size once, and Not now closes it with focus back on the button (UX review S9)", async () => {
+    const speaker = mockSpeaker({ status: { state: "needs-download", bytes: 398_600_000 } });
+    const chat = await renderChat({ adapter: mockAdapter([text("Hello.")]), props: { speaker } });
+    await ask(chat, "hi", 1);
+    await until(() => buttons(chat).length === 1);
+    buttons(chat)[0]!.focus();
+    await userEvent.keyboard("{Enter}");
+    await until(() => chat.part("downloadCard") !== null);
+    const card = chat.part("downloadCard")!;
+    const size = card.querySelector('[data-wa-part="downloadTitle"]')!.textContent!.match(/\d[\d.,]*\s*MB/)?.[0];
+    expect(size).toBeDefined();
+    expect(card.textContent!.split(size!).length - 1).toBe(1);
+    const notNow = card.querySelector<HTMLElement>('[data-action="dismiss"]')!;
+    expect(notNow.textContent).toBe("Not now");
+    await userEvent.click(notNow);
+    await until(() => chat.part("downloadCard") === null, 2000, "the card gone");
+    await until(() => document.activeElement === buttons(chat)[0], 2000, "focus back on Read aloud");
+    expect(speaker.prepares).toBe(0);
+  });
+
   it("a voice already on the device loads without asking, worded as loading (R-TTS-6)", async () => {
     const speaker = mockSpeaker({
       status: { state: "needs-download", bytes: 398_600_000 },

@@ -1,5 +1,4 @@
-
-import { cva, } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 
 /** The badge classes: `default`, `secondary`, `destructive`, `outline`. */
 export const badgeVariants = cva(

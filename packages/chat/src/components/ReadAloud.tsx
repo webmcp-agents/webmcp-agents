@@ -87,6 +87,7 @@ export function ReadAloudDownload({ read }: { read: ReadAloudControls }) {
       bytes={bytes}
       onDownload={start}
       onCancel={cancel}
+      onDismiss={cancel}
       title={t("voice.read.offer", { size: size ? t.format.bytes(size) : "" })}
       privacy={t("voice.read.privacy")}
     />
