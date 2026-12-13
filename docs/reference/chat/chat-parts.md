@@ -43,16 +43,16 @@ kept, so selectors written for 0.4.0 still match).
 |---|---|---|---|
 | `root` | the host `<div>` | | `dir`, `lang`, `data-position`, `data-layout`, `data-theme` (from `colorScheme`). |
 | `launcher` | `<button>` | | `data-open`, `data-busy` while a run streams, `aria-expanded`. |
-| `panel` | `<div role="dialog">` | | `data-state` (`open` / `closed`), `data-open`, `data-busy`. |
-| `resizer` | `<div role="separator">` | | The docked panel's inner edge. |
-| `header`, `title`, `newChat`, `close` | | | The header and its buttons. |
-| `adapterSwitcher`, `adapterOption`, `adapterDot` | radio group | | `data-state` on an option and its dot: `ready`, `pending`, `off`. |
-| `modelPicker`, `modelLabel`, `modelSelect`, `modelOption`, `modelMeta` | | | The model picker. |
+| `panel` | `<div role="dialog">`, or `<aside>` when docked | | `data-state` (`open` / `closed`), `data-open`, `data-busy`. Docked beside the page it is a landmark (`complementary`), not a dialog. |
+| `resizer` | `<div role="separator">` | | The docked panel's inner edge: focusable, `aria-valuenow` in pixels, `aria-valuetext` as a share of the window. Comes after the header in tab order. |
+| `header`, `title`, `newChat`, `close` | | | The header and its icon buttons (each with a tooltip). New chat puts the focus in the message box. |
+| `adapterSwitcher`, `adapterOption`, `adapterDot` | `<div role="radiogroup">`, `<label>` | | `data-state` on an option and its dot: `ready`, `pending`, `off`. Each option holds a native radio input: one tab stop, arrow keys in the reading direction. Why an option is off is a line of text under the group. |
+| `modelPicker`, `modelLabel`, `modelSelect`, `modelOption`, `modelMeta` | | | The model picker: a listbox select. `modelSelect` is its trigger `<button>`, each `modelOption` a `role="option"` in its popover, `modelMeta` the chosen model's brief (the picker's description). |
 | `empty`, `emptyTitle`, `emptyHint` | | | The empty conversation. |
 | `suggestions`, `suggestionItem`, `suggestion` | `<ul>`, `<li>`, `<button>` | | Starter prompts. |
 | `scroll`, `messages` | `<div>`, `<div role="log">` | | The conversation; `data-busy` on `messages` during a run. |
-| `message`, `messageBody` | | | `data-role` (`user` / `assistant`), `data-confirming` while its restore asks. |
-| `bubble`, `text` | | | A message's text; `text` is one paragraph. |
+| `message`, `messageBody` | | | `data-role` (`user` / `assistant`), `data-confirming` while its restore asks. Each message starts with a visually hidden "You said" or "Assistant said" (`conversation.youSaid`, `conversation.assistantSaid`). |
+| `bubble`, `text` | | | A message's text; `text` is one paragraph, `dir="auto"`. |
 | `reasoning` | | | Only with a `Reasoning` component of yours. |
 | `toolCard` | | | `data-state`: `running`, `awaiting-confirmation`, `done`, `error`, `cancelled` (and the 0.4.0 `data-status`); `data-agent` for a sub-agent. |
 | `toolHead`, `toolName`, `toolState`, `toolInput`, `toolOutput` | | | Inside a card; `toolState` carries `data-state` too. |
@@ -67,15 +67,15 @@ kept, so selectors written for 0.4.0 still match).
 | `uiTableScroll`, `uiTable`, `uiTableHead`, `uiTableBody`, `uiRow`, `uiHeader`, `uiCell` | | | `show_table` (`data-align` on a header and its cells). |
 | `uiDetails`, `uiDetail`, `uiTerm`, `uiValue` | `<dl>` | | Label and value pairs (`show_details`, a card's facts). |
 | `uiNotice` | | | `show_notice`; `data-tone`: `info`, `success`, `warning`, `error`. |
-| `working`, `workingDot`, `workingLabel` | | | The "working" indicator (`role="status"`). |
-| `jumpToLatest` | `<button>` | | Shown when you scrolled up and something new arrived. |
+| `working`, `workingSpinner`, `workingDot`, `workingLabel` | | | The "working" indicator (`role="status"`): a spinner and its label. Replace it with `components.Working`. |
+| `jumpToLatest` | `<button>` | | Shown when you scrolled up and something new arrived, or you are more than a screen from the end. Pressing it puts the focus on the conversation. Replace it with `components.JumpButton`. |
 | `restore`, `restoreAsk`, `restoreActions`, `restoreConfirm`, `restoreCancel` | | | Restore to before a message; `data-state` on `restore`: `idle` / `confirming`. |
 | `restored` | `<p role="status">` | | The note after a restore. |
 | `downloadCard`, `downloadTitle`, `downloadText`, `downloadMeta`, `downloadActions`, `downloadButton` | | | The on-device model; `data-state` on the card (`needs-download`, `downloading`, `loading`, `error`), `data-action` on a button. |
-| `progress`, `progressBar` | `<div role="progressbar">`, `<span>` | | Download or load progress. |
+| `progress`, `progressBar` | `<div role="progressbar">`, `<span>` | | Download or load progress, with its value in words (`aria-valuetext`). |
 | `error`, `errorText`, `errorDetail`, `retry` | `<div role="alert">`, `<p>` | | The last run's failure; `data-state` is its [code](./chat-error-codes.md). `errorDetail` is the server's explanation under the text (a development server only), selectable. |
-| `composer`, `field`, `input`, `send`, `stop`, `status` | | | The message box; `data-busy` on `composer`; `status` says why it is disabled. |
-| `announcer` | `<p aria-live="polite">` | | Screen-reader announcements (a tool waiting for you). |
+| `composer`, `field`, `input`, `send`, `stop`, `status` | | | The message box; `data-busy` on `composer`; `status` says why it cannot send. While the chat is not ready, `input` is read-only and `aria-disabled` (never `disabled`, so it can still be reached to hear why) and the reason is its placeholder; `send` is `aria-disabled` while there is nothing to send. |
+| `announcer` | `<p aria-live="polite">` | | The chat's one live region: a tool waiting for you, the finished reply once (not each streamed word), read-aloud starting and stopping. The conversation itself is not a live region. |
 | `icon` | `<svg>` | | `data-icon` is its name. The drawing inside belongs to the icon. |
 | `mic`, `micButton`, `micLevel`, `micStatus` | `<span>`, `<button>`, `<span>`, `<span role="alert">` | | Dictation: the wrapper and the button (`data-state`: `idle`, `preparing`, `listening`, `stopping`; `aria-pressed`), the level ring (`--wa-chat-mic-level`, 0–1), and why a press failed. |
 | `voice`, `voiceButton`, `voiceLevel`, `voiceWave`, `voiceState`, `voiceMute`, `voiceStatus` | `<span>`, `<button>`, `<span>`, `<span>`, `<span>`, `<button>`, `<span role="alert">` | | Voice mode: the wrapper (`data-state`, `data-muted`; `data-active` while a session runs, when it fills the composer's row in place of the message box), the button (Start; while a session runs, End at the row's end; `data-state`: `idle`, `connecting`, `listening`, `thinking`, `speaking`; `aria-pressed`), the level (`--wa-chat-mic-level`, 0–1: the ring on Start; while a session runs, the orb, `data-level` when it follows a level: the person's voice while listening, the agent's while it speaks), the orb's five wave bars (`--wa-chat-wave-i`), the state in words, mute (`aria-pressed`), and why the last session ended. |

@@ -153,7 +153,14 @@ export const en: ChatMessages = {
     waitingForYou: "Waiting for you: {tool}. Confirm on the page to continue.",
     waitingToConfirm: "Waiting for you: {tool}. Confirm or decline here or on the page.",
   },
-  conversation: { label: "Conversation", working: "The assistant is working", jumpToLatest: "Jump to latest", workingLabel: "Working…" },
+  conversation: {
+    label: "Conversation",
+    working: "The assistant is working",
+    jumpToLatest: "Jump to latest",
+    workingLabel: "Working…",
+    youSaid: "You said",
+    assistantSaid: "Assistant said",
+  },
   status: {
     connecting: "Connecting to the assistant…",
     needsDownload: "Download the model to start.",

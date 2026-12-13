@@ -111,6 +111,7 @@ export function ComposerView({
   stop,
   onKeyDown,
   busy,
+  awaitingAnswer,
   unavailable,
   canSend,
   showStop,
@@ -125,7 +126,8 @@ export function ComposerView({
   const input = part("input");
   const stopPart = part("stop", "wa-chat__send");
   const sendPart = part("send", "wa-chat__send");
-  const mainButton = "wa:size-input-min wa:rounded-pill";
+  const mainButton =
+    "wa:size-input-min wa:rounded-pill wa:aria-disabled:cursor-not-allowed wa:aria-disabled:bg-disabled wa:aria-disabled:text-disabled-foreground wa:aria-disabled:data-hovered:bg-disabled wa:aria-disabled:data-pressed:bg-disabled";
 
   return (
     <form {...part("composer", "wa-chat__composer")} data-busy={busy || undefined} onSubmit={send}>
@@ -155,10 +157,13 @@ export function ComposerView({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={t("composer.placeholder")}
+          // not ready: still focusable (a disabled box can't be reached to hear why), the reason as its placeholder and
+          // description (UX review S8); a waiting question says so (C2)
+          placeholder={unavailable ?? t(awaitingAnswer ? "composer.placeholderAnswer" : "composer.placeholder")}
           aria-label={t("composer.label")}
           aria-describedby={unavailable ? hintId : undefined}
-          disabled={!!unavailable}
+          aria-disabled={unavailable ? true : undefined}
+          readOnly={!!unavailable}
         />
         {!talking && mic}
         {showVoice && voice}
@@ -180,7 +185,9 @@ export function ComposerView({
               variant="default"
               type="submit"
               aria-label={t("composer.send")}
-              isDisabled={!canSend}
+              // never `disabled`: Stop turns into this same button when a run ends, and a disabled button drops the
+              // focus to <body> (UX review M4); `send` ignores a press it cannot act on
+              aria-disabled={canSend ? undefined : true}
             >
               <Icon name="send" />
             </InputGroupButton>

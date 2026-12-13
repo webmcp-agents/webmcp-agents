@@ -58,7 +58,7 @@ const adapters = [
 | `ui` | `ChatCatalog` | — | Components the model may show in the thread: questions the person answers there and cards, lists, tables, notices ([the UI catalog](./chat-ui-catalog.md), or a subset, plus your own from [`defineChatComponent`](./define-chat-component.md)). Each is offered to the model as a tool, through the agent's `tools` filter; a page tool with the same name wins. Without it, nothing is offered. See [Show UI in the chat](../../more/chat-ui-components.mdx). |
 | `transcriber` | `Transcriber` | — | Dictation: a microphone button in the composer puts the person's speech in the message box, at the caret, for them to send ([`createLocalTranscriber`](../voice/create-local-transcriber.md), [`createBrowserTranscriber`](../voice/create-browser-transcriber.md), [`createCloudTranscriber`](../voice/create-cloud-transcriber.md), or your own). The microphone is asked for only on the press. See [Voice input](../../more/voice-input.mdx). |
 | `speaker` | `Speaker` | — | Read-aloud: a speaker button on each finished reply reads its text aloud, one reply at a time, only when the person presses it; a second press, another reply's press, sending, a new conversation or closing stops it ([`createLocalSpeaker`](../voice/create-local-speaker.md), [`createCloudSpeaker`](../voice/create-cloud-speaker.md), or your own with `createPlayback`). See [Read replies aloud](../../more/read-aloud.mdx). |
-| `voice` | `VoiceEngine` | — | Voice mode: a voice button beside Send; the person talks with the agent and hears the replies while the page's tools run as for a typed message (cards, the confirm gate). Both sides' words are the conversation. [`createCascadeVoice`](../voice/create-cascade-voice.md) (a transcriber, this chat's agent, a speaker), [`createRealtimeVoice`](../voice/create-realtime-voice.md), or your own. The microphone is asked for only on the press; starting it stops dictation and read-aloud, which are not offered until it ends; Escape, the button again and closing the chat end it. See [Voice mode](../../more/voice-mode.mdx). |
+| `voice` | `VoiceEngine` | — | Voice mode: a voice button beside Send (not while the adapter is unavailable); the person talks with the agent and hears the replies while the page's tools run as for a typed message (cards, the confirm gate). Both sides' words are the conversation. [`createCascadeVoice`](../voice/create-cascade-voice.md) (a transcriber, this chat's agent, a speaker), [`createRealtimeVoice`](../voice/create-realtime-voice.md), or your own. The microphone is asked for only on the press; starting it stops dictation and read-aloud, which are not offered until it ends; Escape, the button again and closing the chat end it. See [Voice mode](../../more/voice-mode.mdx). |
 | `voiceLanguage` | `string` | the chat's `locale` | The language dictation recognises, and read-aloud and voice mode speak (BCP 47). |
 | `textSelection` | `boolean \| TextSelectionOptions` | off | Let the person quote text they select on the page: a "Quote in chat" button at the end of the selection, `Alt+Shift+Q` (`{ shortcut }` changes it, `false` turns it off), chips above the message box, the passages marked on the page. Off: no listener at all. Sensitive fields, the chat itself and `[data-agent-no-quote]` are never quotable; off while voice mode runs. See [Quote the page](../../more/text-selection.mdx). |
 | `unstyled` | `boolean` | `false` | No library styling: no `wa-chat*` class and no theme variable; only the `data-wa-part` hooks, your classes and styles, and every role, label and key binding. Do not import `chat.css` then. |
@@ -79,7 +79,9 @@ element inside carries `data-wa-part` and its state as data attributes ([Chat pa
 
 - **Docked** (default): the open panel sits on the `position` side, full height, and the page gets a body margin so
   the agent never works under the chat. Drag the inner edge, or focus it and use the arrow keys (Shift for bigger
-  steps, Home and End for min and max), to resize. The width runs from 320 px up to the window minus 360 px (at most
+  steps, Home and End for min and max), to resize. The edge comes after the header in tab order and reads its width
+  as a share of the window. A docked panel is a landmark (`<aside>`, `complementary`); floating or as a sheet it is a
+  non-modal dialog. The width runs from 320 px up to the window minus 360 px (at most
   720 px), starts at 380 px, and is remembered in localStorage.
 - While docked, `<html>` gets `data-wa-chat-dock="left|right"` and `--wa-chat-inset-left` / `--wa-chat-inset-right`.
 - While open as a bottom sheet (narrow screens), `<html>` gets `--wa-chat-inset-bottom`: the room from the viewport's bottom to the composer's top, so other fixed UI (the devtools launcher does) can keep clear of the composer.
@@ -142,6 +144,14 @@ A worked example, with the cursor: [Style the cursor and the chat](/build/style-
   Works while a run is streaming (it stops first); a message sent while the page is being restored stays in the
   composer.
 - Escape closes the panel and returns focus to the launcher.
+- The chat has one live region (`announcer`): a parked tool, the finished reply once (never each streamed word), and
+  read-aloud starting and stopping. The conversation is a focusable `role="log"` that is not live itself.
+- New chat and Try again put the focus in the message box; "Jump to latest" puts it on the conversation; the download
+  card's Download moves it to Cancel, and Cancel back to Download.
+- While the adapter is not ready, the message box stays focusable (read-only, `aria-disabled`) with the reason as its
+  placeholder, and `voice` is not offered.
+- `components.AdapterSwitcher`, `Working`, `JumpButton` and `ResizeHandle` replace those parts and get the same state
+  the built-in ones use ([`ChatComponents`](./chat-components.md)).
 
 ## See also
 
