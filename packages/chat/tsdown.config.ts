@@ -32,7 +32,6 @@ export default defineConfig({
       /^@react-types\//,
       /^@internationalized\//,
       /^@swc\/helpers(\/|$)/,
-      /^@shadcn\/react(\/|$)/,
       /^class-variance-authority(\/|$)/,
       /^tailwind-merge(\/|$)/,
       /^clsx(\/|$)/,
