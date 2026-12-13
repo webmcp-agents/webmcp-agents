@@ -19,7 +19,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import type { WebAgent } from "../agent";
+import { isDelegateTool, type WebAgent } from "../agent";
 import type { ChatContextValue } from "../customize/context";
 import { chatErrorCode } from "../customize/errors";
 import { isSchemedTheme, schemedThemeCss, themeToCssVars } from "../customize/theme";
@@ -29,6 +29,7 @@ import type { TextSelectionOptions } from "../selection/types";
 import { useTextSelection } from "../selection/use-text-selection";
 import type { ChatRestoreSnapshots } from "../session/restore-snapshot";
 import { type AgentChat as AgentChatState, useAgentChat } from "../session/use-agent-chat";
+import { findParked, stepName, type ToolPart, toolLabel } from "../lib/tool-step";
 import type { AdapterStatus, AgentAdapter, AgentMessage, Speaker, Transcriber, VoiceEngine } from "../types";
 import type { ChatCatalog } from "../ui/types";
 import { AUTO_LANGUAGE } from "../voice/language";
@@ -506,11 +507,24 @@ export function useChatShell({
     const kind = readAloud.announcement?.kind;
     if (kind) setSaid(t(kind === "started" ? "voice.read.started" : "voice.read.stopped"));
   }, [readAloud.announcement, t]);
-  // a tool parked on the page for the person's click: said once (the card changes in place), with Confirm and Decline
-  // offered here too when core's confirm gate is the one waiting. It wins while it waits.
-  const parked = last?.parts.find((p) => p.type === "tool" && p.state === "awaiting-confirmation");
-  const parkedText =
-    parked?.type === "tool" ? t(parked.confirm ? "live.waitingToConfirm" : "live.waitingForYou", { tool: parked.name }) : "";
+  // a sub-agent's run starting and ending, said once each (UX review T13): its row changes in place, unannounced
+  const delegates = useRef(new Map<string, ToolPart["state"]>());
+  useEffect(() => {
+    for (const p of last?.parts ?? []) {
+      if (p.type !== "tool" || !isDelegateTool(p.name)) continue;
+      const before = delegates.current.get(p.id);
+      delegates.current.set(p.id, p.state);
+      if (before === p.state) continue;
+      const agent = { agent: stepName(p, t) };
+      if (before === undefined && p.state === "running") setSaid(t("subagent.working", agent));
+      else if (before !== undefined && p.state === "done") setSaid(t("subagent.finished", agent));
+    }
+  }, [last, t]);
+  // a tool parked on the page for the person's click, at any depth (a sub-agent's call too, UX review T2): said once
+  // by its label (the row changes in place), with Confirm and Decline offered here too when core's confirm gate is
+  // the one waiting. It wins while it waits.
+  const parked = findParked(last?.parts);
+  const parkedText = parked ? t(parked.confirm ? "live.waitingToConfirm" : "live.waitingForYou", { tool: toolLabel(parked.name) }) : "";
 
   /** `false` while a restore is under way: the session won't send, so the composer keeps the text (merged after). */
   function send(text: string): boolean {

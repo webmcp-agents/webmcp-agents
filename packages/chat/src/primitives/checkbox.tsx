@@ -42,6 +42,9 @@ export function Checkbox({ className, children, ...props }: Omit<CheckboxProps, 
 }
 
 /** A group of checkboxes with one label: `value` (the checked values) + `onChange`. Each checkbox needs a `value`. */
-export function CheckboxGroup({ className, ...props }: Omit<CheckboxGroupProps, "className"> & { /** Extra classes. */ className?: string }) {
+export function CheckboxGroup({
+  className,
+  ...props
+}: Omit<CheckboxGroupProps, "className"> & { /** Extra classes. */ className?: string }) {
   return <CheckboxGroupPrimitive data-slot="checkbox-group" className={cn("wa:grid wa:w-full wa:gap-2", className)} {...props} />;
 }

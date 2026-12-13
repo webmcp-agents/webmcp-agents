@@ -123,16 +123,17 @@ export function ComposerView({
   const { t } = useChatContext();
   const part = usePart();
   const field = part("field", "wa-chat__field");
+  const status = part("status", "wa-chat__offline");
   const input = part("input");
   const stopPart = part("stop", "wa-chat__send");
   const sendPart = part("send", "wa-chat__send");
   const mainButton =
-    "wa:size-input-min wa:rounded-pill wa:aria-disabled:cursor-not-allowed wa:aria-disabled:bg-disabled wa:aria-disabled:text-disabled-foreground wa:aria-disabled:data-hovered:bg-disabled wa:aria-disabled:data-pressed:bg-disabled";
+    "wa:size-input-min wa:rounded-send wa:pointer-coarse:size-target-coarse wa:aria-disabled:cursor-not-allowed wa:aria-disabled:bg-disabled wa:aria-disabled:text-disabled-foreground wa:aria-disabled:data-hovered:bg-disabled wa:aria-disabled:data-pressed:bg-disabled";
 
   return (
     <form {...part("composer", "wa-chat__composer")} data-busy={busy || undefined} onSubmit={send}>
       {unavailable && (
-        <p id={hintId} {...part("status", "wa-chat__offline")}>
+        <p id={hintId} {...status} className={cn("wa:m-0 wa:text-small wa:text-muted-foreground", status.className)}>
           {unavailable}
         </p>
       )}
@@ -141,9 +142,10 @@ export function ComposerView({
       <InputGroup
         {...field}
         className={cn(
-          "wa:flex-row wa:items-end wa:gap-1 wa:p-1 wa:data-focus-within:field-ring wa:data-disabled:bg-muted",
+          "wa:flex-row wa:items-end wa:gap-1 wa:p-1 wa:data-disabled:bg-muted wa:data-voice-active:items-center",
           field.className,
         )}
+        focusRing
         isDisabled={!!unavailable}
         data-voice-primary={(showVoice && !talking) || undefined}
         data-voice-active={talking || undefined}

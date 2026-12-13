@@ -22,8 +22,8 @@ const wordless = (value: unknown): boolean => typeof value === "string" && !/\p{
 
 /** Values that are the same word in English, on purpose, by locale and key, with the reason. */
 const SAME_ON_PURPOSE: Record<string, Record<string, string>> = {
-  // "No" is Spanish for "no" (the answer under a yes/no form field)
-  es: { "ui.no": "No" },
+  // "No" is Spanish for "no" (the answer under a yes/no form field); "Error" is Spanish for "error" (a failed step)
+  es: { "ui.no": "No", "step.error": "Error" },
 };
 
 describe.each([

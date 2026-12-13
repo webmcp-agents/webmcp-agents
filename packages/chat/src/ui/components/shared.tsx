@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 import { SR_ONLY } from "../../customize/context";
 import { cn } from "../../primitives/cn";
+import { SR_ONLY_CLASS } from "../../primitives/sr-only";
 import { Spinner } from "../../primitives/spinner";
 import type { ChatComponentResult, ChatComponentState } from "../types";
 import { linkProps, type SafeUrl, safeUrl } from "../url";
@@ -167,10 +168,18 @@ export function SafeLink({
   const safe = safeUrl(url);
   if (!safe) return <>{children}</>;
   const link = part("uiLink", "wa-chat__ui-link");
+  const hint = part("uiHint", "wa-chat__sr", unstyled ? SR_ONLY : undefined);
   return (
-    <a {...link} className={cn(LINK_CLASS, className, link.className)} {...linkProps(safe)} href={safe.href} data-answer={answer} onClick={onClick}>
+    <a
+      {...link}
+      className={cn(LINK_CLASS, className, link.className)}
+      {...linkProps(safe)}
+      href={safe.href}
+      data-answer={answer}
+      onClick={onClick}
+    >
       {children}
-      {safe.external && <span {...part("uiHint", "wa-chat__sr", unstyled ? SR_ONLY : undefined)}>{` (${t("ui.opensInNewTab")})`}</span>}
+      {safe.external && <span {...hint} className={cn(SR_ONLY_CLASS, hint.className)}>{` (${t("ui.opensInNewTab")})`}</span>}
     </a>
   );
 }

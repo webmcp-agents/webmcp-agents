@@ -95,6 +95,11 @@ export interface ChatStateColors {
   linkPressed?: string;
   /** The focus ring's inner stroke, between the control and the ring, `size.focusRingGap` thick (0 by default). Default: transparent. */
   focusRingGap?: string;
+  /**
+   * A warning: the frame and title of a `show_notice` with `tone: "warning"`. Default: amber, `#b45309` in light
+   * (4.5:1 on white) and `#fbbf24` in dark.
+   */
+  warning?: string;
   /** Voice mode's End button. Default: `danger`. */
   voiceEnd?: string;
   /** The text and icon on End. Default: white. */
@@ -117,6 +122,11 @@ export interface ChatControlSizes {
   waveBar?: string;
   /** The widest a status line under a button grows. Default 256px. */
   statusMax?: string;
+  /**
+   * The least an icon button measures under a coarse pointer (`@media (pointer: coarse)`: touch), whatever its size
+   * with a mouse (WCAG 2.5.5 asks 44 px). Default 44px.
+   */
+  targetCoarse?: string;
 }
 
 /**
@@ -133,6 +143,8 @@ export interface ChatTheme {
   radius?: Group<(typeof THEME_GROUPS)["radius"]> & {
     /** The message box: a pill on one line, a rounded box as it grows. Default 24px. */
     composer?: string;
+    /** Send and Stop. Default: `pill` (round); DGA's preset squares them to its 4 px buttons. */
+    send?: string;
   };
   /**
    * Spacing: `gap` (the floating chat's distance from the edges), `pad` (the panel's padding), `padBubble`, a scale
@@ -148,6 +160,8 @@ export interface ChatTheme {
   motion?: Group<(typeof THEME_GROUPS)["motion"]> & {
     /** One swing of voice mode's wave when it has no level to follow. Default 0.9s. */
     durationWave?: string;
+    /** A field's border and focus underline changing (the message box). Default: `durationFast`. */
+    durationUnderline?: string;
   };
   /** The chat's stacking order. Default: just under the agent cursor (`calc(var(--agent-z) - 2)`). */
   z?: string;

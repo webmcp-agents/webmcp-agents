@@ -9,7 +9,7 @@
 
 /** Every voice toggle: the busy ring, the disabled look, and a 44 px hit area under a coarse pointer. */
 export const VOICE_BUTTON =
-  "wa:relative wa:rounded-pill wa:pointer-coarse:size-11 wa:aria-busy:animate-pulse wa:motion-reduce:animate-none wa:aria-disabled:cursor-not-allowed wa:aria-disabled:text-disabled-subtle-foreground wa:aria-disabled:data-hovered:bg-transparent";
+  "wa:relative wa:rounded-pill wa:pointer-coarse:size-target-coarse wa:aria-busy:animate-pulse wa:motion-reduce:animate-none wa:aria-disabled:cursor-not-allowed wa:aria-disabled:text-disabled-subtle-foreground wa:aria-disabled:data-hovered:bg-transparent";
 
 /** The microphone's pressed look (listening, finishing). */
 export const MIC_PRESSED = "wa:aria-pressed:bg-mic-active/12 wa:aria-pressed:text-mic-active";

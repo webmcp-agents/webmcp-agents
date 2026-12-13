@@ -61,7 +61,13 @@ function ShowTable(props: ChatComponentProps<ShowTableInput, never>) {
                 const p = part("uiCell");
                 return (
                   // biome-ignore lint/suspicious/noArrayIndexKey: fixed once shown
-                  <TableCell key={c} {...p} className={cn("wa:align-top", end(input.columns[c]?.align), p.className)} data-align={input.columns[c]?.align} dir="auto">
+                  <TableCell
+                    key={c}
+                    {...p}
+                    className={cn("wa:align-top", end(input.columns[c]?.align), p.className)}
+                    data-align={input.columns[c]?.align}
+                    dir="auto"
+                  >
                     {cell}
                   </TableCell>
                 );

@@ -11,6 +11,7 @@
 | `--wa-chat-color-accent-ink` | `var(--agent-ink, #ffffff)` | `var(--wa-chat-bg)` | `--wa-chat-accent-ink` |
 | `--wa-chat-color-danger` | `#c62828` | `#ff8a80` | `--wa-chat-danger` |
 | `--wa-chat-color-success` | `#1b7f3b` | `#6fcf8f` | `--wa-chat-success` |
+| `--wa-chat-color-warning` | `var(--wa-chat--warning-default, #b45309)` |  |  |
 | `--wa-chat-color-user-bubble` | follows `--wa-chat-color-accent` |  |  |
 | `--wa-chat-color-user-bubble-ink` | follows `--wa-chat-color-accent-ink` |  |  |
 | `--wa-chat-color-assistant-bubble` | follows `--wa-chat-color-soft` |  |  |
@@ -30,28 +31,17 @@
 | `--wa-chat-color-voice-end` | follows `--wa-chat-color-danger` |  |  |
 | `--wa-chat-color-voice-end-ink` | `#fff` |  |  |
 | `--wa-chat-color-quote-highlight` | `Mark` |  |  |
-| `--wa-chat-color-primary-hover` | `color-mix(in srgb, var(--wa-chat--color-accent) 88%, var(--wa-chat--color-fg))` |  |  |
-| `--wa-chat-color-primary-pressed` | `color-mix(in srgb, var(--wa-chat--color-accent) 80%, var(--wa-chat--color-fg))` |  |  |
 | `--wa-chat-color-primary-selected` | follows `--wa-chat-color-primary-pressed` |  |  |
 | `--wa-chat-color-neutral-ink` | follows `--wa-chat-color-fg` |  |  |
-| `--wa-chat-color-neutral-hover` | `color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))` |  |  |
-| `--wa-chat-color-neutral-pressed` | `color-mix(in srgb, var(--wa-chat--color-soft) 88%, var(--wa-chat--color-fg))` |  |  |
 | `--wa-chat-color-neutral-selected` | follows `--wa-chat-color-neutral-pressed` |  |  |
 | `--wa-chat-color-subtle-ink` | follows `--wa-chat-color-muted` |  |  |
 | `--wa-chat-color-subtle-hover` | follows `--wa-chat-color-soft` |  |  |
-| `--wa-chat-color-subtle-pressed` | `color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))` |  |  |
 | `--wa-chat-color-subtle-selected` | follows `--wa-chat-color-soft` |  |  |
 | `--wa-chat-color-outline-ink` | follows `--wa-chat-color-fg` |  |  |
 | `--wa-chat-color-outline-hover` | follows `--wa-chat-color-soft` |  |  |
-| `--wa-chat-color-outline-pressed` | `color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))` |  |  |
 | `--wa-chat-color-outline-selected` | follows `--wa-chat-color-soft` |  |  |
 | `--wa-chat-color-danger-ink` | follows `--wa-chat-color-bg` |  |  |
-| `--wa-chat-color-danger-hover` | `color-mix(in srgb, var(--wa-chat--color-danger) 88%, var(--wa-chat--color-fg))` |  |  |
-| `--wa-chat-color-danger-pressed` | `color-mix(in srgb, var(--wa-chat--color-danger) 80%, var(--wa-chat--color-fg))` |  |  |
 | `--wa-chat-color-danger-selected` | follows `--wa-chat-color-danger-pressed` |  |  |
-| `--wa-chat-color-disabled-bg` | `color-mix(in srgb, var(--wa-chat--color-accent) 40%, var(--wa-chat--color-bg))` |  |  |
-| `--wa-chat-color-disabled-ink` | `color-mix(in srgb, var(--wa-chat--color-accent-ink) 40%, var(--wa-chat--color-bg))` |  |  |
-| `--wa-chat-color-disabled-ink-subtle` | `color-mix(in srgb, var(--wa-chat--color-muted) 40%, var(--wa-chat--color-bg))` |  |  |
 | `--wa-chat-color-disabled-line` | `color-mix(in srgb, var(--wa-chat--color-line) 40%, transparent)` |  |  |
 | `--wa-chat-color-input-line-hover` | follows `--wa-chat-color-input-line` |  |  |
 | `--wa-chat-color-input-line-focus` | follows `--wa-chat-color-focus-ring` |  |  |
@@ -79,6 +69,7 @@
 | `--wa-chat-radius-control` | `max(0px, calc(var(--wa-chat-radius-panel, 14px) - 6px))` |  |  |
 | `--wa-chat-radius-launcher` | `999px` |  |  |
 | `--wa-chat-radius-pill` | `999px` |  |  |
+| `--wa-chat-radius-send` | follows `--wa-chat-radius-pill` |  |  |
 | `--wa-chat-radius-composer` | `24px` |  |  |
 | `--wa-chat-space-gap` | `20px` |  | `--wa-chat-gap` |
 | `--wa-chat-space-pad` | `16px` |  |  |
@@ -101,6 +92,7 @@
 | `--wa-chat-size-button` | `36px` |  |  |
 | `--wa-chat-size-control` | `32px` |  |  |
 | `--wa-chat-size-target` | `24px` |  |  |
+| `--wa-chat-size-target-coarse` | `44px` |  |  |
 | `--wa-chat-size-input-min-height` | `40px` |  |  |
 | `--wa-chat-size-input-max-height` | `calc(6lh + 18px)` |  |  |
 | `--wa-chat-size-bubble-max` | `88%` |  |  |
@@ -128,6 +120,7 @@
 | `--wa-chat-motion-ease` | `var(--agent-ease-out, cubic-bezier(0.22, 1, 0.36, 1))` |  | `--wa-chat-ease` |
 | `--wa-chat-motion-duration` | `0.18s` |  |  |
 | `--wa-chat-motion-duration-fast` | `0.15s` |  |  |
+| `--wa-chat-motion-duration-underline` | follows `--wa-chat-motion-duration-fast` |  |  |
 | `--wa-chat-motion-duration-wave` | `0.9s` |  |  |
 | `--wa-chat-motion-duration-slow` | `0.3s` |  |  |
 | `--wa-chat-motion-duration-fade` | `120ms` |  |  |

@@ -1,0 +1,224 @@
+/* @webmcp-agents/chat: the shell's layout, hand-written (design D5). What utilities cannot say well lives here: the
+   launcher's pulse, the panel's enter and exit (`@starting-style`, `display` transitions), the docked panel and its
+   resize handle, the phone sheet, the composer's safe-area padding, and the forced-colours rules of the trace.
+   scripts/build-css.mjs writes dist/chat.css as tokens.css, then this file, then the compiled utilities.
+
+   Rules select by part (`[data-wa-part]`, which every part writes, `unstyled` or not) under the chat's root.
+   `:where(.wa-chat)` keeps each rule at the weight the 0.4.0 class of each part had (one class), so an app's own
+   class from `classNames` or a utility still wins as before; an `unstyled` chat has no `.wa-chat` root, so none of
+   this applies to it. Tokens only: every value is a `--wa-chat--*` variable or a keyword. */
+
+/* ---------- launcher ---------- */
+:where(.wa-chat) [data-wa-part="launcher"] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--wa-chat--size-launcher);
+  block-size: var(--wa-chat--size-launcher);
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: var(--wa-chat--radius-launcher);
+  background: var(--wa-chat--color-accent);
+  color: var(--wa-chat--color-accent-ink);
+  box-shadow: var(--wa-chat--shadow-launcher);
+  cursor: pointer;
+  transition: transform var(--wa-chat--motion-duration-fast) var(--wa-chat--motion-ease);
+}
+.wa-chat[data-position="bottom-left"] [data-wa-part="launcher"] {
+  margin-inline-start: 0;
+}
+:where(.wa-chat) [data-wa-part="launcher"]:active {
+  transform: scale(0.96);
+}
+:where(.wa-chat) [data-wa-part="launcher"][data-busy]::after {
+  content: "";
+  position: absolute;
+  inline-size: var(--wa-chat--size-launcher);
+  block-size: var(--wa-chat--size-launcher);
+  border-radius: var(--wa-chat--radius-launcher);
+  box-shadow: 0 0 0 0 var(--wa-chat--color-accent);
+  animation: wa-chat-pulse var(--wa-chat--motion-duration-pulse) var(--wa-chat--motion-ease) infinite;
+  pointer-events: none;
+}
+
+/* ---------- panel: a pop-over in the corner (floating), fading and rising in ---------- */
+:where(.wa-chat) [data-wa-part="panel"] {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(var(--wa-chat--size-width), calc(100vw - 2 * var(--wa-chat--space-gap)));
+  block-size: min(var(--wa-chat--size-max-height), calc(100dvh - var(--wa-chat--size-viewport-gap)));
+  margin-block-end: var(--wa-chat--space-xl);
+  border: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
+  border-radius: var(--wa-chat--radius-panel);
+  background: var(--wa-chat--color-bg);
+  box-shadow: var(--wa-chat--shadow-panel);
+  overflow: hidden;
+  transform-origin: bottom var(--wa-chat--x-end);
+  transition:
+    opacity var(--wa-chat--motion-duration) var(--wa-chat--motion-ease),
+    transform var(--wa-chat--motion-duration) var(--wa-chat--motion-ease),
+    display var(--wa-chat--motion-duration) allow-discrete;
+}
+.wa-chat[data-position="bottom-left"] [data-wa-part="panel"] {
+  transform-origin: bottom var(--wa-chat--x-start);
+}
+:where(.wa-chat) [data-wa-part="panel"][hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(var(--wa-chat--motion-offset)) scale(0.98);
+}
+@starting-style {
+  :where(.wa-chat) [data-wa-part="panel"]:not([hidden]) {
+    opacity: 0;
+    transform: translateY(var(--wa-chat--motion-offset)) scale(0.98);
+  }
+}
+
+/* ---------- docked: beside the page, full height, resizable (the page-level rules that make room are in tokens.css).
+   Phones keep the bottom sheet. ---------- */
+@media (min-width: 640px) {
+  /* the panel has its own close button */
+  .wa-chat[data-layout="docked"] [data-wa-part="panel"]:not([hidden]) + [data-wa-part="launcher"] {
+    display: none;
+  }
+  .wa-chat[data-layout="docked"] [data-wa-part="panel"] {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: auto 0;
+    inline-size: var(--wa-chat-width, var(--wa-chat--size-dock-width));
+    block-size: 100dvh;
+    margin: 0;
+    border-width: 0;
+    border-inline-start-width: var(--wa-chat--size-border);
+    border-radius: 0;
+    box-shadow: none;
+    transform-origin: var(--wa-chat--x-end) center;
+  }
+  .wa-chat[data-layout="docked"][data-position="bottom-left"] [data-wa-part="panel"] {
+    inset-inline: 0 auto;
+    border-inline-start-width: 0;
+    border-inline-end-width: var(--wa-chat--size-border);
+    transform-origin: var(--wa-chat--x-start) center;
+  }
+  .wa-chat[data-layout="docked"] [data-wa-part="panel"][hidden] {
+    transform: translateX(calc(var(--wa-chat--motion-slide) * var(--wa-chat--dir)));
+  }
+  @starting-style {
+    .wa-chat[data-layout="docked"] [data-wa-part="panel"]:not([hidden]) {
+      transform: translateX(calc(var(--wa-chat--motion-slide) * var(--wa-chat--dir)));
+    }
+  }
+  .wa-chat[data-layout="docked"][data-position="bottom-left"] [data-wa-part="panel"][hidden] {
+    transform: translateX(calc(var(--wa-chat--motion-slide) * var(--wa-chat--dir) * -1));
+  }
+  @starting-style {
+    .wa-chat[data-layout="docked"][data-position="bottom-left"] [data-wa-part="panel"]:not([hidden]) {
+      transform: translateX(calc(var(--wa-chat--motion-slide) * var(--wa-chat--dir) * -1));
+    }
+  }
+
+  /* the resize handle: a strip on the panel's inner edge, with a line that shows on hover, focus and while dragging */
+  :where(.wa-chat) [data-wa-part="resizer"] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--wa-chat--size-handle) / -2);
+    z-index: var(--wa-chat--z-handle);
+    inline-size: var(--wa-chat--size-handle);
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .wa-chat[data-position="bottom-left"] [data-wa-part="resizer"] {
+    inset-inline: auto calc(var(--wa-chat--size-handle) / -2);
+  }
+  :where(.wa-chat) [data-wa-part="resizer"]::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc((var(--wa-chat--size-handle) - var(--wa-chat--size-focus-ring)) / 2);
+    border-radius: var(--wa-chat--radius-pill);
+    background: var(--wa-chat--color-accent);
+    opacity: 0;
+    transition: opacity var(--wa-chat--motion-duration-fast) var(--wa-chat--motion-ease);
+  }
+  /* hover only with a real pointer that can hover: a tap leaves no line behind (UX review V-Q5) */
+  @media (hover: hover) {
+    :where(.wa-chat) [data-wa-part="resizer"]:hover::after {
+      opacity: 0.5;
+    }
+  }
+  :where(.wa-chat) [data-wa-part="resizer"]:focus-visible::after,
+  html[data-wa-chat-resizing] :where(.wa-chat) [data-wa-part="resizer"]::after {
+    opacity: 0.5;
+  }
+  :where(.wa-chat) [data-wa-part="resizer"]:focus-visible {
+    outline: none;
+  }
+}
+
+/* ---------- composer: its frame above the safe area (the pill, the text box and Send are utilities) ---------- */
+:where(.wa-chat) [data-wa-part="composer"] {
+  display: grid;
+  gap: var(--wa-chat--space-sm);
+  padding-block: var(--wa-chat--space-lg) calc(var(--wa-chat--space-xl) + env(safe-area-inset-bottom));
+  padding-inline: var(--wa-chat--space-xl);
+  border-block-start: var(--wa-chat--size-border) solid var(--wa-chat--color-line);
+}
+
+/* ---------- phones: a bottom sheet ---------- */
+@media (max-width: 639px) {
+  .wa-chat {
+    --wa-chat-gap: 16px;
+  }
+  :where(.wa-chat) [data-wa-part="panel"]:not([hidden]) {
+    position: fixed;
+    inset-block: auto 0;
+    inset-inline: 0;
+    inline-size: 100%;
+    block-size: var(--wa-chat--size-sheet-height);
+    margin: 0;
+    border-radius: 0;
+    border-start-start-radius: var(--wa-chat--radius-panel);
+    border-start-end-radius: var(--wa-chat--radius-panel);
+    transform-origin: bottom center;
+  }
+  /* the sheet has its own close button; the launcher would sit on the composer */
+  :where(.wa-chat) [data-wa-part="panel"]:not([hidden]) + [data-wa-part="launcher"] {
+    display: none;
+  }
+}
+
+/* ---------- reduced motion: fades only, no movement ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :where(.wa-chat) [data-wa-part="panel"],
+  :where(.wa-chat) [data-wa-part="panel"][hidden],
+  .wa-chat[data-layout="docked"] [data-wa-part="panel"][hidden],
+  .wa-chat[data-layout="docked"][data-position="bottom-left"] [data-wa-part="panel"][hidden] {
+    transform: none;
+  }
+  @starting-style {
+    :where(.wa-chat) [data-wa-part="panel"]:not([hidden]),
+    .wa-chat[data-layout="docked"] [data-wa-part="panel"]:not([hidden]),
+    .wa-chat[data-layout="docked"][data-position="bottom-left"] [data-wa-part="panel"]:not([hidden]) {
+      transform: none;
+    }
+  }
+  :where(.wa-chat) [data-wa-part="launcher"][data-busy]::after {
+    animation: none;
+  }
+  :where(.wa-chat) [data-wa-part="launcher"]:active {
+    transform: none;
+  }
+}
+
+/* ---------- forced colours: the trace keeps its rows apart and its waiting row marked (UX review T11) ----------
+   Backgrounds are dropped there, so each row gets a start rule in the text colour, and the row that waits for the
+   person takes the system highlight, the one signal besides its words. */
+@media (forced-colors: active) {
+  :where(.wa-chat) :is([data-wa-part="toolCard"], [data-wa-part="reasoning"]) {
+    border-inline-start: var(--wa-chat--size-border) solid CanvasText;
+    padding-inline-start: var(--wa-chat--space-sm);
+  }
+  :where(.wa-chat) [data-wa-part="toolCard"][data-state="awaiting-confirmation"] {
+    border-inline-start: var(--wa-chat--size-accent-border) solid Highlight;
+  }
+}

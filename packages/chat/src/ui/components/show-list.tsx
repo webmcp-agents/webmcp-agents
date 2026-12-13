@@ -54,8 +54,8 @@ function ShowList(props: ChatComponentProps<ShowListInput, string>) {
           const chosen = s.chosen === item.id;
           const body = <ItemBody item={item} chosen={chosen} />;
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the model's items are fixed once shown, ids may repeat
             <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: the model's items are fixed once shown, ids may repeat
               key={i}
               {...row}
               className={cn("wa:flex wa:min-w-0 wa:items-start wa:gap-md wa:data-chosen:text-primary", row.className)}
@@ -66,7 +66,7 @@ function ShowList(props: ChatComponentProps<ShowListInput, string>) {
                   {...button}
                   variant="outline"
                   className={cn(
-                    "wa:h-auto wa:min-h-control-md wa:w-full wa:items-start wa:justify-start wa:gap-md wa:px-md wa:py-xs wa:text-start wa:font-normal wa:whitespace-normal wa:pointer-coarse:min-h-11",
+                    "wa:h-auto wa:min-h-control-md wa:w-full wa:items-start wa:justify-start wa:gap-md wa:px-md wa:py-xs wa:text-start wa:font-normal wa:whitespace-normal wa:pointer-coarse:min-h-target-coarse",
                     button.className,
                   )}
                   data-answer={item.id}

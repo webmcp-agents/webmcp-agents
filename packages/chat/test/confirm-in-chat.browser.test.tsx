@@ -180,7 +180,7 @@ describe("Confirm and Decline on a parked tool's card", () => {
     await parked(name);
     await sleep(500); // the cursor's moves and re-renders while parked do not repeat it
     watch.disconnect();
-    expect(said).toEqual([`Waiting for you: ${name}. Confirm or decline here or on the page.`]);
+    expect(said).toEqual([`Waiting for you: ${toolLabel(name)}. Confirm or decline here or on the page.`]);
     await user.confirmInChat(name);
     await until(() => q(".wa-chat__tool")?.dataset.status === "done", 5000, "done card");
     await screen.unmount();
@@ -223,7 +223,7 @@ describe("Confirm and Decline on a parked tool's card", () => {
     expect(q(".wa-chat__confirm")?.textContent).toContain("Send it");
     expect(q(`[${CONFIRM_ATTR}]`)).toBeNull();
     expect(q(`[${DECLINE_ATTR}]`)).toBeNull();
-    expect(q('[data-wa-part="announcer"]')?.textContent).toBe(`Waiting for you: ${name}. Confirm on the page to continue.`);
+    expect(q('[data-wa-part="announcer"]')?.textContent).toBe(`Waiting for you: ${toolLabel(name)}. Confirm on the page to continue.`);
     await until(() => !!form.querySelector("[data-tool-submit-active]"), 3000, "paused submit");
     await userEvent.click(form.querySelector("button")!);
     await until(() => q(".wa-chat__tool")?.dataset.status === "done", 3000, "done card");

@@ -7,7 +7,12 @@
       "outputs": ["dist/**", "public/r/**"]
     },
     "test": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/**", "$TURBO_ROOT$/packages/chat/src/styles/tokens.css", "$TURBO_ROOT$/packages/*/src/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/**",
+        "$TURBO_ROOT$/packages/chat/src/styles/tokens.css",
+        "$TURBO_ROOT$/packages/*/src/**"
+      ]
     }
   }
 }

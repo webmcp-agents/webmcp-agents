@@ -57,19 +57,20 @@ Every value is copied from DGA's package, `@platformscode/core` 0.0.53:
 | Disabled buttons | `#e5e7eb` with `#9da4ae` text | `#384250` with `#9da4ae` text |
 | Destructive buttons, errors | `#d92c20`; hovered `#b42318`, pressed `#7a2619` | `#f97066` with dark text |
 | The message box | border `#9da4ae`, hovered `#384250`, a 2 px `#0c111b` underline when focused | `#6c727e`, `#e5e7eb`, `#fcfcfd` |
-| Links | `#1b8354`; hovered `#54c08a`, pressed `#88d8ad` | `#54c08a`; `#88d8ad`, `#b8eacb` |
+| Links | `#1b8354`; hovered `#166a45`, pressed `#14573a` | `#54c08a`; `#88d8ad`, `#b8eacb` |
+| Warnings | `#b54707` | `#fdb022` |
 | Focus | a 2 px `#161616` ring outside a 1 px white gap | a white ring outside a `#0c111b` gap |
 
 The rest is the same in both schemes: a 4 px radius on controls and the message box (8 px cards and bubbles, a 16 px
 panel); controls 24, 32 and 40 px tall; DGA's spacing (2, 4, 6, 8, 12, 16, 20 and 24 px) and shadows; text at 14 px on
-a 20 px line (12 px small, 16 px in the message box and titles), weights 500 and 600; and the field's underline grows
-in 0.2 s. The full list of keys is on the [`dga` reference](/reference/chat/dga).
+a 20 px line (12 px small, 16 px in the message box and titles), weights 500 and 600; Send and Stop are 4 px buttons
+like the others; and the field's underline grows in 0.2 s. The full list of keys is on the [`dga` reference](/reference/chat/dga).
 
 Where the chat would be hard to read with the package's values as they are, the preset takes another step of the same
 DGA scale: in dark, errors and destructive buttons use red `#f97066` with dark text, and links start at `#54c08a`,
-because the package's dark `#d92c20` and `#1b8354` read below 4.5:1 on its dark panel. DGA's light link hover and
-press (`#54c08a`, `#88d8ad` on white) are kept as DGA draws them, though they are below 4.5:1: the link is underlined
-while hovered.
+because the package's dark `#d92c20` and `#1b8354` read below 4.5:1 on its dark panel. In light, DGA's link hover and
+press (`#54c08a` and `#88d8ad`, 2.3:1 and 1.7:1 on white) give way to the next darker greens that read 4.5:1 and still
+differ from the link at rest: `#166a45` and `#14573a`. Readability wins over the literal value.
 
 ## Make it yours
 

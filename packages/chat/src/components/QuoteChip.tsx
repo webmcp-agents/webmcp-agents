@@ -66,7 +66,7 @@ export function QuoteChipView({ quote, remove, removeLabel, shortenedLabel }: Qu
         <TooltipTrigger>
           <Button
             {...removeButton}
-            className={cn("wa:size-control-md wa:flex-none wa:rounded-pill wa:pointer-coarse:size-11", removeButton.className)}
+            className={cn("wa:size-control-md wa:flex-none wa:rounded-pill wa:pointer-coarse:size-target-coarse", removeButton.className)}
             variant="ghost"
             size="icon"
             aria-label={removeLabel}

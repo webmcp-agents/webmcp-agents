@@ -7,6 +7,7 @@ import { Icon } from "../../components/icons";
 import { SR_ONLY } from "../../customize/context";
 import { Alert, AlertContent, AlertTitle } from "../../primitives/alert";
 import { cn } from "../../primitives/cn";
+import { SR_ONLY_CLASS } from "../../primitives/sr-only";
 import { defineChatComponent } from "../define";
 import { type ShowNoticeInput, useShowNotice } from "../hooks/use-show-notice";
 import type { ChatComponentProps } from "../types";
@@ -20,10 +21,11 @@ function ShowNotice(props: ChatComponentProps<ShowNoticeInput, never>) {
   const s = useShowNotice(props);
   const notice = part("uiNotice", "wa-chat__ui-notice");
   const title = part("uiTitle", "wa-chat__ui-title");
+  const tone = part("uiHint", "wa-chat__sr", unstyled ? SR_ONLY : undefined);
   return (
     <Alert
       {...notice}
-      className={cn(s.tone === "warning" && "wa:border-destructive", notice.className)}
+      className={cn(s.tone === "warning" && "wa:border-warning wa:text-warning", notice.className)}
       variant={s.variant}
       role={s.role}
       data-tone={s.tone}
@@ -31,7 +33,7 @@ function ShowNotice(props: ChatComponentProps<ShowNoticeInput, never>) {
     >
       <Icon name={s.icon} />
       <AlertContent>
-        <span {...part("uiHint", "wa-chat__sr", unstyled ? SR_ONLY : undefined)}>{`${t(`ui.tone.${s.tone}`)}: `}</span>
+        <span {...tone} className={cn(SR_ONLY_CLASS, tone.className)}>{`${t(`ui.tone.${s.tone}`)}: `}</span>
         {input.title && (
           <AlertTitle {...title} className={cn("wa:m-0", title.className)} dir="auto">
             {input.title}

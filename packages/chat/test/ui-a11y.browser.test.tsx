@@ -216,7 +216,10 @@ describe("R-UI-11 on the primitives", () => {
     expect(document.activeElement).toBe(name);
     expect(name.getAttribute("aria-invalid")).toBe("true");
     expect(name.getAttribute("aria-required")).toBe("true");
-    const described = name.getAttribute("aria-describedby")!.split(" ").map((id) => document.getElementById(id)?.textContent);
+    const described = name
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
     expect(described).toEqual(["As on the door.", "Fill in this field."]);
     // its label names it
     expect(document.querySelector(`label[for="${name.id}"]`)?.textContent).toContain("Name");

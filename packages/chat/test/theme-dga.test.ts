@@ -65,7 +65,7 @@ describe("dga()", () => {
         inputLineReadonly: "#d2d6db",
       });
       expect(light.size?.inputUnderline).toBe("2px");
-      expect(light.motion).toMatchObject({ durationFast: "0.2s", ease: "ease-in-out" });
+      expect(light.motion).toMatchObject({ durationUnderline: "0.2s", ease: "ease-in-out" });
     });
 
     it("shape and type: 4 px controls, 24/32/40 px heights, IBM Plex Sans Arabic at 14 px on a 20 px line", () => {
@@ -110,8 +110,8 @@ describe("dga()", () => {
         dangerPressed: "#7a2619",
         dangerSelected: "#912018",
         link: "#1b8354",
-        linkHover: "#54c08a",
-        linkPressed: "#88d8ad",
+        linkHover: "#166a45",
+        linkPressed: "#14573a",
       });
     });
 

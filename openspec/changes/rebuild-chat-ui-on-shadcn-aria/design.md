@@ -221,8 +221,9 @@ every control a `ButtonBorder` / `CanvasText` boundary and a `Highlight` focus r
 | `disabledBg` / `disabledInk` | `#e5e7eb` / `#9da4ae` | `#384250` / `#9da4ae` |
 | `inputLine` / `inputLineHover` / `inputUnderline` / `inputLineError` | `#9da4ae` / `#384250` / `#0c111b` / `#b42318` | `#6c727e` / `#e5e7eb` / `#fcfcfd` / `#b42318` |
 | `focusRing` / `focusRingGap` | `#161616` / `#ffffff` | `#ffffff` / `#0c111b` |
-| `link` / `linkHover` / `linkPressed` | `#1b8354` / `#54c08a` / `#88d8ad` | same |
-| radius control / card / panel / pill | 4 px / 8 px / 16 px / 9999 px | |
+| `link` / `linkHover` / `linkPressed` | `#1b8354` / `#166a45` / `#14573a` (DGA draws `#54c08a` / `#88d8ad`, 2.3:1 and 1.7:1 on white: readability wins, the next darker SA-green steps that pass and differ from rest) | `#54c08a` / `#88d8ad` / `#b8eacb` (the package's dark `#1b8354` reads 4.0:1) |
+| `warning` | `#b54707` (yellow 700) | `#fdb022` (yellow 400) |
+| radius control / card / panel / pill / send | 4 px / 8 px / 16 px / 9999 px / 4 px | |
 | control sm / md / lg | 24 / 32 / 40 px | |
 | space scale | 2, 4, 6, 8, 12, 16, 20, 24 px | |
 | shadow control / card / panel | DGA `xs` / `md` / `2xl` | |
@@ -230,7 +231,10 @@ every control a `ButtonBorder` / `CanvasText` boundary and a `Highlight` focus r
 
 The focus ring is 2 px with a 1 px inner gap, as DGA's official drawing shows (the package's CSS omits the gap).
 The input's focus underline is a `box-shadow: inset 0 -2px` in the `inputUnderline` colour, sized by
-`size.inputUnderline` (0 by default, 2 px in DGA), so the default theme is unchanged.
+`size.inputUnderline` (0 by default, 2 px in DGA), so the default theme is unchanged. It changes at
+`motion.durationUnderline` (DGA's 0.2 s; the default follows `durationFast`), and in the composer it shares one
+`box-shadow` declaration with the field's focus ring (`field-ring`), so neither hides the other. Send and Stop take
+`radius.send` (a pill by default, 4 px in DGA), and `show_notice`'s warning tone takes `color.warning`.
 
 *Why:* R-THEME-1/2/4. A separate entry keeps it out of apps that do not use it. Literals, not a dependency: the
 values are stable and the package's own code is not needed. *Alternative:* read the values from the npm package at

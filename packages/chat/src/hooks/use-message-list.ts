@@ -15,14 +15,16 @@ export const NEAR_BOTTOM = 48;
  * The parts to show, in order. A reply that only repeats, word for word, what a sub-agent just answered (already
  * shown in its card) is left out: models relay a delegate's answer even when told not to. Text with nothing to read
  * is dropped, and consecutive text parts become one, so a reply streamed in pieces is one bubble (UX review M11).
- * Reasoning shows only when `reasoning` (a page's own `Reasoning` part).
+ * Thoughts are kept (the built-in row draws them, design D16); an empty reasoning part only while it is the
+ * message's last part, where it is the "Thinking" line of a model that has not written its first thought yet.
  */
-export function visibleParts(message: AgentMessage, reasoning: boolean): AgentMessage["parts"] {
+export function visibleParts(message: AgentMessage): AgentMessage["parts"] {
   const answers = new Set<string>();
   const out: AgentMessage["parts"] = [];
+  const last = message.parts.at(-1);
   for (const p of message.parts) {
     if (p.type === "reasoning") {
-      if (reasoning && p.text.trim()) out.push(p);
+      if (p.text.trim() || p === last) out.push(p);
       continue;
     }
     if (p.type === "tool") {

@@ -57,6 +57,7 @@
   --color-destructive-pressed: var(--wa-chat--color-danger-pressed);
   --color-destructive-selected: var(--wa-chat--color-danger-selected);
   --color-success: var(--wa-chat--color-success);
+  --color-warning: var(--wa-chat--color-warning);
   --color-disabled: var(--wa-chat--color-disabled-bg);
   --color-disabled-foreground: var(--wa-chat--color-disabled-ink);
   --color-disabled-subtle-foreground: var(--wa-chat--color-disabled-ink-subtle);
@@ -128,6 +129,7 @@
   --radius-launcher: var(--wa-chat--radius-launcher);
   --radius-pill: var(--wa-chat--radius-pill);
   --radius-composer: var(--wa-chat--radius-composer);
+  --radius-send: var(--wa-chat--radius-send);
 
   /* ---------- spacing: the unit of the numeric scale (`p-2` = 2 × space-xs), and the chat's named steps ---------- */
   --spacing: var(--wa-chat--space-xs);
@@ -144,6 +146,7 @@
   --spacing-control-md: var(--wa-chat--size-control-md);
   --spacing-control-lg: var(--wa-chat--size-control-lg);
   --spacing-target: var(--wa-chat--size-target);
+  --spacing-target-coarse: var(--wa-chat--size-target-coarse);
   --spacing-icon: var(--wa-chat--size-icon);
   --spacing-button: var(--wa-chat--size-button);
   --spacing-border: var(--wa-chat--size-border);
@@ -197,14 +200,25 @@
 }
 
 /* A focused field's ring, for a frame around a text box (the composer's pill): the text box inside has none of its
-   own, and a text box counts as focused for the pointer too, so this follows focus-within, not focus-visible. */
+   own, and a text box counts as focused for the pointer too, so this follows focus-within, not focus-visible.
+   It draws the field's underline too (`input-underline`), in the same declaration: two utilities that both set
+   `box-shadow` would hide each other. */
 @utility field-ring {
-  box-shadow: 0 0 0 calc(var(--wa-chat--size-focus-ring) - var(--wa-chat--size-border)) var(--wa-chat--color-input-line-focus);
+  box-shadow:
+    0 0 0 calc(var(--wa-chat--size-focus-ring) - var(--wa-chat--size-border)) var(--wa-chat--color-input-line-focus),
+    inset 0 calc(var(--wa-chat--size-input-underline) * -1) 0 0 var(--wa-chat--color-input-underline);
 }
 
 /* A focused field's underline: an inset stroke along its bottom edge, `size.inputUnderline` thick (0 by default). */
 @utility input-underline {
   box-shadow: inset 0 calc(var(--wa-chat--size-input-underline) * -1) 0 0 var(--wa-chat--color-input-underline);
+}
+
+/* A field's border and underline changing, at `motion.durationUnderline` (DGA: 0.2 s); none under reduced motion. */
+@utility field-motion {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-timing-function: var(--wa-chat--motion-ease);
+  transition-duration: var(--wa-chat--motion-duration-underline);
 }
 
 /* ---------- from shadcn/ui's `shadcn/tailwind.css` (MIT, shadcn@4.24.1, read 2026-12-13): the utilities the
@@ -268,9 +282,21 @@
 @utility scroll-fade-x {
   --_scroll-fade-size-s: var(--scroll-fade-s-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
   --_scroll-fade-size-e: var(--scroll-fade-e-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
-  --scroll-fade-inline: linear-gradient(to right, transparent 0, #000 var(--scroll-fade-s, 0px), #000 calc(100% - var(--scroll-fade-e, 0px)), transparent 100%);
+  --scroll-fade-inline: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-s, 0px),
+    #000 calc(100% - var(--scroll-fade-e, 0px)),
+    transparent 100%
+  );
   &:where([dir="rtl"], [dir="rtl"] *) {
-    --scroll-fade-inline: linear-gradient(to left, transparent 0, #000 var(--scroll-fade-s, 0px), #000 calc(100% - var(--scroll-fade-e, 0px)), transparent 100%);
+    --scroll-fade-inline: linear-gradient(
+      to left,
+      transparent 0,
+      #000 var(--scroll-fade-s, 0px),
+      #000 calc(100% - var(--scroll-fade-e, 0px)),
+      transparent 100%
+    );
   }
   -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
   mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
@@ -295,7 +321,13 @@
 @utility scroll-fade-y {
   --_scroll-fade-size-t: var(--scroll-fade-t-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
   --_scroll-fade-size-b: var(--scroll-fade-b-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
-  --scroll-fade-block: linear-gradient(to bottom, transparent 0, #000 var(--scroll-fade-t, 0px), #000 calc(100% - var(--scroll-fade-b, 0px)), transparent 100%);
+  --scroll-fade-block: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-t, 0px),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
   -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
   mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
   -webkit-mask-repeat: no-repeat;

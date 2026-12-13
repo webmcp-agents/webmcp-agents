@@ -18,18 +18,25 @@ import { Textarea } from "./textarea";
 export type InputGroupProps = Omit<GroupProps, "className"> & {
   /** Extra classes. */
   className?: string;
+  /**
+   * While focused, draw a ring around the whole frame (the composer's pill) as well as the focus underline, in one
+   * `box-shadow` (`field-ring`): two utilities that both set it would hide each other. Default `false`: the
+   * underline alone (`input-underline`, 0 thick unless a theme sets `size.inputUnderline`).
+   */
+  focusRing?: boolean;
 };
 
 /**
  * The frame. React Aria's `Group` gives it `data-hovered`, `data-focus-within` and `data-disabled`; `isInvalid`
  * gives it `data-invalid` (the error border).
  */
-export function InputGroup({ className, ...props }: InputGroupProps) {
+export function InputGroup({ className, focusRing = false, ...props }: InputGroupProps) {
   return (
     <Group
       data-slot="input-group"
       className={cn(
-        "wa:group/input-group wa:relative wa:flex wa:w-full wa:min-w-0 wa:items-center wa:rounded-composer wa:border wa:border-input wa:bg-input-background wa:transition-colors wa:outline-none wa:has-[>[data-align=block-end]]:flex-col wa:has-[>[data-align=block-start]]:flex-col wa:data-hovered:border-input-hover wa:data-focus-within:border-input-focus wa:data-focus-within:input-underline wa:data-invalid:border-input-error wa:data-disabled:border-disabled-border",
+        "wa:group/input-group wa:relative wa:flex wa:w-full wa:min-w-0 wa:items-center wa:rounded-composer wa:border wa:border-input wa:bg-input-background wa:field-motion wa:outline-none wa:motion-reduce:transition-none wa:has-[>[data-align=block-end]]:flex-col wa:has-[>[data-align=block-start]]:flex-col wa:data-hovered:border-input-hover wa:data-focus-within:border-input-focus wa:data-invalid:border-input-error wa:data-disabled:border-disabled-border",
+        focusRing ? "wa:data-focus-within:field-ring" : "wa:data-focus-within:input-underline",
         className,
       )}
       {...props}
@@ -87,7 +94,15 @@ export const InputGroupButton = forwardRef<HTMLButtonElement, ButtonProps>(funct
   ref,
 ) {
   return (
-    <Button ref={ref} data-slot="input-group-button" variant={variant} size={size} className={cn("wa:shadow-none", className)} {...props} />
+    <Button
+      ref={ref}
+      data-slot="input-group-button"
+      variant={variant}
+      size={size}
+      // no shadow of its own, but the focus ring's gap (a box-shadow) still shows on keyboard focus
+      className={cn("wa:not-data-focus-visible:shadow-none", className)}
+      {...props}
+    />
   );
 });
 

@@ -40,12 +40,12 @@ Built on with `extendChatTheme`:
 
 | Group | Keys |
 |---|---|
-| `color` | `bg`, `fg`, `muted`, `soft`, `line`, `accent`, `accentInk`, `danger`, `success`, `inputBg`, `inputLine`, `focusRing`, `errorBg`, `micActive`, `micLevel`, `readAloudActive`, `voiceActive`, `voiceSpeaking`, `voiceEnd`, `voiceEndInk`; every state: `primary*`, `neutral*`, `subtle*`, `outline*`, `danger*` (`Ink`, `Hover`, `Pressed`, `Selected`), `disabledBg`, `disabledInk`, `disabledInkSubtle`, `disabledLine`, `inputLineHover`, `inputLineFocus`, `inputLineError`, `inputLineReadonly`, `inputUnderline`, `link`, `linkHover`, `linkPressed`, `focusRingGap` |
-| `radius` | `control` 4px, `card` and `bubble` 8px, `panel` 16px, `pill` and `launcher` 9999px, `composer` 4px |
+| `color` | `bg`, `fg`, `muted`, `soft`, `line`, `accent`, `accentInk`, `danger`, `success`, `warning`, `inputBg`, `inputLine`, `focusRing`, `errorBg`, `micActive`, `micLevel`, `readAloudActive`, `voiceActive`, `voiceSpeaking`, `voiceEnd`, `voiceEndInk`; every state: `primary*`, `neutral*`, `subtle*`, `outline*`, `danger*` (`Ink`, `Hover`, `Pressed`, `Selected`), `disabledBg`, `disabledInk`, `disabledInkSubtle`, `disabledLine`, `inputLineHover`, `inputLineFocus`, `inputLineError`, `inputLineReadonly`, `inputUnderline`, `link`, `linkHover`, `linkPressed`, `focusRingGap` |
+| `radius` | `control` 4px, `card` and `bubble` 8px, `panel` 16px, `pill` and `launcher` 9999px, `composer` 4px, `send` 4px |
 | `space` | `xxs` 2px, `xs` 4px, `sm` 6px, `md` 8px, `lg` 12px, `xl` 16px, `xxl` 20px, `pad` 16px, `padBubble` 8px 12px, `gap` 24px |
 | `size` | `controlSm` 24px, `controlMd` 32px, `controlLg` 40px, `target` 24px, `control` 32px, `icon` 32px, `button` 40px, `inputMinHeight` 40px, `border` 1px, `focusRing` 2px, `focusRingGap` 1px, `focusOffset` 1px, `inputUnderline` 2px |
 | `shadow` | `control` (DGA `xs`), `card` (`md`), `panel` (`2xl`) |
-| `motion` | `durationFast` 0.2s, `ease` ease-in-out (DGA's field underline) |
+| `motion` | `durationUnderline` 0.2s, `ease` ease-in-out (DGA's field underline) |
 | `font` (unless `font: false`) | `family`, `size` 14px, `sizeSmall` and `sizeXSmall` 12px, `sizeTitle` and `sizeInput` 16px, `lineHeight` 20px, `lineHeightTight` 1.5, `weight` 500, `weightStrong` 600 |
 
 The colors of each scheme are in the table on [The DGA theme](../../more/chat-theme-dga.mdx).
@@ -58,7 +58,8 @@ The colors of each scheme are in the table on [The DGA theme](../../more/chat-th
   draws the ring on the control's edge.
 - In dark, `danger` and the links take lighter steps of DGA's red and green (`DARK_READABLE`): the package's dark
   values read below 4.5:1 on its dark panel. Destructive buttons then carry dark text.
-- DGA's light link hover and press (`#54c08a`, `#88d8ad`) are kept as DGA draws them, below 4.5:1 on white.
+- In light, DGA's link hover and press (`#54c08a`, `#88d8ad`, below 4.5:1 on white) are replaced by the next darker SA
+  greens that pass, `#166a45` and `#14573a`: readability wins over the literal value.
 - The package's neutral button does not change color when hovered in light (`#f3f4f6` at rest and hovered); the preset
   keeps that.
 - DGA's site documents light mode only; dark comes from the package.

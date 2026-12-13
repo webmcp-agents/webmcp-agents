@@ -58,4 +58,6 @@ if (problems.length) {
   console.error(`check-build: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
-console.log("check-build: no provider code in the client entries or the types, no catalog code, /ui-only primitive or DGA value in the main entry");
+console.log(
+  "check-build: no provider code in the client entries or the types, no catalog code, /ui-only primitive or DGA value in the main entry",
+);

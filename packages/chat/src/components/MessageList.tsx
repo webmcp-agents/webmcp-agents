@@ -12,6 +12,7 @@ import { canReadAloud, type ReadAloudControls } from "../voice/read-aloud";
 import { Icon } from "./icons";
 import { SentQuotes } from "./QuoteChip";
 import { ReadAloud } from "./ReadAloud";
+import { Reasoning } from "./Reasoning";
 import { Text } from "./Text";
 import { ToolCallCard } from "./ToolCallCard";
 import { Working } from "./Working";
@@ -56,7 +57,7 @@ function Restore({ message, confirming, ask, confirm, cancel }: RestoreProps) {
   const no = part("restoreCancel", "wa-chat__stage-cancel");
   const tip = part("tooltip");
   const chip = "wa:rounded-pill wa:bg-background wa:shadow-chip";
-  const icon = "wa:size-control-md wa:rounded-pill";
+  const icon = "wa:size-control-md wa:rounded-pill wa:pointer-coarse:size-target-coarse";
   return (
     <div
       {...root}
@@ -148,7 +149,7 @@ interface MessageItemProps {
 
 /**
  * One message: who said it (read first by screen readers, UX review M1), then its parts: the person's quotes, text
- * bubbles, tool cards, thoughts (a page's own `Reasoning` part), and the read-aloud and restore controls.
+ * bubbles, tool cards, thoughts (the built-in row, or the page's `components.Reasoning`), and the read-aloud and restore controls.
  */
 function MessageItem({
   message,
@@ -162,11 +163,11 @@ function MessageItem({
 }: MessageItemProps) {
   const ctx = useChatContext();
   const part = usePart();
-  const Reasoning = ctx.components.Reasoning;
-  const visible = visibleParts(message, !!Reasoning);
+  const visible = visibleParts(message);
   if (visible.length === 0) return null;
   const user = message.role === "user";
   const bodyPart = part("messageBody", "wa-chat__message-body");
+  const cutShort = part("cutShort", "wa-chat__cut-short");
   const body = (
     <MessageContent {...bodyPart} className={cn("wa:relative wa:items-start wa:gap-md", bodyPart.className)}>
       {/* a person's quotes, above their words (R-SEL-5); the map below renders nothing for them */}
@@ -184,16 +185,18 @@ function MessageItem({
             </Bubble>
           );
         }
-        if (p.type === "reasoning" && Reasoning) {
-          // streaming until a later part follows it; the duration is measured by the built-in row (task group 4)
+        if (p.type === "reasoning") {
+          // streaming until a later part follows it; `Reasoning` renders `components.Reasoning` when the page set one
           // biome-ignore lint/suspicious/noArrayIndexKey: a message's parts only grow at the end
-          return <Reasoning key={i} {...slotProps(ctx, "reasoning")} text={p.text} streaming={streaming && i === visible.length - 1} />;
+          return <Reasoning key={i} text={p.text} streaming={streaming && i === visible.length - 1} />;
         }
         return null;
       })}
       {message.interrupted && (
         // a reply the person talked over in voice mode: what follows the last word was never heard (R-VOICE-6)
-        <span {...part("cutShort", "wa-chat__cut-short")}>{ctx.t("voice.mode.cutShort")}</span>
+        <span {...cutShort} className={cn("wa:mt-xs wa:inline-block wa:text-small wa:text-muted-foreground wa:italic", cutShort.className)}>
+          {ctx.t("voice.mode.cutShort")}
+        </span>
       )}
       {readAloud && !streaming && canReadAloud(message) && (
         <ReadAloud read={readAloud.controls} message={message} language={readAloud.language} />

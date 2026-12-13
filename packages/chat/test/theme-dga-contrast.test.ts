@@ -3,8 +3,8 @@
  * ring at least 3:1 (WCAG 1.4.11) against the surfaces it is drawn on, in light and in dark. The pairs are the ones
  * `docs/more/chat-theme-dga.mdx` lists; change both together.
  *
- * Not measured, as WCAG allows: disabled controls (their text is exempt) and the light link's hover and press, which
- * are DGA's own (`#54c08a`, `#88d8ad`, under 4.5:1 on white) and which the docs name as the one exception.
+ * Not measured, as WCAG allows: disabled controls (their text is exempt). Nothing else is left out: where DGA's own value
+ * fails (the light link's hover and press), the preset takes a step of the same scale that passes (design D13).
  */
 import { describe, expect, it } from "vitest";
 import type { ChatTheme } from "../src/customize/types";
@@ -57,6 +57,9 @@ const TEXT_PAIRS: [Key, Key, string][] = [
   ["danger", "errorBg", "an error in its box"],
   ["success", "bg", "a step that succeeded"],
   ["link", "bg", "a link in the thread"],
+  ["linkHover", "bg", "a link hovered"],
+  ["linkPressed", "bg", "a link pressed"],
+  ["warning", "bg", "a warning notice"],
   ["voiceEndInk", "voiceEnd", "voice mode's End"],
 ];
 

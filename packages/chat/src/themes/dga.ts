@@ -106,7 +106,7 @@ export const BLUE = {
   950: "#102a56",
 } as const;
 
-/** The yellow scale (`--colors-yellow-<step>`): warnings. The chat has no warning token yet; kept for the docs' table. */
+/** The yellow scale (`--colors-yellow-<step>`): warnings (`color.warning`: 700 in light, 400 in dark). */
 export const YELLOW = {
   25: "#fffcf5",
   50: "#fffaeb",
@@ -225,6 +225,8 @@ const shared = {
     launcher: RADIUS.full,
     // DGA's text fields and text areas are 4 px boxes, not pills
     composer: RADIUS.sm,
+    // Send and Stop are DGA buttons: 4 px, like every other button, not the chat's round default
+    send: RADIUS.sm,
   },
   space: {
     xxs: SPACING.xxs,
@@ -255,7 +257,8 @@ const shared = {
     inputUnderline: "2px",
   },
   shadow: { control: SHADOW.xs, card: SHADOW.md, panel: SHADOW["2xl"] },
-  motion: { durationFast: MOTION.duration, ease: MOTION.ease },
+  // the field's focus underline (and its border) at DGA's 0.2 s; every other motion keeps the chat's durations
+  motion: { durationUnderline: MOTION.duration, ease: MOTION.ease },
 } satisfies ChatTheme;
 
 /** DGA's type, set only with `font: true`. */
@@ -283,6 +286,7 @@ const lightColor = {
   accentInk: BASE.white, // --text-oncolor-primary
   danger: RED[600], // --button-background-danger-primary-default
   success: GREEN[700], // --text-success
+  warning: YELLOW[700], // --text-warning (5.4:1 on white)
   inputBg: BASE.white, // --form-field-background-default
   inputLine: NEUTRAL[400], // --form-field-border-default
   focusRing: BASE.black, // --border-black
@@ -330,10 +334,12 @@ const lightColor = {
   inputLineError: RED[700],
   inputLineReadonly: NEUTRAL[300], // --border-neutral-primary
   inputUnderline: NEUTRAL[950], // --form-field-border-pressed
-  // links (--link-primary-*)
+  // links (--link-primary-*). Readability wins over the literal value (design D13): DGA's hover (SA green 400,
+  // #54c08a, 2.3:1 on white) and pressed (SA green 300, #88d8ad, 1.7:1) fail AA as text. 500 fails too (3.9:1) and
+  // 600 is the link at rest, so hover and pressed take the next darker steps, which pass and still differ from it.
   link: SA_GREEN[600],
-  linkHover: SA_GREEN[400],
-  linkPressed: SA_GREEN[300],
+  linkHover: SA_GREEN[700], // DGA: SA_GREEN[400]
+  linkPressed: SA_GREEN[800], // DGA: SA_GREEN[300]
   focusRingGap: BASE.white,
 } satisfies ChatTheme["color"];
 
@@ -348,6 +354,7 @@ const darkColor = {
   accentInk: BASE.white,
   danger: DARK_READABLE.danger,
   success: GREEN[600], // --text-success
+  warning: YELLOW[400], // the lighter yellow DGA's dark surfaces use (10.3:1 on neutral 950)
   inputBg: NEUTRAL[800], // --form-field-background-default
   inputLine: NEUTRAL[500], // --form-field-border-default
   focusRing: BASE.white, // --border-black
@@ -398,7 +405,7 @@ const darkColor = {
 /**
  * The DGA theme, one theme per color scheme: pass it as `theme`, or build on it with `extendChatTheme`. It sets the
  * colours and every interactive state, radius, spacing, control sizes, shadows, the focus indicator, the field's
- * focus underline and its 0.2 s motion, and (unless `font: false`) the type. Each call returns new objects.
+ * focus underline and its 0.2 s motion, Send's 4 px corners, the warning colour, and (unless `font: false`) the type. Each call returns new objects.
  *
  * @example
  * import { dga } from "@webmcp-agents/chat/themes/dga";

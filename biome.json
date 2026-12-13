@@ -60,7 +60,7 @@
   },
   "overrides": [
     {
-      "includes": ["examples/*/src/styles/app.css"],
+      "includes": ["examples/*/src/styles/app.css", "packages/chat/src/styles/chat.tailwind.css"],
       "css": {
         "parser": {
           "tailwindDirectives": true
@@ -170,7 +170,7 @@
       }
     },
     {
-      "includes": ["packages/chat/src/primitives/**", "packages/chat/src/components/Composer.tsx"],
+      "includes": ["packages/chat/src/components/**", "packages/chat/src/ui/components/**", "packages/chat/src/primitives/**"],
       "linter": {
         "rules": {
           "style": {
@@ -180,7 +180,7 @@
                 "paths": {
                   "react": {
                     "importNames": ["useState", "useEffect", "useLayoutEffect", "useRef", "useReducer", "useSyncExternalStore"],
-                    "message": "Design D7: a chat component is markup. State, effects and refs go in its hook, src/hooks/use-<name>.ts (catalog: src/ui/hooks/). Import hooks by name: React.useState is not caught. Groups add each rebuilt file to this override's includes."
+                    "message": "Design D7: a chat component is markup. State, effects and refs go in its hook, src/hooks/use-<name>.ts (catalog: src/ui/hooks/). Import hooks by name: React.useState is not caught. "
                   }
                 },
                 "patterns": [

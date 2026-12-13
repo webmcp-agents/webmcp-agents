@@ -16,7 +16,7 @@ import { ACTIONS_CLASS, AnswerNote, GROUP_CLASS, HINT_CLASS, PendingSpinner, TIT
 export type { AskChoiceInput, AskChoiceValue, ChoiceOption } from "../hooks/use-ask-choice";
 
 /** An option row: at least 32 px high, 44 px under a coarse pointer (K6). */
-const OPTION_CLASS = "wa:min-h-control-md wa:items-start wa:py-xs wa:pointer-coarse:min-h-11";
+const OPTION_CLASS = "wa:min-h-control-md wa:items-start wa:py-xs wa:pointer-coarse:min-h-target-coarse";
 
 /** The options: the radio items or checkboxes, each a label with an optional hint under it. */
 function Options({ input, s }: { input: AskChoiceInput; s: AskChoiceState }) {

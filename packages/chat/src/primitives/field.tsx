@@ -106,10 +106,15 @@ export function FieldDescription({ className, ...props }: ComponentProps<"p">) {
 export type FieldErrorProps = ComponentProps<"div"> & {
   /** The messages; several become a list, none (and no children) renders nothing. */
   errors?: readonly (string | undefined)[];
+  /**
+   * Announce the error as it appears (`role="alert"`). Default `true`. `false` when focus moves to the field, which
+   * reads its linked error itself: an alert as well would say it twice.
+   */
+  announce?: boolean;
 };
 
-/** The field's error, announced (`role="alert"`). */
-export function FieldError({ className, children, errors, ...props }: FieldErrorProps) {
+/** The field's error, announced (`role="alert"`) unless `announce` is `false`. */
+export function FieldError({ className, children, errors, announce = true, ...props }: FieldErrorProps) {
   const messages = [...new Set((errors ?? []).filter((e): e is string => Boolean(e)))];
   const content =
     children ??
@@ -124,7 +129,12 @@ export function FieldError({ className, children, errors, ...props }: FieldError
     ));
   if (!content) return null;
   return (
-    <div role="alert" data-slot="field-error" className={cn("wa:text-small wa:font-normal wa:text-destructive", className)} {...props}>
+    <div
+      role={announce ? "alert" : undefined}
+      data-slot="field-error"
+      className={cn("wa:text-small wa:font-normal wa:text-destructive", className)}
+      {...props}
+    >
       {content}
     </div>
   );

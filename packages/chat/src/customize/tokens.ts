@@ -19,6 +19,7 @@ export const THEME_GROUPS = {
     "accentInk",
     "danger",
     "success",
+    "warning",
     "userBubble",
     "userBubbleInk",
     "assistantBubble",
@@ -85,7 +86,7 @@ export const THEME_GROUPS = {
     "weight",
     "weightStrong",
   ],
-  radius: ["panel", "bubble", "control", "launcher", "card", "pill", "composer"],
+  radius: ["panel", "bubble", "control", "launcher", "card", "pill", "composer", "send"],
   space: ["gap", "pad", "padBubble", "insetLeft", "insetRight", "insetBottom", "xxs", "xs", "sm", "md", "lg", "xl", "xxl"],
   size: [
     "width",
@@ -98,6 +99,7 @@ export const THEME_GROUPS = {
     "button",
     "control",
     "target",
+    "targetCoarse",
     "inputMinHeight",
     "inputMaxHeight",
     "bubbleMax",
@@ -132,6 +134,7 @@ export const THEME_GROUPS = {
     "bounce",
     "pulse",
     "durationWave",
+    "durationUnderline",
   ],
 } as const;
 

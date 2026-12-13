@@ -136,7 +136,7 @@ function FormRow({ field, s, open }: { field: FormField; s: FormFieldState; open
       {field.type === "boolean" ? (
         <Checkbox
           {...check}
-          className={cn("wa:min-h-control-md wa:pointer-coarse:min-h-11", check.className)}
+          className={cn("wa:min-h-control-md wa:pointer-coarse:min-h-target-coarse", check.className)}
           name={field.name}
           isSelected={s.value === true}
           onChange={(on) => s.set(on)}
@@ -157,7 +157,7 @@ function FormRow({ field, s, open }: { field: FormField; s: FormFieldState; open
       )}
       {s.error && (
         // not an alert: focus moves to the field, which reads its error with it
-        <FieldError {...error} className={cn("wa:m-0 wa:text-xs", error.className)} id={s.errorId} role={undefined}>
+        <FieldError {...error} className={cn("wa:m-0 wa:text-xs", error.className)} id={s.errorId} announce={false}>
           {t(s.error)}
         </FieldError>
       )}

@@ -19,6 +19,7 @@ import { type ChatShellState, type UseChatShellOptions, useChatShell } from "../
 import { Button } from "../primitives/button";
 import { cn } from "../primitives/cn";
 import { ChatPortal } from "../primitives/portal";
+import { SR_ONLY_CLASS } from "../primitives/sr-only";
 import { Tooltip, TooltipTrigger } from "../primitives/tooltip";
 import type { ChatRestoreSnapshots } from "../session/restore-snapshot";
 import type { AgentAdapter, Speaker, Transcriber, VoiceEngine } from "../types";
@@ -151,7 +152,7 @@ function HeaderButton({
         {...part}
         variant="ghost"
         size="icon"
-        className={cn("wa:rounded-control", part.className)}
+        className={cn("wa:rounded-control wa:pointer-coarse:size-target-coarse", part.className)}
         aria-label={label}
         onPress={onPress}
       >
@@ -172,6 +173,7 @@ function AgentChatView(shell: ChatShellState) {
 
   // ---------- the parts, each replaceable ----------
   const headerPart = part("header", "wa-chat__header");
+  const announcer = part("announcer", "wa-chat__sr", unstyled ? SR_ONLY : undefined);
   const titlePart = part("title");
   const header = C.Header ? (
     <C.Header
@@ -281,7 +283,7 @@ function AgentChatView(shell: ChatShellState) {
       <Button
         ref={shell.launcherRef}
         {...launcherPart}
-        // the look is the legacy `.wa-chat__launcher` rule (position, size, pulse); `unstyled` keeps it a bare button
+        // the look is styles/layout.css's launcher rule (position, size, pulse); `unstyled` keeps it a bare button
         variant="default"
         size="icon-lg"
         className={cn("wa:size-(--wa-chat--size-launcher) wa:rounded-launcher wa:shadow-launcher", launcherPart.className)}
@@ -359,7 +361,7 @@ function AgentChatView(shell: ChatShellState) {
         )}
 
         {/* the one announcer: a parked call, the finished reply, read-aloud's state */}
-        <p {...part("announcer", "wa-chat__sr", unstyled ? SR_ONLY : undefined)} aria-live="polite">
+        <p {...announcer} className={cn(SR_ONLY_CLASS, announcer.className)} aria-live="polite">
           {shell.announcement}
         </p>
 

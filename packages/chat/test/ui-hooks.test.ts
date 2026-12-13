@@ -16,15 +16,17 @@ import { useShowNotice } from "../src/ui/hooks/use-show-notice";
 import { useShowTable } from "../src/ui/hooks/use-show-table";
 import type { ChatComponentProps, ChatComponentResult, ChatComponentState } from "../src/ui/types";
 
+/** Calls `hook` with `props` while rendering and keeps what it returned in `out.value`. */
+function Probe<P, R>({ hook, props, out }: { hook: (props: P) => R; props: P; out: { value?: R } }) {
+  out.value = hook(props);
+  return null;
+}
+
 /** Renders `hook` once with `props` (server render: no DOM) and returns what it returned. */
 function run<P, R>(hook: (props: P) => R, props: P): R {
-  let captured!: R;
-  function Probe() {
-    captured = hook(props);
-    return null;
-  }
-  renderToString(createElement(Probe));
-  return captured;
+  const out: { value?: R } = {};
+  renderToString(createElement(Probe<P, R>, { hook, props, out }));
+  return out.value as R;
 }
 
 /** A call's props as the chat hands them over; `answer` is a spy. */
