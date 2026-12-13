@@ -1,5 +1,8 @@
-import { type FormEvent, type KeyboardEvent, type ReactNode, type RefObject, useId } from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { slotProps, useChatContext, usePart } from "../customize/context";
+import { type ComposerState, useComposer } from "../hooks/use-composer";
+import { cn } from "../primitives/cn";
+import { InputGroup, InputGroupButton, InputGroupTextarea } from "../primitives/input-group";
 import { Icon } from "./icons";
 
 /** Props of the composer. */
@@ -36,72 +39,96 @@ export interface ComposerProps {
   onQuoteKeyDown?(e: KeyboardEvent<HTMLTextAreaElement>): boolean;
 }
 
-/** The message box with Send (Stop while a run streams). `components.Composer` replaces it. */
-export function Composer({
-  inputRef,
-  streaming,
-  awaitingAnswer = false,
-  unavailable,
-  value,
-  onChange,
-  onSend,
-  onStop,
-  mic,
-  voice,
-  voiceActive = false,
-  download,
-  quotes,
-  onQuoteKeyDown,
-}: ComposerProps) {
+/**
+ * The composer's slot (design D8): calls `useComposer` once, then renders `components.Composer` with the state mapped
+ * onto its props when the page replaced it, else the built-in `ComposerView`.
+ */
+export function Composer(props: ComposerProps) {
   const ctx = useChatContext();
-  const part = usePart();
-  const { t } = ctx;
-  const hintId = useId();
-
-  function submit(e?: FormEvent) {
-    e?.preventDefault();
-    // while a question waits the person may write instead (R-UI-4): the session answers it `cancel`, then sends
-    if ((streaming && !awaitingAnswer) || unavailable || !value.trim()) return;
-    if (onSend(value)) onChange("");
-  }
+  const state = useComposer({
+    value: props.value,
+    onChange: props.onChange,
+    onSend: props.onSend,
+    onStop: props.onStop,
+    streaming: props.streaming,
+    awaitingAnswer: props.awaitingAnswer,
+    unavailable: props.unavailable,
+    hasVoice: !!props.voice,
+    voiceActive: props.voiceActive,
+    onQuoteKeyDown: props.onQuoteKeyDown,
+  });
 
   const Custom = ctx.components.Composer;
   if (Custom) {
     return (
       <Custom
         {...slotProps(ctx, "composer", "wa-chat__composer")}
-        value={value}
-        setValue={onChange}
-        send={() => submit()}
-        stop={onStop}
-        busy={streaming}
-        awaitingAnswer={streaming && awaitingAnswer}
-        unavailable={unavailable}
-        inputRef={inputRef}
-        mic={mic}
-        voice={voice}
-        voiceActive={voiceActive}
-        download={download}
-        quotes={quotes}
-        onQuoteKeyDown={onQuoteKeyDown}
+        value={state.value}
+        setValue={state.setValue}
+        send={() => state.send()}
+        stop={state.stop}
+        busy={state.busy}
+        awaitingAnswer={state.awaitingAnswer}
+        unavailable={state.unavailable}
+        inputRef={props.inputRef}
+        mic={props.mic}
+        voice={props.voice}
+        voiceActive={props.voiceActive}
+        download={props.download}
+        quotes={props.quotes}
+        onQuoteKeyDown={props.onQuoteKeyDown}
       />
     );
   }
+  return (
+    <ComposerView
+      {...state}
+      inputRef={props.inputRef}
+      mic={props.mic}
+      voice={props.voice}
+      download={props.download}
+      quotes={props.quotes}
+    />
+  );
+}
 
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (onQuoteKeyDown?.(e)) return;
-    // Enter sends, Shift+Enter is a newline; never while an IME is composing.
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
-  }
+/** Props of `ComposerView`: the hook's state plus the nodes and the ref the shell hands down. */
+export type ComposerViewProps = ComposerState & Pick<ComposerProps, "inputRef" | "mic" | "voice" | "download" | "quotes">;
 
-  // ---------- the main button: voice mode with an empty box, Send (Stop while a run streams) otherwise ----------
-  const hasText = !!value.trim();
-  const talking = voiceActive && !!voice;
-  const showVoice = !!voice && (talking || (!hasText && !streaming));
-  const showAction = !talking && !showVoice;
+/**
+ * The built-in composer, markup only: an input group (the pill) holding the message box, the microphone, and the main
+ * button (voice mode with an empty box, Send, or Stop while a run streams).
+ */
+export function ComposerView({
+  inputRef,
+  mic,
+  voice,
+  download,
+  quotes,
+  value,
+  setValue,
+  send,
+  stop,
+  onKeyDown,
+  busy,
+  unavailable,
+  canSend,
+  showStop,
+  talking,
+  showVoice,
+  showAction,
+  hintId,
+}: ComposerViewProps) {
+  const { t } = useChatContext();
+  const part = usePart();
+  const field = part("field", "wa-chat__field");
+  const input = part("input");
+  const stopPart = part("stop", "wa-chat__send");
+  const sendPart = part("send", "wa-chat__send");
+  const mainButton = "wa:size-input-min wa:rounded-pill";
 
   return (
-    <form {...part("composer", "wa-chat__composer")} data-busy={streaming || undefined} onSubmit={submit}>
+    <form {...part("composer", "wa-chat__composer")} data-busy={busy || undefined} onSubmit={send}>
       {unavailable && (
         <p id={hintId} {...part("status", "wa-chat__offline")}>
           {unavailable}
@@ -109,18 +136,24 @@ export function Composer({
       )}
       {download}
       {quotes}
-      <div
-        {...part("field", "wa-chat__field")}
+      <InputGroup
+        {...field}
+        className={cn(
+          "wa:flex-row wa:items-end wa:gap-1 wa:p-1 wa:data-focus-within:field-ring wa:data-disabled:bg-muted",
+          field.className,
+        )}
+        isDisabled={!!unavailable}
         data-voice-primary={(showVoice && !talking) || undefined}
         data-voice-active={talking || undefined}
       >
-        <textarea
+        <InputGroupTextarea
+          {...input}
+          className={cn("wa:px-md wa:py-md", input.className)}
           hidden={talking}
-          {...part("input")}
           ref={inputRef}
           rows={1}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKeyDown}
           placeholder={t("composer.placeholder")}
           aria-label={t("composer.label")}
@@ -130,16 +163,29 @@ export function Composer({
         {!talking && mic}
         {showVoice && voice}
         {showAction &&
-          (streaming && !(awaitingAnswer && hasText) ? (
-            <button type="button" {...part("stop", "wa-chat__send")} onClick={onStop} aria-label={t("composer.stop")}>
+          (showStop ? (
+            <InputGroupButton
+              {...stopPart}
+              className={cn(mainButton, stopPart.className)}
+              variant="default"
+              onPress={stop}
+              aria-label={t("composer.stop")}
+            >
               <Icon name="stop" />
-            </button>
+            </InputGroupButton>
           ) : (
-            <button type="submit" {...part("send", "wa-chat__send")} aria-label={t("composer.send")} disabled={!!unavailable || !hasText}>
+            <InputGroupButton
+              {...sendPart}
+              className={cn(mainButton, sendPart.className)}
+              variant="default"
+              type="submit"
+              aria-label={t("composer.send")}
+              isDisabled={!canSend}
+            >
               <Icon name="send" />
-            </button>
+            </InputGroupButton>
           ))}
-      </div>
+      </InputGroup>
     </form>
   );
 }

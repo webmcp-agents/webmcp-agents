@@ -11,7 +11,7 @@ import { test, until } from "@webmcp-agents/testing";
 import { mockAdapter, mockSpeaker, mockTranscriber, mockVoice, type RenderedChat, renderChat, text } from "@webmcp-agents/testing/chat";
 import { describe, expect } from "vitest";
 import { userEvent } from "vitest/browser";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 
 const button = (chat: RenderedChat) => chat.part("voiceButton")!;
 const pressed = (chat: RenderedChat) => button(chat).getAttribute("aria-pressed") === "true";

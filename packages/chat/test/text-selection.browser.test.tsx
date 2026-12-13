@@ -5,7 +5,7 @@ import { userEvent } from "vitest/browser";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { QuoteButton } from "../src/components/QuoteButton";
 import { QuoteChips } from "../src/components/QuoteChip";
 import { useChatContext } from "../src/customize/context";

@@ -2,7 +2,7 @@ import { defineWebTool, installAgentVisuals, registerWebTool } from "@webmcp-age
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { defineWebAgent, type WebAgent } from "../src/agent";
 import { AgentChat } from "../src/components/AgentChat";
 import { createChatHandler } from "../src/server/handler";

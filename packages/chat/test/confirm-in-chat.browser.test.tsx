@@ -4,7 +4,7 @@ import { mockAdapter } from "@webmcp-agents/testing/chat";
 import { afterEach, beforeAll, describe, expect } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { AgentChat } from "../src/components/AgentChat";
 import { toolLabel } from "../src/components/ToolCallCard";
 import type { ChatComponents } from "../src/customize/types";

@@ -9,7 +9,7 @@ import { type MockAdapter, mockAdapter, text, toolCall } from "@webmcp-agents/te
 import { afterEach, beforeAll, describe, expect, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { defineWebAgent } from "../src/agent";
 import { AgentChat } from "../src/components/AgentChat";
 import type { AgentMessage, AgentPart, AgentStreamPart, ToolDescriptor, ToolOutput } from "../src/types";

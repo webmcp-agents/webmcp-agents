@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { AgentChat } from "../src/components/AgentChat";
 import type { AdapterStatus, AgentAdapter, ModelChoice } from "../src/types";
 import { cleanupFixtures, modelContext, until } from "@webmcp-agents/testing";

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { THEME_TOKENS } from "../src/customize/tokens";
 
-const source = readFileSync(fileURLToPath(new URL("../src/chat.css", import.meta.url)), "utf8");
+const source = readFileSync(fileURLToPath(new URL("../src/styles/chat.css", import.meta.url)), "utf8");
 /** The stylesheet without comments, and without the preludes of media queries (a breakpoint can't be a variable). */
 const css = source
   .replace(/\/\*[\s\S]*?\*\//g, "")

@@ -8,7 +8,7 @@ import { modelContext, test, until } from "@webmcp-agents/testing";
 import { mockAdapter, renderChat, text, toolCall } from "@webmcp-agents/testing/chat";
 import { beforeAll, describe, expect } from "vitest";
 import { userEvent } from "vitest/browser";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { CHAT_PARTS } from "../src/customize/parts";
 import { catalog } from "../src/ui";
 

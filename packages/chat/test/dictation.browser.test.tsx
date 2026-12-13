@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import type { MicButtonProps } from "../src/components/MicButton";
 import type { PartProps } from "../src/customize/types";
 import { cleanupFixtures, modelContext, until } from "@webmcp-agents/testing";

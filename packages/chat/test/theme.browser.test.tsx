@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { AgentChat } from "../src/components/AgentChat";
 import type { AgentAdapter } from "../src/types";
 import { until } from "@webmcp-agents/testing";
@@ -50,5 +50,25 @@ describe("the chat's accent", () => {
 
     document.documentElement.setAttribute("data-theme", "light");
     expect(accent()).toEqual([29, 78, 216]);
+  });
+});
+
+describe("a forced scheme (design D12)", () => {
+  afterEach(() => document.documentElement.removeAttribute("data-theme"));
+
+  it('colorScheme="light" under a dark ancestor uses the schemed theme\'s light values and color-scheme: light', async () => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    await render(
+      <AgentChat
+        adapter={adapter}
+        colorScheme="light"
+        theme={{ light: { color: { accent: "#0f62fe" } }, dark: { color: { accent: "#78a9ff" } } }}
+      />,
+    );
+    await until(() => !!launcher(), 2000);
+    const root = launcher()?.closest<HTMLElement>(".wa-chat") as HTMLElement;
+    expect(root.dataset.theme).toBe("light");
+    expect(getComputedStyle(root).colorScheme).toBe("light");
+    expect(accent()).toEqual([15, 98, 254]);
   });
 });

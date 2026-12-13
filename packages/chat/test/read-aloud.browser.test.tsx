@@ -7,7 +7,7 @@ import { cleanupFixtures, modelContext, uniqueName, until } from "@webmcp-agents
 import { mockAdapter, mockSpeaker, renderChat, text, toolCall } from "@webmcp-agents/testing/chat";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import type { AgentMessage } from "../src/types";
 import { canReadAloud, spokenText } from "../src/voice/read-aloud";
 

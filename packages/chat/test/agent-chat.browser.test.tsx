@@ -2,7 +2,7 @@ import { installAgentVisuals } from "@webmcp-agents/core";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { createCloudAdapter } from "../src/adapter/cloud";
 import { AgentChat } from "../src/components/AgentChat";
 import { ar } from "../src/locales/ar";

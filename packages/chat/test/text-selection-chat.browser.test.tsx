@@ -9,7 +9,7 @@ import { fixture, modelContext, test, uniqueName, until } from "@webmcp-agents/t
 import { mockAdapter, mockTranscriber, mockVoice, type RenderedChat, renderChat, text } from "@webmcp-agents/testing/chat";
 import { afterEach, beforeAll, describe, expect, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { QUOTE_HIGHLIGHT } from "../src/selection";
 
 const PASSAGE = "Stoneware mug, 350 ml. Hand wash recommended.";

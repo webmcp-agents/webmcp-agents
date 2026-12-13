@@ -8,7 +8,7 @@ import { configureRedaction } from "@webmcp-agents/core/redact";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { AgentChat } from "../src/components/AgentChat";
 import { bindRestoreJournal, RestoreJournal, reverseToolCalls } from "../src/session/restore-journal";
 import type { AgentRunRequest, AgentStreamPart } from "../src/types";

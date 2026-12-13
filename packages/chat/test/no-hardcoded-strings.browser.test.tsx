@@ -8,7 +8,7 @@ import { defineWebTool, registerWebTool, waitingForUser } from "@webmcp-agents/c
 import { afterAll, beforeAll, describe, expect } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { defineWebAgent } from "../src/agent";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { CHAT_ERROR_CODES } from "../src/customize/errors";
 import { CHAT_PARTS } from "../src/customize/parts";
 import type { AdapterStatus, AgentAdapter, AgentRunRequest, AgentStreamPart, ModelChoice } from "../src/types";

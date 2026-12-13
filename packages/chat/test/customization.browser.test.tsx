@@ -7,7 +7,7 @@ import { Component, type ReactNode, useEffect } from "react";
 import { afterEach, describe, expect, vi } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { AgentChat } from "../src/components/AgentChat";
 import { en } from "../src/customize/en";
 import { themeToCssVars } from "../src/customize/theme";
@@ -154,7 +154,10 @@ describe("parts (R-CHAT-4)", () => {
         styles: { launcher: { insetInlineEnd: 24 }, panel: { opacity: 0.9 } },
       },
     });
-    expect([...chat.part("send")!.classList]).toEqual(["wa-chat__send", "btn", "btn-primary"]);
+    // the built-in class stays (D6); the app's classes come last, after the primitives' `wa:` utilities
+    const classes = [...chat.part("send")!.classList];
+    expect(classes).toContain("wa-chat__send");
+    expect(classes.slice(-2)).toEqual(["btn", "btn-primary"]);
     expect(chat.host.classList.contains("root-class")).toBe(true);
     expect(chat.part("launcher")!.style.insetInlineEnd).toBe("24px");
     expect(chat.panel.style.opacity).toBe("0.9");
