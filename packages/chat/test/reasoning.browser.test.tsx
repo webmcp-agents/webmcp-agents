@@ -3,6 +3,8 @@ import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../src/styles/chat.css";
 import { until } from "@webmcp-agents/testing";
+import { mockAdapter } from "@webmcp-agents/testing/chat";
+import { AgentChat } from "../src/components/AgentChat";
 import { Reasoning } from "../src/components/Reasoning";
 import { ChatProvider, type ChatContextValue } from "../src/customize/context";
 import { en } from "../src/customize/en";
@@ -89,5 +91,55 @@ describe("the thoughts row (R-CHAT-12, design D16)", () => {
     expect(seen[0]).toEqual({ text: "Hmm", streaming: true, durationMs: undefined });
     expect(seen.at(-1)?.streaming).toBe(false);
     expect(typeof seen.at(-1)?.durationMs).toBe("number");
+  });
+});
+
+describe("a thought streamed by the adapter (reasoning-start / -delta, then the finished thought)", () => {
+  it("shows Thinking from its start, before the first words, then how long it thought", async () => {
+    let release!: () => void;
+    const words = new Promise<void>((r) => {
+      release = r;
+    });
+    const adapter = mockAdapter(async function* () {
+      yield { type: "message-start", messageId: "a1" };
+      yield { type: "reasoning-start", messageId: "a1", id: "r1" };
+      await words;
+      yield { type: "reasoning-delta", messageId: "a1", id: "r1", delta: "Check the cart " };
+      await sleep(600);
+      yield { type: "reasoning-delta", messageId: "a1", id: "r1", delta: "first." };
+      yield {
+        type: "reasoning",
+        messageId: "a1",
+        id: "r1",
+        text: "Check the cart first.",
+        providerMetadata: { anthropic: { signature: "sig" } },
+      };
+      yield { type: "text-delta", messageId: "a1", delta: "Your cart is empty." };
+      yield { type: "finish", reason: "stop" };
+    });
+    const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
+    await userEvent.type(screen.container.ownerDocument.querySelector("textarea")!, "what is in my cart?{Enter}");
+    const root = screen.container.ownerDocument.body;
+
+    // the thought has started and has no words yet: a plain Thinking line
+    await until(() => q(root, "reasoning")?.dataset.state === "thinking", 3000, "the Thinking line");
+    expect(q(root, "reasoningTitle")?.textContent).toBe("Thinking");
+    expect(q(root, "reasoningTrigger")).toBeNull();
+    await sleep(500);
+    release();
+
+    // words arrive: still thinking, now a closed disclosure
+    await until(() => q(root, "reasoningTrigger") !== null, 3000, "the thought's words");
+    expect(q(root, "reasoningTitle")?.textContent).toBe("Thinking");
+    expect(q(root, "reasoningTrigger")?.getAttribute("aria-expanded")).toBe("false");
+
+    // the thought ended and the reply followed: one row, timed from its start (about 1.1 s; its words alone took
+    // 0.6 s, which would read "Thought for a moment")
+    await until(() => q(root, "reasoning")?.dataset.state === "done", 3000, "the thought to end");
+    expect(root.querySelectorAll('[data-wa-part="reasoning"]')).toHaveLength(1);
+    expect(q(root, "reasoningTitle")?.textContent).toMatch(/^Thought for [12] seconds?$/);
+    await userEvent.click(q(root, "reasoningTrigger")!);
+    expect(q(root, "reasoningText")?.textContent).toBe("Check the cart first.");
+    await screen.unmount();
   });
 });

@@ -23,6 +23,53 @@ describe("sessionReducer", () => {
     expect(s.messages[1]).toEqual({ id: "a1", role: "assistant", parts: [{ type: "text", text: "Hello" }] });
   });
 
+  it("a streamed thought is one reasoning part from its start; its end gives it the whole text and the signature", () => {
+    let s = play([{ type: "message-start", messageId: "a1" }]);
+    const step = (part: AgentStreamPart) => {
+      s = sessionReducer(s, { type: "part", part });
+      return s.messages[1]!.parts;
+    };
+    expect(step({ type: "reasoning-start", messageId: "a1", id: "r1" })).toEqual([{ type: "reasoning", text: "" }]);
+    step({ type: "reasoning-delta", messageId: "a1", id: "r1", delta: "Check " });
+    expect(step({ type: "reasoning-delta", messageId: "a1", id: "r1", delta: "the cart." })).toEqual([
+      { type: "reasoning", text: "Check the cart." },
+    ]);
+    step({ type: "reasoning", messageId: "a1", id: "r1", text: "Check the cart.", providerMetadata: { anthropic: { signature: "sig" } } });
+    // what is stored (and sent back) is the finished thought, as an adapter that only reports it would leave it
+    expect(step({ type: "text-delta", messageId: "a1", delta: "Done." })).toEqual([
+      { type: "reasoning", text: "Check the cart.", providerMetadata: { anthropic: { signature: "sig" } } },
+      { type: "text", text: "Done." },
+    ]);
+  });
+
+  it("a finished thought without an id is added as its own part (an adapter that never streams thoughts)", () => {
+    const s = play([
+      { type: "message-start", messageId: "a1" },
+      { type: "reasoning", messageId: "a1", text: "First.", providerMetadata: { anthropic: { signature: "a" } } },
+      { type: "text-delta", messageId: "a1", delta: "Hi" },
+      { type: "reasoning", messageId: "a1", text: "Second." },
+    ]);
+    expect(s.messages.at(-1)!.parts).toEqual([
+      { type: "reasoning", text: "First.", providerMetadata: { anthropic: { signature: "a" } } },
+      { type: "text", text: "Hi" },
+      { type: "reasoning", text: "Second.", providerMetadata: undefined },
+    ]);
+  });
+
+  it("a sub-agent's streamed thought grows inside its delegate card", () => {
+    let s = play([
+      { type: "message-start", messageId: "a1" },
+      { type: "tool-call", messageId: "a1", id: "d1", name: "delegate_to_shopper", input: { task: "find a mug" } },
+    ]);
+    const within = (part: AgentStreamPart) => (s = sessionReducer(s, { type: "part", part, within: "d1" }));
+    within({ type: "message-start", messageId: "n1" });
+    within({ type: "reasoning-start", messageId: "n1", id: "r1" });
+    within({ type: "reasoning-delta", messageId: "n1", id: "r1", delta: "Mugs…" });
+    expect(tools(s)[0]!.agent!.messages[0]!.parts).toEqual([{ type: "reasoning", text: "Mugs…" }]);
+    within({ type: "reasoning", messageId: "n1", id: "r1", text: "Mugs first." });
+    expect(tools(s)[0]!.agent!.messages[0]!.parts).toEqual([{ type: "reasoning", text: "Mugs first.", providerMetadata: undefined }]);
+  });
+
   it("tool calls go running → awaiting → done, and errors keep their text", () => {
     let s = play([
       { type: "message-start", messageId: "a1" },

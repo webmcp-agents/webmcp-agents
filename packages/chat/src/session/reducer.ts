@@ -174,13 +174,33 @@ function applyPart(state: SessionState, part: AgentStreamPart): SessionState {
             : [...parts, { type: "text", text: part.delta }];
         }),
       };
+    // A streamed thought is a reasoning part from its start, growing with each delta; its end replaces it with the
+    // whole text and the signature. Nothing here is kept apart from the parts (a sub-agent's messages are rebuilt from
+    // its tool part on every action), so the streaming thought is the message's last reasoning part: providers end one
+    // thought before they start the next.
+    case "reasoning-start":
+      return {
+        ...state,
+        messages: updateMessage(messages, part.messageId, (parts) => [...parts, { type: "reasoning", text: "" }]),
+      };
+    case "reasoning-delta":
+      return {
+        ...state,
+        messages: updateMessage(messages, part.messageId, (parts) => {
+          const at = parts.findLastIndex((p) => p.type === "reasoning");
+          const open = parts[at];
+          if (open?.type !== "reasoning") return [...parts, { type: "reasoning", text: part.delta }];
+          return parts.with(at, { ...open, text: open.text + part.delta });
+        }),
+      };
     case "reasoning":
       return {
         ...state,
-        messages: updateMessage(messages, part.messageId, (parts) => [
-          ...parts,
-          { type: "reasoning", text: part.text, providerMetadata: part.providerMetadata },
-        ]),
+        messages: updateMessage(messages, part.messageId, (parts) => {
+          const done: AgentPart = { type: "reasoning", text: part.text, providerMetadata: part.providerMetadata };
+          const at = part.id === undefined ? -1 : parts.findLastIndex((p) => p.type === "reasoning");
+          return at === -1 ? [...parts, done] : parts.with(at, done);
+        }),
       };
     case "tool-call":
       return {

@@ -94,7 +94,7 @@ export type AgentPart =
   | QuotePart
   /**
    * The model's reasoning, kept so the next request can send it back (Claude
-   * requires its signed thinking alongside its tool calls). Not rendered.
+   * requires its signed thinking alongside its tool calls). Shown as a collapsed thought row (design D16).
    */
   | { type: "reasoning"; text: string; providerMetadata?: Record<string, Record<string, unknown>> }
   | {
@@ -145,7 +145,21 @@ export interface AgentMessage {
 export type AgentStreamPart =
   | { type: "message-start"; messageId: string }
   | { type: "text-delta"; messageId: string; delta: string }
-  | { type: "reasoning"; messageId: string; text: string; providerMetadata?: Record<string, Record<string, unknown>> }
+  /**
+   * A thought, finished: its whole text and the provider's metadata (Claude's signature), kept and sent back on the
+   * next request. `id`: set when the thought was streamed with `reasoning-start` / `reasoning-delta` under the same
+   * id; the finished thought then replaces the part those built instead of adding one. Without it (an adapter that
+   * only reports finished thoughts), the thought is added as a part of its own.
+   */
+  | { type: "reasoning"; messageId: string; text: string; providerMetadata?: Record<string, Record<string, unknown>>; id?: string }
+  /**
+   * Optional: a thought started streaming. The chat shows "Thinking" at once and times the thought from here to its
+   * `reasoning` end ("Thought for 5 seconds"). An adapter that sends it sends the thought's deltas under the same
+   * `id`, then the finished `reasoning` with that `id`.
+   */
+  | { type: "reasoning-start"; messageId: string; id: string }
+  /** Optional: more of a streaming thought's text (see `reasoning-start`). */
+  | { type: "reasoning-delta"; messageId: string; id: string; delta: string }
   | {
       type: "tool-call";
       messageId: string;

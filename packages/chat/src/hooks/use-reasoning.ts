@@ -17,8 +17,9 @@ export interface ReasoningState {
   /** The model is still thinking. */
   streaming: boolean;
   /**
-   * How long it thought, in ms: from the first to the last change of `text` while streaming, once it stopped.
-   * Undefined while streaming, and for a restored conversation (the duration is stored nowhere).
+   * How long it thought, in ms, once it stopped: from the moment the row appeared streaming ("Thinking", before the
+   * first words when the adapter streams the thought) to the last change of `text`. Undefined while streaming, and
+   * for a restored conversation (the duration is stored nowhere).
    */
   durationMs: number | undefined;
   /** There is text to open: the row is a disclosure; before the first words it is a plain "Thinking" line. */
@@ -43,8 +44,8 @@ export function reasoningTitle(state: { streaming: boolean; durationMs: number |
 }
 
 /**
- * The model's thoughts as a row (design D16): measures how long it thought from the first and last change of the text
- * while streaming, keeps the row closed until the person opens it, and words its title.
+ * The model's thoughts as a row (design D16): measures how long it thought, from the row's first streaming render to
+ * the last change of the text, keeps the row closed until the person opens it, and words its title.
  */
 export function useReasoning({ text, streaming }: UseReasoningOptions): ReasoningState {
   const { t } = useChatContext();
@@ -53,14 +54,14 @@ export function useReasoning({ text, streaming }: UseReasoningOptions): Reasonin
   const last = useRef<number | undefined>(undefined);
   const hasText = !!text.trim();
 
-  // ---------- 1. each change of the text while streaming: the first and the last delta ----------
+  // ---------- 1. while streaming: when it started (the empty "Thinking" row counts), and each change of the text ----------
   // biome-ignore lint/correctness/useExhaustiveDependencies: `text` is the trigger: each change of it is a delta to time
   useEffect(() => {
-    if (!streaming || !hasText) return;
+    if (!streaming) return;
     const now = performance.now();
     first.current ??= now;
     last.current = now;
-  }, [streaming, hasText, text]);
+  }, [streaming, text]);
 
   // ---------- 2. the stream ended: the duration, if it was watched from the start ----------
   // Read in render on purpose: the refs only change while streaming, so the first render after the end already
