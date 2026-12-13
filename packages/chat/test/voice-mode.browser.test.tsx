@@ -45,6 +45,19 @@ describe("voice mode in the chat", () => {
     expect(button(chat).hasAttribute("aria-pressed")).toBe(false);
   });
 
+  test("no button while the chat cannot answer: no download is offered for a session that would fail (UX review S10)", async () => {
+    const voice = mockVoice([]);
+    const unavailable = {
+      id: "off",
+      label: "Off",
+      status: () => ({ state: "unavailable" as const, reason: "Chat isn't configured on this site." }),
+      async *run() {},
+    };
+    const chat = await renderChat({ adapter: unavailable, props: { voice } });
+    expect(chat.part("voiceButton")).toBeNull();
+    expect(voice.sessions).toHaveLength(0);
+  });
+
   test("focus moves from Start to End when a session starts, and back to Start when it ends (UX review V8)", async () => {
     const voice = mockVoice([{ wait: 10_000 }]);
     const chat = await renderChat({ props: { voice } });

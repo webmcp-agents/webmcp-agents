@@ -6,7 +6,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp } from "@webmcp-agents/testing/playwright";
 
-/** Count `getUserMedia` calls and model downloads (Hugging Face) from the first script on. */
+/** Count `getUserMedia` calls and model downloads (Hugging Face) from the first script on; the chat is configured. */
 async function watch(page: Page): Promise<{ microphone: () => Promise<number>; models: string[] }> {
   await page.addInitScript(() => {
     const w = window as unknown as { __microphone: number };
@@ -18,6 +18,12 @@ async function watch(page: Page): Promise<{ microphone: () => Promise<number>; m
         return original(constraints);
       };
   });
+  // the chat can answer (voice mode is offered only then): the cloud adapter's readiness check says so
+  await page.route("**/api/chat", (route) =>
+    route.request().method() === "POST"
+      ? route.abort()
+      : route.fulfill({ json: { enabled: true, model: "anthropic/claude-opus-5-5", provider: "anthropic" } }),
+  );
   const models: string[] = [];
   page.on("request", (req) => {
     if (/huggingface\.co|hf\.co/.test(req.url())) models.push(req.url());

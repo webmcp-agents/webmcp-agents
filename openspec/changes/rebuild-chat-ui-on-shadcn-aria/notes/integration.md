@@ -74,3 +74,23 @@ up front, which is also where knip sees the `tailwindcss` dependency. No ignore 
 - The every-part walk covers thoughts, the model list open and an unavailable second adapter; React Aria's own
   plumbing (its `template`, the elements whose nearest part is `overlays`) and its "Dismiss" string are exempt.
 - The table test waits for React Aria's collection (headers render a tick after the table).
+
+## Voice mode while the chat cannot answer (S10)
+
+Group 3 hides the voice control while the current adapter is `unavailable` (`voiceOffered`). The review proposed
+an `aria-disabled` control with the reason as its tooltip. Hiding is kept: the panel already says why the chat cannot
+answer, beside the composer, and a disabled primary action next to a disabled textbox adds nothing that can be
+done. The playground e2e (`voice-mode.spec.ts`) assumed the button with no model key, so it now answers
+`/api/chat`'s readiness check as configured, as the ecommerce and flights specs do. A chat test pins the hidden
+state: "no button while the chat cannot answer".
+
+## Gate findings (group 8)
+
+- Consumer check: React Aria's `use-sync-external-store` shim kept a `require("react")` that threw in Vite. The shim
+  now maps to React's own hook, and `check-build.mjs` guards against a `require` in a browser chunk. See
+  `consumer-check.md`.
+- Cold Vite cache: voice, telemetry and the testing kit render the chat from source. They found React Aria, cva and
+  tailwind-merge mid-run and reloaded, which failed every chat test there. The fix pre-bundles them
+  (`@webmcp-agents/chat > …` in each config's `optimizeDeps.include`).
+- E2e: a finished reply is also said by the announcer, so reply text is found in the conversation log.
+  `ask_choice` is a radiogroup whose radio is hidden in its label.
