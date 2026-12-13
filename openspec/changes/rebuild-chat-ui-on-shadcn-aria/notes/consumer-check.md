@@ -31,6 +31,6 @@ Result: passes after one fix. The first run failed, and the fix is in this chang
 - Guard: `scripts/check-build.mjs` (run by `check-exports`) now fails when any chunk a browser entry loads calls
   `__require(`. The browser entries are index, ui, agent, the locales and the themes.
 - Second run: no page errors and no console errors. The reply renders in the log. The panel is styled from
-  `chat.css` alone: fixed, docked right, tokens applied. Screenshot: `verification/after/consumer-check.png`.
+  `chat.css` alone: fixed, docked right, tokens applied. Screenshot: `verification/after/consumer-check.jpg`.
 - The scratch app's bundle is 652 KB, 206 KB gzipped. That covers React, `ai`, `zod`, core and the chat. Its CSS is
   80 KB, 11.5 KB gzipped (R-PRIM-2: one stylesheet, no build step).
