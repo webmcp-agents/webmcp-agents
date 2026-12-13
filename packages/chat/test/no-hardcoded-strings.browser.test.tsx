@@ -57,11 +57,20 @@ function controlled() {
   };
 }
 
-const other: AgentAdapter = { id: "other", label: "Other", labelParts: { kind: "cloud", model: "Claude" }, async *run() {} };
+/** A second adapter, off: the switcher says why under the group (`adapterReasons`). */
+const other: AgentAdapter = {
+  id: "other",
+  label: "Other",
+  labelParts: { kind: "cloud", model: "Claude" },
+  status: () => ({ state: "unavailable", reason: "Not offered here" }),
+  subscribe: () => () => {},
+  async *run() {},
+};
 
 /** Text that is not the chat's: what the person typed, what the model and the tools answered, adapter data. */
 const ALLOW = [
   "Add two mugs",
+  "Checking the cart first.",
   /Try [\w_]+/g,
   "Qwen Tiny",
   "Gemma Small",
@@ -91,6 +100,8 @@ const ALLOW = [
   "Paid.",
   // a skill load the server answered: its stub (the server's words)
   'Loaded the skill "returns-policy".',
+  // React Aria's visually hidden close button around an open popover (the model list), worded by React Aria
+  "Dismiss",
 ];
 
 describe("no hard-coded text, in any state", () => {
@@ -126,10 +137,20 @@ describe("no hard-coded text, in any state", () => {
       } catch (err) {
         throw new Error(`in state "${state}": ${(err as Error).message}`);
       }
-      // a primitive's own inner element (`data-slot`: a trace line, a code block's header) sits inside a part
-      const inner = (el: Element) => el.hasAttribute("data-slot") && !!el.parentElement?.closest("[data-wa-part]");
+      // a primitive's own elements (`data-slot`: a trace line, a code block's header) and what React Aria renders inside
+      // them (a radio's visually hidden input, a select's hidden native select) sit inside a part
+      const inner = (el: Element) => !!el.closest("[data-slot]") && !!el.parentElement?.closest("[data-wa-part]");
       const bare = [host, ...host.querySelectorAll("*")].filter(
-        (el) => !el.hasAttribute("data-wa-part") && !el.closest("svg") && !inner(el),
+        // `template`: React Aria's inert copy of a collection's children (the select's list). An element whose nearest
+        // part is the `overlays` layer is React Aria's plumbing around an overlay (its wrapper, focus-scope sentinels,
+        // the underlay, the popover's positioner); the overlay's text is still checked, and its parts (`tooltip`,
+        // `modelOption`) are counted below
+        (el) =>
+          !el.hasAttribute("data-wa-part") &&
+          !el.closest("svg") &&
+          !el.closest("template") &&
+          el.parentElement?.closest("[data-wa-part]")?.getAttribute("data-wa-part") !== "overlays" &&
+          !inner(el),
       );
       expect(
         bare.map((el) => el.outerHTML.slice(0, 120)),
@@ -164,6 +185,11 @@ describe("no hard-coded text, in any state", () => {
     ctl.set({ state: "ready" });
     await waitFor("ready: suggestions", () => part("suggestion") !== null);
     await check("empty");
+    await userEvent.click(part("modelSelect")!);
+    await waitFor("the model list", () => part("modelOption") !== null);
+    await check("the model list open");
+    await userEvent.keyboard("{Escape}");
+    await waitFor("the model list closed", () => part("modelOption") === null);
 
     // ---------- 2. answering: working, a running tool, a parked tool, a sub-agent ----------
     const look = gate();
@@ -176,6 +202,7 @@ describe("no hard-coded text, in any state", () => {
         return;
       }
       yield { type: "message-start", messageId: "a1" };
+      yield { type: "reasoning", messageId: "a1", text: "Checking the cart first." };
       await look.wait;
       yield { type: "tool-call", messageId: "a1", id: "t1", name: "add_to_cart", input: { qty: 2 } };
       await parked.wait;
@@ -292,13 +319,12 @@ describe("no hard-coded text, in any state", () => {
     await check("restored");
 
     // ---------- every part was rendered at least once ----------
-    // `reasoning` is only ever a page's own `Reasoning` component (the built-in chat never shows reasoning); the UI
-    // catalog's `ui*` parts need `ui` and have their own sentinel test (ui-strings.browser.test.tsx); the `mic*` parts
+    // the UI catalog's `ui*` parts need `ui` and have their own sentinel test (ui-strings.browser.test.tsx); the `mic*` parts
     // need a `transcriber` (dictation.browser.test.tsx); the `readAloud*` parts need a `speaker` (read-aloud.browser.test.tsx);
     // the `voice*` parts and `cutShort` need a `voice` engine (voice-mode.browser.test.tsx); the `quote*` parts need
     // `textSelection` (text-selection-chat.browser.test.tsx). Each of those files has its own sentinel test.
     const OWN_TEST = ["ui", "mic", "readAloud", "voice", "quote"];
-    const expected = CHAT_PARTS.filter((p) => p !== "reasoning" && p !== "cutShort" && !OWN_TEST.some((prefix) => p.startsWith(prefix)));
+    const expected = CHAT_PARTS.filter((p) => p !== "cutShort" && !OWN_TEST.some((prefix) => p.startsWith(prefix)));
     expect(
       expected.filter((p) => !seen.has(p)),
       `parts never rendered (states: ${states.join(", ")})`,

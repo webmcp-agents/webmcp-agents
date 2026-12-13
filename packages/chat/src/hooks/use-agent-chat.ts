@@ -100,6 +100,14 @@ export interface ChatShellState {
   ctx: ChatContextValue;
   /** The body-level host (`.wa-chat`), or null before it is created. Overlays portal into it. */
   host: HTMLElement | null;
+  /**
+   * The full-viewport layer React Aria overlays render into (tooltips, the select's popover), or null before it mounts.
+   * The host is a 0×0 fixed box, so an overlay positioned against it would land off-screen; the layer gives them the
+   * viewport to measure against while staying inside `.wa-chat` (its tokens and scoped utilities).
+   */
+  overlays: HTMLElement | null;
+  /** Ref callback for the overlay layer's element. */
+  setOverlays: (el: HTMLElement | null) => void;
   /** A schemed theme's CSS (light and dark rules), or `""`. */
   themeCss: string;
   /** The adapters, the session, the models (`useAgentChat`). */
@@ -411,6 +419,7 @@ export function useChatShell({
   const panelId = useId();
   const titleId = useId();
   const launcherRef = useRef<HTMLButtonElement>(null);
+  const [overlays, setOverlays] = useState<HTMLElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
   // dictation into the draft; closing the panel stops it. A second voice control (read-aloud's speaker button on a
@@ -602,6 +611,8 @@ export function useChatShell({
   return {
     ctx,
     host,
+    overlays,
+    setOverlays,
     themeCss,
     chat,
     title,

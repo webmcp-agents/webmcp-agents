@@ -62,6 +62,9 @@ describe("a preset reaches the catalog's controls (R-UI-13)", () => {
     // focused: the focus border
     await userEvent.click(note);
     await until(() => note.hasAttribute("data-focused"), 2000, "the field focused");
+    // the border eases to the focus colour (`motion.durationUnderline`)
+    const focusBorder = () => rgb(getComputedStyle(note).borderTopColor).join();
+    await until(() => focusBorder() === "0,125,121", 2000).catch(() => undefined);
     expect(rgb(getComputedStyle(note).borderTopColor)).toEqual([0x00, 0x7d, 0x79]);
     // an empty required field: its error in the danger colour
     await userEvent.click(submit);

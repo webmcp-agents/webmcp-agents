@@ -125,7 +125,7 @@ export function AgentChat(props: AgentChatProps) {
   return createPortal(
     <ChatProvider value={shell.ctx}>
       <I18nProvider locale={shell.ctx.locale}>
-        <ChatPortal container={shell.host}>
+        <ChatPortal container={shell.ctx.unstyled ? shell.host : shell.overlays}>
           <AgentChatView {...shell} />
         </ChatPortal>
       </I18nProvider>
@@ -286,7 +286,7 @@ function AgentChatView(shell: ChatShellState) {
         // the look is styles/layout.css's launcher rule (position, size, pulse); `unstyled` keeps it a bare button
         variant="default"
         size="icon-lg"
-        className={cn("wa:size-(--wa-chat--size-launcher) wa:rounded-launcher wa:shadow-launcher", launcherPart.className)}
+        className={cn("wa:size-launcher wa:rounded-launcher wa:shadow-launcher", launcherPart.className)}
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={shell.launcherLabel}
@@ -301,6 +301,7 @@ function AgentChatView(shell: ChatShellState) {
   );
 
   const restoredPart = part("restored", "wa-chat__restored");
+  const overlaysPart = part("overlays");
   const Panel = shell.panelRole === "complementary" ? "aside" : "div";
   const models = chat.models;
   const readAloudOn = shell.readAloud.available && !shell.voiceOn;
@@ -407,6 +408,14 @@ function AgentChatView(shell: ChatShellState) {
 
       {launcher}
       {shell.quoting.enabled && <QuoteButton offer={shell.quoting.offer} quote={shell.quoting.quote} avoid={shell.quoteAvoid} />}
+      {/* last, so overlays paint above the panel; pointer events pass through the empty layer to the page */}
+      {!ctx.unstyled && (
+        <div
+          ref={shell.setOverlays}
+          {...overlaysPart}
+          className={cn("wa:pointer-events-none wa:fixed wa:inset-0 wa:*:pointer-events-auto", overlaysPart.className)}
+        />
+      )}
     </>
   );
 }

@@ -14,7 +14,8 @@ import { CHAT_PARTS } from "../src/customize/parts";
 import { catalog } from "../src/ui";
 
 /** Every model-supplied string starts with "Mx", so one pattern allows them all; plus what the person typed. */
-const ALLOW = [/Mx[\w .,:'-]*/g, /Try [\w_]+/g, "mx@example.com"];
+// "Dismiss": React Aria's visually hidden close button around an open popover, worded by React Aria in the chat's locale
+const ALLOW = [/Mx[\w .,:'-]*/g, /Try [\w_]+/g, "mx@example.com", "Dismiss"];
 
 const image = "https://example.com/mug.png";
 const steps = [

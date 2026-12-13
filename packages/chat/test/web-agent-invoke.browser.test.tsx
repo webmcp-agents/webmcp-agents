@@ -274,7 +274,11 @@ describe("<AgentChat> without adapters", () => {
     const screen = await render(<AgentChat agent={agent} defaultOpen storageKey={false} />);
     const host = () => document.querySelector<HTMLElement>(".wa-chat")!;
     await userEvent.type(host().querySelector("textarea")!, "Hi{Enter}");
-    await until(() => host().querySelector('[data-role="assistant"]')?.textContent === "Hello from the cloud.", 4000, "reply");
+    await until(
+      () => host().querySelector('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Hello from the cloud.",
+      4000,
+      "reply",
+    );
     expect(fetch.mock.calls.some(([url, init]) => String(url) === "/api/chat" && init?.method === "POST")).toBe(true);
     await screen.unmount();
   });

@@ -4,7 +4,7 @@ import { cn } from "../primitives/cn";
 import { RadioGroup, RadioGroupItem } from "../primitives/radio-group";
 import type { AgentAdapter } from "../types";
 
-export { adapterLabel, unavailableReason } from "../hooks/use-adapter-switcher";
+export { adapterLabel } from "../hooks/use-adapter-switcher";
 
 /** Props of `AdapterSwitcher`. */
 export interface AdapterSwitcherProps {
@@ -50,11 +50,12 @@ export function AdapterSwitcherView({
 }: AdapterSwitcherState) {
   const part = usePart();
   const group = part("adapterSwitcher", "wa-chat__switcher");
+  const why = part("adapterReasons");
   return (
-    <div className="wa:mx-pad wa:mt-md wa:grid wa:gap-1">
+    <>
       <RadioGroup
         {...group}
-        className={cn("wa:flex wa:gap-1 wa:rounded-card wa:bg-muted wa:p-0.5", group.className)}
+        className={cn("wa:mx-pad wa:mt-md wa:w-auto wa:flex wa:gap-1 wa:rounded-card wa:bg-muted wa:p-0.5", group.className)}
         aria-label={label}
         aria-describedby={reasons ? reasonsId : undefined}
         orientation="horizontal"
@@ -92,10 +93,10 @@ export function AdapterSwitcherView({
         })}
       </RadioGroup>
       {reasons && (
-        <p id={reasonsId} className="wa:text-xs wa:text-muted-foreground">
+        <p {...why} id={reasonsId} className={cn("wa:mx-pad wa:mt-1 wa:mb-0 wa:text-xs wa:text-muted-foreground", why.className)}>
           {reasons}
         </p>
       )}
-    </div>
+    </>
   );
 }

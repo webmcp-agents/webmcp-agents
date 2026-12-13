@@ -10,7 +10,7 @@ import { cn } from "./cn";
 
 /** The classes every single-line and multi-line field shares (also used by `Textarea`). */
 export const inputClasses =
-  "wa:w-full wa:min-w-0 wa:rounded-control wa:border wa:border-input wa:bg-input-background wa:px-2.5 wa:py-1 wa:font-sans wa:text-base wa:text-foreground wa:transition-colors wa:outline-none wa:placeholder:text-muted-foreground wa:data-hovered:border-input-hover wa:data-focused:border-input-focus wa:data-focus-visible:focus-ring wa:data-disabled:cursor-not-allowed wa:data-disabled:border-disabled-border wa:data-disabled:text-disabled-subtle-foreground wa:data-invalid:border-input-error wa:read-only:border-input-readonly";
+  "wa:w-full wa:min-w-0 wa:rounded-control wa:border wa:border-input wa:bg-input-background wa:px-2.5 wa:py-1 wa:font-sans wa:text-base wa:text-foreground wa:transition-colors wa:outline-none wa:placeholder:text-muted-foreground wa:data-hovered:not-data-focused:border-input-hover wa:data-focused:border-input-focus wa:data-focus-visible:focus-ring wa:data-disabled:cursor-not-allowed wa:data-disabled:border-disabled-border wa:data-disabled:text-disabled-subtle-foreground wa:data-invalid:border-input-error wa:read-only:border-input-readonly";
 
 /**
  * A text input. Inside a `TextField` it takes its label, description and error state from React Aria's context;

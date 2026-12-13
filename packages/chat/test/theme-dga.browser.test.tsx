@@ -50,8 +50,8 @@ describe("the DGA preset in light", () => {
     document.documentElement.setAttribute("data-theme", "light");
     await open();
 
-    // nothing to send yet: DGA's disabled look
-    expect(send().getAttribute("data-disabled")).not.toBeNull();
+    // nothing to send yet: DGA's disabled look (`aria-disabled`, never `disabled`: UX review M4)
+    expect(send().getAttribute("aria-disabled")).toBe("true");
     await settles(() => bg(send()), "#e5e7eb");
     expect(ink(send())).toBe("#9da4ae");
 
@@ -81,7 +81,7 @@ describe("the DGA preset in light", () => {
     expect(style.outlineStyle).toBe("solid");
     expect(style.outlineWidth).toBe("2px");
     expect(style.outlineOffset).toBe("1px");
-    expect(hex(style.outlineColor)).toBe("#161616");
+    await settles(() => hex(getComputedStyle(send()).outlineColor), "#161616");
     expect(style.boxShadow).toContain("rgb(255, 255, 255) 0px 0px 0px 1px");
   });
 

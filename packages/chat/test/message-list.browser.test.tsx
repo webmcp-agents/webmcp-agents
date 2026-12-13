@@ -18,10 +18,10 @@ const thread = (n: number): AgentMessage[] =>
     parts: [{ type: "text" as const, text: `${i}. ${lorem}` }],
   }));
 
-/** The list in a 300 px box, so it scrolls. */
+/** The list in a 300 px box, so it scrolls; inside a `.wa-chat` root, where the chat's utilities apply. */
 function List(props: ComponentProps<typeof MessageList>) {
   return (
-    <div style={{ height: 300, display: "flex", flexDirection: "column" }}>
+    <div className="wa-chat" style={{ height: 300, display: "flex", flexDirection: "column" }}>
       <MessageList {...props} />
     </div>
   );

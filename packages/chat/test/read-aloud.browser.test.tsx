@@ -50,8 +50,15 @@ describe("read-aloud", () => {
     expect(buttons(chat)[0]!.getAttribute("aria-label")).toBe("Read aloud");
     // the tooltip (no `title`: it never shows on focus or touch) says the voice is generated
     expect(buttons(chat)[0]!.hasAttribute("title")).toBe(false);
+    // React Aria shows a tooltip on hover only after a pointer interaction (the message was typed): a click first
+    await userEvent.click(buttons(chat)[0]!.closest('[data-wa-part="message"]')!, { position: { x: 4, y: 4 } });
     await userEvent.hover(buttons(chat)[0]!);
     await until(() => /Generated voice/.test(document.querySelector('[role="tooltip"]')?.textContent ?? ""), 2000, "the tooltip");
+    // inside the chat (its tokens apply) and on screen: overlays render into the full-viewport `overlays` layer
+    const tip = document.querySelector<HTMLElement>('[role="tooltip"]')!;
+    expect(tip.closest('[data-wa-part="overlays"]')?.closest(".wa-chat")).not.toBeNull();
+    const r = tip.getBoundingClientRect();
+    expect(r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight).toBe(true);
     await userEvent.unhover(buttons(chat)[0]!);
     expect(buttons(chat)[0]!.closest('[data-wa-part="message"]')?.getAttribute("data-role")).toBe("assistant");
   });

@@ -30,6 +30,21 @@ function rgb(color: string): [number, number, number] {
 const bg = (el: Element | null): [number, number, number] => rgb(getComputedStyle(el as Element).backgroundColor);
 const fg = (el: Element | null): [number, number, number] => rgb(getComputedStyle(el as Element).color);
 
+/** Waits for a colour to settle (buttons transition theirs, reduced motion or not), then asserts it. */
+async function settles(read: () => [number, number, number], expected: [number, number, number]): Promise<void> {
+  await until(() => read().join() === expected.join(), 4000).catch(() => undefined);
+  expect(read()).toEqual(expected);
+}
+
+/**
+ * Something to send, so Send wears the accent (empty, it is `aria-disabled` and shows the disabled colours), and the
+ * mouse off Send (at 414 px the panel is a sheet whose Send sits where the launcher was: no hover shade).
+ */
+async function draft(chat: { part(name: string): HTMLElement | null }): Promise<void> {
+  await userEvent.fill(chat.part("input")!, "Hi");
+  await userEvent.unhover(chat.part("send")!);
+}
+
 /** The OS color scheme, through Chrome's DevTools protocol (reduced motion kept, as the kit's setup set it). */
 async function osScheme(scheme: "light" | "dark"): Promise<void> {
   const session = cdp() as unknown as { send(method: string, params: unknown): Promise<unknown> };
@@ -74,31 +89,35 @@ describe("theme (R-CHAT-3)", () => {
     const theme = { light: { color: { accent: "rgb(0, 0, 255)" } }, dark: { color: { accent: "rgb(0, 128, 0)" } } };
     await osScheme("dark");
     const chat = await renderChat({ props: { theme } });
-    expect(bg(chat.part("send"))).toEqual([0, 128, 0]);
+    await draft(chat);
+    const send = () => bg(chat.part("send"));
+    await settles(send, [0, 128, 0]);
     await chat.rerender({ colorScheme: "light" });
     expect(chat.host.dataset.theme).toBe("light");
-    expect(bg(chat.part("send"))).toEqual([0, 0, 255]);
+    await settles(send, [0, 0, 255]);
     await chat.rerender({ colorScheme: "auto" });
     expect(chat.host.hasAttribute("data-theme")).toBe(false);
-    expect(bg(chat.part("send"))).toEqual([0, 128, 0]);
+    await settles(send, [0, 128, 0]);
     await osScheme("light");
-    expect(bg(chat.part("send"))).toEqual([0, 0, 255]);
+    await settles(send, [0, 0, 255]);
   });
 
   test("without React: variables on an element style the chat inside it from its first frame", async () => {
     for (const [name, value] of Object.entries(themeToCssVars({ color: { accent: "#ff0000", bg: "#00ff00" } })))
       document.documentElement.style.setProperty(name, value);
     const chat = await renderChat();
-    expect(bg(chat.part("send"))).toEqual(RED);
     expect(bg(chat.panel)).toEqual([0, 255, 0]);
+    await draft(chat);
+    await settles(() => bg(chat.part("send")), RED);
   });
 
   test("an app's plain `button { color: inherit }` does not beat the chat (no cascade layer)", async () => {
     pageCss("button { color: inherit; background: none; }");
     document.documentElement.setAttribute("data-theme", "light");
     const chat = await renderChat({ props: { theme: { color: { accent: "red", accentInk: "rgb(255, 255, 255)" } } } });
-    expect(bg(chat.part("send"))).toEqual(RED);
-    expect(fg(chat.part("send"))).toEqual([255, 255, 255]);
+    await draft(chat);
+    await settles(() => bg(chat.part("send")), RED);
+    await settles(() => fg(chat.part("send")), [255, 255, 255]);
   });
 
   test("an unknown theme key from JSON writes nothing", async () => {
@@ -116,7 +135,8 @@ describe("0.4.0 pages (R-CHAT-7)", () => {
     const chat = await renderChat({ props: { defaultOpen: false } });
     expect(bg(chat.part("launcher"))).toEqual(RED);
     await userEvent.click(chat.part("launcher")!);
-    expect(bg(chat.part("send"))).toEqual(RED);
+    await draft(chat);
+    await settles(() => bg(chat.part("send")), RED);
   });
 
   test("an ancestor's data-theme=dark wins over a light OS; the chat's own data-theme=light wins over a dark OS", async () => {

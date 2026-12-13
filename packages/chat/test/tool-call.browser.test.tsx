@@ -94,7 +94,12 @@ describe("a tool call is a trace row (R-CHAT-13, design D15)", () => {
 
   it("a long result is clamped behind Show all, never cut with no way to read the rest (UX T5)", async () => {
     const long = Array.from({ length: 40 }, (_, i) => `line ${i + 1}`).join("\n");
-    const screen = await render(<ToolCallCard part={call({ output: text(long) })} />);
+    // inside a `.wa-chat` root: the clamp is a utility, and the chat's utilities apply only there
+    const screen = await render(
+      <div className="wa-chat">
+        <ToolCallCard part={call({ output: text(long) })} />
+      </div>,
+    );
     const row = q(screen.container, "toolCard")!;
     await userEvent.click(trigger(row));
     const output = q(row, "toolOutput")!;

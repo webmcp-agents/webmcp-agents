@@ -155,6 +155,7 @@
   --spacing-dot: var(--wa-chat--size-dot);
   --spacing-progress: var(--wa-chat--size-progress);
   --spacing-handle: var(--wa-chat--size-handle);
+  --spacing-launcher: var(--wa-chat--size-launcher);
   --spacing-wave-bar: var(--wa-chat--size-wave-bar);
   --spacing-status-max: var(--wa-chat--size-status-max);
   --spacing-bubble-max: var(--wa-chat--size-bubble-max);

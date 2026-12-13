@@ -36,12 +36,15 @@ describe("the chat's accent", () => {
     expect(light(ink())).toBeGreaterThan(220);
 
     document.documentElement.setAttribute("data-theme", "dark");
+    // the launcher is a button: its colours transition
+    await until(() => light(accent()) > 170 && light(ink()) < 60, 2000).catch(() => undefined);
     expect(light(accent())).toBeGreaterThan(170); // not black on a dark panel
     expect(light(ink())).toBeLessThan(60);
 
     // a brand colour keeps its hue, and its own light ink is not put on the light tint
     document.documentElement.style.setProperty("--agent", "#1d4ed8");
     document.documentElement.style.setProperty("--agent-ink", "#ffffff");
+    await until(() => accent()[2] > 200, 2000).catch(() => undefined);
     const [r, g, b] = accent();
     expect(b).toBeGreaterThan(r);
     expect(b).toBeGreaterThan(200);
@@ -49,6 +52,7 @@ describe("the chat's accent", () => {
     expect(light(ink())).toBeLessThan(60);
 
     document.documentElement.setAttribute("data-theme", "light");
+    await until(() => accent().join() === "29,78,216", 2000).catch(() => undefined);
     expect(accent()).toEqual([29, 78, 216]);
   });
 });

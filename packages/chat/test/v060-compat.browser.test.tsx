@@ -97,7 +97,13 @@ const CONFIRM_PARTS = ["toolActions", "toolConfirm", "toolDecline"] as const;
  */
 const TRACE_PARTS = ["toolTrigger", "toolIcon", "toolDetail", "copyButton", "toolError", "subagentSteps"] as const;
 
-const ALLOWED = new Set<string>([...V060_PARTS, ...CONFIRM_PARTS, ...TRACE_PARTS]);
+/**
+ * The empty full-viewport layer after the panel that tooltips and popovers render into: structure, never a feature
+ * (it holds nothing until an overlay opens, and lets every pointer event through).
+ */
+const LAYER_PARTS = ["overlays"] as const;
+
+const ALLOWED = new Set<string>([...V060_PARTS, ...CONFIRM_PARTS, ...TRACE_PARTS, ...LAYER_PARTS]);
 const isConfirmPart = (p: string) => (CONFIRM_PARTS as readonly string[]).includes(p);
 
 /** Every `data-wa-part` on the page, in document order. */

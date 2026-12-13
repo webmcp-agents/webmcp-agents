@@ -145,10 +145,9 @@ export const CHAT_PARTS = [
   "quoteShortened",
   "quoteRemove",
   "quoteNotice",
-  // the steps of a reply (design D15): the list itself, a thoughts row (its trigger, title and text), a tool row's
+  // the steps of a reply (design D15): a thoughts row (its trigger, title and text), a tool row's
   // trigger (the toolHead's button), its icon, the part that opens (input, result, confirmation), the error text, a
   // sub-agent's nested steps, and a code block's copy button
-  "steps",
   "reasoningTrigger",
   "reasoningTitle",
   "reasoningText",
@@ -158,8 +157,11 @@ export const CHAT_PARTS = [
   "toolError",
   "subagentSteps",
   "copyButton",
-  // the working indicator's spinner (beside `workingLabel`), the composer's row of buttons, and a tooltip
+  // the working indicator's spinner (beside `workingLabel`), and a tooltip
   "workingSpinner",
-  "composerActions",
   "tooltip",
+  // why an adapter option is off (the line under the switcher)
+  "adapterReasons",
+  // the full-viewport layer tooltips and the select's popover render into
+  "overlays",
 ] as const;
