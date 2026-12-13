@@ -293,7 +293,9 @@ export function createTranscriptionHandler(
       }
       throw err;
     }
-    const language = req.headers.get(TRANSCRIPTION_LANGUAGE_HEADER)?.trim() || undefined;
+    // a language tag, or none (`"auto"`, missing, malformed): the provider detects it
+    const sent = req.headers.get(TRANSCRIPTION_LANGUAGE_HEADER)?.trim();
+    const language = sent && /^[a-z]{2,3}(?:-[a-z0-9]{1,8})*$/i.test(sent) ? sent : undefined;
     // ---------- 4. the app's last word before a paid call (a budget) ----------
     const refused = await opts.beforeProvider?.(req, { model: modelId, bytes: audio.byteLength, durationMs: wav.durationMs, language });
     if (refused) return refused;

@@ -2,7 +2,8 @@ import type { Experimental_RealtimeServerEvent } from "ai";
 import { describe, expect, it, vi } from "vitest";
 import { MicrophoneError } from "../src/audio";
 import { BRIDGE_LIMITS, CALL_PAGE_TOOL, PAGE_TOOLS } from "../src/bridge";
-import { confirmationLine, createRealtimeVoice } from "../src/realtime";
+import { confirmationLine, createRealtimeVoice, TRANSCRIPT_WAIT_MS } from "../src/realtime";
+import { pcm16Levels, TOOL_FOLLOW_UP_MS } from "../src/realtime/realtime-voice";
 import { endpointInfo, fakeModel, scriptedConnections, scriptedMicrophones, settle } from "./realtime-fakes";
 import { fakeContext } from "./voice-context";
 
@@ -34,10 +35,79 @@ describe("createRealtimeVoice (D34, R-VOICE-4, R-VOICE-8)", () => {
     expect(config.instructions).toBeUndefined();
     expect(config.voice).toBeUndefined();
     expect(config.tools?.map((t) => t.name)).toEqual(["view_cart", "add_to_cart"]);
-    expect(config.inputAudioTranscription).toEqual({ language: "es" });
+    // the language is a hint for the reply (in the URL); transcription detects what the person speaks
+    expect(config.inputAudioTranscription).toEqual({});
     expect(mics.requests[0]).toMatchObject({ sampleRate: 24_000, frameSize: 960 });
     expect(session.snapshot().state).toBe("listening");
     session.end();
+  });
+
+  it("keeps what the person said while the socket connected, and sends it once it is open", async () => {
+    const connections = scriptedConnections(false);
+    const mics = scriptedMicrophones();
+    const voice = createRealtimeVoice({
+      model: fakeModel(),
+      fetch: endpointInfo().fetch,
+      connection: connections.create,
+      openMicrophone: mics.open,
+    });
+    const session = voice.start(fakeContext().context);
+    await settle();
+    const mic = mics.opened[0]!;
+    const conn = connections.last!;
+    for (let i = 0; i < 3; i++) mic.push(new Float32Array(960).fill(0.1 * (i + 1)));
+    await settle();
+    expect(conn.audio).toEqual([]);
+    conn.status("connected");
+    expect(conn.audio).toHaveLength(3);
+    mic.push(new Float32Array(960));
+    await settle();
+    expect(conn.audio).toHaveLength(4);
+    session.end();
+  });
+
+  it("puts the person's words before the reply that answers them; a tool call runs at once", async () => {
+    const { session, conn, page } = await started();
+    conn.emit(ev({ type: "speech-started" }));
+    conn.emit(ev({ type: "speech-stopped" }));
+    // the provider answers, and calls a tool, before it has transcribed the question
+    conn.emit(ev({ type: "response-created", responseId: "r1" }));
+    conn.emit(ev({ type: "audio-transcript-delta", responseId: "r1", itemId: "o1", delta: "Miro. " }));
+    const call = conn.toolCall("view_cart", {});
+    await call;
+    // the tool did not wait for the transcript (its follow-up must not lose its slot to a new turn); the chat's
+    // bridge places a late transcript before the call's card
+    expect(page.calls.map((c) => c.name)).toEqual(["view_cart"]);
+    expect(page.transcript).toEqual([]);
+    conn.emit(ev({ type: "input-transcription-completed", itemId: "i1", transcript: "¿Qué hay en mi carrito?" }));
+    expect(page.transcript.slice(0, 2)).toEqual([
+      { side: "user", text: "¿Qué hay en mi carrito?", final: true },
+      { side: "agent", text: "Miro. " },
+    ]);
+    session.end();
+  });
+
+  it("stops waiting for a transcript that does not come", async () => {
+    // started on real timers (settle waits on them), then the transcript wait on fake ones
+    const { session, conn, page } = await started();
+    vi.useFakeTimers();
+    try {
+      conn.emit(ev({ type: "speech-stopped" }));
+      conn.emit(ev({ type: "response-created", responseId: "r1" }));
+      conn.emit(ev({ type: "audio-transcript-delta", responseId: "r1", itemId: "o1", delta: "Hola." }));
+      expect(page.transcript).toEqual([]);
+      await vi.advanceTimersByTimeAsync(TRANSCRIPT_WAIT_MS);
+      expect(page.transcript).toEqual([{ side: "agent", text: "Hola." }]);
+      // none ever came: the next turn's reply does not wait at all
+      conn.emit(ev({ type: "response-done", responseId: "r1", status: "completed" }));
+      conn.emit(ev({ type: "speech-stopped" }));
+      conn.emit(ev({ type: "response-created", responseId: "r2" }));
+      conn.emit(ev({ type: "audio-transcript-delta", responseId: "r2", itemId: "o2", delta: "Sí." }));
+      expect(page.transcript.at(-1)).toEqual({ side: "agent", text: "Sí." });
+      session.end();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("drops instructions, tools and voice from the app's own session settings", async () => {
@@ -128,7 +198,7 @@ describe("createRealtimeVoice (D34, R-VOICE-4, R-VOICE-8)", () => {
     page.emit({ type: "park", id: "call_9", name: "place_order", prompt: "Place the order for $42?", confirmable: true });
     page.emit({ type: "park", id: "call_9", name: "place_order", prompt: "Place the order for $42?", confirmable: true });
     page.emit({ type: "park", id: "someone_elses", name: "x", prompt: "Not ours", confirmable: true });
-    expect(conn.said).toEqual([confirmationLine("Place the order for $42?")]);
+    expect(conn.said).toEqual([confirmationLine("Place the order for $42?", "en")]);
     // the person says yes: the call keeps waiting for the click
     conn.emit(ev({ type: "input-transcription-completed", itemId: "i2", transcript: "Sí, confirma" }));
     let settled = false;
@@ -140,6 +210,18 @@ describe("createRealtimeVoice (D34, R-VOICE-4, R-VOICE-8)", () => {
     session.end();
   });
 
+  it("names the person's language in the confirmation line, not one the model guesses (an English page, Arabic speech)", async () => {
+    const page = fakeContext({ tools: ["place_order"], run: () => new Promise(() => {}) });
+    const { session, conn } = await started(page);
+    conn.emit(ev({ type: "input-transcription-completed", itemId: "i1", transcript: "أكمل الطلب من فضلك" }));
+    void conn.toolCall("place_order", {}, "call_ar");
+    await settle();
+    page.emit({ type: "park", id: "call_ar", name: "place_order", prompt: "Place the order?", confirmable: true });
+    expect(conn.said).toEqual([confirmationLine("Place the order?", "ar")]);
+    expect(conn.said[0]).toContain('"ar"');
+    session.end();
+  });
+
   it("waits for the reply under way before it says the confirmation line", async () => {
     const page = fakeContext({ tools: ["place_order"], run: () => new Promise(() => {}) });
     const { session, conn } = await started(page);
@@ -148,7 +230,7 @@ describe("createRealtimeVoice (D34, R-VOICE-4, R-VOICE-8)", () => {
     page.emit({ type: "park", id: "call_1", name: "place_order", prompt: "Confirm?", confirmable: true });
     expect(conn.said).toEqual([]);
     conn.emit(ev({ type: "response-done", responseId: "r1", status: "completed" }));
-    expect(conn.said).toEqual([confirmationLine("Confirm?")]);
+    expect(conn.said).toEqual([confirmationLine("Confirm?", "en")]);
     session.end();
   });
 
@@ -338,5 +420,68 @@ describe("createRealtimeVoice (D34, R-VOICE-4, R-VOICE-8)", () => {
       createRealtimeVoice({ model: fakeModel({ capabilities: { conversation: "continuous", transports: ["websocket"] } }) }),
     ).toThrow(TypeError);
     expect(() => createRealtimeVoice({ model: fakeModel({ getWebSocketConfig: undefined }) })).toThrow(/short-lived credential/);
+  });
+});
+
+describe("the agent's output level", () => {
+  /** `ms` of PCM16 at 24 kHz, as base64: a square wave at `amplitude` (0–1). */
+  const pcm = (ms: number, amplitude: number): string => {
+    const samples = Math.round((24_000 * ms) / 1000);
+    const bytes = new Uint8Array(samples * 2);
+    for (let i = 0; i < samples; i++) {
+      const v = Math.round((i % 2 ? 1 : -1) * amplitude * 0x7fff) & 0xffff;
+      bytes[i * 2] = v & 0xff;
+      bytes[i * 2 + 1] = v >> 8;
+    }
+    return btoa(String.fromCharCode(...bytes));
+  };
+
+  it("measures each 40 ms of the agent's audio", () => {
+    const levels = pcm16Levels(pcm(120, 0.5), 24_000);
+    expect(levels).toHaveLength(3);
+    expect(levels.every((l) => l > 0.8)).toBe(true);
+    expect(pcm16Levels(pcm(40, 0), 24_000)).toEqual([0]);
+  });
+
+  it("reads 0 until the audio plays, then follows it, and 0 again once it stops", async () => {
+    const { session, conn } = await started();
+    conn.options.onAudio?.(pcm(400, 0.5));
+    expect(session.outputLevel?.()).toBe(0);
+    conn.playing(true);
+    expect(session.outputLevel?.()).toBeGreaterThan(0.8);
+    conn.playing(false);
+    expect(session.outputLevel?.()).toBe(0);
+    session.end();
+  });
+});
+
+describe("a tool's follow-up", () => {
+  it("asks for it again when a noise turn's reply held the slot, and not when the SDK's own request went through", async () => {
+    const { session, conn } = await started();
+    // the model calls a tool; while it runs, a noise turn opens a reply of its own
+    conn.emit(ev({ type: "response-created", responseId: "r1" }));
+    const call = conn.toolCall("view_cart", {}, "call_1");
+    conn.emit(ev({ type: "response-done", responseId: "r1", status: "completed" }));
+    conn.emit(ev({ type: "response-created", responseId: "noise" }));
+    await call;
+    // the SDK's follow-up was refused (a reply was open); the noise reply ends, and none follows
+    vi.useFakeTimers();
+    try {
+      conn.emit(ev({ type: "response-done", responseId: "noise", status: "completed" }));
+      await vi.advanceTimersByTimeAsync(TOOL_FOLLOW_UP_MS);
+      expect(conn.responds).toBe(1);
+      // the next tool's follow-up arrives on its own: nothing more is asked
+      conn.emit(ev({ type: "response-created", responseId: "r2" }));
+      const next = conn.toolCall("get_cart", {}, "call_2");
+      await vi.advanceTimersByTimeAsync(0);
+      await next;
+      conn.emit(ev({ type: "response-done", responseId: "r2", status: "completed" }));
+      conn.emit(ev({ type: "response-created", responseId: "r3" }));
+      await vi.advanceTimersByTimeAsync(TOOL_FOLLOW_UP_MS * 2);
+      expect(conn.responds).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    session.end();
   });
 });

@@ -569,4 +569,26 @@ describe("<AgentChat>", () => {
       await page.viewport(414, 896);
     }
   });
+
+  it("on a phone, tells other fixed UI how far up the composer reaches while the sheet is open", async () => {
+    const root = document.documentElement;
+    const adapter = mockAdapter(async function* () {
+      yield { type: "finish", reason: "stop" };
+    });
+    const screen = await render(<AgentChat adapter={adapter} storageKey={false} />);
+    expect(root.style.getPropertyValue("--wa-chat-inset-bottom")).toBe("");
+    await userEvent.click(q<HTMLButtonElement>(".wa-chat__launcher")!);
+    const composer = q(".wa-chat__composer")!;
+    await until(
+      () =>
+        root.style.getPropertyValue("--wa-chat-inset-bottom") ===
+        `${Math.round(window.innerHeight - composer.getBoundingClientRect().top)}px`,
+      3000,
+      "the inset matches the composer's top",
+    );
+    expect(Number.parseInt(root.style.getPropertyValue("--wa-chat-inset-bottom"), 10)).toBeGreaterThan(0);
+    await userEvent.keyboard("{Escape}");
+    await until(() => root.style.getPropertyValue("--wa-chat-inset-bottom") === "", 3000, "the inset is given back");
+    await screen.unmount();
+  });
 });

@@ -6,9 +6,11 @@ export {
   confirmationLine,
   createRealtimeVoice,
   DEFAULT_REALTIME_ENDPOINT,
+  PRECONNECT_AUDIO_MS,
   REALTIME_SAMPLE_RATE,
   REPLY_WAIT_MS,
   SPEECH_HOLD_MS,
+  TRANSCRIPT_WAIT_MS,
 } from "./realtime-voice";
 export type { RealtimeMicrophone, RealtimeVoiceOptions } from "./realtime-voice";
 export { capLimits, createSessionBounds, DEFAULT_SESSION_LIMITS, MAX_DRAIN_MS } from "./bounds";

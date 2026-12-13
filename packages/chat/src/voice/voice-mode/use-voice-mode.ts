@@ -44,6 +44,8 @@ export interface VoiceModeControls {
   muted: boolean;
   /** The input level now, 0–1 (0 when muted or not listening). Poll it once per frame while listening. */
   level(): number;
+  /** The agent's voice level now, 0–1, while it speaks; `undefined` when the engine does not report one. */
+  outputLevel?(): number | undefined;
   /**
    * The voice control's press: start when idle (the microphone and audio playback are asked for in this gesture; a
    * model not on the device is offered first, and the person presses again once it is here), end otherwise.
@@ -187,11 +189,13 @@ export function useVoiceMode({ engine, session, language, translate, open = true
   useEffect(() => () => end("closed"), [engine]);
 
   const level = useCallback(() => running.current?.session.level() ?? 0, []);
+  const outputLevel = useCallback(() => running.current?.session.outputLevel?.(), []);
   return {
     available: !!engine,
     state,
     muted,
     level,
+    outputLevel,
     toggle,
     mute,
     end,

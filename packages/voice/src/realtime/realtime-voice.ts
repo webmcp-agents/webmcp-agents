@@ -18,13 +18,14 @@ import type {
   VoiceSessionSnapshot,
   VoiceState,
 } from "@webmcp-agents/chat";
+import { textLanguage } from "@webmcp-agents/chat/agent";
 import {
   experimental_encodeRealtimeAudio,
   type Experimental_RealtimeModel,
   type Experimental_RealtimeServerEvent,
   type Experimental_RealtimeSessionConfig,
 } from "ai";
-import { type Microphone, type OpenMicrophoneOptions, openMicrophone } from "../audio";
+import { levelOf, type Microphone, type OpenMicrophoneOptions, openMicrophone } from "../audio";
 import { type AllowedPageTool, PAGE_TOOLS, pageTools, resultForModel, runBridgeTool } from "../bridge";
 import { capLimits, createSessionBounds, type SessionBounds, type SessionLimits } from "./bounds";
 import { type CreateRealtimeConnection, createSdkConnection, type RealtimeConnection } from "./session";
@@ -46,6 +47,50 @@ export const REPLY_WAIT_MS = 15_000;
  * the clock runs again. Muting releases it at once.
  */
 export const SPEECH_HOLD_MS = 120_000;
+
+/**
+ * The most microphone audio, in ms, kept while the socket connects and sent once it is open: the person starts talking
+ * as they press, and their first words would otherwise be lost (or misheard from half a word).
+ */
+export const PRECONNECT_AUDIO_MS = 10_000;
+
+/**
+ * How long the agent's words and tool cards wait for the transcript of what the person just said, so the chat shows
+ * the turn in order: the provider often answers (or calls a tool) before it has transcribed the question.
+ */
+export const TRANSCRIPT_WAIT_MS = 2_500;
+
+/**
+ * After a reply ends, how long a tool result with no reply after it waits for the SDK's own follow-up before the engine
+ * asks for one. The SDK asks the moment the result is in; the provider refuses it while another reply is open (a noise
+ * turn's), and then nothing asks again: the agent went quiet after one tool.
+ */
+export const TOOL_FOLLOW_UP_MS = 900;
+
+/** The window, in ms, of one step of the agent's output level. */
+const OUTPUT_LEVEL_STEP_MS = 40;
+
+/**
+ * The levels of base64 PCM16 audio at `rate`, one per {@link OUTPUT_LEVEL_STEP_MS}: what the meter shows as the
+ * agent speaks. Exported for tests.
+ */
+export function pcm16Levels(base64: string, rate: number): number[] {
+  const bin = atob(base64);
+  const count = Math.floor(bin.length / 2);
+  const step = Math.max(1, Math.round((rate * OUTPUT_LEVEL_STEP_MS) / 1000));
+  const levels: number[] = [];
+  const window = new Float32Array(step);
+  for (let start = 0; start < count; start += step) {
+    const n = Math.min(step, count - start);
+    for (let i = 0; i < n; i++) {
+      const at = (start + i) * 2;
+      const v = bin.charCodeAt(at) | (bin.charCodeAt(at + 1) << 8);
+      window[i] = (v >= 0x8000 ? v - 0x10000 : v) / 0x8000;
+    }
+    levels.push(levelOf(n === step ? window : window.subarray(0, n)));
+  }
+  return levels;
+}
 
 /** The microphone as the engine reads it: `@webmcp-agents/voice`'s capture, or a test's stand-in. */
 export type RealtimeMicrophone = Pick<Microphone, "frames" | "level" | "stop">;
@@ -139,9 +184,15 @@ function withQuery(endpoint: string, params: Record<string, string | undefined>)
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the point
 const clean = (text: string): string => text.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 300);
 
-/** The one-reply instruction when a tool parks on the person's click (R-VOICE-5): the model says it; speech never confirms. */
-export function confirmationLine(prompt: string): string {
-  return `A tool is waiting for the person's confirmation: ${JSON.stringify(clean(prompt))}. In one short sentence, in the language you are speaking, say what needs confirming and that they must click Confirm on the page or in the chat; saying yes does not confirm it. Do not call any tool in this reply.`;
+/**
+ * The one-reply instruction when a tool parks on the person's click (R-VOICE-5): the model says it; speech never confirms.
+ * A reply's own instructions replace the session's for that reply (OpenAI), so the line names the language itself:
+ * without it the model guessed one from the conversation (an address in Riyadh) and answered in Arabic to an English
+ * speaker, and the conversation followed.
+ */
+export function confirmationLine(prompt: string, language = "en"): string {
+  const code = JSON.stringify(language.split("-")[0]!.toLowerCase());
+  return `A tool is waiting for the person's confirmation: ${JSON.stringify(clean(prompt))}. In one short sentence, in the language whose code is ${code} (the one the person speaks), say what needs confirming and that they must click Confirm on the page or in the chat; saying yes does not confirm it. Do not call any tool in this reply.`;
 }
 
 /**
@@ -231,7 +282,14 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     ...ownConfig
   } = (options.sessionConfig ?? {}) as Partial<Experimental_RealtimeSessionConfig>;
   const rate = ownConfig.inputAudioFormat?.rate ?? REALTIME_SAMPLE_RATE;
+  const outputRate = ownConfig.outputAudioFormat?.rate ?? REALTIME_SAMPLE_RATE;
+  /** The agent's audio as levels, one per step, from where its playback started. */
+  const outputLevels: number[] = [];
+  let outputStart = 0;
+  const now = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
   const language = context.language.split("-")[0]!.toLowerCase();
+  /** The language the person speaks: their last words' script, else the page's (lines the engine asks for use it). */
+  let spoken = language;
 
   // ---------- 1. state ----------
   let snap: VoiceSessionSnapshot = { state: "connecting", muted: false };
@@ -267,6 +325,18 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   const calls = new Set<string>();
   const announced = new Set<string>();
   const pendingLines: string[] = [];
+  /** Microphone frames captured before the socket opened (at most `PRECONNECT_AUDIO_MS`), sent once it is. */
+  const early: Float32Array[] = [];
+  const earlyCap = Math.max(1, Math.ceil(PRECONNECT_AUDIO_MS / 40));
+  // ---------- the turn order: the person's words before the reply's ----------
+  /** Turns the person ended whose transcript has not arrived yet; while any, the chat's side of the reply waits. */
+  let awaitingTranscripts = 0;
+  /** No transcript ever came in time and none since: the provider does not send them, so nothing waits for them. */
+  let transcriptsOff = false;
+  let transcriptsSeen = false;
+  let transcriptWait: ReturnType<typeof setTimeout> | undefined;
+  /** What waits for the transcript, in arrival order: the reply's words, its end, a tool call's card. */
+  const outbox: Array<() => void> = [];
   let lastError: { message: string; code: ChatErrorCode } | undefined;
   let allowlist: AllowedPageTool[] | null = null;
   let mic: RealtimeMicrophone | undefined;
@@ -276,6 +346,9 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   const abort = new AbortController();
   /** Ceilings on the two holds that wait on the provider's events (R-VOICE-2, R-VOICE-9). */
   let replyWait: ReturnType<typeof setTimeout> | undefined;
+  /** A tool's result went to the model and no reply has started since: it still needs its follow-up. */
+  let followUpDue = false;
+  let followUpTimer: ReturnType<typeof setTimeout> | undefined;
   let speechHold: ReturnType<typeof setTimeout> | undefined;
   const clearTimer = (timer: ReturnType<typeof setTimeout> | undefined): undefined => {
     if (timer !== undefined) clearTimeout(timer);
@@ -306,16 +379,38 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     set({ state: derive() });
   };
 
-  // ---------- 2. the conversation: both sides' words ----------
+  // ---------- 2. the conversation: both sides' words, the person's first ----------
+  const turnOpen = (): boolean => over || awaitingTranscripts === 0;
+  /** Runs `step` now, or once the person's transcript is in (`TRANSCRIPT_WAIT_MS` at most). */
+  const inOrder = (step: () => void): void => {
+    if (turnOpen()) step();
+    else outbox.push(step);
+  };
+  const releaseTurn = (): void => {
+    awaitingTranscripts = 0;
+    transcriptWait = clearTimer(transcriptWait);
+    for (const step of outbox.splice(0)) step();
+  };
+  /** The person ended a turn: the reply's side of the chat waits for its transcript. */
+  const expectTranscript = (): void => {
+    if (transcriptsOff) return;
+    awaitingTranscripts++;
+    transcriptWait = clearTimer(transcriptWait);
+    transcriptWait = setTimeout(() => {
+      transcriptWait = undefined;
+      if (!transcriptsSeen) transcriptsOff = true;
+      releaseTurn();
+    }, TRANSCRIPT_WAIT_MS);
+  };
   const agentWords = (delta: string): void => {
     if (!delta) return;
     reply ??= { done: false };
-    context.transcript.agent(delta);
+    inOrder(() => context.transcript.agent(delta));
   };
   const endReply = (end?: Parameters<VoiceContext["transcript"]["endReply"]>[0]): void => {
     if (!reply) return;
     reply = undefined;
-    context.transcript.endReply(end);
+    inOrder(() => context.transcript.endReply(end));
   };
   /** A line the model should say now, or after the reply under way. */
   const say = (line: string): void => {
@@ -332,8 +427,12 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   const finish = (reason: VoiceEndReason, code?: ChatErrorCode, error?: string): void => {
     if (over) return;
     over = true;
+    early.length = 0;
+    // what waited for a transcript goes to the chat now, in order, before the reply is closed
+    releaseTurn();
     replyWait = clearTimer(replyWait);
     speechHold = clearTimer(speechHold);
+    followUpTimer = clearTimer(followUpTimer);
     bounds?.stop();
     abort.abort();
     unsubscribeTools();
@@ -358,7 +457,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   const unsubscribeTools = context.onToolEvent((event) => {
     if (over || event.type !== "park" || !event.confirmable || !calls.has(event.id) || announced.has(event.id)) return;
     announced.add(event.id);
-    say(confirmationLine(event.prompt));
+    say(confirmationLine(event.prompt, spoken));
   });
   const onToolCall = async ({ toolCall }: { toolCall: { toolCallId: string; toolName: string; args: unknown } }): Promise<unknown> => {
     if (over) return undefined;
@@ -369,6 +468,9 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     toolsRunning++;
     sync();
     try {
+      // runs at once: a transcript that arrives later goes before this call's card in the chat (the bridge places it),
+      // and waiting here left a window where a new turn's response took the slot the tool's follow-up needed, so the
+      // agent stopped after one tool instead of going on to the next
       const output = await runBridgeTool(
         context,
         { id: toolCall.toolCallId, name: toolCall.toolName, input: toolCall.args },
@@ -376,6 +478,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       );
       // the page_tools listing goes whole: it is JSON, already bounded by the bridge (tool count, description and
       // schema size, `omitted`), and cut at the text cap it would reach the model broken; as ElevenLabs' engine does
+      if (!over) followUpDue = true;
       const listing =
         toolCall.toolName === PAGE_TOOLS && !output.isError && output.content[0]?.type === "text" ? output.content[0].text : undefined;
       return typeof listing === "string" ? listing : resultForModel(output);
@@ -404,6 +507,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
         if (responseOpen && currentResponse && !cut.has(currentResponse)) {
           cut.add(currentResponse);
           connection?.cancel(currentResponse);
+          outputLevels.length = 0;
         }
         if (reply && (playing || !reply.done)) endReply({ interrupted: true });
         awaitingReply = false;
@@ -411,6 +515,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
         break;
       }
       case "speech-stopped":
+        expectTranscript();
         personSpeaking = false;
         speechHold = clearTimer(speechHold);
         awaitingReply = true;
@@ -425,12 +530,21 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
         }, REPLY_WAIT_MS);
         break;
       case "input-transcription-completed": {
+        transcriptsSeen = true;
+        transcriptsOff = false;
         const text = event.transcript.trim();
-        if (text) context.transcript.user(text, { final: true });
+        if (text) {
+          spoken = textLanguage(text, language);
+          context.transcript.user(text, { final: true });
+        }
+        if (awaitingTranscripts > 0 && --awaitingTranscripts === 0) releaseTurn();
         bounds?.activity();
         break;
       }
       case "response-created":
+        // any reply from now on sees the tool results already in the conversation
+        followUpDue = false;
+        followUpTimer = clearTimer(followUpTimer);
         currentResponse = event.responseId;
         responseOpen = true;
         awaitingReply = true;
@@ -453,6 +567,17 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
           else endReply();
         }
         flushLines();
+        // a reply that was open when a tool answered (a noise turn's) has ended: if no reply follows the result soon,
+        // ask for it, or the agent stops halfway through the request
+        if (followUpDue && !responseOpen) {
+          followUpTimer = clearTimer(followUpTimer);
+          followUpTimer = setTimeout(() => {
+            followUpTimer = undefined;
+            if (over || !followUpDue || responseOpen || toolsRunning > 0) return;
+            followUpDue = false;
+            connection?.respond?.();
+          }, TOOL_FOLLOW_UP_MS);
+        }
         break;
       }
       case "session-closed":
@@ -483,16 +608,30 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       return m;
     });
 
+  const send = (frame: Float32Array): void => {
+    try {
+      connection?.sendAudio(experimental_encodeRealtimeAudio(frame));
+    } catch {
+      // a send while the socket closes: the status change ends the session
+    }
+  };
+  /** The audio kept while the socket connected, sent in order once it is open. */
+  const flushEarly = (): void => {
+    for (const frame of early.splice(0)) send(frame);
+  };
   const pump = async (m: RealtimeMicrophone): Promise<void> => {
     try {
       for await (const frame of m.frames) {
         if (over) break;
-        if (snap.muted || !connected) continue;
-        try {
-          connection?.sendAudio(experimental_encodeRealtimeAudio(frame));
-        } catch {
-          // a send while the socket closes: the status change ends the session
+        if (snap.muted) continue;
+        if (!connected) {
+          // the person talks as they press: keep it (bounded) until the socket is open
+          early.push(frame);
+          if (early.length > earlyCap) early.shift();
+          continue;
         }
+        if (early.length) flushEarly();
+        send(frame);
       }
     } catch {
       // the capture failed: handled below
@@ -522,7 +661,9 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     const sessionConfig: Record<string, unknown> = {
       ...ownConfig,
       tools,
-      inputAudioTranscription: { ...ownConfig.inputAudioTranscription, language },
+      // no language: the provider detects it (the chat's locale is the page's, not necessarily the person's). The
+      // reply's language rides in the URL as a hint; an app pins transcription with `inputAudioTranscription.language`
+      inputAudioTranscription: { ...ownConfig.inputAudioTranscription },
       outputAudioTranscription: { ...ownConfig.outputAudioTranscription },
     };
     for (const key of Array.isArray(info.fixed) ? info.fixed : []) if (key !== "tools") delete sessionConfig[key];
@@ -543,6 +684,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
           if (!connected) {
             connected = true;
             bounds?.start();
+            if (!snap.muted) flushEarly();
             void connection?.resumePlayback().catch(() => {});
           }
           sync();
@@ -552,9 +694,19 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
           else finish("error", lastError?.code ?? "voice_failed", lastError?.message ?? "The realtime session could not start.");
         }
       },
+      onAudio: (audio) => {
+        if (over) return;
+        try {
+          for (const level of pcm16Levels(audio, outputRate)) outputLevels.push(level);
+        } catch {
+          // not base64 PCM16: no meter for it
+        }
+      },
       onPlaying: (value) => {
         if (over) return;
         playing = value;
+        if (value) outputStart = now();
+        else outputLevels.length = 0;
         if (value) bounds?.activity();
         else {
           if (reply?.done) endReply();
@@ -581,10 +733,15 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       return () => listeners.delete(listener);
     },
     level: () => (!over && snap.state === "listening" && !snap.muted ? (mic?.level() ?? 0) : 0),
+    outputLevel: () => {
+      if (over || !playing) return 0;
+      return outputLevels[Math.floor((now() - outputStart) / OUTPUT_LEVEL_STEP_MS)] ?? 0;
+    },
     mute(muted = true) {
       if (over) return;
       set({ muted });
       if (!muted) return;
+      early.length = 0;
       // muted mid-sentence: no frames, so no speech-stopped will come; the person is not speaking any more
       personSpeaking = false;
       speechHold = clearTimer(speechHold);

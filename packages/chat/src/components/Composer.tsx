@@ -18,6 +18,16 @@ export interface ComposerProps {
   onStop(): void;
   /** The microphone button (dictation), placed before Send. Default: none. */
   mic?: ReactNode;
+  /**
+   * The voice-mode control. With an empty message box it takes Send's place as the main button (talking is the next
+   * thing to do); once there is text, Send is back. While a session runs it stays, beside Send when there is text.
+   */
+  voice?: ReactNode;
+  /**
+   * A voice session runs: the row is the voice control alone (its orb, state, mute and End); the message box, the
+   * microphone and Send come back when it ends.
+   */
+  voiceActive?: boolean;
   /** The dictation model's download card, above the message box while it is offered or downloading. */
   download?: ReactNode;
   /** The pending quote chips (`QuoteChips`, with `textSelection`), above the message box. Default: none. */
@@ -37,6 +47,8 @@ export function Composer({
   onSend,
   onStop,
   mic,
+  voice,
+  voiceActive = false,
   download,
   quotes,
   onQuoteKeyDown,
@@ -67,6 +79,8 @@ export function Composer({
         unavailable={unavailable}
         inputRef={inputRef}
         mic={mic}
+        voice={voice}
+        voiceActive={voiceActive}
         download={download}
         quotes={quotes}
         onQuoteKeyDown={onQuoteKeyDown}
@@ -80,6 +94,12 @@ export function Composer({
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
   }
 
+  // ---------- the main button: voice mode with an empty box, Send (Stop while a run streams) otherwise ----------
+  const hasText = !!value.trim();
+  const talking = voiceActive && !!voice;
+  const showVoice = !!voice && (talking || (!hasText && !streaming));
+  const showAction = !talking && !showVoice;
+
   return (
     <form {...part("composer", "wa-chat__composer")} data-busy={streaming || undefined} onSubmit={submit}>
       {unavailable && (
@@ -89,8 +109,13 @@ export function Composer({
       )}
       {download}
       {quotes}
-      <div {...part("field", "wa-chat__field")}>
+      <div
+        {...part("field", "wa-chat__field")}
+        data-voice-primary={(showVoice && !talking) || undefined}
+        data-voice-active={talking || undefined}
+      >
         <textarea
+          hidden={talking}
           {...part("input")}
           ref={inputRef}
           rows={1}
@@ -102,21 +127,18 @@ export function Composer({
           aria-describedby={unavailable ? hintId : undefined}
           disabled={!!unavailable}
         />
-        {mic}
-        {streaming && !(awaitingAnswer && value.trim()) ? (
-          <button type="button" {...part("stop", "wa-chat__send")} onClick={onStop} aria-label={t("composer.stop")}>
-            <Icon name="stop" />
-          </button>
-        ) : (
-          <button
-            type="submit"
-            {...part("send", "wa-chat__send")}
-            aria-label={t("composer.send")}
-            disabled={!!unavailable || !value.trim()}
-          >
-            <Icon name="send" />
-          </button>
-        )}
+        {!talking && mic}
+        {showVoice && voice}
+        {showAction &&
+          (streaming && !(awaitingAnswer && hasText) ? (
+            <button type="button" {...part("stop", "wa-chat__send")} onClick={onStop} aria-label={t("composer.stop")}>
+              <Icon name="stop" />
+            </button>
+          ) : (
+            <button type="submit" {...part("send", "wa-chat__send")} aria-label={t("composer.send")} disabled={!!unavailable || !hasText}>
+              <Icon name="send" />
+            </button>
+          ))}
       </div>
     </form>
   );

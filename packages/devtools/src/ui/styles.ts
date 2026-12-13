@@ -73,7 +73,7 @@ code, pre, .mono { font-family: var(--wa-mono); font-size: 11.5px; }
 
 /* ---------- launcher ---------- */
 .launcher {
-  position: fixed; right: calc(16px + var(--wa-chat-inset-right, 0px)); bottom: 16px; z-index: var(--wa-z);
+  position: fixed; right: calc(16px + var(--wa-chat-inset-right, 0px)); bottom: calc(16px + var(--wa-chat-inset-bottom, 0px)); z-index: var(--wa-z);
   width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--wa-border);
   display: grid; place-items: center; background: var(--wa-bg); box-shadow: var(--wa-shadow); cursor: pointer;
   transition: transform 0.15s ease-out;

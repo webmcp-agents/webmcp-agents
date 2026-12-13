@@ -334,6 +334,8 @@ export interface ChatMessages {
     mode: {
       start: string;
       end: string;
+      /** The End button's visible text while a session runs ("End"); `end` is its accessible name. */
+      hangUp: string;
       mute: string;
       unmute: string;
       state: { connecting: string; listening: string; thinking: string; speaking: string; muted: string };
@@ -430,6 +432,7 @@ export type IconName =
   | "micOff"
   | "speaker"
   | "voice"
+  | "hangUp"
   | "quote";
 
 /** Props every replaceable part receives. Spread `partProps` on your root element to keep the hooks and a11y. */
@@ -493,6 +496,13 @@ export interface ChatComponents {
       inputRef: RefObject<HTMLTextAreaElement | null>;
       /** The microphone button, when the chat has a `transcriber`: place it (it brings its own state and press). */
       mic?: ReactNode;
+      /**
+       * The voice-mode control, when the chat has `voice`. The built-in composer shows it as the main button while the
+       * box is empty, and Send once there is text.
+       */
+      voice?: ReactNode;
+      /** A voice session runs (keep `voice` shown; its own button ends it). */
+      voiceActive?: boolean;
       /** The dictation model's download card while it is offered or downloading. */
       download?: ReactNode;
       /** The pending quote chips (`textSelection`), to place above the message box. */

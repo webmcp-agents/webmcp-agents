@@ -201,6 +201,7 @@ export const en: ChatMessages = {
     mode: {
       start: "Start voice mode",
       end: "End voice mode",
+      hangUp: "End",
       mute: "Mute microphone",
       unmute: "Unmute microphone",
       state: { connecting: "Connecting…", listening: "Listening", thinking: "Thinking…", speaking: "Speaking", muted: "Muted" },

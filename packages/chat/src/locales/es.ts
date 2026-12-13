@@ -203,6 +203,7 @@ export const es = {
     mode: {
       start: "Iniciar el modo de voz",
       end: "Terminar el modo de voz",
+      hangUp: "Terminar",
       mute: "Silenciar el micrófono",
       unmute: "Activar el micrófono",
       state: { connecting: "Conectando…", listening: "Escuchando", thinking: "Pensando…", speaking: "Hablando", muted: "Silenciado" },

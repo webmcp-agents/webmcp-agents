@@ -46,6 +46,9 @@ What the built-in control renders from, and what `components.VoiceControl` gets 
 | `toggle()` | `() => void` | — | The press: start when idle (call it from the click itself: the microphone is asked for in it), end otherwise. |
 | `toggleMute()` | `() => void` | — | Mute or unmute. |
 | `level()` | `() => number` | — | The input level now, 0–1. Poll it once per frame while `listening`; skip it under reduced motion. |
+| `outputLevel()` | `() => number \| undefined` | — | The agent's voice level now, 0–1, while `speaking`; `undefined` when the engine reports none (show a steady wave). The built-in orb follows it. |
+| `end()` | `() => void` | — | End the session: the End button at the row's end while a session runs. |
+| `endLabel` | `string` | — | End's visible text ("End"); its accessible name is `label`. |
 | `label` | `string` | — | The button's accessible name ("Start voice mode", "End voice mode"), in the page's language. |
 | `stateLabel` | `string` | — | The state in words ("Listening", "Muted"…), shown beside the button while a session runs; `""` when idle. |
 | `muteLabel` | `string` | — | The mute button's accessible name ("Mute microphone", "Unmute microphone"). |
@@ -61,8 +64,10 @@ What the built-in control renders from, and what `components.VoiceControl` gets 
 
 ## Returns
 
-`<VoiceControl>` renders the button with its level element (`voiceLevel`, driven by the `--wa-chat-mic-level`
-property), and while a session runs the state in words and the mute button; then the end message and a live region.
+`<VoiceControl>` renders the Start button with its level ring (`voiceLevel`, driven by the `--wa-chat-mic-level`
+property). While a session runs it fills the composer's row instead of the message box: an orb whose wave follows the
+person's voice while listening and the agent's while it speaks (`outputLevel`; a steady wave when the engine reports
+none), the state in words, mute, and End at the row's end. Then the end message and a live region.
 `<VoiceModeDownload>` renders one download card for every model the engine would fetch, each named with its size,
 while `voice.download.card` is set, else nothing.
 

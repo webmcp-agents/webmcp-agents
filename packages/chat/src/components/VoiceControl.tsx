@@ -1,10 +1,10 @@
 /**
- * The voice-mode control (D38, R-VOICE-1, R-VOICE-2): one button that starts and ends the session, the state in words
- * (connecting, listening, thinking, speaking), mute, the input level while listening (none under reduced motion), each
- * change said once to assistive technology, and why the last session ended with the same button to start again.
- * `components.VoiceControl` replaces it.
+ * The voice-mode control (D38, R-VOICE-1, R-VOICE-2): one button that starts the session; while it runs, an orb whose
+ * wave follows the person's voice as they talk and the agent's as it speaks (none under reduced motion), the state in
+ * words, mute and End at the row's end; each change said once to assistive technology, and why the last session ended
+ * with the same button to start again. `components.VoiceControl` replaces it.
  */
-import { useRef } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef } from "react";
 import { SR_ONLY, slotProps, useChatContext, usePart } from "../customize/context";
 import type { MessageKey, Translate } from "../customize/types";
 import { useLevelMeter } from "../voice/level";
@@ -24,6 +24,15 @@ export interface VoiceControlProps {
   toggleMute(): void;
   /** The input level now, 0–1. Poll it once per frame while `state` is `listening` (skip under reduced motion). */
   level(): number;
+  /**
+   * The agent's voice level now, 0–1, while `state` is `speaking`; `undefined` when the engine does not report one
+   * (then show a steady wave).
+   */
+  outputLevel(): number | undefined;
+  /** End the session (the End button). */
+  end(): void;
+  /** End's visible text ("End"); its accessible name is `label`. */
+  endLabel: string;
   /** The button's accessible name for its state ("Start voice mode", "End voice mode"), in the page's language. */
   label: string;
   /** The state in words ("Listening", "Muted"…), shown next to the button while a session runs; "" when idle. */
@@ -37,6 +46,9 @@ export interface VoiceControlProps {
   /** The live region's text: each state change, mute, the end, once each. */
   announcement: string;
 }
+
+/** The orb's wave bars, by index (each scales by its own share of the level). */
+const WAVE_BARS = [0, 1, 2, 3, 4] as const;
 
 /** The catalog key of each state's words. */
 const STATES: Record<Exclude<VoiceModeState, "idle">, MessageKey> = {
@@ -73,6 +85,9 @@ export function voiceControlProps(voice: VoiceModeControls, t: Translate): Voice
     toggle: voice.toggle,
     toggleMute: () => voice.mute(!muted),
     level: voice.level,
+    outputLevel: voice.outputLevel ?? (() => undefined),
+    end: () => voice.end("user"),
+    endLabel: t("voice.mode.hangUp"),
     label: t(state === "idle" ? "voice.mode.start" : "voice.mode.end"),
     stateLabel: state === "idle" ? "" : muted ? t("voice.mode.state.muted") : t(STATES[state]),
     muteLabel: t(muted ? "voice.mode.unmute" : "voice.mode.mute"),
@@ -89,16 +104,92 @@ export function VoiceControl({ voice }: { voice: VoiceModeControls }) {
   const props = voiceControlProps(voice, ctx.t);
   const meter = useRef<HTMLSpanElement>(null);
   const listening = props.state === "listening" && !props.muted;
-  useLevelMeter(meter, props.level, listening && !ctx.components.VoiceControl);
+  const speaking = props.state === "speaking";
+  // the wave: the person's voice while listening, the agent's while it speaks (a steady wave when the engine has no level)
+  const { level, outputLevel } = props;
+  const waveLevel = useCallback(() => (speaking ? (outputLevel() ?? 0) : level()), [speaking, level, outputLevel]);
+  const measuredOutput = speaking && props.outputLevel() !== undefined;
+  const custom = !!ctx.components.VoiceControl;
+  // one meter: the idle button's ring, or the orb's wave while a session runs
+  useLevelMeter(meter, waveLevel, (listening || measuredOutput) && !custom);
+  // Start and End are two buttons: the one pressed leaves the page, so its focus moves to the other (else it falls to
+  // the body, and Escape, which ends voice mode only from inside the chat, stops working)
+  const pressable = useRef<HTMLButtonElement>(null);
+  const active = props.state !== "idle";
+  const hadFocus = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when Start and End swap (`active`), reading refs
+  useEffect(() => {
+    const el = pressable.current;
+    if (!el) return;
+    const root = el.getRootNode() as Document | ShadowRoot;
+    const focused = root.activeElement;
+    if (hadFocus.current && (!focused || focused === document.body || !focused.isConnected)) el.focus();
+  }, [active]);
+  // whether the button had focus when it left (a removed element fires no blur, so this stays true then)
+  const track = {
+    onFocus: () => {
+      hadFocus.current = true;
+    },
+    onBlur: () => {
+      hadFocus.current = false;
+    },
+  };
   const Custom = ctx.components.VoiceControl;
   if (Custom) {
     const slot = slotProps(ctx, "voice", "wa-chat__voice");
     return <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": props.state } }} {...props} />;
   }
-  const active = props.state !== "idle";
+  if (active) {
+    return (
+      <span {...part("voice", "wa-chat__voice")} data-state={props.state} data-muted={props.muted || undefined} data-active="">
+        <span
+          ref={meter}
+          {...part("voiceLevel", "wa-chat__voice-orb")}
+          data-state={props.state}
+          data-level={listening || measuredOutput ? "" : undefined}
+          aria-hidden="true"
+        >
+          {WAVE_BARS.map((i) => (
+            <span key={i} {...part("voiceWave", "wa-chat__voice-wave")} style={{ "--wa-chat-wave-i": i } as CSSProperties} />
+          ))}
+        </span>
+        <span {...part("voiceState", "wa-chat__voice-state")} data-state={props.state}>
+          {props.stateLabel}
+        </span>
+        <button
+          type="button"
+          {...part("voiceMute", "wa-chat__voice-mute")}
+          aria-pressed={props.muted}
+          aria-label={props.muteLabel}
+          title={props.muteLabel}
+          onClick={props.toggleMute}
+        >
+          <Icon name={props.muted ? "micOff" : "mic"} />
+        </button>
+        <button
+          ref={pressable}
+          type="button"
+          {...part("voiceButton", "wa-chat__voice-end")}
+          data-state={props.state}
+          aria-label={props.label}
+          aria-pressed={true}
+          aria-busy={props.state === "connecting" || undefined}
+          onClick={props.end}
+          {...track}
+        >
+          <Icon name="hangUp" />
+          <span>{props.endLabel}</span>
+        </button>
+        <span {...part("announcer")} role="status" aria-live="polite" style={SR_ONLY}>
+          {props.announcement}
+        </span>
+      </span>
+    );
+  }
   return (
     <span {...part("voice", "wa-chat__voice")} data-state={props.state} data-muted={props.muted || undefined}>
       <button
+        ref={pressable}
         type="button"
         {...part("voiceButton", "wa-chat__voice-button")}
         data-state={props.state}
@@ -110,27 +201,11 @@ export function VoiceControl({ voice }: { voice: VoiceModeControls }) {
         onClick={() => {
           if (active || !props.unavailable) props.toggle();
         }}
+        {...track}
       >
         <Icon name="voice" />
         <span ref={meter} {...part("voiceLevel", "wa-chat__voice-level")} aria-hidden="true" />
       </button>
-      {active && (
-        <>
-          <span {...part("voiceState", "wa-chat__voice-state")} data-state={props.state}>
-            {props.stateLabel}
-          </span>
-          <button
-            type="button"
-            {...part("voiceMute", "wa-chat__voice-mute")}
-            aria-pressed={props.muted}
-            aria-label={props.muteLabel}
-            title={props.muteLabel}
-            onClick={props.toggleMute}
-          >
-            <Icon name={props.muted ? "micOff" : "mic"} />
-          </button>
-        </>
-      )}
       {props.message && (
         <span {...part("voiceStatus", "wa-chat__voice-status")} role="alert">
           {props.message}
