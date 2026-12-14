@@ -78,19 +78,20 @@ examples/ecommerce/     "Field Store" example (React Router 7): an app-wide cata
                         ui, cart-rules, chat-locale), lib/navigate.ts (the router's navigate for module tools), lib/chat-theme.ts (the themed
                         chat), the footer's Arabic toggle (RTL chat), a `sensitive` card number on checkout, e2e/ (Playwright);
                         checkout confirms in the chat too, the `ui` catalog (`ask_choice` for sizes) and `textSelection`;
-                        src/webmcp-agents/voice.ts (hosted dictation, read-aloud and realtime voice mode over /api/{transcribe,speech,realtime}:
-                        the dev plugin, api/*.ts on Vercel);
-                        skills/returns-policy (skillsFrom in vite.config.ts and api/chat.ts, `includeFiles` in vercel.json)
+                        src/webmcp-agents/voice.ts (hosted dictation, read-aloud and realtime voice mode over
+                        /api/agents/{transcribe,speech,realtime}); api/agents/[...path].ts is the one agent server
+                        (createWebMCPAgentServer: limits, Turnstile `session.challenge`, server/check-stock.ts, a server tool
+                        with `display`), served in dev by `webMCPAgents({ entry })`; skills/returns-policy (`includeFiles` in vercel.json)
 examples/flights/       "Skyline" example: search in the URL, results tools with `match` on the results route, forms on React Hook
                         Form (traveler details on TanStack Form), confirm-gated booking; dictation (createBrowserTranscriber)
                         and read-aloud (createLocalSpeaker) in src/webmcp-agents/voice.ts; skills/baggage-allowance
 examples/nextjs/        "Field Store on Next.js" (App Router, port 5176): Server Components render pages, client components hold
-                        the tools, the chat is the registry's agent-chat block, lib/env.server.ts taints the key. tsconfig maps
+                        the tools, the chat is the registry's agent-chat block, the server's `onSecret` taints the keys. tsconfig maps
                         `@/components/ui/*` to examples/ui for the registry blocks. Consumes the packages' dist (predev builds
                         them); app/layout.tsx imports @webmcp-agents/core/cursor.css. lib/observability.ts (defineObservability, off without OTEL_*)
-                        feeds app/api/chat and app/api/telemetry (the relay); <ObserveAgents> sits in app/providers.tsx.
+                        feeds the agent server, app/api/agents/[[...path]]/route.ts (chat, voice, the relay); <ObserveAgents> sits in app/providers.tsx.
                         skills/ (skillsFrom, traced into the function by `outputFileTracingIncludes`); voice in the block chat:
-                        webmcp-agents/voice/ (cloud transcriber, realtime voice) over app/api/{transcribe,speech,realtime}.
+                        webmcp-agents/voice/ (cloud transcriber, realtime voice) over /api/agents/{transcribe,realtime}.
 apps/docs/              @webmcp-agents/docs (private, port 4321): the one website, a Blume site. The docs are ../../docs, mounted
                         under /docs (`basePath`; edit content in docs/). The home page is the landing: pages/index.astro (its own
                         document, not Blume's PageLayout) hydrates components/landing/landing.tsx as one React island, styled by
@@ -171,9 +172,6 @@ packages/voice/         @webmcp-agents/voice (browser; depends on chat, chat nev
 packages/local-agent/   @webmcp-agents/local-agent: createLocalAdapter (index.ts), loop.ts (shared on-device agent loop),
                         tool-call-parser.ts, tools.ts (rank/compact/validate), providers/transformers (worker + engine +
                         main-thread provider), providers/prompt-api (Chrome LanguageModel)
-packages/vercel-api/    @webmcp-agents/vercel-api (private): createVercelChatRoute for examples/*/api/chat.ts — origin, per-IP
-                        rate limit (Upstash or in-memory) and daily budget guards around the chat handler; voice.ts wraps the
-                        speech handlers the same way (createVercel{Transcription,Speech,Realtime,ElevenLabs}Route)
 packages/devtools/      @webmcp-agents/devtools: store.ts (tools, calls, settings), schema-form/ (JSON-Schema form), ui/ (React
                         panel in a shadow root), vanilla.tsx (installWebAgentsDevtools), react.tsx (<WebAgentsDevtools />,
                         TanStack plugin), event-client.ts, inspect.ts (a tool's resolved control, fields, match and flags in
@@ -213,7 +211,9 @@ apps/docs/scripts/generate-partials.mjs   writes docs/_partials/chat-tokens.mdx 
                         (from docs/reference/testing/*.md); run it after changing chat.css; `--check` runs in the docs app's `test`
 docs/                   the docs site's content (apps/docs renders it), ordered by framework and by step (docs/README.md
                         "How these docs are written"): (get-started)/ (index.mdx, installation/ with one page per framework),
-                        build/ (the eleven-page path), concepts/, security/ (locking /api/chat: sessions, tool allowlist, Turnstile, limits, remote skills),
+                        build/ (the eleven-page path), concepts/, server/ (the agent server: overview, framework recipes, existing
+                        backend + Vite proxy, access, server tools; code in _examples/server, framework stand-ins in its vendors/),
+                        security/ (locking /api/chat: sessions, tool allowlist, Turnstile, limits, remote skills),
                         more/ (incl. deploy.md), examples/, reference/<package>/<api>.md
                         (one file per public API, one template); _examples/ holds the code the pages show as real files that
                         type-check (`@webmcp-agents/docs-examples`), pulled in with <include>; framework-specific code sits in
@@ -477,7 +477,7 @@ mid-run (the cursor must vanish and the tool still complete).
   imports, so it loads that way. Turbo's `test` never depends on `build` (docs-examples' does, on purpose).
 - Node-environment Vitest tests that import *another* workspace package at runtime need
   `ssr: { resolve: { conditions: ["@webmcp-agents/source", ...defaultServerConditions] } }`, else they load its stale `dist`.
-- Vercel's function bundler resolves `api/chat.ts` imports with default conditions (`dist`, not `src`): a package used
+- Vercel's function bundler resolves `api/agents/[...path].ts` imports with default conditions (`dist`, not `src`): a package used
   there must build what its `exports` name (tsdown `platform: "node"` emits `.mjs`; publint in the build catches it).
 - Library CSS is unlayered on purpose: an app's plain `button { color: inherit }` beats any `@layer` rule.
 - The chat's CSS is built, never hand-written: `scripts/build-css.mjs` (tsdown's `build:prepare` hook) compiles
@@ -528,9 +528,9 @@ mid-run (the cursor must vanish and the tool still complete).
   (`duplicates`) exception. Registry blocks' dependencies live in `registry/registry.json`, so `knip.json` ignores them.
   Knip's Vite plugin is off for `examples/*` (`vite.config.ts` is a plain entry instead): the plugin executes the config, which
   imports `@webmcp-agents/chat/vite` from `dist`, and CI runs Knip before any build.
-- Telemetry (`packages/telemetry`, `packages/vercel-api`): Vite's SSR picks `@opentelemetry/api` 1.9.1's ESM build, whose imports
+- Telemetry (`packages/telemetry`): Vite's SSR picks `@opentelemetry/api` 1.9.1's ESM build, whose imports
   have no extension, so a Node test project that loads `@ai-sdk/otel` needs
-  `test: { server: { deps: { inline: [/@opentelemetry\/api/, /@ai-sdk\/otel/] } } }` (telemetry and vercel-api have it). A browser
+  `test: { server: { deps: { inline: [/@opentelemetry\/api/, /@ai-sdk\/otel/] } } }` (telemetry has it). A browser
   test that stubs `fetch` must pass every non-relay URL through to the real one. Never give `observeAgents` an exporter whose
   `flush()` calls back into the observer (infinite recursion; the testing kit's fixture wraps its exporter for that reason).
   AI SDK per-call telemetry integrations replace the ones registered with `registerTelemetry`, so the layer passes the app's

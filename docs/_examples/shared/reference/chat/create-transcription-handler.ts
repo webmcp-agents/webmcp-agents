@@ -1,7 +1,7 @@
 import { createTranscriptionHandler } from "@webmcp-agents/chat/server";
 
 // A crude per-client phrase count; use a real store in production (or
-// createVercelTranscriptionRoute from @webmcp-agents/vercel-api).
+// the `limits` option of createWebMCPAgentServer).
 const phrases = new Map<string, number>();
 
 const handler = createTranscriptionHandler({

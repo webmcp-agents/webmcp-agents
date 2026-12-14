@@ -30,5 +30,6 @@ export const concierge = defineWebAgent({
   ],
 });
 
-// What /api/chat serves (api/chat.ts, and the Vite dev plugin in vite.config.ts): the top-level agents.
+// What the agent server serves (api/agents/[...path].ts): the top-level agents. Each one's `tools` list is the
+// server's allowlist: a tool not listed never reaches the model.
 export const agents = [concierge];

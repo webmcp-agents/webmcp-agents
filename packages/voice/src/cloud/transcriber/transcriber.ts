@@ -11,6 +11,7 @@ import { createVoiceDetector, detectPhrases } from "../../vad/detector";
 import { createEnergyVad } from "../../vad/energy";
 import type { VadModel } from "../../vad/model";
 import { encodeWav } from "./wav";
+import { getEndpointInfo } from "../agent-server";
 
 /** The header that carries the dictation's language (BCP 47) to the endpoint. */
 export const TRANSCRIPTION_LANGUAGE_HEADER = "x-web-agents-language";
@@ -50,7 +51,7 @@ const voiceError = (message: string, code: ChatErrorCode): VoiceError => Object.
 async function failureOf(res: Response): Promise<VoiceError> {
   const body = (await res.json().catch(() => null)) as { error?: string; message?: string; reason?: string } | null;
   const error = body?.error;
-  // a guard's budget (`@webmcp-agents/vercel-api`): the day's phrases are used up, or its storage is down
+  // a budget guard (the app's `before` hook): the day's phrases are used up, or its storage is down
   if (error === "unavailable")
     return voiceError("The site's transcription limit is reached.", body?.reason === "busy" ? "busy" : "daily_limit");
   if (error === "voice_not_configured" || res.status === 503)
@@ -91,7 +92,7 @@ export function createCloudTranscriber(options: CloudTranscriberOptions = {}): T
     if (checked) return;
     checked = true;
     try {
-      const res = await doFetch(endpoint, { method: "GET", headers: headers(), credentials: "same-origin" });
+      const res = await getEndpointInfo(doFetch, endpoint, { headers: headers(), credentials: "same-origin" });
       const info = (await res.json().catch(() => ({}))) as EndpointInfo;
       if (res.ok && info.enabled === false)
         set({ state: "unavailable", reason: "Transcription isn't set up on this site.", code: "voice_not_configured" });

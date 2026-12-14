@@ -43,6 +43,7 @@ const { text, steps } = await shopper.invoke(
 | `model` | `string` | the handler's model | A `"<provider>/<model>"` id the server resolves (see [`resolveModel`](./resolve-model.md)), for example a cheaper model for a narrow sub-agent. A string, never a key. |
 | `maxSteps` | `number` | the adapter's, then the handler's | Model steps allowed per user message for this agent: a positive integer. Beats the adapter's and the handler's `maxSteps`. |
 | `skills` | `readonly string[]` | every skill the handler has | The [agent skills](../../more/agent-skills.mdx) this agent may load, by name (`["returns-policy"]`). Names only, so the definition is the same data in the browser and on the server, where the skills live ([`createChatHandler`](./create-chat-handler.md)'s `skills`). Each name is 1 to 64 lowercase letters, digits and hyphens; the handler checks every name when it is created and throws for one it does not have. Known at creation: local and inline skills, `remoteSkill`s, and the names a `remoteSkills(origin, { only })` lists; a skill an index lists without `only` can't be named here. A sub-agent's list is its own. `[]` gives the agent no skills. |
+| `ui` | `readonly string[]` | every component the chat offers | The [UI catalog](./chat-ui-catalog.md) components this agent may use, by id (`["ask_choice"]`). The chat's own `ui` allows them for every agent; this list only narrows it for this agent. |
 
 ### `agent.invoke`
 

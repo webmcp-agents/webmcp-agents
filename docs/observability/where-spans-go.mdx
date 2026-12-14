@@ -64,8 +64,7 @@ The environment the layer reads. All names are the standard OpenTelemetry ones, 
     `OTEL_TRACES_SAMPLER` takes `always_on`, `always_off` or `traceidratio` with a ratio in `OTEL_TRACES_SAMPLER_ARG`
     such as `0.2`; the `parentbased_*` forms are read the same way. `OTEL_RESOURCE_ATTRIBUTES` holds pairs such as
     `deployment.environment=production`. `OTEL_SDK_DISABLED=true` also makes the relay accept and drop what pages
-    send. `WEB_AGENTS_OTEL_ENABLED=false` leaves the app's own spans alone. `RATE_LIMIT_TELEMETRY_PER_MINUTE` is read
-    by `@webmcp-agents/vercel-api`.
+    send. `WEB_AGENTS_OTEL_ENABLED=false` leaves the app's own spans alone.
   </AccordionItem>
   <AccordionItem title="Why the export timeout is 30 seconds">
     The OpenTelemetry specification's default is 10 seconds. This layer waits 30, because the export runs after the

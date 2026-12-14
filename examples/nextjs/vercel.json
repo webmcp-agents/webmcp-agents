@@ -5,7 +5,7 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "ignoreCommand": "npx turbo-ignore --fallback=HEAD^1",
   "functions": {
-    "app/api/chat/route.ts": {
+    "app/api/agents/[[...path]]/route.ts": {
       "maxDuration": 60
     }
   }

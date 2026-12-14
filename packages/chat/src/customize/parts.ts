@@ -64,6 +64,8 @@ export const CHAT_PARTS = [
   "toolActions",
   "toolConfirm",
   "toolDecline",
+  // where a call ran, and a server call's line (R-ORIGIN-1)
+  "toolPlace",
   "uiComponent",
   "uiGroup",
   "uiTitle",

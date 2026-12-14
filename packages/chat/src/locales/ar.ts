@@ -87,6 +87,11 @@ export const ar = {
     showDetails: "عرض التفاصيل",
     hideDetails: "إخفاء التفاصيل",
     hidden: "مخفي",
+    onPage: "الصفحة",
+    onServer: "الخادم",
+    serverDone: "✓ تم",
+    serverResult: "✓ {display}",
+    confirmServer: "أكّد لتشغيل {tool} على الخادم.",
   },
   subagent: { working: "وكيل {agent} يعمل", finished: "أنهى وكيل {agent} عمله" },
   reasoning: {

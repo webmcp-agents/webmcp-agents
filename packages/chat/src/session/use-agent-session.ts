@@ -50,6 +50,7 @@ import {
 import { clearAppSnapshots, type ChatRestoreSnapshots, loadAppSnapshots, reapplyCheckpoint, saveAppSnapshots } from "./restore-snapshot";
 import { type ChatToolRegistry, createChatToolRegistry, offeredTools, warnDroppedChatTools } from "./chat-tools";
 import { registerCatalog, toCatalog, uiCallOf } from "./chat-ui";
+import { answerServerCall } from "./server-confirm";
 import { pagePath, type RunAgentResult, runAgent, toolsSettled } from "./run-agent";
 import { runId } from "./run-events";
 import { createVoiceBridge, type ObservedVoiceBridge, type OpenVoiceOptions, type VoiceBridge, type VoiceTurn } from "./voice-bridge";
@@ -98,6 +99,12 @@ export interface AgentSession {
    * `undefined` for any other part, and for a call whose name a page tool has now (the page's tool answered it).
    */
   uiCall(part: ToolPart): ChatUICall | undefined;
+  /**
+   * Answer a `confirm: true` server call waiting in the chat (R-STOOL-6), from the click on its card: pass the click's
+   * native event. Only the person's own trusted click inside library UI counts (a script's `.click()` answers
+   * nothing). True when it answered; the next request then runs the tool (Confirm) or tells the model no (Decline).
+   */
+  answerServerCall(part: ToolPart, approve: boolean, event: Event): boolean;
   /**
    * Send the person's message and run the agent on it. `options.quotes`: passages quoted from the page, sent as their
    * own parts before the text (capped to `LIMITS`). While a catalog component waits for an answer, it is answered
@@ -706,6 +713,7 @@ export function useAgentSession(
     agent,
     awaitingAnswer: state.status === "streaming" && chatTools.waiting().length > 0,
     uiCall: (part) => uiCallOf(part, ui, pageTools, chatTools.answer),
+    answerServerCall: (part, approve, event) => answerServerCall(chatTools, part, approve, event),
     send,
     stop,
     retry,

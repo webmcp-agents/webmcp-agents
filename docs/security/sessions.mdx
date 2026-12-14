@@ -57,7 +57,7 @@ openssl rand -base64 32
 
 Without it, each server process makes up its own. That is fine for one dev server, and wrong for a deployment: a
 serverless host runs many instances, a cookie from one fails on the next, and the chat keeps starting new sessions.
-`@webmcp-agents/vercel-api` refuses to turn chat on in a Vercel production or preview deployment without it. To rotate
+[The agent server](/server/access#sessions) refuses to start without it when `NODE_ENV` is `production`. To rotate
 it, set a new value and redeploy: open sessions end, and every page starts a new one on its next message.
 
 ## How long a session lives
@@ -83,7 +83,7 @@ const handler = createChatHandler({
 });
 ```
 
-`@webmcp-agents/vercel-api` does this for you: 150 requests per session per day (`RATE_LIMIT_PER_SESSION`). See
+The agent server has it as an option: `limits: { perSession: 150 }` ([Access](/server/access#limits)). See
 [Limits and budgets](/security/limits).
 
 ## What it stops, and what it doesn't

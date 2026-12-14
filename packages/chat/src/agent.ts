@@ -68,6 +68,11 @@ export interface WebAgentConfig {
    * when the handler is created. A sub-agent's list is its own. Default: every skill the handler has.
    */
   skills?: readonly string[];
+  /**
+   * The chat UI components (the `ui` catalog, by id: `"ask_choice"`) this agent may use. The chat's own `ui` allows
+   * them for every agent; this list only narrows it for this agent. Default: every component the chat offers.
+   */
+  ui?: readonly string[];
 }
 
 /** A defined agent: frozen data every runtime reads, plus `invoke` to run it from code. */
@@ -76,6 +81,11 @@ export interface WebAgent extends Readonly<Omit<WebAgentConfig, "instructions" |
   readonly agents: readonly WebAgent[];
   /** The tools it may use, as ids (tool objects given to `defineWebAgent` become their ids), or the filter function. */
   readonly tools?: readonly string[] | ((tools: ToolDescriptor[]) => ToolDescriptor[]);
+  /**
+   * The tool objects (from `defineWebTool`) given in `tools`, by id, kept as given: the server offers each with the
+   * object's own description and input schema, whatever the page sends. Empty when `tools` named only ids.
+   */
+  readonly webTools: Readonly<Record<string, WebTool>>;
   /**
    * Run the agent on one message, with no chat on the page: it calls the page's tools (the cursor moves, fields are
    * typed, confirmations wait for the person's click) until it answers. Each call is a fresh conversation.
@@ -146,7 +156,7 @@ const isAgent = (value: unknown): value is WebAgent =>
  * names the fix, like `defineWebTool`.
  */
 export function defineWebAgent(config: WebAgentConfig): WebAgent {
-  const { id, description, tools, model, maxSteps, skills } = config;
+  const { id, description, tools, model, maxSteps, skills, ui } = config;
   if (typeof id !== "string" || !AGENT_ID.test(id)) {
     throw new TypeError(`WebAgent id ${JSON.stringify(id)} is invalid: use 1–64 letters, digits, "_", "." or "-" (e.g. "shopper").`);
   }
@@ -161,15 +171,25 @@ export function defineWebAgent(config: WebAgentConfig): WebAgent {
   if (tools !== undefined && typeof tools !== "function" && !Array.isArray(tools)) {
     throw new TypeError(`WebAgent "${id}": tools must be a list of tool ids or a function over the page's tools.`);
   }
-  // a tool object stands for its id: structural, so a tool from either copy of core (source and dist) counts
+  // a tool object stands for its id and is kept, so the server can pin its description and schema: structural, so a
+  // tool from either copy of core (source and dist) counts
+  const webTools: Record<string, WebTool> = {};
   const toolIds = Array.isArray(tools)
     ? tools.map((tool: unknown) => {
         if (typeof tool === "string") return tool;
         const toolId = (tool as WebTool | null)?.id;
-        if (typeof tool === "object" && typeof toolId === "string") return toolId;
+        if (typeof tool === "object" && typeof toolId === "string") {
+          webTools[toolId] = tool as WebTool;
+          return toolId;
+        }
         throw new TypeError(`WebAgent "${id}": every entry of tools must be a tool id or a tool from defineWebTool().`);
       })
     : undefined;
+  if (ui !== undefined) {
+    if (!Array.isArray(ui) || ui.some((name) => typeof name !== "string" || !name)) {
+      throw new TypeError(`WebAgent "${id}": ui must be a list of chat component ids, e.g. ["ask_choice"].`);
+    }
+  }
   if (skills !== undefined) {
     if (!Array.isArray(skills)) throw new TypeError(`WebAgent "${id}": skills must be a list of skill names, e.g. ["returns-policy"].`);
     for (const name of skills) {
@@ -191,10 +211,12 @@ export function defineWebAgent(config: WebAgentConfig): WebAgent {
     description,
     instructions: Object.freeze(instructions),
     tools: toolIds ? Object.freeze(toolIds) : (tools as WebAgent["tools"]),
+    webTools: Object.freeze(webTools),
     agents: Object.freeze(agents),
     model,
     maxSteps,
     ...(skills !== undefined && { skills: Object.freeze([...skills]) }),
+    ...(ui !== undefined && { ui: Object.freeze([...ui]) }),
     invoke: (text: string, options?: WebAgentInvokeOptions) => invokeWebAgent(agent, text, options),
   });
   flattenWebAgents([agent]); // duplicate ids anywhere in the tree are a definition error, found here, not per request

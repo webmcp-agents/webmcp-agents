@@ -1,0 +1,105 @@
+---
+title: Mount it in your framework
+description: "The agent server is an object with fetch, GET, POST and OPTIONS: a route file, a fetch handler or, through toNodeHandler, Node middleware. One recipe per framework."
+sidebar:
+  label: Frameworks
+related:
+  - /server
+  - /server/existing-backend
+  - /reference/chat/to-node-handler
+---
+
+`createWebMCPAgentServer` returns `{ fetch, GET, POST, OPTIONS }`, all bound to one router. That covers three shapes:
+
+- **A route file** (Next.js, RelKit) exports the methods.
+- **A fetch runtime** (Bun, Deno, Hono, Cloudflare Workers, React Router) calls `fetch` with the web `Request`.
+- **A Node framework** (Express, Fastify, NestJS) mounts [`toNodeHandler(server)`](/reference/chat/to-node-handler),
+  which turns Node's `(req, res)` into a `Request` and streams the `Response` back.
+
+Mount it so the base path and every path under it reach the server: `/api/agents` (the manifest) and
+`/api/agents/chat`, `/transcribe` and the rest. The server reads its base path from each request, so the session cookie
+is scoped to wherever you mount it. The recipes below share one server file:
+
+<include meta='title="agent-server.ts"'>/_examples/server/lib/agent-server.ts</include>
+
+What has been run: Vite with Vercel's catch-all and Next.js by the example apps; Express 5 and Fastify 5 by the
+package's own tests. The other recipes are type-checked, against each framework's types as its docs describe them, and
+not run.
+
+## Next.js, Vite, TanStack Start, Astro
+
+On [the server's page](/server), one view per framework.
+
+## React Router
+
+A resource route (a module with no component) in framework mode. Its loader takes `GET`, its action every other
+method:
+
+<include meta='title="app/routes/api.agents.ts"'>/_examples/server/react-router/app/routes/api.agents.ts</include>
+
+Register it with a splat, which also matches `/api/agents` itself:
+
+```ts app/routes.ts
+// In the array routes.ts exports:
+route("api/agents/*", "routes/api.agents.ts"),
+```
+
+## Hono
+
+Hono hands over the web `Request` as `c.req.raw`:
+
+<include meta='title="src/index.ts"'>/_examples/server/hono/index.ts</include>
+
+## Bun
+
+`Bun.serve`'s routes take a `(Request) => Response`, which `server.fetch` is:
+
+<include meta='title="server.ts"'>/_examples/server/bun/server.ts</include>
+
+A process that serves nothing else can `export default server` instead: Bun serves a default export's `fetch`. The
+manifest is then at `/` and the chat at `/chat`.
+
+## Deno
+
+<include meta='title="main.ts"'>/_examples/server/deno/main.ts</include>
+
+## Cloudflare Workers and other edge runtimes
+
+A Worker's default export is an object with `fetch`, and the server is one. `/server` imports nothing from `node:`, so
+it loads on edge runtimes:
+
+<include meta='title="src/index.ts"'>/_examples/server/worker/index.ts</include>
+
+## Express
+
+`toNodeHandler` as middleware on the mount path. Express strips the mount from `req.url`, and the bridge reads
+`req.originalUrl`, so the server still sees the full path:
+
+<include meta='title="server.ts"'>/_examples/server/express/server.ts</include>
+
+Mount it before any body parser. If a parser does read the body first, the bridge sends the parsed JSON on.
+
+## Fastify
+
+Fastify parses bodies and writes replies itself, so the server gets a scope of its own where neither happens:
+
+<include meta='title="server.ts"'>/_examples/server/fastify/server.ts</include>
+
+## NestJS
+
+On Nest's default (Express) platform, mount it as middleware on the app:
+
+<include meta='title="src/main.ts"'>/_examples/server/nestjs/src/main.ts</include>
+
+The module needs nothing for it. A NestJS module for the server may come later; middleware is all it needs today.
+
+## RelKit
+
+A raw route on an optional catch-all, `[[...parts]]`, so it matches `/api/agents` and every path under it. RelKit
+reserves `ALL`, so `GET` and `POST` are two exports:
+
+<include meta='title="src/routes/api/agents/[[...parts]]/route.ts"'>/_examples/server/backend/api/src/routes/api/agents/[[...parts]]/route.ts</include>
+
+RelKit's middleware runs before it, as for any route. RelKit does not validate or rate-limit a raw route's body: the
+server checks its own requests, and its `limits` do the job of RelKit's rate limits. The whole app, with a server tool
+that calls a RelKit function, is on [Inside an existing backend](/server/existing-backend).

@@ -1,5 +1,11 @@
 /** Small pieces several modules agree on. Pure: the server imports them too. */
 
+/**
+ * The request header a page sends a session challenge's token in, on its manifest `GET` (the agent server's
+ * `session.challenge`). Named for the library, never a vendor. Here so the browser side needs nothing from the server's.
+ */
+export const CHALLENGE_HEADER = "x-web-agents-challenge";
+
 /** What a tool call the user stopped answers (code `cancelled`); the session shows it as cancelled, not failed. */
 export const CANCELLED = "Error [cancelled]: Cancelled by the user.";
 
@@ -76,6 +82,13 @@ export const LIMITS = {
   quote: 2000,
   /** A tool result's `structuredContent`, serialised (JSON characters): the data a catalog answer carries. */
   structuredContentBytes: 8192,
+  /**
+   * A sealed server-tool value (`AgentPart.sealed`, `sealedInput`), in characters: the largest plaintext a server seals
+   * (`structuredContentBytes`, 8192 bytes) plus the sealing overhead measured for it, 2784 characters ("v1." + an
+   * 11-character session fingerprint + "." + a 16-character IV + "." + base64url of the ciphertext and its 16-byte
+   * GCM tag: 10976 for 8192 bytes; `sealed.test.ts` checks the number). Raised by exactly that overhead.
+   */
+  sealed: 8192 + 2784,
 } as const;
 
 /**

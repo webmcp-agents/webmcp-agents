@@ -90,6 +90,11 @@ export const es = {
     showDetails: "Mostrar detalles",
     hideDetails: "Ocultar detalles",
     hidden: "oculto",
+    onPage: "página",
+    onServer: "servidor",
+    serverDone: "✓ hecho",
+    serverResult: "✓ {display}",
+    confirmServer: "Confirma para ejecutar {tool} en el servidor.",
   },
   subagent: { working: "El agente {agent} está trabajando", finished: "El agente {agent} terminó" },
   reasoning: {

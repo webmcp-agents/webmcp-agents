@@ -15,6 +15,12 @@ for with your key. Out of the box it only refuses requests from other sites' pag
 
 This section is how you close that: what to turn on, what each piece stops, and what no piece can stop.
 
+:::tip[On the agent server]
+These pages lock a `createChatHandler` route. [The agent server](/server) has the same layers as options: sessions on
+by default, each agent's tool list, a `session.challenge` bot check and `limits` ([Access](/server/access)). What each
+layer stops, below, holds for both.
+:::
+
 ## What is exposed
 
 | Who can… | Without these pages | With them |

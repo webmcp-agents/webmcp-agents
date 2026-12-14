@@ -57,6 +57,7 @@ test("the API key never reaches the client", async ({ page }) => {
   await openApp(page, "/");
   const html = await page.content();
   expect(html).not.toMatch(/sk-ant-|ANTHROPIC_API_KEY=/);
-  const status = await page.evaluate(() => fetch("/api/chat").then((r) => r.json()));
-  expect(status).toMatchObject({ model: expect.any(String), agents: ["shopper", "checkout"] });
+  const manifest = await page.evaluate(() => fetch("/api/agents").then((r) => r.json()));
+  expect(manifest).toMatchObject({ agents: ["shopper", "checkout"], chat: { enabled: expect.any(Boolean) } });
+  expect(JSON.stringify(manifest)).not.toMatch(/sk-|_API_KEY/);
 });

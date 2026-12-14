@@ -6,7 +6,6 @@ sidebar:
 related:
   - /security/sessions
   - /more/deploy
-  - /reference/vercel-api/create-vercel-chat-route
 ---
 
 Sessions, the allowlist and Turnstile make abuse expensive. Limits make it bounded: whatever gets through, it can only
@@ -50,9 +49,9 @@ without a model call.
 Per-IP and per-session limits may fail **open** (a store outage shouldn't take the chat down); the daily budget must
 fail closed (an outage shouldn't become an unbounded bill).
 
-`@webmcp-agents/vercel-api`, which the example apps use, is all of this in one line, each limit an environment
-variable: see [`createVercelChatRoute`](/reference/vercel-api/create-vercel-chat-route) and
-[Deploy](/more/deploy#3-guards).
+[The agent server](/server/access#limits), which the example apps use, has these as one option: `limits: { origin,
+perMinute, perDay, perSession, daily, store }`, with a [`LimitStore`](/reference/chat/limit-store) over your own
+database to count across instances.
 
 ## Hosted realtime voice
 
@@ -80,8 +79,8 @@ limit at the provider (below).
 
 The request is capped like a chat request (its tools by the same rules: 48 at most) and refused without a provider
 call when it is over a cap (413, 400), names an agent the server does not have (400), or the key is missing (503).
-`createVercelRealtimeRoute` in `@webmcp-agents/vercel-api` sets all of this from environment variables
-([Deploy](/more/deploy#2-environment-variables-server-side-only)).
+On [the agent server](/server), `voice.realtime` takes these bounds, and its `limits` and `before` apply to
+`/realtime` like every feature.
 
 ## ElevenLabs voice
 
@@ -93,8 +92,7 @@ script that gets a token and connects itself is the agent's own settings on Elev
 duration there, and give the key a spend limit. ElevenLabs' docs do not state the token's lifetime.
 
 The bridge tools run in the page, so the allowlist is kept by the page too: `call_page_tool` refuses a tool the
-server did not allow. `createVercelElevenLabsRoute` sets the limits from environment variables
-([Deploy](/more/deploy#2-environment-variables-server-side-only)).
+server did not allow. Give the route a `guard` and a `beforeProvider` budget of your own.
 
 ## The telemetry relay
 

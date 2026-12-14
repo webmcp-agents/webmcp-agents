@@ -90,6 +90,11 @@ export const en: ChatMessages = {
     showDetails: "Show details",
     hideDetails: "Hide details",
     hidden: "hidden",
+    onPage: "page",
+    onServer: "server",
+    serverDone: "✓ done",
+    serverResult: "✓ {display}",
+    confirmServer: "Confirm to run {tool} on the server.",
   },
   subagent: { working: "The {agent} agent is working", finished: "The {agent} agent finished" },
   reasoning: {

@@ -7,7 +7,7 @@
  */
 import type { UIMessage, UIMessageChunk } from "ai";
 import { chatErrorCode } from "../customize/errors";
-import { CANCELLED, LIMITS } from "../shared";
+import { CANCELLED, LIMITS, SERVER_TOOL_NAMES } from "../shared";
 import type { StepUsage } from "../session/run-events";
 import type { AgentMessage, AgentPart, AgentStreamPart, QuotePart, ToolOutput } from "../types";
 
@@ -184,6 +184,27 @@ function asToolOutput(output: unknown): ToolOutput {
   return { content: [{ type: "text", text: typeof output === "string" ? output : (JSON.stringify(output) ?? "") }] };
 }
 
+/** The provider-metadata key the agent server's own call data rides under (`WIRE_KEY` on the server). */
+const WIRE_KEY = "webmcp-agents";
+
+/** What the agent server attaches to a `confirm: true` call: its sealed input, or the error a bad input answers. */
+function serverCallData(metadata: unknown): { confirm: boolean; sealedInput?: string; error?: string } | undefined {
+  const data = (metadata as Record<string, unknown> | undefined)?.[WIRE_KEY] as Record<string, unknown> | undefined;
+  if (!data || typeof data !== "object" || data.server !== true) return undefined;
+  return {
+    confirm: data.confirm === true,
+    ...(typeof data.sealedInput === "string" && { sealedInput: data.sealedInput }),
+    ...(typeof data.error === "string" && { error: data.error }),
+  };
+}
+
+/** A server call's output as the browser may hold it: `{ sealed, display }` (D10). */
+function sealedOutput(output: unknown): { sealed: string; display?: string } | undefined {
+  const o = output as { sealed?: unknown; display?: unknown } | null;
+  if (!o || typeof o !== "object" || typeof o.sealed !== "string") return undefined;
+  return { sealed: o.sealed, ...(typeof o.display === "string" && o.display && { display: o.display }) };
+}
+
 /**
  * Turn a UI message stream response into stream parts for the assistant
  * message `messageId`. Text arrives as deltas; each tool call once its input
@@ -227,7 +248,7 @@ export async function* readParts(
         : chunk.type === "reasoning-start" || chunk.type === "reasoning-end" || chunk.type === "tool-input-error"
     )
       filled = true;
-    if (chunk.type === "tool-input-available" && !chunk.providerExecuted) filled = true;
+    if (chunk.type === "tool-input-available" && (!chunk.providerExecuted || serverCallData(chunk.providerMetadata))) filled = true;
     switch (chunk.type) {
       case "start":
       case "finish":
@@ -261,19 +282,31 @@ export async function* readParts(
         yield { type: "reasoning", messageId, text: r?.text ?? "", providerMetadata, ...(r && { id: chunk.id }) };
         break;
       }
-      case "tool-input-available":
-        if (!chunk.providerExecuted) {
-          calls.add(chunk.toolCallId);
-          yield {
-            type: "tool-call",
-            messageId,
-            id: chunk.toolCallId,
-            name: chunk.toolName,
-            input: chunk.input,
-            providerMetadata: chunk.providerMetadata as never,
-          };
+      case "tool-input-available": {
+        // where it runs (D11): the agent server marks its own calls `providerExecuted` (with its key in the metadata);
+        // a skill load is the server's too. A provider's own executed tool (a web search) is not ours: skipped.
+        const data = chunk.providerExecuted ? serverCallData(chunk.providerMetadata) : undefined;
+        if (chunk.providerExecuted && !data) break;
+        calls.add(chunk.toolCallId);
+        const server = !!data || SERVER_TOOL_NAMES.includes(chunk.toolName);
+        const { [WIRE_KEY]: _own, ...provider } = (chunk.providerMetadata ?? {}) as Record<string, unknown>;
+        yield {
+          type: "tool-call",
+          messageId,
+          id: chunk.toolCallId,
+          name: chunk.toolName,
+          input: chunk.input,
+          providerMetadata: (Object.keys(provider).length ? provider : undefined) as never,
+          ...(server && { runsOn: "server" as const }),
+          ...(data?.confirm && data.sealedInput && { serverConfirm: true as const, sealedInput: data.sealedInput }),
+        };
+        // a confirm-gated call with input its schema refuses: answered at once, nothing is asked
+        if (data?.confirm && data.error) {
+          calls.delete(chunk.toolCallId);
+          yield { type: "tool-error", id: chunk.toolCallId, error: data.error };
         }
         break;
+      }
       case "tool-input-error":
         // The model produced input that doesn't parse: it's still a call the model expects an answer to.
         yield { type: "tool-call", messageId, id: chunk.toolCallId, name: chunk.toolName, input: chunk.input };
@@ -284,16 +317,26 @@ export async function* readParts(
         };
         break;
       case "tool-output-available":
-        // the server answered the call itself (a skill load): done, with what the server sent (D23)
-        if (chunk.preliminary || !calls.delete(chunk.toolCallId)) break;
+        // the server answered the call itself (a skill load, a server tool): done, with what the server sent (D23). A
+        // server call answered here without being called in this response is a confirmed one, run at its start (D12).
+        if (chunk.preliminary) break;
         {
+          const sealed = sealedOutput(chunk.output);
+          if (!calls.delete(chunk.toolCallId) && !(chunk.providerExecuted && sealed)) break;
+          if (sealed) {
+            // the browser holds the result only sealed; what it shows is the server's `display` (D10)
+            const content = sealed.display ? [{ type: "text" as const, text: sealed.display }] : [];
+            yield { type: "tool-result", id: chunk.toolCallId, output: { content }, sealed: sealed.sealed };
+            break;
+          }
           const output = asToolOutput(chunk.output);
           if (output.isError) yield { type: "tool-error", id: chunk.toolCallId, error: outputText(output) || "The tool failed." };
           else yield { type: "tool-result", id: chunk.toolCallId, output };
         }
         break;
       case "tool-output-error":
-        if (calls.delete(chunk.toolCallId)) yield { type: "tool-error", id: chunk.toolCallId, error: chunk.errorText };
+        if (calls.delete(chunk.toolCallId) || chunk.providerExecuted)
+          yield { type: "tool-error", id: chunk.toolCallId, error: chunk.errorText };
         break;
       case "error":
         yield errorPart(chunk.errorText);

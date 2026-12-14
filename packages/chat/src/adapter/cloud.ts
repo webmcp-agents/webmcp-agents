@@ -18,7 +18,10 @@ import { fitStructuredContent, outputText, readParts, type StepMetadata, toolOut
 
 /** Options for `createCloudAdapter`. */
 export interface CloudAdapterOptions {
-  /** The chat endpoint. Default "/api/chat". */
+  /**
+   * The chat endpoint. Default "/api/chat". The agent server's chat route works here too (`"/api/agents/chat"`): its
+   * session and availability are then read from the manifest at the parent path.
+   */
   api?: string;
   /** The adapter's id (the switcher remembers the choice by it). Default "cloud"; set one per endpoint when a page offers several. */
   id?: string;
@@ -80,6 +83,16 @@ async function failure(res: Response): Promise<ErrorPart> {
   return fail(ERROR_CODES[res.status] ?? "unknown");
 }
 
+/**
+ * The agent server's base path for a chat endpoint ending in `/chat` (`/api/agents/chat` → `/api/agents`), where its
+ * manifest is served; undefined for any other endpoint. The query, if any, is dropped (the manifest takes none).
+ */
+function manifestUrlOf(api: string): string | undefined {
+  const path = api.split(/[?#]/)[0]!;
+  if (!/\/chat\/?$/.test(path)) return undefined;
+  return path.replace(/\/chat\/?$/, "") || "/";
+}
+
 /** After a failed availability check, try again on the next status() call this many ms later. */
 const RECHECK_MS = 10_000;
 
@@ -130,6 +143,22 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
     ...(typeof opts.headers === "function" ? opts.headers() : opts.headers),
   });
 
+  // ---------- the agent server (D18): its chat route takes no GET; the session and status are its manifest's ----------
+  const parent = manifestUrlOf(api);
+  /** The manifest's URL, once a GET on `api` answered 405: from then on every GET goes there. */
+  let manifestUrl: string | undefined;
+  /**
+   * A GET on the endpoint: `api` (`createChatHandler`), or, once that answers 405 on an `…/chat` endpoint, the agent
+   * server's manifest at the parent path, which starts the session (`createWebMCPAgentServer`).
+   */
+  const get = async (init: RequestInit): Promise<{ res: Response; manifest: boolean }> => {
+    if (manifestUrl) return { res: await doFetch(manifestUrl, init), manifest: true };
+    const res = await doFetch(api, init);
+    if (res.status !== 405 || !parent) return { res, manifest: false };
+    manifestUrl = parent;
+    return { res: await doFetch(manifestUrl, init), manifest: true };
+  };
+
   // ---------- status: a GET, re-tried after a failure ----------
   const unavailable = (code: ChatErrorCode): AdapterStatus => ({ state: "unavailable", reason: en.errors[code], code });
   let status: AdapterStatus = { state: "loading" };
@@ -146,8 +175,14 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
   const check = (): void => {
     if (checking || (status.state !== "loading" && (status.state === "ready" || Date.now() - checkedAt < RECHECK_MS))) return;
     checking = true;
-    doFetch(api, { headers: headers() })
-      .then(async (res) => {
+    get({ headers: headers() })
+      .then(async ({ res, manifest }) => {
+        if (manifest) {
+          // the manifest names models, never a provider's id: the label stays "Cloud"
+          const body = (await res.json().catch(() => null)) as { chat?: { enabled?: boolean } } | null;
+          setStatus(res.ok && body?.chat?.enabled ? { state: "ready" } : unavailable("chat_disabled"));
+          return;
+        }
         const body = (await res.json().catch(() => null)) as { enabled?: boolean; model?: string; provider?: string } | null;
         if (body) served = { model: body.model, provider: body.provider };
         setStatus(res.ok && body?.enabled ? { state: "ready" } : unavailable("chat_disabled"));
@@ -161,6 +196,8 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
 
   return {
     id: opts.id ?? "cloud",
+    // its server runs server tools (and skills): an agent's server tool ids are not skipped here
+    serverTools: true,
     // a getter: the switcher re-renders on status changes, and the model name arrives with the first one
     get label() {
       if (opts.label) return opts.label;
@@ -229,7 +266,7 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
               if (signal.aborted) return yield aborted;
               console.warn("[web-agents/chat] couldn't get the session headers:", getRedactor().error(err));
             }
-            await doFetch(api, { headers: { ...headers(), ...extra }, signal });
+            await get({ headers: { ...headers(), ...extra }, signal });
             res = await post();
           }
         } catch {
@@ -246,11 +283,14 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
         const response: AgentMessage[] = [assistant];
         history.push(assistant);
         yield { type: "message-start", messageId };
-        const calls: { id: string; name: string; input: unknown }[] = [];
+        const calls: { id: string; name: string; input: unknown; runsOn?: "server"; serverConfirm?: true; sealedInput?: string }[] = [];
         let metadata: StepMetadata = {};
-        /** A call of this response by id, in whichever of its messages it sits. */
+        /**
+         * A call by id: this response's, in whichever of its messages it sits, else an earlier one (a confirmed server
+         * call, answered at the start of this response).
+         */
         const toolPart = (id: string) => {
-          for (const m of response) {
+          for (const m of [...response, ...history]) {
             const found = m.parts.find((p) => p.type === "tool" && p.id === id);
             if (found?.type === "tool") return found;
           }
@@ -285,6 +325,8 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
                 input: part.input,
                 state: "running",
                 providerMetadata: part.providerMetadata,
+                ...(part.runsOn && { runsOn: part.runsOn }),
+                ...(part.serverConfirm && { serverConfirm: true as const, sealedInput: part.sealedInput }),
               });
               calls.push(part);
             } else if (part.type === "tool-error" || part.type === "tool-result") {
@@ -294,7 +336,9 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
               if (tool) {
                 Object.assign(
                   tool,
-                  part.type === "tool-error" ? { state: "error", error: part.error } : { state: "done", output: part.output },
+                  part.type === "tool-error"
+                    ? { state: "error", error: part.error }
+                    : { state: "done", output: part.output, ...(part.sealed && { sealed: part.sealed }) },
                 );
               }
               const at = calls.findIndex((c) => c.id === part.id);

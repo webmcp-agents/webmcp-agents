@@ -18,11 +18,15 @@ import { tools } from "./webmcp-agents/tools";
 const TANSTACK = import.meta.env.DEV && new URLSearchParams(location.search).has("tanstack");
 const Devtools = TANSTACK ? lazy(() => import("./devtools")) : () => null;
 
-// Once per page. Cloud checks /api/chat on first use; on-device downloads a model only after the person's click.
+// Once per page. Cloud checks the agent server (/api/agents) on first use; on-device downloads a model only after the
+// person's click.
 // With a Turnstile site key, a chat session starts only after an invisible Turnstile check (the server checks the
 // token with TURNSTILE_SECRET_KEY). The site key is public; the secret never has a VITE_ prefix.
 const SITE_KEY: string | undefined = import.meta.env.VITE_TURNSTILE_SITE_KEY;
-const cloud = createCloudAdapter({ sessionHeaders: SITE_KEY ? turnstileHeaders({ siteKey: SITE_KEY }) : undefined });
+const cloud = createCloudAdapter({
+  api: "/api/agents/chat",
+  sessionHeaders: SITE_KEY ? turnstileHeaders({ siteKey: SITE_KEY }) : undefined,
+});
 const ADAPTERS = [cloud, createLocalAdapter({ models: [DEFAULT_MODEL, "onnx-community/Qwen3-1.7B-ONNX"] })];
 
 // Voice mode: the chat's voice button. The person's words are heard and the replies spoken on the device (Whisper base

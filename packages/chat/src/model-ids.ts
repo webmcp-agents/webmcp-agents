@@ -32,6 +32,41 @@ export type KnownModelId =
 export type ModelId = KnownModelId | (string & {});
 
 /**
+ * The providers a server model can name (`createWebMCPAgentServer({ models: { fast: { provider, model } } })`): every
+ * provider with a chat model, and `"gateway"` for any other `<vendor>/<model>` id served through the AI Gateway.
+ */
+export type ChatProviderId =
+  | "anthropic"
+  | "openai"
+  | "google"
+  | "deepseek"
+  | "xai"
+  | "mistral"
+  | "openrouter"
+  | "humain"
+  | "groq"
+  | "gateway";
+
+/** The known ids of one provider, without its prefix (`"groq"` → `"openai/gpt-oss-120b" | …`): what an editor suggests. */
+export type KnownModelFor<P extends string> = KnownModelId extends infer K ? (K extends `${P}/${infer M}` ? M : never) : never;
+
+/**
+ * One server model: a provider and its model id exactly as the provider lists it. `model` completes the known ids of
+ * the chosen `provider` and accepts any other string.
+ */
+export type ServerModelSpec = {
+  [P in ChatProviderId]: {
+    provider: P;
+    model: KnownModelFor<P> | (string & {});
+    /**
+     * The output cap per model step for this model, in tokens: a public demo keeps its cost down here. It must leave
+     * room for reasoning on a model that always thinks. Default 8192.
+     */
+    maxOutputTokens?: number;
+  };
+}[ChatProviderId];
+
+/**
  * Transcription ids an editor suggests (`createTranscriptionHandler({ model })`): the same `<provider>/<model>` rule,
  * each read from the provider package's own id list (checked 2026-12-10). Hand-kept, like `KnownModelId`.
  */

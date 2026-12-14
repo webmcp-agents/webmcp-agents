@@ -16,7 +16,7 @@
     "@webmcp-agents/examples-ui": "workspace:*",
     "@webmcp-agents/local-agent": "workspace:*",
     "@webmcp-agents/react": "workspace:*",
-    "@webmcp-agents/vercel-api": "workspace:*",
+    "@webmcp-agents/telemetry": "workspace:*",
     "@webmcp-agents/voice": "workspace:*",
     "lucide-react": "^1.70.0",
     "onnxruntime-web": "^1.31.1",

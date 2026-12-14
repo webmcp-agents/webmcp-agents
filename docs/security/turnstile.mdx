@@ -60,7 +60,8 @@ const handler = createChatHandler({
 ```
 
 [The complete route](/security#a-complete-example) turns it on only when the secret is set, so the same file works
-before you set Turnstile up. `@webmcp-agents/vercel-api` and the Vite dev plugin do that by themselves.
+before you set Turnstile up. On [the agent server](/server/access#a-bot-check-for-new-sessions), Turnstile is one
+`session.challenge` written in your code.
 
 Pass options instead of `true` to tighten it: `hostname` (accept tokens solved on your domains only), `action` (the
 page sends `"web_agents_chat"`), `timeout`. See [Turnstile options](/reference/chat/create-chat-handler#turnstile).

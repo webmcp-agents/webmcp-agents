@@ -6,6 +6,7 @@
  *   export const { GET, POST } = { GET: handler, POST: handler };
  *   const handler = createTranscriptionHandler({ model: "elevenlabs/scribe_v2" });
  */
+import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import { transcribe } from "ai";
 import type { TranscriptionModelId } from "../model-ids";
 import {
@@ -125,6 +126,12 @@ export interface TranscriptionHandlerOptions {
   observability?: VoiceObservability;
   /** Keeps work alive after the response (the span's flush), e.g. Vercel's `waitUntil`. Default: none. */
   waitUntil?: (promise: Promise<unknown>) => void;
+  /**
+   * This handler's redaction rules for what it logs (a provider's error can echo a key): options or a ready `Redactor`.
+   * Default: the process's redactor (`getRedactor()` from `@webmcp-agents/core/redact`). The audio and its text are
+   * never logged either way.
+   */
+  redact?: RedactOptions | Redactor;
 }
 
 const json = (body: unknown, status = 200): Response =>
@@ -237,12 +244,16 @@ export function createTranscriptionHandler(
   const modelId = instance ? `${instance.provider}/${instance.modelId}` : parseVoiceModelId(configured, "transcription").id;
   const maxDurationMs = opts.maxDurationMs ?? TRANSCRIPTION_LIMITS.durationMs;
   const maxBytes = opts.maxBytes ?? TRANSCRIPTION_LIMITS.bytes;
+  const own = opts.redact === undefined || typeof opts.redact === "function" ? opts.redact : createRedactor(opts.redact);
+  const redactor = (): Redactor => own ?? getRedactor();
+  /** A log line as it may be written: the redactor's rules, then every provider key masked. */
+  const clean = (line: string): string => maskProviderKeys(redactor().text(line), env);
   const logged = new Set<string>();
   /** A server log line, once per message, keys masked. */
   const logOnce = (line: string, level: "warn" | "error" = "warn"): void => {
     if (logged.has(line)) return;
     logged.add(line);
-    console[level](`[web-agents/transcription] ${maskProviderKeys(line, env)}`);
+    console[level](`[web-agents/transcription] ${clean(line)}`);
   };
   const availability = () =>
     instance ? { enabled: true, provider: instance.provider, message: "" } : voiceModelAvailability(modelId, "transcription", env);
@@ -326,7 +337,7 @@ export function createTranscriptionHandler(
       // the provider's message and request id, never the audio or any text of it (R-RED-9)
       const id = requestIdOf(err);
       console.error(
-        `[web-agents/transcription] ${modelId} failed: ${maskProviderKeys(String((err as Error)?.message ?? err), env)}${id ? ` (request id ${id})` : ""}`,
+        `[web-agents/transcription] ${modelId} failed: ${clean(String((err as Error)?.message ?? err))}${id ? ` (request id ${id})` : ""}`,
       );
       return json({ error: "voice_failed" }, 502);
     } finally {

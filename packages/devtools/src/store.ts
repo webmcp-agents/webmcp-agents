@@ -105,6 +105,11 @@ export interface CallRecord {
   error?: string;
   /** What the user is asked to do while `status` is `waiting`. */
   prompt?: string;
+  /**
+   * Where the call ran: `"server"` for a server tool the chat's agent called (its `result` holds only the server's
+   * `display` line, never its sealed result); absent for a call on the page.
+   */
+  runsOn?: "server";
 }
 
 /** The user took over (the cursor yielded) or went quiet again. */
@@ -241,6 +246,15 @@ const inspect = (): ToolInspection[] => {
 };
 
 /** Still running, or waiting for the user's click. */
+/** Where the chat keeps its run listeners (`onAgentRun`): one slot for every copy of the chat on the page. */
+const RUN_LISTENERS = Symbol.for("web-agents.run-listeners");
+
+/** The part of a chat run event (`AgentRunEvent`) the devtools read: a tool call's start and finish. */
+type RunEventLike =
+  | { type: "tool-start"; call: string; tool: string; input?: unknown; runsOn?: string }
+  | { type: "tool-finish"; call: string; tool: string; state: string; output?: ModelContextToolResult; runsOn?: string }
+  | { type: string; call?: undefined; runsOn?: undefined };
+
 export const isOpen = (c: CallRecord): boolean => c.status === "running" || c.status === "waiting";
 
 /** Drop undefined entries, so `{ spotlight: undefined }` doesn't override a default. */
@@ -570,6 +584,35 @@ export function createDevtoolsStore({
   }
   const offEvents = onAgentEvent(onEvent);
 
+  // ---------- 3b. server calls: the chat's run events (`onAgentRun`), read from their shared slot (R-ORIGIN-3) ----------
+  // Devtools never imports the chat (the chat's packages sit above it): it subscribes the way every copy of the chat
+  // shares its listeners, through `Symbol.for("web-agents.run-listeners")`, and gets the redacted events.
+  const serverCalls = new Map<string, string>();
+  const onRun = (e: RunEventLike): void => {
+    if (e.runsOn !== "server") return;
+    if (e.type === "tool-start") {
+      const record = agentCall(e.tool, now(), e.input);
+      patch(record.id, { runsOn: "server" });
+      serverCalls.set(e.call, record.id);
+    } else if (e.type === "tool-finish") {
+      const id = serverCalls.get(e.call);
+      if (!id) return;
+      serverCalls.delete(e.call);
+      const failed = e.state !== "done";
+      const text = e.output?.content?.map((c) => (c.type === "text" ? c.text : "")).join("\n") ?? "";
+      patch(id, {
+        status: e.state === "done" ? "ok" : e.state === "cancelled" ? "cancelled" : "error",
+        endedAt: now(),
+        ...(e.output && !failed && { result: e.output }),
+        ...(failed && text && { error: redactorFor(e.tool).error(text) }),
+      });
+    }
+  };
+  const runSubscription = { listener: onRun, raw: false, warned: false };
+  const runListeners = (globalThis as { [RUN_LISTENERS]?: Set<unknown> })[RUN_LISTENERS] ?? new Set<unknown>();
+  (globalThis as { [RUN_LISTENERS]?: Set<unknown> })[RUN_LISTENERS] = runListeners;
+  runListeners.add(runSubscription);
+
   function cancel(id: string): void {
     const call = state.calls.find((c) => c.id === id);
     if (!call || !isOpen(call)) return;
@@ -644,6 +687,7 @@ export function createDevtoolsStore({
       destroyed = true;
       lifetime.abort();
       offEvents();
+      runListeners.delete(runSubscription);
       stopWaiting();
       offPath();
       observer?.disconnect();

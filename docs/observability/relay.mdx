@@ -52,8 +52,8 @@ Everything the relay accepts reaches your backend, so give it a per-IP limit thr
 </View>
 
 The counts here live in memory, per instance. In production keep them in a shared store, as for the chat
-([Limits and budgets](/security/limits)); on Vercel,
-[`createVercelTelemetryRoute`](/reference/vercel-api/create-vercel-telemetry-route) does that.
+([Limits and budgets](/security/limits)). On [the agent server](/server), the relay is `POST /api/agents/telemetry`,
+behind the same origin and session checks as the chat.
 
 ## Options
 

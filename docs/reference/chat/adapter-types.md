@@ -39,6 +39,7 @@ An agent the chat can talk to: the model and tool loop behind a stream of parts.
 | `prepare` | `(signal?: AbortSignal) => Promise<void>` | not set | Opt-in heavy setup, such as a model download, started by the person's click. Aborting `signal` cancels it. |
 | `models` | `() => readonly ModelChoice[]` | not set | The models the person can pick from. The widget shows a picker when there is more than one. |
 | `selectModel` | `(id: string) => Promise<void>` | not set | Switch to one of `models()`; the status then describes what the new model needs. Rejects while a reply or a download is in progress. |
+| `serverTools` | `boolean` | not said | The adapter talks to a server that runs [server tools](./define-server-tool.md) (`createCloudAdapter` does). Absent or false (an on-device model): an agent's server tool ids are skipped, and the console says so once per agent. |
 
 A `ModelChoice` describes one model in the picker:
 

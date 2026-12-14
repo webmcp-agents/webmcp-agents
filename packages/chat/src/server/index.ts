@@ -3,6 +3,33 @@
  *
  *   export default { fetch: createChatHandler({ agents: [shopper] }) };   // or: export const POST = createChatHandler();
  */
+// ---------- the agent server: one call, every feature (phase 1 of the core/client/server change) ----------
+export { createWebMCPAgentServer } from "./agent-server";
+export { toNodeHandler } from "./node-bridge";
+export type { NodeHandler, NodeRequestLike, NodeResponseLike } from "./node-bridge";
+export type {
+  AgentServerOptions,
+  AgentServerTelemetry,
+  AgentServerVoiceOptions,
+  BeforeContext,
+  BeforeFeature,
+  RealtimeFeatureOptions,
+  RequestHook,
+  SpeechFeatureOptions,
+  TranscriptionFeatureOptions,
+  WebMCPAgentServer,
+} from "./agent-server";
+export type { AgentServerManifest } from "./manifest";
+export { defineServerTool } from "./server-tools";
+export type { ServerTool, ServerToolConfig, ServerToolContext } from "./server-tools";
+export { AGENT_SERVER_FEATURES } from "./router";
+export type { AgentServerFeature } from "./router";
+export { CHALLENGE_HEADER } from "./challenge";
+export type { AgentServerSessionOptions, SessionChallenge } from "./challenge";
+export { createMemoryLimitStore } from "./limits";
+export type { AgentServerLimits, LimitHit, LimitStore } from "./limits";
+export type { ServerModel } from "./server-models";
+export type { ChatProviderId, KnownModelFor, ServerModelSpec } from "../model-ids";
 export { createChatHandler, DEFAULT_MODEL } from "./handler";
 export type { BeforeModelContext, ChatHandlerOptions, Effort, PrepareAgentContext } from "./handler";
 // ---------- run telemetry (0.5.0, experimental) ----------

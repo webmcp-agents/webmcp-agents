@@ -10,6 +10,12 @@ behind a route at `/api/chat`, with the API key there: Claude by default, or any
 tool call runs **in the browser**, so the cursor plays exactly as it does for any agent, and anything gated on a click
 waits for the person.
 
+:::tip[One route for every feature]
+This page builds the `/api/chat` route. [The agent server](/server) serves the chat, voice and the telemetry relay
+from one route, `/api/agents`, with sessions and limits built in: point the chat at it with
+`createCloudAdapter({ api: "/api/agents/chat" })`.
+:::
+
 ## A complete example
 
 Install the chat, and the AI SDK package of your model's provider (server side only):
@@ -159,8 +165,8 @@ There is one naming rule: the provider's prefix, then the id **exactly as the pr
 Groq lists `openai/gpt-oss-120b`, so the id is `groq/openai/gpt-oss-120b`. The prefix ignores case (`Groq/…` works) and
 spaces around the id are trimmed; the rest goes to the provider unchanged.
 
-Your editor offers the ids it knows as you type a `model` string (in `createChatHandler`, `defineWebAgent` and
-`createVercelChatRoute`), and any other id still type-checks. For the ids your key can use, ask the provider's list:
+Your editor offers the ids it knows as you type a `model` string (in `createChatHandler`, `defineWebAgent` and the
+agent server's `models`), and any other id still type-checks. For the ids your key can use, ask the provider's list:
 
 <include meta='title="list-models.ts"'>/_examples/shared/reference/chat/list-models.ts</include>
 

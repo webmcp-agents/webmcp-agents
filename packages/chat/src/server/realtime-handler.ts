@@ -12,6 +12,7 @@
  *   const handler = createRealtimeHandler({ model: "openai/gpt-realtime", agents: [shopper], voice: "marin" });
  *   export { handler as GET, handler as POST };
  */
+import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import { type Experimental_RealtimeFactory, type Experimental_RealtimeSessionConfig, experimental_getRealtimeToolDefinitions } from "ai";
 import { flattenWebAgents, isDelegateTool, selectTools, type WebAgent } from "../agent";
 import type { RealtimeModelId } from "../model-ids";
@@ -211,6 +212,22 @@ export interface RealtimeHandlerOptions {
    * Turkish or Korean).
    */
   sessionConfig?: Omit<Experimental_RealtimeSessionConfig, "instructions" | "tools" | "voice">;
+  /**
+   * This handler's redaction rules for what it logs (a provider's error can echo a key or a person's words): options or
+   * a ready `Redactor`. Default: the process's redactor (`getRedactor()` from `@webmcp-agents/core/redact`).
+   */
+  redact?: RedactOptions | Redactor;
+}
+
+/**
+ * What the agent server adds to the realtime route (`createWebMCPAgentServer`): its own tool rule, the same one the chat
+ * route applies, so a session gets exactly the tools the chat would. `createRealtimeHandler` is the core with none.
+ */
+export interface RealtimeCoreHooks {
+  /** The page tools a session gets, given the requesting agent (or none) and the page's offered tools (no delegates). */
+  toolsFor?: (agent: WebAgent | undefined, offered: readonly ToolDescriptor[]) => ToolDescriptor[];
+  /** What an unknown agent's refusal tells the developer to call. Default `"createRealtimeHandler({ agents })"`. */
+  registerWith?: string;
 }
 
 /** What `beforeProvider` knows of the session it may refuse: never the instructions or the tools' contents. */
@@ -288,6 +305,14 @@ function readRequest(body: unknown, url: URL): { agent?: unknown; tools: unknown
  * export { handler as GET, handler as POST };
  */
 export function createRealtimeHandler(opts: RealtimeHandlerOptions = {}): (req: Request, ...host: unknown[]) => Promise<Response> {
+  return createRealtimeCore(opts);
+}
+
+/** The realtime handler with the agent server's hooks; `createRealtimeHandler` is this with none. */
+export function createRealtimeCore(
+  opts: RealtimeHandlerOptions = {},
+  hooks: RealtimeCoreHooks = {},
+): (req: Request, ...host: unknown[]) => Promise<Response> {
   const env = opts.env ?? (typeof process === "undefined" ? {} : process.env);
   const source = typeof opts.model === "object" ? opts.model : undefined;
   if (source && typeof source.realtime?.getToken !== "function") {
@@ -311,6 +336,8 @@ export function createRealtimeHandler(opts: RealtimeHandlerOptions = {}): (req: 
       )
     : null;
   const bridgeNames = new Set(REALTIME_BRIDGE_TOOLS.map((t) => t.name));
+  const own = opts.redact === undefined || typeof opts.redact === "function" ? opts.redact : createRedactor(opts.redact);
+  const redactor = (): Redactor => own ?? getRedactor();
   const logged = new Set<string>();
   /** A server log line, keys masked; `once` lines are written once per message (only they are remembered). */
   const log = (line: string, level: "warn" | "error" = "warn", once = true): void => {
@@ -318,7 +345,7 @@ export function createRealtimeHandler(opts: RealtimeHandlerOptions = {}): (req: 
       if (logged.has(line)) return;
       logged.add(line);
     }
-    console[level](`[web-agents/realtime] ${maskProviderKeys(line, env)}`);
+    console[level](`[web-agents/realtime] ${maskProviderKeys(redactor().text(line), env)}`);
   };
   const sourceNotReady = source ? realtimeNotReady(source.provider ?? "") : undefined;
   const availability = () =>
@@ -376,7 +403,10 @@ export function createRealtimeHandler(opts: RealtimeHandlerOptions = {}): (req: 
     const agent = parsed.data.agent ? registry.get(parsed.data.agent) : undefined;
     if (parsed.data.agent && !agent)
       return json(
-        { error: "bad_request", message: `Unknown agent "${parsed.data.agent}": register it with createRealtimeHandler({ agents }).` },
+        {
+          error: "bad_request",
+          message: `Unknown agent "${parsed.data.agent}": register it with ${hooks.registerWith ?? "createRealtimeHandler({ agents })"}.`,
+        },
         400,
       );
     if (opts.requireAgent && !agent)
@@ -386,7 +416,10 @@ export function createRealtimeHandler(opts: RealtimeHandlerOptions = {}): (req: 
     // a page tool may not take a bridge tool's name; sub-agents do not run in a hosted session
     const offered = (parsed.data.tools as ToolDescriptor[]).filter((t) => !bridgeNames.has(t.name));
     const allowedTools = allowlist ? applyAllowlist(offered, allowlist) : offered;
-    const pageTools = selectTools(agent, allowedTools).filter((t) => !isDelegateTool(t.name));
+    // the agent server's rule when it has one (R-VOICE-8: only the requesting agent's tools), else the agent's selection
+    const pageTools = (hooks.toolsFor ? hooks.toolsFor(agent, allowedTools) : selectTools(agent, allowedTools)).filter(
+      (t) => !isDelegateTool(t.name),
+    );
     const toolSet = toToolSet([
       ...pageTools,
       ...REALTIME_BRIDGE_TOOLS.map((t) => ({ name: t.name, description: t.description, inputSchema: { ...t.parameters } })),

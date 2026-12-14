@@ -1,5 +1,5 @@
 import { UI_HOST_ATTR } from "@webmcp-agents/core";
-import { type FocusEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type FocusEvent, type MouseEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { WebAgentStep } from "../agent";
 import { isDelegateTool } from "../agent";
 import { useChatContext } from "../customize/context";
@@ -15,6 +15,7 @@ import {
   resultText,
   STATE_KEY,
   STATUS_DATA,
+  stepName,
   stepTitle,
   type TextSegment,
   type ToolPart,
@@ -96,6 +97,17 @@ export interface ToolCallCardState {
   nested: NestedStep[] | undefined;
   /** Read in place of a masked value (`tool.hidden`). */
   hiddenLabel: string;
+  /** Where the call ran (R-ORIGIN-1): `"server"` for a server tool or a skill load, else `"page"`. */
+  runsOn: "page" | "server";
+  /** `runsOn` in words, for the row (`tool.onPage`, `tool.onServer`). */
+  place: string;
+  /** A finished server call's line: its `display`, or `tool.serverDone` ("✓ done"). Undefined for any other call. */
+  display: string | undefined;
+  /**
+   * Confirm and Decline's click handlers while a `confirm: true` server call waits in the chat (R-STOOL-6): put each
+   * on a native `<button>`. Only the person's own trusted click answers; a script's `.click()` does nothing.
+   */
+  serverControls: { confirm(e: MouseEvent<HTMLElement>): void; decline(e: MouseEvent<HTMLElement>): void } | undefined;
 }
 
 /** The control a waiting call is parked on, else the tool's own element. Never one inside library UI. */
@@ -112,16 +124,19 @@ function waitingControl(name: string): Element | null {
  * never to `<body>`.
  */
 export function useToolCallCard(sent: ToolPart): ToolCallCardState {
-  const { t } = useChatContext();
+  const { t, answerServerCall } = useChatContext();
   // ---------- 1. what the person sees: through the page's redactor ----------
   const shown = redactToolCall({ name: sent.name, input: sent.input, output: sent.output, error: sent.error });
   const call = { ...sent, input: shown.input, output: shown.output, error: shown.error } as ToolPart;
   const delegate = isDelegateTool(call.name);
   const declined = isDeclined(sent);
-  const waiting = call.state === "awaiting-confirmation";
+  // a `confirm: true` server call asked in the chat: no page control, the card's own Confirm and Decline (D12)
+  const serverWaiting = sent.serverConfirm === true && sent.state === "awaiting-answer";
+  const waiting = call.state === "awaiting-confirmation" || serverWaiting;
+  const runsOn = sent.runsOn === "server" ? "server" : "page";
 
   // ---------- 2. open while the person is needed, else as the person left it ----------
-  const needed = waitsForPerson(sent);
+  const needed = waitsForPerson(sent) || serverWaiting;
   const [toggled, setToggled] = useState<boolean | undefined>(undefined);
   const [lastNeeded, setLastNeeded] = useState(needed);
   if (lastNeeded !== needed) {
@@ -160,6 +175,14 @@ export function useToolCallCard(sent: ToolPart): ToolCallCardState {
   const input = inputText(call);
   const result = resultText(call);
 
+  const answer = useCallback(
+    (approve: boolean) => (e: MouseEvent<HTMLElement>) => {
+      // the native event: a trusted click inside library UI is the only answer that counts
+      answerServerCall?.(sent, approve, e.nativeEvent);
+    },
+    [answerServerCall, sent],
+  );
+
   const showOnPage = useCallback(() => {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     waitingControl(sent.name)?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
@@ -187,7 +210,7 @@ export function useToolCallCard(sent: ToolPart): ToolCallCardState {
     open,
     setOpen: setToggled,
     waiting,
-    prompt: call.prompt ?? t("tool.confirmOnPage"),
+    prompt: serverWaiting ? t("tool.confirmServer", { tool: stepName(sent, t) }) : (call.prompt ?? t("tool.confirmOnPage")),
     promptId,
     // No handler: core confirms on the person's trusted click on these markers (inside the chat's library-UI host).
     controls: confirmControls(sent, t),
@@ -212,5 +235,14 @@ export function useToolCallCard(sent: ToolPart): ToolCallCardState {
     },
     nested: call.agent ? nestedSteps(call.agent.messages) : undefined,
     hiddenLabel: t("tool.hidden"),
+    runsOn,
+    place: t(runsOn === "server" ? "tool.onServer" : "tool.onPage"),
+    display:
+      runsOn === "server" && call.state === "done"
+        ? result
+          ? t("tool.serverResult", { display: result })
+          : t("tool.serverDone")
+        : undefined,
+    serverControls: serverWaiting && answerServerCall ? { confirm: answer(true), decline: answer(false) } : undefined,
   };
 }

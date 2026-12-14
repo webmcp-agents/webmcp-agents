@@ -1,6 +1,6 @@
 /**
  * The agent asks a shipping choice in the chat and reads the answer (R-UI-3, R-UI-11): Field Store passes `askChoice`
- * in its `ui`. `/api/chat` is answered here, not by a model: the first request gets an `ask_choice` call, the next
+ * in its `ui`. `/api/agents/chat` is answered here, not by a model: the first request gets an `ask_choice` call, the next
  * (with the person's answer as the call's result) one line of text. A second test sends a message instead of
  * answering: the question is dismissed and the agent reads that the person did not answer.
  */
@@ -29,10 +29,10 @@ const say = (id: string, text: string): string =>
     { type: "finish" },
   ]);
 
-/** Answer `/api/chat`: ready on GET; an `ask_choice` call, then text. Returns the POST bodies it saw. */
+/** Answer `/api/agents/chat`: ready on GET; an `ask_choice` call, then text. Returns the POST bodies it saw. */
 async function scriptedChat(page: Page): Promise<string[]> {
   const posts: string[] = [];
-  await page.route("**/api/chat", async (route) => {
+  await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     if (req.method() !== "POST") {
       await route.fulfill({ json: { enabled: true, model: "anthropic/claude-opus-5-5", provider: "anthropic" } });

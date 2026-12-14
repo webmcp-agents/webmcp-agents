@@ -143,6 +143,34 @@ describe("createDevtoolsStore", () => {
     again.destroy();
   });
 
+  it("lists a server call from the chat's run events, labelled server with its display (R-ORIGIN-3)", () => {
+    // the chat delivers its (redacted) run events to every subscription in this slot
+    type Sub = { listener: (e: object) => void };
+    const slot = (globalThis as { [k: symbol]: Set<Sub> | undefined })[Symbol.for("web-agents.run-listeners")];
+    const emit = (e: object) => {
+      for (const sub of slot ?? []) sub.listener(e);
+    };
+    const ref = { conversation: "c1", run: "r1" };
+    emit({ type: "tool-start", ref, step: 1, call: "s1", tool: "check_stock", at: 0, input: { slug: "tee" }, runsOn: "server" });
+    expect(call("check_stock")).toMatchObject({ runsOn: "server", status: "running", args: { slug: "tee" } });
+    const display = { content: [{ type: "text", text: "12 in stock" }] };
+    emit({
+      type: "tool-finish",
+      ref,
+      call: "s1",
+      tool: "check_stock",
+      ms: 5,
+      waitedMs: 0,
+      state: "done",
+      output: display,
+      runsOn: "server",
+    });
+    expect(call("check_stock")).toMatchObject({ runsOn: "server", status: "ok", result: display });
+    // a page call's events are the cursor's to report: no second record
+    emit({ type: "tool-start", ref, step: 1, call: "p1", tool: "open_product", at: 0, runsOn: "page" });
+    expect(call("open_product")).toBeUndefined();
+  });
+
   it("exposes window.agent and restores it on destroy", async () => {
     store.destroy();
     const before = window.agent;

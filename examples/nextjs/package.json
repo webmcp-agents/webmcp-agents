@@ -19,7 +19,6 @@
     "@webmcp-agents/examples-ui": "workspace:*",
     "@webmcp-agents/react": "workspace:*",
     "@webmcp-agents/telemetry": "workspace:*",
-    "@webmcp-agents/vercel-api": "workspace:*",
     "@webmcp-agents/voice": "workspace:*",
     "ai": "^7.0.163",
     "cn": "^0.5.2",
@@ -28,7 +27,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.91.0",
-    "server-only": "^0.0.1",
     "streamdown": "latest",
     "zod": "^4.6.7"
   },

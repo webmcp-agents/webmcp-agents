@@ -49,7 +49,7 @@ it there, check this list first.
 
 With `requireAgent: true`, a request must name one of your registered agents (`400` otherwise). Without it, a caller
 leaves the agent out and gets the model with no site instructions and every allowed tool. Turn it on whenever the page
-has agents; `@webmcp-agents/vercel-api` does when you pass `agents`.
+has agents. [The agent server](/server) always refuses an id it does not have, and each agent's `tools` is its allowlist.
 
 ## A chat without tools
 

@@ -216,7 +216,8 @@ describe("no hard-coded text, in any state", () => {
       const out = await req.callTool({ id: "d1", name: "delegate_to_helper", input: { task: "Find order 1014" } });
       yield { type: "tool-result", id: "d1", output: out };
       // a skill load, answered on the server: the card's name is the catalog's, its input not repeated
-      yield { type: "tool-call", messageId: "a1", id: "s1", name: "load_skill", input: { name: "returns-policy" } };
+      // marked as run on the server, as the server marks it, so the row shows where it ran (`toolPlace`)
+      yield { type: "tool-call", messageId: "a1", id: "s1", name: "load_skill", input: { name: "returns-policy" }, runsOn: "server" };
       yield { type: "tool-result", id: "s1", output: { content: [{ type: "text", text: 'Loaded the skill "returns-policy".' }] } };
       yield { type: "text-delta", messageId: "a1", delta: "All done." };
       yield { type: "finish", reason: "stop" };

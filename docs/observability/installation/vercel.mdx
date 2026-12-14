@@ -146,7 +146,7 @@ One component turns each run and tool call on the page into spans and posts them
 
 ## Check it in Vercel
 
-Start the app and send one message in the chat. Vercel's Trace Drains forward the traces to a backend of your choice, as OTLP over HTTP; they need `@vercel/otel` (a hand-written SDK setup gets no drains). On Vercel without `@vercel/otel`, the [`createVercelTelemetryRoute`](/reference/vercel-api/create-vercel-telemetry-route) and the `OTEL_*` variables are enough: the handler hands its export to Vercel's `waitUntil`.
+Start the app and send one message in the chat. Vercel's Trace Drains forward the traces to a backend of your choice, as OTLP over HTTP; they need `@vercel/otel` (a hand-written SDK setup gets no drains). On Vercel without `@vercel/otel`, the `createVercelTelemetryRoute` and the `OTEL_*` variables are enough: the handler hands its export to Vercel's `waitUntil`.
 
 </div>
 

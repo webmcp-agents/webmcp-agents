@@ -25,6 +25,7 @@ import {
 import { primaryLanguage } from "../../local/speaker/models";
 import { speakSentences } from "../../local/speaker/stream";
 import { type AudioDecoder, decodeSpeechAudio } from "./decode";
+import { getEndpointInfo } from "../agent-server";
 
 /** Options for {@link createCloudSpeaker}. */
 export interface CloudSpeakerOptions {
@@ -109,7 +110,7 @@ export function createCloudSpeaker(options: CloudSpeakerOptions = {}): Speaker {
   const probe = (): Promise<void> =>
     (probing ??= (async () => {
       try {
-        const res = await fetcher(endpoint, { method: "GET", headers: await headers(), credentials: "same-origin" });
+        const res = await getEndpointInfo(fetcher, endpoint, { headers: await headers(), credentials: "same-origin" });
         if (!res.ok) return;
         const info = (await res.json().catch(() => null)) as EndpointInfo | null;
         if (typeof info?.enabled === "boolean" && configured === undefined) {

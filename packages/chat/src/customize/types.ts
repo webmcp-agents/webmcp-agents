@@ -317,6 +317,15 @@ export interface ChatMessages {
     hideDetails: string;
     /** Read in place of a masked value (drawn as dots) in a call's input or result. */
     hidden: string;
+    /** Where a call ran, on its row (R-ORIGIN-1): the page, or the server. */
+    onPage: string;
+    onServer: string;
+    /** A finished server call whose tool shows no `display` line. */
+    serverDone: string;
+    /** A finished server call's `display` line. */
+    serverResult: Message<{ display: string }>;
+    /** The question of a `confirm: true` server call waiting in the chat. */
+    confirmServer: Message<{ tool: string }>;
   };
   /** A sub-agent's run, for custom cards (the built-in card names the agent with `tool.agent`). */
   subagent: { working: Message<{ agent: string }>; finished: Message<{ agent: string }> };

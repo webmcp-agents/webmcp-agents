@@ -4,6 +4,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Security",
   icon: "shield",
-  order: 4,
+  order: 5,
   pages: ["index", "sessions", "tool-allowlist", "turnstile", "limits", "redaction", "remote-skills"],
 });

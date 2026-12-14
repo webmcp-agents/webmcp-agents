@@ -1,8 +1,7 @@
 /**
  * Skyline's catalog: the provider's `tools` (`<WebAgentsProvider tools={tools}>` in src/root.tsx). Plain modules with
  * no React: they read the booking store (src/store/booking.ts) and navigate with the router (src/lib/navigate.ts), so
- * the provider passes them nothing, and agents.ts, which lists them, is read on the server (api/chat.ts, the Vite dev
- * plugin).
+ * the provider passes them nothing, and agents.ts, which lists them, is read on the server (api/agents/[...path].ts).
  *
  * Every tool of the app, and when it is on:
  *
@@ -45,10 +44,3 @@ export const tools = {
   listResults,
   selectFlight,
 };
-
-/**
- * What /api/chat lets the model see (api/chat.ts, the Vite dev plugin): the catalog, pinned (the server sends the
- * model these descriptions, whatever a request says), and the forms' inline tools by id. A tool not listed here
- * never reaches the model.
- */
-export const allowedTools = [...Object.values(tools), "search_flights", "fill_traveler_details", "book_flight"];

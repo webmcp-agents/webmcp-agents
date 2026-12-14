@@ -1,7 +1,7 @@
 /**
  * Field Store's catalog: the provider's `tools` (`<WebAgentsProvider tools={tools}>` in src/root.tsx). Plain modules
  * with no React: they read the stores (src/store) and navigate with the router (src/lib/navigate.ts), and agents.ts
- * lists them, which the chat's server side (vite.config.ts, api/chat.ts) imports.
+ * lists them, which the agent server (api/agents/[...path].ts) imports.
  *
  * Every tool of the app, and when it is on:
  *
@@ -28,29 +28,9 @@
  * works on a page hidden behind it.
  */
 import { browseCategory } from "./browse-category.ts";
-import { closeCart } from "./close-cart.ts";
 import { getCart } from "./get-cart.ts";
 import { goToPage } from "./go-to-page.ts";
 import { openCart } from "./open-cart.ts";
 import { openProduct } from "./open-product.ts";
-import { removeFromCart } from "./remove-from-cart.ts";
-import { updateCartItem } from "./update-cart-item.ts";
 
 export const tools = { openProduct, browseCategory, goToPage, getCart, openCart };
-
-/**
- * What /api/chat lets the model see (api/chat.ts, the Vite dev plugin): the defined tools, pinned (the server sends
- * the model these descriptions, whatever a request says), and the hooks' inline tools by id. A tool not listed here
- * never reaches the model.
- */
-export const allowedTools = [
-  ...Object.values(tools),
-  updateCartItem,
-  removeFromCart,
-  closeCart,
-  "search_products",
-  "add_to_cart",
-  "apply_promo",
-  "checkout",
-  "subscribe_newsletter",
-];

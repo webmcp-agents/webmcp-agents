@@ -8,6 +8,7 @@ The source of the docs site (`apps/docs`, built with [Blume](https://github.com/
 | [`(get-started)/`](<(get-started)>) | The docs home (`index.mdx`, opened by the "Get started" heading: its own sidebar row is hidden) and `installation/`: the card grid and one page per framework (Vite, Next.js, TanStack Start, Astro, No framework). The parentheses group the pages in the sidebar without a URL segment. |
 | [`build/`](build) | The path, in order: define a tool, tools with input, confirm before it runs, tools across your app, common tools, call a tool, define an agent, add the chat, call an agent, devtools |
 | [`concepts/`](concepts) | Framework-free: how it works, the agent cursor, tool lifecycle, errors, writing tool descriptions |
+| [`server/`](server) | The agent server (`createWebMCPAgentServer`): overview, framework recipes, inside an existing backend (and the Vite proxy), access (sessions, challenge, limits), server tools |
 | [`security/`](security) | Locking `/api/chat` to your page: overview, sessions, tool allowlist, Turnstile, limits and budgets, redaction |
 | [`testing/`](testing) | Testing what you build with `@webmcp-agents/testing`, one page per layer, in the order you would add tests |
 | [`observability/`](observability) | Agent runs as OpenTelemetry traces: the overview, Installation (one page per backend), the APIs one page each, privacy, the Collector |
@@ -176,7 +177,19 @@ How to lock `/api/chat` to the page: an overview with the threat model, the comp
 checklist, then one page per layer (sessions, tool allowlist, Turnstile, limits and budgets). Shared prose; a `<View>`
 block only where the code differs by framework. Each page says what its layer stops and what it doesn't. A change to
 `createChatHandler`'s `session` / `tools` / `requireAgent`, the cloud adapter's `sessionHeaders` or
-`@webmcp-agents/vercel-api`'s guards updates these pages with the reference.
+`createWebMCPAgentServer`'s `session` / `limits` updates these pages and [Access](server/access.mdx) with the reference.
+
+### Server
+
+One file, one call: the overview (`index.mdx`, the server in four views like a Build page, the routes, the request
+pipeline, models by name), then **Frameworks** (one `##` per framework; the code in `_examples/server/<framework>/`,
+sharing `_examples/server/lib/agent-server.ts`), **Existing backend** (a RelKit app under `_examples/server/backend/`,
+and the server as its own process behind a Vite proxy, `_examples/server/node/`), **Access** and **Server tools**. The
+frameworks this package does not install (Hono, Express, Fastify, NestJS, React Router, RelKit) resolve to stand-ins in
+`_examples/server/vendors/`, mapped in `_examples/server/tsconfig.json` AND `knip.json`, like the observability
+vendors; Bun's and Deno's globals are `vendors/runtimes.d.ts`. Each recipe says honestly what has been run. The Server
+tools page opens with the risk and the two defaults (authorize from `request`, `confirm: true` for effects), shown in
+its first example.
 
 ### Testing
 

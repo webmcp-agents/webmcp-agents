@@ -30,7 +30,6 @@ by role and accessible name.
 | `@webmcp-agents/devtools` | A panel to see each tool's control, fields and `match`, run and cancel tools, and a timeline of agent calls | [devtools](./devtools/README.md) |
 | `@webmcp-agents/chat` | A chat widget, `defineWebAgent` (instructions, tool subsets, sub-agents; `agent.invoke`), `useWebAgent`, the agent adapter contract, a server handler for any frontier model (AI SDK) and a Vite dev plugin | [chat](./chat/README.md) |
 | `@webmcp-agents/local-agent` | An on-device agent (Chrome's Prompt API or transformers.js) behind the same adapter contract | [local-agent](./local-agent/README.md) |
-| `@webmcp-agents/vercel-api` | The chat handler as a Vercel Function, with origin check, rate limits and a daily budget | [vercel-api](./vercel-api/README.md) |
 
 ## Where to start
 

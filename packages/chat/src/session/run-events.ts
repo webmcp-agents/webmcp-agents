@@ -90,8 +90,13 @@ export type AgentRunEvent =
       usage?: StepUsage;
       toolCalls: number;
     }
-  /** A tool call began running on the page (or, for `delegate_to_<id>`, a sub-agent's run). `input`: what the model sent. */
-  | { type: "tool-start"; ref: RunRef; step: number; call: string; tool: string; at: number; input?: unknown }
+  /**
+   * A tool call began: on the page (or, for `delegate_to_<id>`, a sub-agent's run in the browser), or on the server
+   * (`runsOn: "server"`: a server tool or a skill load, which the server ran inside its response). `input`: what the
+   * model sent (a server call's comes redacted by the server). `runsOn` is always set by
+   * the chat; absent (an event built elsewhere) reads as `"page"`.
+   */
+  | { type: "tool-start"; ref: RunRef; step: number; call: string; tool: string; at: number; input?: unknown; runsOn?: ToolRunsOn }
   /** The call is waiting for the person (a confirm-gated submit). `prompt`: what they are asked to do. */
   | { type: "tool-park"; ref: RunRef; call: string; tool: string; prompt: string; at: number }
   /** The person interacted with the page while the call ran, and the cursor got out of the way. */
@@ -110,6 +115,8 @@ export type AgentRunEvent =
       state: "done" | "error" | "cancelled";
       code?: string;
       output?: ToolOutput;
+      /** Where the call ran (a server call's `output` holds only its `display`, never its result). Absent reads as `"page"`. */
+      runsOn?: ToolRunsOn;
     }
   /**
    * The run ended. `steps`: model steps taken; `error` and `code` for `reason: "error"` (`error` is the catalog's
@@ -137,6 +144,14 @@ export interface OnAgentRunOptions {
    */
   raw?: boolean;
 }
+
+/**
+ * Where a tool call ran: `"page"` (the page's tools, the chat's own, sub-agents) or `"server"` (a server tool or a
+ * skill load). A chat talking to an older server reads every call as `"page"` (R-RUN-5).
+ *
+ * @experimental
+ */
+export type ToolRunsOn = "page" | "server";
 
 /** A run listener. */
 export type AgentRunListener = (event: AgentRunEvent) => void;

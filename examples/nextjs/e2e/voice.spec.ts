@@ -17,7 +17,7 @@ test.use({
  */
 async function stubVoice(page: Page, { hold = false } = {}): Promise<{ realtimePosts: () => number }> {
   let posts = 0;
-  await page.route("**/api/realtime**", async (route) => {
+  await page.route("**/api/agents/realtime**", async (route) => {
     if (route.request().method() === "GET") {
       await route.fulfill({
         json: {
@@ -35,7 +35,7 @@ async function stubVoice(page: Page, { hold = false } = {}): Promise<{ realtimeP
     if (hold) return; // left pending: the session stays in `connecting`
     await route.fulfill({ status: 503, json: { error: "voice_not_configured" } });
   });
-  await page.route("**/api/transcribe**", async (route) => {
+  await page.route("**/api/agents/transcribe**", async (route) => {
     if (route.request().method() === "GET") {
       await route.fulfill({
         json: { enabled: true, model: "gpt-4o-mini-transcribe", provider: "openai", maxDurationMs: 60_000, maxBytes: 2_000_000 },

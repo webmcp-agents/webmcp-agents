@@ -28,7 +28,8 @@ const reportOnly = args.includes("--report");
  * on top of the main entry: both entries together, minus the main entry. The two share the primitives' chunk.
  */
 const CHECKS = [
-  { name: "@webmcp-agents/chat (dist/index.js)", files: ["index.js"], budget: 147.75 * KB },
+  // +1 KB in v0.9 phase 1: server tools in the browser (confirm via the chat, sealed results, the page/server label)
+  { name: "@webmcp-agents/chat (dist/index.js)", files: ["index.js"], budget: 148.75 * KB },
   { name: "@webmcp-agents/chat/ui (dist/ui.js), on top of index.js", files: ["index.js", "ui.js"], minus: ["index.js"], budget: 41.5 * KB },
 ];
 

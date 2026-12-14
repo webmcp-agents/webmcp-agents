@@ -21,6 +21,8 @@ export interface ChatContextValue {
   unstyled: boolean;
   /** The catalog call behind a tool part, when the chat has a `ui` catalog (`AgentSession.uiCall`). */
   uiCall?: (part: Extract<AgentPart, { type: "tool" }>) => ChatUICall | undefined;
+  /** Answer a server call waiting for Confirm, from the click's native event (`AgentSession.answerServerCall`). */
+  answerServerCall?: (part: Extract<AgentPart, { type: "tool" }>, approve: boolean, event: Event) => boolean;
 }
 
 const fallback: ChatContextValue = {

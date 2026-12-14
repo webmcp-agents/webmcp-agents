@@ -202,7 +202,8 @@ describe("a call the server answered (D23)", () => {
 
   it("follows its tool-call with a tool-result, and a failure with a tool-error", async () => {
     expect(await collect(stream(call, { type: "tool-output-available", toolCallId: "c1", output: stub }))).toEqual([
-      { type: "tool-call", messageId: "a1", id: "c1", name: "load_skill", input: { name: "returns-policy" } },
+      // a skill load runs on the server (D11)
+      { type: "tool-call", messageId: "a1", id: "c1", name: "load_skill", input: { name: "returns-policy" }, runsOn: "server" },
       { type: "tool-result", id: "c1", output: stub },
     ]);
     expect(
@@ -256,5 +257,66 @@ describe("a call the server answered (D23)", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(parts).toContainEqual({ type: "tool-result", id: "c1", output: stub });
     expect(parts.at(-1)).toEqual({ type: "finish", reason: "stop" });
+  });
+});
+
+describe("a call the agent server ran (D10, D11)", () => {
+  const marked = { "webmcp-agents": { server: true } };
+
+  it("reads its call as the server's and its { sealed, display } output as the display, keeping the sealed copy", async () => {
+    const parts = await collect(
+      stream(
+        {
+          type: "tool-input-available",
+          toolCallId: "s1",
+          toolName: "check_stock",
+          input: { slug: "tee" },
+          providerExecuted: true,
+          providerMetadata: marked,
+        },
+        { type: "tool-output-available", toolCallId: "s1", output: { sealed: "v1.k.i.d", display: "12 in stock" }, providerExecuted: true },
+      ),
+    );
+    expect(parts).toEqual([
+      { type: "tool-call", messageId: "a1", id: "s1", name: "check_stock", input: { slug: "tee" }, runsOn: "server" },
+      { type: "tool-result", id: "s1", output: { content: [{ type: "text", text: "12 in stock" }] }, sealed: "v1.k.i.d" },
+    ]);
+  });
+
+  it("a confirm-gated call carries its sealed input; one with a refused input answers its error at once", async () => {
+    const confirm = { "webmcp-agents": { server: true, confirm: true, sealedInput: "v1.a.b.c" } };
+    const refused = { "webmcp-agents": { server: true, confirm: true, error: "Error [invalid_input]: bad" } };
+    const parts = await collect(
+      stream(
+        {
+          type: "tool-input-available",
+          toolCallId: "r1",
+          toolName: "refund_order",
+          input: {},
+          providerExecuted: true,
+          providerMetadata: confirm,
+        },
+        {
+          type: "tool-input-available",
+          toolCallId: "r2",
+          toolName: "refund_order",
+          input: {},
+          providerExecuted: true,
+          providerMetadata: refused,
+        },
+      ),
+    );
+    expect(parts[0]).toMatchObject({ type: "tool-call", id: "r1", runsOn: "server", serverConfirm: true, sealedInput: "v1.a.b.c" });
+    expect(parts.slice(1)).toEqual([
+      { type: "tool-call", messageId: "a1", id: "r2", name: "refund_order", input: {}, runsOn: "server" },
+      { type: "tool-error", id: "r2", error: "Error [invalid_input]: bad" },
+    ]);
+  });
+
+  it("a confirmed call's result at the start of the next response is read, though this response never called it", async () => {
+    const parts = await collect(
+      stream({ type: "tool-output-available", toolCallId: "r1", output: { sealed: "v1.x.y.z" }, providerExecuted: true }),
+    );
+    expect(parts).toEqual([{ type: "tool-result", id: "r1", output: { content: [] }, sealed: "v1.x.y.z" }]);
   });
 });

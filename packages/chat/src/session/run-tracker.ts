@@ -10,7 +10,7 @@ import { chatErrorCode } from "../customize/errors";
 import type { ChatErrorCode } from "../customize/types";
 import { isCancelled } from "../shared";
 import type { AgentStreamPart, ToolOutput } from "../types";
-import { type AgentRunEvent, emitRun, type RunRef } from "./run-events";
+import { type AgentRunEvent, emitRun, type RunRef, type ToolRunsOn } from "./run-events";
 
 /** The tool call in flight (calls run one at a time within a run). */
 interface InFlight {
@@ -21,6 +21,7 @@ interface InFlight {
   parkedAt: number;
   /** Time spent parked so far. */
   waited: number;
+  runsOn: ToolRunsOn;
 }
 
 /** A step that is open (its request went out, its reply has not ended). */
@@ -46,6 +47,8 @@ export class RunTracker {
    * (an adapter that announces calls after closing the step), so it opens no step.
    */
   private afterReply = false;
+  /** Calls the server runs inside its response (server tools, skill loads), by id: started when called, finished when answered. */
+  private readonly serverCalls = new Map<string, { tool: string; started: number }>();
 
   constructor(
     readonly ref: RunRef,
@@ -117,7 +120,24 @@ export class RunTracker {
       case "tool-call":
         if (!this.open && this.afterReply) return;
         this.count(true);
+        // a call the server runs itself: it starts here, and ends with its answer in the same response (R-ORIGIN-2)
+        if (part.runsOn === "server" && !part.serverConfirm) {
+          const at = now();
+          this.serverCalls.set(part.id, { tool: part.name, started: at });
+          const step = this.open?.n ?? this.steps;
+          this.emit({ type: "tool-start", ref: this.ref, step, call: part.id, tool: part.name, at, input: part.input, runsOn: "server" });
+        }
         return;
+      case "tool-result":
+      case "tool-error": {
+        const call = this.serverCalls.get(part.id);
+        if (!call) return;
+        this.serverCalls.delete(part.id);
+        const output: ToolOutput =
+          part.type === "tool-result" ? part.output : { content: [{ type: "text", text: part.error }], isError: true };
+        this.finished({ id: part.id, tool: call.tool, started: call.started, parkedAt: 0, waited: 0, runsOn: "server" }, output, false);
+        return;
+      }
       case "text-delta":
       case "reasoning":
       case "reasoning-start":
@@ -139,15 +159,16 @@ export class RunTracker {
   }
 
   /** `tool-start`: a call begins (the model step that asked for it is over). */
-  toolStart(call: { id: string; name: string; input: unknown }): void {
+  toolStart(call: { id: string; name: string; input: unknown; runsOn?: "server" }): void {
     if (this.sealed) return;
     const step = this.open?.n ?? this.steps;
     // the reply that asked for this call is complete: a later call of the same reply opens no step
     this.afterReply = true;
     this.closeStep();
     const at = now();
-    this.call = { id: call.id, tool: call.name, started: at, parkedAt: 0, waited: 0 };
-    this.emit({ type: "tool-start", ref: this.ref, step, call: call.id, tool: call.name, at, input: call.input });
+    const runsOn: ToolRunsOn = call.runsOn === "server" ? "server" : "page";
+    this.call = { id: call.id, tool: call.name, started: at, parkedAt: 0, waited: 0, runsOn };
+    this.emit({ type: "tool-start", ref: this.ref, step, call: call.id, tool: call.name, at, input: call.input, runsOn });
   }
 
   /** True while a page tool (not a `delegate_to_*` call) is in flight: core's cursor events belong to it. */
@@ -183,6 +204,12 @@ export class RunTracker {
     if (this.sealed || !call) return;
     this.unpark();
     this.call = undefined;
+    this.finished(call, output, stopped);
+  }
+
+  /** `tool-finish` for `call`. */
+  private finished(call: InFlight, output: ToolOutput | undefined, stopped: boolean): void {
+    if (this.sealed) return;
     const first = output?.content.find((c) => c.type === "text")?.text ?? "";
     const cancelled = stopped || (output?.isError === true && isCancelled(first));
     const state = cancelled ? "cancelled" : output?.isError ? "error" : "done";
@@ -197,6 +224,7 @@ export class RunTracker {
       state,
       ...(code && { code }),
       ...(output && { output }),
+      runsOn: call.runsOn,
     });
   }
 

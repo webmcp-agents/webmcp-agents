@@ -84,9 +84,9 @@ export { handler as GET, handler as POST };
 <AgentChat agent={shopper} transcriber={createCloudTranscriber()} />
 ```
 
-Every phrase is a paid call, so a public site puts a `guard` on the endpoint (a per-IP limit, a session check). On
-Vercel, `createVercelTranscriptionRoute` from `@webmcp-agents/vercel-api` adds origin, per-IP and daily limits. In
-`vite dev`, `webAgentsChatDev` serves `/api/transcribe` with the same handler.
+Every phrase is a paid call, so a public site puts a `guard` on the endpoint (a per-IP limit, a session check). [The
+agent server](/server) serves it as `POST /api/agents/transcribe` (`voice: { transcription: true }`), behind its session
+and `limits`. In `vite dev`, `webAgentsChatDev` serves `/api/transcribe` with the same handler.
 
 Without the provider's key the endpoint answers that transcription is not set up, the button says so, and only the
 server log names the missing variable.

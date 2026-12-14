@@ -4,7 +4,8 @@
  * component because tools need the DOM; it is server-rendered with the page all the same, and the pages themselves
  * stay Server Components. The provider follows the URL itself (no pathname, no router hook), loads the polyfill
  * itself where the browser has no WebMCP (there is no "ready" gate) and the devtools in development. The chat takes
- * the voice pieces from webmcp-agents/voice: dictation through /api/transcribe, voice mode through /api/realtime.
+ * the voice pieces from webmcp-agents/voice: dictation through /api/agents/transcribe, voice mode through
+ * /api/agents/realtime.
  */
 import { createCloudAdapter, turnstileHeaders } from "@webmcp-agents/chat";
 import { WebAgentsProvider } from "@webmcp-agents/react";
@@ -22,8 +23,10 @@ import { transcriber, voice } from "@/webmcp-agents/voice";
 // With a Turnstile site key (public), a chat session starts only after an invisible Turnstile check; the route checks
 // the token with TURNSTILE_SECRET_KEY (server-only, never NEXT_PUBLIC_).
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-// once per page: the cloud adapter checks /api/chat on first use
-const ADAPTERS = [createCloudAdapter({ sessionHeaders: SITE_KEY ? turnstileHeaders({ siteKey: SITE_KEY }) : undefined })];
+// once per page: the cloud adapter checks the agent server (/api/agents) on first use
+const ADAPTERS = [
+  createCloudAdapter({ api: "/api/agents/chat", sessionHeaders: SITE_KEY ? turnstileHeaders({ siteKey: SITE_KEY }) : undefined }),
+];
 
 export function Providers({ children }: { children: ReactNode }) {
   // the app-wide tools navigate with the App Router: no page load, so no call is lost
@@ -33,8 +36,8 @@ export function Providers({ children }: { children: ReactNode }) {
   // window.agent, which the e2e tests drive.
   return (
     <WebAgentsProvider tools={tools}>
-      {/* the page's runs become spans, posted to /api/telemetry (a no-op until the server has OTEL_* set) */}
-      <ObserveAgents />
+      {/* the page's runs become spans, posted to /api/agents/telemetry (a no-op until the server has OTEL_* set) */}
+      <ObserveAgents exporters={["/api/agents/telemetry"]} />
       <Header />
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         {children}

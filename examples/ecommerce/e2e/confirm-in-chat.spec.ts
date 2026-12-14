@@ -1,5 +1,5 @@
 /**
- * Checkout confirmed, and declined, from the chat's card with a real click (R-HITL-1, R-HITL-3). `/api/chat` is
+ * Checkout confirmed, and declined, from the chat's card with a real click (R-HITL-1, R-HITL-3). `/api/agents/chat` is
  * answered here, not by a model: the first request gets a `checkout` call, the next (with the call's result) one line
  * of text. The order is placed by the tool's `execute` alone; the page's Place order button is never clicked.
  */
@@ -20,10 +20,10 @@ const CONTACT = {
 /** One AI SDK UI message stream (server-sent events) of `chunks`. */
 const stream = (chunks: object[]): string => [...chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`), "data: [DONE]\n\n"].join("");
 
-/** Answer `/api/chat`: ready on GET; a `checkout` call, then text. Returns the POST bodies it saw. */
+/** Answer `/api/agents/chat`: ready on GET; a `checkout` call, then text. Returns the POST bodies it saw. */
 async function scriptedChat(page: Page): Promise<string[]> {
   const posts: string[] = [];
-  await page.route("**/api/chat", async (route) => {
+  await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     if (req.method() !== "POST") {
       await route.fulfill({ json: { enabled: true, model: "anthropic/claude-opus-5-5", provider: "anthropic" } });

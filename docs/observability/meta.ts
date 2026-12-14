@@ -6,7 +6,7 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Observability",
   icon: "activity",
-  order: 5,
+  order: 6,
   pages: [
     "index",
     "installation",

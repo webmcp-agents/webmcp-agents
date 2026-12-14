@@ -1,6 +1,6 @@
 /**
  * The store's catalog: the provider's `tools` (`<WebAgentsProvider tools={tools}>` in app/providers.tsx). Plain
- * modules with no React: agents.ts lists them, and the chat route imports agents.ts on the server.
+ * modules with no React: agents.ts lists them, and the agent server (app/api/agents) imports agents.ts.
  *
  * Every tool of the app, and when it is on:
  *
@@ -22,10 +22,3 @@ import { goToPage } from "./go-to-page";
 import { openProduct } from "./open-product";
 
 export const tools = { openProduct, goToPage, getCart };
-
-/**
- * What /api/chat lets the model see (`createVercelChatRoute({ tools })`): the catalog, pinned (the server sends the
- * model these descriptions, whatever a request says), and the hooks' inline tools by id. A tool not listed here
- * never reaches the model.
- */
-export const allowedTools = [...Object.values(tools), "search_products", "add_to_cart", "apply_promo", "checkout"];

@@ -207,7 +207,16 @@ function applyPart(state: SessionState, part: AgentStreamPart): SessionState {
         ...state,
         messages: updateMessage(messages, part.messageId, (parts) => [
           ...parts,
-          { type: "tool", id: part.id, name: part.name, input: part.input, state: "running" },
+          {
+            type: "tool",
+            id: part.id,
+            name: part.name,
+            input: part.input,
+            state: "running",
+            // where it runs, and a server call's sealed input: kept, so later requests carry them back (D10, D12)
+            ...(part.runsOn && { runsOn: part.runsOn }),
+            ...(part.serverConfirm && { serverConfirm: true as const, sealedInput: part.sealedInput }),
+          },
         ]),
       };
     case "tool-result":
@@ -222,7 +231,7 @@ function applyPart(state: SessionState, part: AgentStreamPart): SessionState {
             const error = part.output.isError ? part.output.content.map((c) => (c.type === "text" ? c.text : "")).join("\n") : "";
             return isCancelled(error)
               ? { state: "cancelled", error, prompt: undefined, confirm: undefined }
-              : { state: "done", output: part.output, prompt: undefined, confirm: undefined };
+              : { state: "done", output: part.output, prompt: undefined, confirm: undefined, ...(part.sealed && { sealed: part.sealed }) };
           },
         ),
       };

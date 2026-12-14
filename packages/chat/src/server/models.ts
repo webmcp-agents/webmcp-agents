@@ -405,6 +405,26 @@ function modelIdHint(id: string): string {
   return nearest ? `Unknown provider "${prefix}". Did you mean "${nearest}"? (${nearest}/${rest})` : "";
 }
 
+/**
+ * The chat provider closest to a mistyped name (`"openaii"` → `"openai"`), or `""` when none is within two edits: what
+ * a start-up error suggests for a server model's `provider`.
+ */
+export function nearestChatProvider(name: string): string {
+  let nearest = "";
+  let best = 3;
+  for (const id of chatProviderIds()) {
+    const d = distance(name, id);
+    if (d < best && d < name.length) [nearest, best] = [id, d];
+  }
+  return nearest;
+}
+
+/** True for a provider with a chat model (`load`): what a server model's `provider` must be, besides `"gateway"`. */
+export const hasChatModel = (provider: string): boolean => isChatProvider(provider);
+
+/** The env vars that hold a provider or gateway key, in `PROVIDERS` order: the values the server hands `onSecret`. */
+export const providerKeyNames = (): string[] => [...new Set([...Object.values(PROVIDERS).map((spec) => spec.envKey), ...GATEWAY_KEYS])];
+
 /** Why a model can't run (sync, no SDK loaded): which env var(s) would make it work. */
 export interface ModelAvailability {
   enabled: boolean;

@@ -121,6 +121,20 @@ export type AgentPart =
       agent?: { id: string; messages: AgentMessage[] };
       /** Provider data that must travel with the call (Gemini thought signatures, OpenAI item ids), like reasoning's. */
       providerMetadata?: Record<string, Record<string, unknown>>;
+      /**
+       * Where the call ran: `"server"` for a server tool (and a skill load), which the server ran inside its own
+       * response; absent for a page tool (or a call from a server that does not say, R-RUN-5).
+       */
+      runsOn?: "server";
+      /**
+       * A server tool's result, sealed by the server (`v1.…`): only the server can open it, so the browser keeps it and
+       * sends it back with the conversation. What the person sees is the output's text (the server's `display`).
+       */
+      sealed?: string;
+      /** A `confirm: true` server call's input, sealed by the server: the request that carries the Confirm runs it. */
+      sealedInput?: string;
+      /** A server call waiting for the person's Confirm in the chat (R-STOOL-6): no page control is involved. */
+      serverConfirm?: true;
     };
 
 /** One turn of the conversation. */
@@ -167,8 +181,15 @@ export type AgentStreamPart =
       name: string;
       input: unknown;
       providerMetadata?: Record<string, Record<string, unknown>>;
+      /** The server runs it (a server tool or a skill load): it is never handed to the page. */
+      runsOn?: "server";
+      /** A `confirm: true` server call: the chat asks the person, and their Confirm goes with the next request. */
+      serverConfirm?: true;
+      /** That call's input, sealed by the server. */
+      sealedInput?: string;
     }
-  | { type: "tool-result"; id: string; output: ToolOutput }
+  /** `sealed`: a server tool's result as the server sealed it (the output holds only its `display`). */
+  | { type: "tool-result"; id: string; output: ToolOutput; sealed?: string }
   | { type: "tool-error"; id: string; error: string }
   /**
    * A model step is about to start (before its request goes out). Optional: an adapter that never sends it gets its
@@ -201,8 +222,19 @@ export interface AgentRunRequest {
   readonly tools: ToolDescriptor[];
   /** Aborts when the person presses Stop. */
   signal: AbortSignal;
-  /** Run a tool on the page (cursor and all). Never rejects: failures come back as `isError` results. */
-  callTool(call: { id: string; name: string; input: unknown }): Promise<ToolOutput>;
+  /**
+   * Run a tool on the page (cursor and all). Never rejects: failures come back as `isError` results. A call the
+   * server marked `serverConfirm` (a `confirm: true` server tool) is not run here: it waits for the person's Confirm
+   * in the chat, and its result is their answer, which the next request carries to the server.
+   */
+  callTool(call: {
+    id: string;
+    name: string;
+    input: unknown;
+    runsOn?: "server";
+    serverConfirm?: true;
+    sealedInput?: string;
+  }): Promise<ToolOutput>;
   /**
    * The agent running this turn (`defineWebAgent`), when the page set one. `tools` is already filtered through it.
    * Adapters that run in the browser read `instructions` and `maxSteps`; the cloud adapter sends only `id`.
@@ -240,6 +272,11 @@ export interface AgentAdapter {
   /** Switch to one of `models()`; the status then reports what the new model needs. Rejects while a run is in flight. */
   selectModel?(id: string): Promise<void>;
   run(req: AgentRunRequest): AsyncIterable<AgentStreamPart>;
+  /**
+   * The adapter talks to a server that runs server tools (`createCloudAdapter` does). Absent or false (an on-device
+   * model): an agent's server tool ids are skipped, and the console says so once per agent (R-STOOL-7).
+   */
+  readonly serverTools?: boolean;
 }
 
 // ---------- voice: the contracts the speech features build on (D27) ----------

@@ -56,6 +56,40 @@ describe("defineWebAgent", () => {
   });
 });
 
+describe("defineWebAgent tools and ui", () => {
+  const openProduct = { id: "open_product", description: "Opens a product page.", inputSchema: { type: "object" } } as never;
+
+  it("keeps a tool object, by id, beside the list of ids", () => {
+    const agent = defineWebAgent({ id: "shopper", instructions: "s", tools: [openProduct, "add_to_cart"] });
+    expect(agent.tools).toEqual(["open_product", "add_to_cart"]);
+    expect(agent.webTools.open_product).toBe(openProduct);
+    expect(Object.isFrozen(agent.webTools)).toBe(true);
+  });
+
+  it("takes ids only, with no objects kept", () => {
+    const agent = defineWebAgent({ id: "shopper", instructions: "s", tools: ["get_cart"] });
+    expect(agent.webTools).toEqual({});
+  });
+
+  it("takes a server tool's id like any other id", () => {
+    const agent = defineWebAgent({ id: "shopper", instructions: "s", tools: ["check_stock", openProduct] });
+    expect(agent.tools).toEqual(["check_stock", "open_product"]);
+  });
+
+  it("still takes a filter function in this phase", () => {
+    const agent = defineWebAgent({ id: "shopper", instructions: "s", tools: (all) => all.slice(0, 1) });
+    expect(selectTools(agent, page).map((tool) => tool.name)).toEqual(["search_products"]);
+  });
+
+  it("keeps ui, frozen, and refuses a ui that is not a list of ids", () => {
+    const agent = defineWebAgent({ id: "shopper", instructions: "s", ui: ["ask_choice"] });
+    expect(agent.ui).toEqual(["ask_choice"]);
+    expect(Object.isFrozen(agent.ui)).toBe(true);
+    expect(defineWebAgent({ id: "b", instructions: "s" })).not.toHaveProperty("ui");
+    expect(() => defineWebAgent({ id: "c", instructions: "s", ui: "ask_choice" as never })).toThrow(/ui must be a list/);
+  });
+});
+
 describe("flattenWebAgents", () => {
   it("lists every agent and sub-agent by id", () => {
     const checkout = defineWebAgent({ id: "checkout", instructions: "c" });

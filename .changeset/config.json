@@ -33,7 +33,6 @@
     "@webmcp-agents/example-playground",
     "@webmcp-agents/example-ecommerce",
     "@webmcp-agents/example-flights",
-    "@webmcp-agents/vercel-api",
     "@webmcp-agents/docs",
     "@webmcp-agents/docs-examples",
     "@webmcp-agents/example-nextjs",

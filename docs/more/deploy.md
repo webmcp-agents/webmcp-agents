@@ -7,12 +7,16 @@ related:
   - /security
   - /build/add-the-chat
   - /reference/chat/create-chat-handler
-  - /reference/vercel-api/create-vercel-chat-route
 ---
 
 A WebMCP Agents site has exactly one piece of server code: the chat's `/api/chat` route, where the model runs and the key
 lives. Everything else (the tools, the cursor, the devtools) is static JavaScript in the browser. So deploying is:
 **ship the static site, run the route on a server, give the server the key, and put guards in front of it.**
+
+> **The agent server.** The example apps now deploy [the agent server](/server) instead: one catch-all route,
+> `/api/agents` (`api/agents/[...path].ts` on Vercel, `app/api/agents/[[...path]]/route.ts` in Next.js), that serves the
+> chat, voice and the telemetry relay with sessions and limits as options. The deploy story is the same: one function,
+> its keys in the server's environment. This page still describes the separate `/api/chat` route, which keeps working.
 
 What is tested: the Vite examples (`examples/playground`, `examples/ecommerce`, `examples/flights`) deploy as static SPAs whose
 `api/chat.ts` is a Vercel Function, and `examples/nextjs` deploys as a Next.js project. The TanStack Start and Astro sections
@@ -79,23 +83,20 @@ The key and the model are read on the server. Never give them a public prefix: `
 | `AI_GATEWAY_API_KEY` | no | none | Serves any `provider/model` id through the AI Gateway when the provider's own key is missing, except `openrouter/`, `groq/` and `humain/` ids, which need their own key. |
 | `WEB_AGENTS_MODEL` | no | `anthropic/claude-sonnet-5-5` in the examples | The model, as `<provider>/<model>`. See [Pick a model](/build/add-the-chat#pick-a-model). |
 
-The next rows are read by `@webmcp-agents/vercel-api`, the guards the example apps use (section 3). They do nothing in a
-route that does not use it.
+The next rows are read by the example apps' server file (`api/agents/[...path].ts`), which passes them to the agent
+server's `models` and `limits` (section 3). They do nothing in a route that does not read them.
 
 | Var | Default | Purpose |
 |---|---|---|
 | `WEB_AGENTS_MAX_OUTPUT_TOKENS` | `4096` | Per model step; a thinking model's reasoning counts against it. |
-| `WEB_AGENTS_MAX_STEPS` | `6` | Tool steps per user message (counted from the conversation the browser sends). |
 | `RATE_LIMIT_PER_MINUTE` | `30` | Per IP. Each tool step is one request (a 6-step turn is 7): keep room for a few turns. |
 | `RATE_LIMIT_PER_DAY` | `300` | Per IP. |
 | `RATE_LIMIT_PER_SESSION` | `150` | Per chat session per day. |
 | `RATE_LIMIT_GLOBAL_DAILY` | `3000` | Model calls across all visitors (malformed requests do not count). Past it the chat says "daily limit reached, try tomorrow". |
 | `TURNSTILE_SECRET_KEY` | none | Turns on Cloudflare Turnstile for new chat sessions. Set the widget's public site key for the page too (`VITE_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`). |
-| `WEB_AGENTS_SESSION_SECRET` | none | Signs the chat session cookies (`openssl rand -base64 32`). **Required** on Vercel production and preview deployments: without it the chat stays off. |
-| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | none | Upstash Redis, set by the Vercel Marketplace integration (`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work). Recommended. |
+| `WEB_AGENTS_SESSION_SECRET` | none | Signs the chat session cookies (`openssl rand -base64 32`). **Required** in production: without it the agent server throws at start-up. |
 
-Voice mode's hosted realtime endpoint (`/api/realtime`, `createVercelRealtimeRoute`)
-reads these:
+Voice mode's hosted realtime endpoint (`/api/realtime`, or `/api/agents/realtime` on the agent server) reads these:
 
 | Var | Default | Purpose |
 |---|---|---|
@@ -108,7 +109,7 @@ reads these:
 | `REALTIME_RATE_LIMIT_PER_DAY` | `60` | Requests per IP. |
 | `REALTIME_RATE_LIMIT_GLOBAL_DAILY` | `200` | Sessions minted across all visitors (refused requests do not count). |
 
-Voice mode's ElevenLabs endpoint (`/api/elevenlabs`, `createVercelElevenLabsRoute`) reads these:
+Voice mode's ElevenLabs endpoint (`/api/elevenlabs`, `createElevenLabsHandler`) reads these:
 
 | Var | Default | Purpose |
 |---|---|---|
@@ -141,14 +142,11 @@ the deployment side of it.
 checks, per-IP rate limits), and **`beforeModel`** runs after the request is validated, right before the model call (a
 global budget, so malformed requests never use it up). See [`createChatHandler`](/reference/chat/create-chat-handler).
 
-The example apps use `@webmcp-agents/vercel-api` for both: chat sessions, a tool allowlist, the origin allow-list, per-IP
-limits per minute and per day, a per-session limit and a global daily budget, as one line,
-`createVercelChatRoute({ app, agents, tools })`. That package is private and not on npm: read
-[its reference page](/reference/vercel-api/create-vercel-chat-route) and `packages/vercel-api/src` as a starting point
-for your own guards. Without Redis each function instance counts on its own (a warning is logged), so limits are per
-instance, not global; add **Upstash Redis** from the Vercel Marketplace for real ones. If Redis stops answering (or rejects
-the token), per-IP limits let requests through (the chat stays up) and the global budget refuses them (the bill stays
-bounded; the chat says it is busy).
+The example apps use [the agent server](/server/access) for all of it: sessions on by default, each agent's tool
+allowlist, `limits: { origin: "same", perMinute, perDay, perSession, daily }`, and a Turnstile `session.challenge` when
+its secret is set. Its limits count in memory, per function instance, unless you give them a
+[`LimitStore`](/reference/chat/limit-store) over a shared store (Upstash Redis from the Vercel Marketplace works); a
+store that stops answering lets requests through, so keep a spend limit at your provider too.
 
 POSTs must carry the deployment's own `Origin` (any domain it is served on, `vercel dev` included); other sites' pages are
 refused. Any script can fake an `Origin` header, so the real protection is the per-IP limits, the global budget and the
@@ -165,7 +163,7 @@ header or token can prove a request came from your page, since the page runs on 
 domains, mode Managed or Invisible), then set its secret on the server (`TURNSTILE_SECRET_KEY`) and its site key on the
 page (`VITE_TURNSTILE_SITE_KEY` in the Vite examples, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Next.js). The examples pass
 [`turnstileHeaders`](/reference/chat/create-cloud-adapter#turnstile) to their cloud adapter when the site key is set,
-and `@webmcp-agents/vercel-api` turns `session.turnstile` on when the secret is. The first message of a session runs
+and their server file sets a `session.challenge` that checks the token when the secret is. The first message of a session runs
 an invisible challenge (a click only when Cloudflare is unsure); later messages ride on the cookie. Each new session
 then costs a solved challenge, so the per-session limit means something. Set both keys or neither: a secret without the
 site key on the page means no session can start.

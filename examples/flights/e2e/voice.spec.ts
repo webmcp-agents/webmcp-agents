@@ -2,7 +2,7 @@
  * Skyline's voice: dictation with the browser's on-device recognition puts the words in the message box, and
  * read-aloud on a reply offers its on-device voice before downloading anything. The recognizer is a stand-in installed
  * before the page loads (CI's Chromium has no on-device recognition), the microphone is Chromium's fake device (the
- * chat still opens it for the level meter), and /api/chat is the kit's mock server, so no key or model is needed.
+ * chat still opens it for the level meter), and /api/agents/chat is the kit's mock server, so no key or model is needed.
  */
 import { expect, type Page, test } from "@playwright/test";
 import { mockChatServer } from "@webmcp-agents/testing/chat";
@@ -55,10 +55,10 @@ test.beforeEach(async ({ page }) => {
  */
 const concierge = defineWebAgent({ id: "concierge", instructions: "Help the person find and book a flight." });
 
-/** /api/chat answered in the test process by the real handler on a scripted model. */
+/** /api/agents/chat answered in the test process by the real handler on a scripted model. */
 async function mockChat(page: Page, reply: string): Promise<void> {
   const server = mockChatServer({ steps: [text(reply)], handler: { agents: [concierge] } });
-  await page.route("**/api/chat", async (route) => {
+  await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     const res = await server.fetch(req.url(), { method: req.method(), headers: req.headers(), body: req.postData() ?? undefined });
     await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });

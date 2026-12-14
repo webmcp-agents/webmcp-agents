@@ -47,6 +47,7 @@ import type {
 | `guard` | `(req) => Response \| undefined` (or a promise) | none | Runs first; return a Response to refuse (a rate limit, a session check). Cross-site browser requests are already refused. A public site needs one: every token starts a paid session. |
 | `beforeProvider` | `(req, context: RealtimeRequestContext) => Response \| undefined` (or a promise) | none | Runs after the request passed every check, right before the provider mints; return a Response to refuse. The place for a daily budget of sessions (as the chat handler's `beforeModel`): a request refused anyway (malformed, an unknown agent, no key) never reaches it. `context`: `{ model, agent?, tools }` (the tool count), never the instructions or tool contents. |
 | `env` | `Record<string, string \| undefined>` | `process.env` | Where the provider keys and `WEB_AGENTS_REALTIME_MODEL` come from. |
+| `redact` | `RedactOptions \| Redactor` | the process's redactor (`getRedactor()`) | This handler's redaction rules for what it logs, since a provider's error can echo a key or a person's words: options or a ready `Redactor` ([`createRedactor`](../core/create-redactor.md)). |
 
 A malformed bound (zero, negative, not a number) throws when the handler is created.
 

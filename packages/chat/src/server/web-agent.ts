@@ -40,6 +40,11 @@ export interface ToToolLoopAgentOptions {
    */
   serverTools?: ToolSet;
   /**
+   * Server tools that wait for the person (`confirm: true`): offered without `execute`, so the step ends at their call
+   * as it does at a page tool's. Ignored with `toolSet`. Default none.
+   */
+  pendingTools?: ToolSet;
+  /**
    * With `serverTools`: the tool steps left in this turn (the turn's `maxSteps` minus the steps already taken). Server
    * tool steps count against it; the step after the last one gets no tools and `budgetNote`, so the model sums up.
    * Default 1.
@@ -75,6 +80,7 @@ export function toToolLoopAgentSettings(agent: WebAgent | undefined, options: To
     toolSet,
     skills,
     serverTools,
+    pendingTools,
     stepsLeft = 1,
     budgetNote = "Tool budget for this request reached: summarize what was done and what is left, without calling tools.",
     quotes = false,
@@ -84,13 +90,14 @@ export function toToolLoopAgentSettings(agent: WebAgent | undefined, options: To
   // a page tool may never take a name the server answers itself
   const pageTools = toToolSet(selectTools(agent, tools).filter((t) => !SERVER_TOOL_NAMES.includes(t.name)));
   const server = toolSet ? {} : (serverTools ?? {});
+  const pending = toolSet ? {} : (pendingTools ?? {});
   const serverNames = new Set(Object.keys(server));
   if (!serverNames.size) {
     return {
       id: agent?.id,
       model,
       instructions,
-      tools: toolSet ?? pageTools,
+      tools: toolSet ?? { ...pageTools, ...pending },
       stopWhen: stopWhen ?? stepCountIs(1),
       maxOutputTokens,
       providerOptions,
@@ -103,7 +110,7 @@ export function toToolLoopAgentSettings(agent: WebAgent | undefined, options: To
     id: agent?.id,
     model,
     instructions,
-    tools: { ...pageTools, ...server },
+    tools: { ...pageTools, ...pending, ...server },
     stopWhen:
       stopWhen ??
       (({ steps }) => {

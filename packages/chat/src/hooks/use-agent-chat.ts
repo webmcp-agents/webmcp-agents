@@ -381,6 +381,12 @@ export function useChatShell({
   const uiCallRef = useRef(session.uiCall);
   uiCallRef.current = session.uiCall;
   const uiCall = useCallback<NonNullable<ChatContextValue["uiCall"]>>((p) => uiCallRef.current(p), []);
+  const answerRef = useRef(session.answerServerCall);
+  answerRef.current = session.answerServerCall;
+  const answerServerCall = useCallback<NonNullable<ChatContextValue["answerServerCall"]>>(
+    (p, approve, event) => answerRef.current(p, approve, event),
+    [],
+  );
   const ctx = useMemo<ChatContextValue>(
     () => ({
       t,
@@ -392,8 +398,9 @@ export function useChatShell({
       components: components ?? {},
       unstyled,
       uiCall: toCatalog(ui)?.length ? uiCall : undefined,
+      answerServerCall,
     }),
-    [t, dir, classNames, styles, components, unstyled, ui, uiCall],
+    [t, dir, classNames, styles, components, unstyled, ui, uiCall, answerServerCall],
   );
 
   // ---------- 3. the host: classes, hooks, theme ----------

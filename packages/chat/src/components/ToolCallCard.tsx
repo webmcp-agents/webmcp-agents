@@ -79,10 +79,12 @@ function ToolStepView({ state, part: sent, nested }: ToolStepViewProps) {
   const icon = part("toolIcon", "wa-chat__tool-icon");
   const detail = part("toolDetail", "wa-chat__tool-detail");
   const chip = part("toolState", "wa-chat__chip");
+  const place = part("toolPlace", "wa-chat__tool-place");
   return (
     <TraceCollapsible
       {...card}
       {...state.data}
+      data-runs-on={state.runsOn}
       // the parked row: an accent rule on the start side (a logical side: it follows the reading direction)
       className={cn(state.waiting && "wa:border-s-2 wa:border-primary wa:ps-2", card.className)}
       isExpanded={state.open}
@@ -107,6 +109,19 @@ function ToolStepView({ state, part: sent, nested }: ToolStepViewProps) {
             >
               {state.stateLabel}
             </TraceDescription>
+            {/* a server call says so, with its `display` line once done (R-ORIGIN-1); a page call's row keeps the
+                parts it always had (R-CHAT-10) and says "page" through `data-runs-on` */}
+            {state.runsOn === "server" && (
+              <TraceDescription
+                {...place}
+                data-runs-on={state.runsOn}
+                dir="auto"
+                className={cn("wa:text-xs wa:text-muted-foreground", place.className)}
+              >
+                {state.place}
+                {state.display && ` ${state.display}`}
+              </TraceDescription>
+            )}
           </TraceLine>
         </TraceCollapsibleTrigger>
       </div>
@@ -158,9 +173,35 @@ function ConfirmPrompt({ state }: { state: ToolCallCardState }) {
       <p {...part("toolPromptText")} id={state.promptId} dir="auto" className="wa:m-0 wa:text-sm wa:text-foreground">
         {state.prompt}
       </p>
-      <Button {...show} variant="link" size="sm" className={cn("wa:px-0", show.className)} onPress={state.showOnPage}>
-        {t("tool.showOnPage")}
-      </Button>
+      {/* a server call has nothing on the page to show */}
+      {!state.serverControls && (
+        <Button {...show} variant="link" size="sm" className={cn("wa:px-0", show.className)} onPress={state.showOnPage}>
+          {t("tool.showOnPage")}
+        </Button>
+      )}
+      {state.serverControls && (
+        <div {...actions} {...state.actionsProps} className={cn("wa:flex wa:flex-wrap wa:gap-2", actions.className)}>
+          {/* native buttons: the answer counts only on the person's own trusted click (R-HITL-7) */}
+          <button
+            type="button"
+            {...confirm}
+            aria-describedby={state.promptId}
+            className={cn(buttonVariants(), NATIVE_STATES.default, confirm.className)}
+            onClick={state.serverControls.confirm}
+          >
+            {t("tool.confirm")}
+          </button>
+          <button
+            type="button"
+            {...decline}
+            aria-describedby={state.promptId}
+            className={cn(buttonVariants({ variant: "outline" }), NATIVE_STATES.outline, decline.className)}
+            onClick={state.serverControls.decline}
+          >
+            {t("tool.decline")}
+          </button>
+        </div>
+      )}
       {state.controls && (
         <div {...actions} {...state.actionsProps} className={cn("wa:flex wa:flex-wrap wa:gap-2", actions.className)}>
           <button

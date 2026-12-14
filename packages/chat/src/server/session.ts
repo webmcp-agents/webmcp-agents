@@ -94,6 +94,11 @@ export function createSessionKeeper(
   options: ChatSessionOptions,
   env: Record<string, string | undefined>,
   redact?: Redactor,
+  /**
+   * The cookie's `Path` for a request. Default: the request's own path (the one endpoint that issues it). The agent
+   * server passes its base path, so one session covers every route under it.
+   */
+  cookiePath?: (req: Request) => string,
 ): SessionKeeper {
   const ttl = options.ttl ?? 1800;
   const maxAge = options.maxAge ?? 86_400;
@@ -117,7 +122,7 @@ export function createSessionKeeper(
     const url = new URL(req.url);
     // Secure only over https: browsers drop Secure cookies set from plain http (a LAN dev server)
     const secure = url.protocol === "https:" ? "; Secure" : "";
-    return `${name}=${token}; Path=${url.pathname}; Max-Age=${ttl}; HttpOnly; SameSite=Strict${secure}`;
+    return `${name}=${token}; Path=${cookiePath?.(req) ?? url.pathname}; Max-Age=${ttl}; HttpOnly; SameSite=Strict${secure}`;
   };
 
   return {

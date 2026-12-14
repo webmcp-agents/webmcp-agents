@@ -54,6 +54,12 @@ const part = z.discriminatedUnion("type", [
     error: z.string().max(LIMITS.text).optional(),
     prompt: z.string().max(LIMITS.text).optional(),
     providerMetadata: providerMetadata.optional(),
+    /** Where the call ran (`"server"`); the server reads which tools are its own from its registry, never from this. */
+    runsOn: z.literal("server").optional(),
+    /** A server tool's sealed result, and a confirm-gated call's sealed input: opened on the server only (D10). */
+    sealed: z.string().max(LIMITS.sealed).optional(),
+    sealedInput: z.string().max(LIMITS.sealed).optional(),
+    serverConfirm: z.literal(true).optional(),
   }),
 ]);
 

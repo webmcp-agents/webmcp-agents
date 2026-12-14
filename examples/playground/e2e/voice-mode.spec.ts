@@ -19,7 +19,7 @@ async function watch(page: Page): Promise<{ microphone: () => Promise<number>; m
       };
   });
   // the chat can answer (voice mode is offered only then): the cloud adapter's readiness check says so
-  await page.route("**/api/chat", (route) =>
+  await page.route("**/api/agents/chat", (route) =>
     route.request().method() === "POST"
       ? route.abort()
       : route.fulfill({ json: { enabled: true, model: "anthropic/claude-opus-5-5", provider: "anthropic" } }),

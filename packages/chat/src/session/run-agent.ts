@@ -31,6 +31,7 @@ import { type ChatTool, type ChatToolRegistry, offeredTools, resolveChatTool, wa
 import { type SessionState, sessionReducer } from "./reducer";
 import { newRunRef, runId } from "./run-events";
 import { RunTracker } from "./run-tracker";
+import { askServerConfirm } from "./server-confirm";
 
 /** Options for `runAgent`. */
 export interface RunAgentOptions {
@@ -239,6 +240,24 @@ const stepOf = (p: ToolPart, agent: string | undefined): WebAgentStep => ({
   ...(agent && { agent }),
 });
 
+const notedSkipped = new Set<string>();
+
+/**
+ * On-device (R-STOOL-7): an adapter with no server in the loop cannot run server tools, so the ids an agent lists that
+ * nothing here offers are skipped. Said once per agent, naming them: they are server tools, or page tools not on this
+ * page right now (the browser cannot tell the two apart).
+ */
+function noteSkippedServerTools(agent: WebAgent | undefined, offered: readonly ToolDescriptor[]): void {
+  if (!agent || !Array.isArray(agent.tools) || notedSkipped.has(agent.id)) return;
+  const here = new Set(offered.map((t) => t.name));
+  const skipped = agent.tools.filter((id) => !here.has(id) && !isDelegateTool(id));
+  if (!skipped.length) return;
+  notedSkipped.add(agent.id);
+  console.info(
+    `[web-agents/chat] Agent "${agent.id}" runs on-device, with no server in the loop: its server tools are skipped (${skipped.map((id) => `"${id}"`).join(", ")} are not on this page).`,
+  );
+}
+
 /**
  * Run `agent` on the conversation `messages` with `adapter` until it answers, fails or is stopped. Never rejects:
  * a failure is `reason: "error"` (and an `error` part through `onPart`).
@@ -377,6 +396,7 @@ export async function runAgent({
       await toolsSettled(100);
       await refresh();
       if (signal.aborted) return result("aborted");
+      if (!adapter.serverTools) noteSkippedServerTools(agent, toolsFor(agent));
 
       /**
        * The request one agent sees: its tools (read fresh each step), its definition, and a `callTool` that answers
@@ -394,6 +414,22 @@ export async function runAgent({
         ref: tracker.ref,
         callTool: async (call) => {
           tracker.toolStart(call);
+          // ---------- 0. a server call waiting for the person's Confirm in the chat (D12) ----------
+          if (call.serverConfirm) {
+            const answer = await askServerConfirm(chatTools, call, signal, () => {
+              if (signal.aborted) return;
+              update(sessionReducer(state, { type: "toolPhase", name: call.name, id: call.id, state: "awaiting-answer" }));
+              onToolPhase?.({ id: call.id, name: call.name, state: "awaiting-answer" });
+            });
+            tracker.toolFinish(answer, signal.aborted);
+            return answer;
+          }
+          // a server call the server did not answer: nothing on the page can
+          if (call.runsOn === "server") {
+            const refused = failed(notOnPage(call.name));
+            tracker.toolFinish(refused, signal.aborted);
+            return refused;
+          }
           // ---------- 1. a tool the chat answers (resolved before page tools: D3, D12) ----------
           const own = resolveChatTool(call.name, tools, chatTools);
           if (own && chatTools) {

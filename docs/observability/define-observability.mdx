@@ -185,8 +185,7 @@ No options: the provider `registerOTel` from `@vercel/otel` registers is found a
   </AccordionItem>
   <AccordionItem title="Serverless">
     The handler hands `flush()` to the host's `waitUntil` when it finds one (Vercel, Workers); a Vercel app keeps one
-    layer per function instance
-    ([`createVercelTelemetryRoute`](/reference/vercel-api/create-vercel-telemetry-route)).
+    layer per function instance.
   </AccordionItem>
   <AccordionItem title="One layer per server">
     Define it once, in its own module, and import it from the chat route and the relay route. Both then share one

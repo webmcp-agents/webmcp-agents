@@ -83,6 +83,9 @@ const CallRow = memo(function CallRow({ call, ms, longest, expanded, mayConfirm,
         </span>
         <code>{call.tool}</code>
         <span className="badge">{call.origin}</span>
+        <span className="badge" data-runs-on={call.runsOn ?? "page"}>
+          {call.runsOn ?? "page"}
+        </span>
         <span className="status">{statusText(call, mayConfirm)}</span>
         <span className="duration" title={`Took ${formatDuration(ms)}`}>
           <span className="track">

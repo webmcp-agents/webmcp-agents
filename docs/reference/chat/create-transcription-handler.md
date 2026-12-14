@@ -36,6 +36,7 @@ import type { TranscriptionHandlerOptions, VoiceObservability, VoicePhraseInfo, 
 | `env` | `Record<string, string \| undefined>` | `process.env` | Where the provider keys and `WEB_AGENTS_TRANSCRIPTION_MODEL` come from. |
 | `observability` | `VoiceObservability` | none | A layer from `defineObservability()`: one span per phrase with the model, provider, audio size and duration, never the audio or its text. |
 | `waitUntil` | `(promise) => void` | the host's, when it passes one | Keeps the span export alive after the response (Vercel's `waitUntil`). |
+| `redact` | `RedactOptions \| Redactor` | the process's redactor (`getRedactor()`) | This handler's redaction rules for what it logs, since a provider's error can echo a key: options or a ready `Redactor` ([`createRedactor`](../core/create-redactor.md)). The audio and its text are never logged either way. |
 
 Transcription models by provider, each with its own key: `openai/gpt-4o-mini-transcribe` (`OPENAI_API_KEY`),
 `elevenlabs/scribe_v2` (`ELEVENLABS_API_KEY`), `deepgram/nova-3` (`DEEPGRAM_API_KEY`),
@@ -68,7 +69,7 @@ Transcription models by provider, each with its own key: `openai/gpt-4o-mini-tra
   app registered (`registerTelemetry`) to record no inputs or outputs (`VOICE_CALL_TELEMETRY`), and a provider error is
   masked of every provider key (`maskedProviderError(err, env)`, which keeps the error's name and response headers)
   before a span or the log sees it. A voice route of your own can pass both to its AI SDK call the same way.
-- [`createVercelTranscriptionRoute`](../vercel-api/README.md) wraps it with origin, per-IP and daily-budget guards.
+- [`createWebMCPAgentServer`](./create-web-mcp-agent-server.md) serves it at `POST <base>/transcribe`, behind its session and `limits`.
 
 ## See also
 

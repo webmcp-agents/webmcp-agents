@@ -29,6 +29,7 @@ import { levelOf, type Microphone, type OpenMicrophoneOptions, openMicrophone } 
 import { type AllowedPageTool, PAGE_TOOLS, pageTools, resultForModel, runBridgeTool } from "../bridge";
 import { capLimits, createSessionBounds, type SessionBounds, type SessionLimits } from "./bounds";
 import { type CreateRealtimeConnection, createSdkConnection, type RealtimeConnection } from "./session";
+import { getEndpointInfo } from "../cloud/agent-server";
 
 /** The endpoint `createRealtimeVoice` calls when none is named. */
 export const DEFAULT_REALTIME_ENDPOINT = "/api/realtime";
@@ -261,7 +262,7 @@ export function createRealtimeVoice(options: RealtimeVoiceOptions): VoiceEngine 
 
 /** The endpoint's GET. Throws a `RealtimeError` with a catalog code when it answers an error. */
 async function readInfo(fetchImpl: typeof fetch, endpoint: string, signal?: AbortSignal): Promise<EndpointInfo> {
-  const res = await fetchImpl(endpoint, { method: "GET", headers: { accept: "application/json" }, ...(signal && { signal }) });
+  const res = await getEndpointInfo(fetchImpl, endpoint, { headers: { accept: "application/json" }, ...(signal && { signal }) });
   if (!res.ok) throw new RealtimeError(`The realtime endpoint answered ${res.status}.`, codeForStatus(res.status));
   return ((await res.json().catch(() => ({}))) ?? {}) as EndpointInfo;
 }

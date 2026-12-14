@@ -21,7 +21,7 @@ import {
 } from "ai";
 import { toUIMessages } from "../adapter/wire";
 import { flattenWebAgents, type WebAgent } from "../agent";
-import type { AgentMessage, ToolOutput } from "../types";
+import type { AgentMessage, ToolDescriptor, ToolOutput } from "../types";
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import type { ModelId } from "../model-ids";
 import { describeModelError, isDev } from "./model-error";
@@ -62,6 +62,20 @@ import { SERVER_TOOL_NAMES, validTraceparent } from "../shared";
 import { createSkillRegistry, type SkillSources } from "./skills/registry";
 import type { ResolvedSkill, Schedule } from "./skills/remote";
 import { hideSkillText, rehydrateSkillCalls, skillListing, skillToolSet } from "./skills/tools";
+import type { Sealer } from "./sealed";
+import {
+  newServerToolState,
+  recordedIntegrations,
+  openServerCalls,
+  rehydrateServerCalls,
+  SealedTamperedError,
+  sealServerStream,
+  type ServerTool,
+  ServerToolError,
+  type ServerToolRequest,
+  serverToolSet,
+  serverToolsFor,
+} from "./server-tools";
 
 /** Claude Opus 5.5 through its own SDK: the roadmap's default. Override with WEB_AGENTS_MODEL (e.g. anthropic/claude-sonnet-5-5). */
 export const DEFAULT_MODEL = "anthropic/claude-opus-5-5";
@@ -258,13 +272,13 @@ const withCookie = (res: Response, cookie: string | undefined): Response => {
  * (one request), plus one per skill call (the server ran those steps inside a request; calls made in parallel count
  * once each, never fewer than the steps taken).
  */
-function stepsThisTurn(messages: ChatRequest["messages"]): number {
+function stepsThisTurn(messages: ChatRequest["messages"], runsHere: (name: string) => boolean): number {
   let steps = 0;
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!;
     if (m.role === "user") break;
     const calls = m.parts.filter((p) => p.type === "tool");
-    const server = calls.filter((p) => SERVER_TOOL_NAMES.includes(p.name)).length;
+    const server = calls.filter((p) => runsHere(p.name)).length;
     steps += server + (calls.length > server ? 1 : 0);
   }
   return steps;
@@ -284,8 +298,45 @@ async function readBody(req: Request): Promise<{ ok: true; value: unknown } | { 
   }
 }
 
+/**
+ * What `createWebMCPAgentServer` hands the chat core besides the public options: it reads the request first (the model
+ * name, the agent), so the core asks it which model and which page tools a request gets. Internal: never exported
+ * from the package.
+ */
+export interface ChatCoreHooks {
+  /**
+   * The model for this request, given the agent it named: an id or an instance. When set, it wins over the agent's own
+   * `model` and the handler's, and the server has already refused a request whose model is not set up.
+   */
+  modelOf?(req: Request, agent: WebAgent | undefined): ModelId | LanguageModelInstance | undefined;
+  /** The output cap per step for this request's model, when the server's model entry sets one; beats `maxOutputTokens`. */
+  maxOutputTokensOf?(req: Request): number | undefined;
+  /**
+   * The page tools the model is offered for this agent, pinned descriptors in place (the server's allowlist from its
+   * agents). When set, it replaces `tools` and the agent's own filter; the agent's delegate tools are still added.
+   */
+  toolsFor?(agent: WebAgent | undefined, offered: readonly ToolDescriptor[]): ToolDescriptor[];
+  /**
+   * The server's own tools (`createWebMCPAgentServer({ tools })`, D9): checked at start-up, offered next to the skill
+   * tools, their results sealed with `sealer` to the request's session (`sessionOf`).
+   */
+  serverTools?: {
+    tools: ReadonlyMap<string, ServerTool>;
+    sealer: Sealer;
+    sessionOf(req: Request): string | undefined;
+  };
+}
+
 /** Create the `/api/chat` handler. GET reports whether chat is configured; POST runs one model step. */
 export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request, ...host: unknown[]) => Promise<Response> {
+  return createChatCore(opts);
+}
+
+/** The chat handler with the server's hooks (`createWebMCPAgentServer`); `createChatHandler` is this with none. */
+export function createChatCore(
+  opts: ChatHandlerOptions = {},
+  hooks: ChatCoreHooks = {},
+): (req: Request, ...host: unknown[]) => Promise<Response> {
   const env = opts.env ?? (typeof process === "undefined" ? {} : process.env);
   const configured = typeof opts.model === "string" ? opts.model.trim() : env.WEB_AGENTS_MODEL?.trim() || DEFAULT_MODEL;
   // reported and resolved as normalized (`Groq/…` → `groq/…`); an id that doesn't parse fails on use, as before
@@ -325,6 +376,11 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
   const noSkills = new Map<string, ResolvedSkill>();
   /** Page tools named like a server tool, already reported (development only). */
   const shadowed = new Set<string>();
+  const ownTools: ReadonlyMap<string, ServerTool> = hooks.serverTools?.tools ?? new Map();
+  /** A name the server answers itself: a skill tool, or one of its server tools. */
+  const answeredHere = (name: string): boolean => SERVER_TOOL_NAMES.includes(name) || ownTools.has(name);
+  /** A tool the server runs inside the request (the step goes on after it): every one but a `confirm: true` tool. */
+  const runsHere = (name: string): boolean => SERVER_TOOL_NAMES.includes(name) || (ownTools.has(name) && !ownTools.get(name)!.confirm);
 
   // ---------- telemetry's failures: logged once each, never the request's ----------
   const warned = new Set<string>();
@@ -449,12 +505,18 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
     clearTimeout(timer);
   };
 
-  /** The model for a request: the agent's own id, else the handler's (an instance wins over ids). */
+  /** The model for a request: the server's pick, else the agent's own id, else the handler's (an instance wins over ids). */
   const modelFor = async (
     agent: WebAgent | undefined,
+    req: Request,
   ): Promise<{ model: LanguageModel; provider: string; id: string; check?: ReturnType<typeof guide> }> => {
-    if (instance && !agent?.model) return { model: instance, provider: "custom", id: instance.modelId ?? "custom" };
-    const id = parseModelId(agent?.model ?? modelId).id;
+    const picked = hooks.modelOf?.(req, agent);
+    if (typeof picked === "object") {
+      const own = picked as ProviderLanguageModel;
+      return { model: own, provider: "custom", id: (own as { modelId?: string }).modelId ?? "custom" };
+    }
+    if (picked === undefined && instance && !agent?.model) return { model: instance, provider: "custom", id: instance.modelId ?? "custom" };
+    const id = parseModelId(picked ?? agent?.model ?? modelId).id;
     // The check settles (in development) before the model is built: never refuses, the provider's answer decides, but
     // it explains a 404, and its cached list tells resolveModel a model can't stream on the first request (D16). A
     // disabled id is not checked: resolveModel throws for it, and its 503 already says the hint.
@@ -485,7 +547,8 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
       return withCookie(res, sessions.due(current) ? await sessions.issue(req, current) : undefined);
     }
 
-    if (!available.enabled) {
+    // with the server's own pick, the server checked the request's model already (resolveModel still answers 503)
+    if (!available.enabled && !hooks.modelOf) {
       if (!warnedUnavailable) {
         warnedUnavailable = true;
         console.warn(`[web-agents/chat] chat is disabled: ${redactor().text(available.message)}`);
@@ -529,17 +592,18 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
     const { messages, page, trace } = parsed.data;
     // a page tool may not take a name the server answers itself (D3): dropped, said once in development
     const offered = parsed.data.tools.filter((t) => {
-      if (!SERVER_TOOL_NAMES.includes(t.name)) return true;
+      if (!answeredHere(t.name)) return true;
       if (isDev() && !shadowed.has(t.name)) {
         shadowed.add(t.name);
+        const whose = ownTools.has(t.name) ? "a server tool" : "the server's skills";
         console.warn(
-          `[web-agents/chat] The page offers a tool named "${t.name}": that name belongs to the server's skills, so the page's tool is dropped.`,
+          `[web-agents/chat] The page offers a tool named "${t.name}": that name belongs to ${whose}, so the page's tool is dropped.`,
         );
       }
       return false;
     });
-    const pageTools = allowlist ? applyAllowlist(offered, allowlist) : offered;
     const agent = parsed.data.agent ? registry.get(parsed.data.agent) : undefined;
+    const pageTools = hooks.toolsFor ? hooks.toolsFor(agent, offered) : allowlist ? applyAllowlist(offered, allowlist) : offered;
     if (parsed.data.agent && !agent) {
       return refuse(
         json(
@@ -574,13 +638,13 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
     };
 
     const maxSteps = agent?.maxSteps ?? opts.maxSteps ?? 8;
-    const stepsTaken = stepsThisTurn(messages);
+    const stepsTaken = stepsThisTurn(messages, runsHere);
     const budgetSpent = stepsTaken >= maxSteps;
 
     // ---------- the model call, inside the layer's trace context when there is one ----------
     const serve = async (): Promise<Response> => {
       try {
-        const { model, provider, id, check } = await modelFor(agent);
+        const { model, provider, id, check } = await modelFor(agent, req);
         // ---------- skills: the agent's, available now (a remote first fetch waits; a revalidation never does) ----------
         const schedule: Schedule = (work) => {
           const quiet = work.catch(() => {});
@@ -594,22 +658,43 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
         const offerSkills = !budgetSpent && skillSet.size > 0;
         /** Each skill call's stub for the browser, by call id (filled by the tools' `execute`). */
         const stubs = new Map<string, ToolOutput>();
-        let settings = toToolLoopAgentSettings(agent, {
+        // ---------- server tools: earlier calls opened (a confirmed one run now), this agent's offered (D9, D10, D12) ----------
+        const own = hooks.serverTools;
+        const toolState = newServerToolState();
+        const toolReq: ServerToolRequest | undefined = own && {
+          tools: own.tools,
+          sealer: own.sealer,
+          request: req,
+          session: own.sessionOf(req),
+          redactor,
+          log: (line) => console.error(`[web-agents/chat] ${mask(redactor().text(line))}`),
+        };
+        if (toolReq) await openServerCalls(messages as AgentMessage[], toolReq, toolState);
+        const serverSet =
+          toolReq && !budgetSpent ? serverToolSet(serverToolsFor(agent, own!.tools), toolReq, toolState) : { run: {}, pending: {} };
+        const serverRun = { ...(offerSkills ? skillToolSet(skillSet, stubs) : {}), ...serverSet.run };
+        // the server's allowlist already applied the agent's list: only its delegate tools are left to add
+        let settings = toToolLoopAgentSettings(hooks.toolsFor && agent ? { ...agent, tools: undefined } : agent, {
           model,
           tools: pageTools,
           path: samePagePath(page?.url, req.headers.get("origin")),
           base: opts.system ?? DEFAULT_SYSTEM_PROMPT,
           extraInstructions: budgetSpent ? text.toolBudget : undefined,
           toolSet: budgetSpent ? {} : undefined,
-          maxOutputTokens: opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+          maxOutputTokens: hooks.maxOutputTokensOf?.(req) ?? opts.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
           providerOptions: provider === "custom" ? undefined : providerOptionsFor(provider, level, id),
           skills: offerSkills ? skillListing(skillSet) : undefined,
-          serverTools: offerSkills ? skillToolSet(skillSet, stubs) : undefined,
+          serverTools: Object.keys(serverRun).length ? serverRun : undefined,
+          pendingTools: serverSet.pending,
           stepsLeft: maxSteps - stepsTaken,
           budgetNote: text.toolBudget,
           quotes: hasQuotes(messages),
         });
         if (telemetry) settings = { ...settings, ...(await requestTelemetry(telemetry, req, context)) };
+        // recorded content shows a server call's display, never its result (R-RED-10)
+        const integrations = settings.telemetry?.integrations;
+        if (toolReq && integrations)
+          settings = { ...settings, telemetry: { ...settings.telemetry, integrations: recordedIntegrations(integrations, toolState) } };
         if (opts.prepareAgent) settings = opts.prepareAgent(settings, { agent, request: req, session: session?.id, trace });
         // The AI SDK's default `onError` prints the raw error (a provider's message can echo a key): the stream's
         // `onError` below logs it, redacted. An app that sets its own through `prepareAgent` keeps it.
@@ -618,7 +703,8 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
         const stream = await createAgentUIStream({
           agent: loop,
           // every skill call's answer written again from this server's copy: the browser's version never counts (D23)
-          uiMessages: rehydrateSkillCalls(toUIMessages(messages as AgentMessage[]), skillSet),
+          // and every server call's from its sealed copy, opened above (D10)
+          uiMessages: rehydrateServerCalls(rehydrateSkillCalls(toUIMessages(messages as AgentMessage[]), skillSet), toolState),
           // each quote as an escaped `<quote page="…">` block, in place before the person's text (D20)
           convertDataPart: convertQuotePart,
           abortSignal: req.signal,
@@ -639,6 +725,8 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
             // A bad tool call goes back to the model as that call's error: say exactly what was wrong.
             if (NoSuchToolError.isInstance(err)) return text.notOnPage(err.toolName);
             if (InvalidToolInputError.isInstance(err)) return `Error [invalid_input]: Invalid input for "${err.toolName}": ${err.message}`;
+            // a server tool's failure: already the model's coded, redacted text
+            if (err instanceof ServerToolError) return mask(err.message);
             const { code, sentence, detail, log } = describeModelError(err, undefined, redactor(), check?.result?.suggestions[0]);
             console.error(`[web-agents/chat] model error: ${mask(log)}`);
             const upstream = (err as { statusCode?: unknown } | null)?.statusCode;
@@ -649,7 +737,11 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
           },
         });
         // the browser gets a stub for each skill answer, never the skill's text
-        const streamed = createUIMessageStreamResponse({ stream: stream.pipeThrough(hideSkillText(stubs)) });
+        // and a server call's result only sealed, with its redacted input and `display` (D10, R-RED-10)
+        const hidden = stream.pipeThrough(hideSkillText(stubs));
+        const streamed = createUIMessageStreamResponse({
+          stream: toolReq ? hidden.pipeThrough(sealServerStream(toolReq, toolState)) : hidden,
+        });
         const res = withCookie(streamed, renewal);
         if (!observability) return res;
         if (!res.body) {
@@ -662,6 +754,14 @@ export function createChatHandler(opts: ChatHandlerOptions = {}): (req: Request,
           { status: res.status, statusText: res.statusText, headers: res.headers },
         );
       } catch (err) {
+        // an edited sealed value: refused before any model call (R-STOOL-9)
+        if (err instanceof SealedTamperedError) {
+          return refuse(json({ error: "bad_request", reason: "sealed_tampered", message: err.message }, 400), req, host, {
+            error: "bad_request",
+            reason: "sealed_tampered",
+            trace,
+          });
+        }
         if (err instanceof ModelUnavailableError) {
           console.error(`[web-agents/chat] ${mask(redactor().error(err))}`);
           return refuse(json({ error: "chat_disabled", message: mask(err.message) }, 503), req, host, {

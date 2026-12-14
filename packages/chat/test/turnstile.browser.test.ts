@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 describe("turnstileHeaders", () => {
-  it("renders an interaction-only widget in a library-UI host, resolves to the token header, then cleans up", async () => {
+  it("renders an interaction-only widget in a library-UI host, resolves to the token headers, then cleans up", async () => {
     let host: HTMLElement | undefined;
     const api = fakeTurnstile((params, el) => {
       host = el;
@@ -29,7 +29,8 @@ describe("turnstileHeaders", () => {
       params.callback!("tok-123");
     });
     const headers = await turnstileHeaders({ siteKey: "1x00000000000000000000AA" })();
-    expect(headers).toEqual({ "x-turnstile-token": "tok-123" });
+    // the old handler's header and the agent server's challenge header, one token (D25)
+    expect(headers).toEqual({ "x-turnstile-token": "tok-123", "x-web-agents-challenge": "tok-123" });
     expect(api.render).toHaveBeenCalledWith(
       expect.any(HTMLElement),
       expect.objectContaining({ sitekey: "1x00000000000000000000AA", action: "web_agents_chat", appearance: "interaction-only" }),
@@ -43,8 +44,8 @@ describe("turnstileHeaders", () => {
     let n = 0;
     const api = fakeTurnstile((params) => params.callback!(`tok-${++n}`));
     const get = turnstileHeaders({ siteKey: "k", header: "x-bot-check" });
-    expect(await get()).toEqual({ "x-bot-check": "tok-1" });
-    expect(await get()).toEqual({ "x-bot-check": "tok-2" });
+    expect(await get()).toEqual({ "x-bot-check": "tok-1", "x-web-agents-challenge": "tok-1" });
+    expect(await get()).toEqual({ "x-bot-check": "tok-2", "x-web-agents-challenge": "tok-2" });
     expect(api.render).toHaveBeenCalledTimes(2);
   });
 

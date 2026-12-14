@@ -24,7 +24,7 @@
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}", "scripts/*.mjs"]
     },
     "examples/*": {
-      "entry": ["src/main.tsx", "api/*.ts", "e2e/*.ts", "app/**/{page,layout,route}.{ts,tsx}", "vite.config.ts"],
+      "entry": ["src/main.tsx", "api/**/*.ts", "e2e/*.ts", "app/**/{page,layout,route}.{ts,tsx}", "vite.config.ts"],
       "project": ["**/*.{ts,tsx,css}"],
       "vite": false
     },
@@ -44,7 +44,15 @@
         "@vercel/otel": ["observability/vendors/vercel-otel.d.ts"],
         "dd-trace": ["observability/vendors/dd-trace.d.ts"],
         "@helicone/ai-sdk-provider": ["observability/vendors/helicone-ai-sdk-provider.d.ts"],
-        "@elevenlabs/client": ["shared/vendors/elevenlabs-client.d.ts"]
+        "@elevenlabs/client": ["shared/vendors/elevenlabs-client.d.ts"],
+        "hono": ["server/vendors/hono.d.ts"],
+        "express": ["server/vendors/express.d.ts"],
+        "fastify": ["server/vendors/fastify.d.ts"],
+        "@nestjs/common": ["server/vendors/nestjs-common.d.ts"],
+        "@nestjs/core": ["server/vendors/nestjs-core.d.ts"],
+        "react-router": ["server/vendors/react-router.d.ts"],
+        "relkit": ["server/vendors/relkit.d.ts"],
+        "relkit/routes": ["server/vendors/relkit-routes.d.ts"]
       },
       "vitest": false
     },
