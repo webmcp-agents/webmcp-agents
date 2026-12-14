@@ -1,4 +1,4 @@
-import type { AdapterStatus, AgentStreamPart } from "@webmcp-agents/chat";
+import { type AdapterStatus, type AgentStreamPart, type SessionState, sessionReducer } from "@webmcp-agents/chat";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalAdapter } from "../src/index";
 import type { LocalProvider, ProviderAvailability } from "../src/types";
@@ -62,6 +62,29 @@ describe("createLocalAdapter", () => {
     };
     for await (const p of adapter.run(req)) parts.push(p);
     expect(parts.find((p) => p.type === "text-delta")).toMatchObject({ delta: "Hi from the device." });
+  });
+
+  it("a reply whose model thought (<think>) yields no reasoning parts, streamed or finished: the chat shows only the text", async () => {
+    const adapter = createLocalAdapter({
+      providers: [
+        provider("t", { state: "available" }, { generate: async () => ({ text: "<think>Check the cart.</think>Your cart is empty." }) }),
+      ],
+    });
+    await settled(adapter);
+    const parts: AgentStreamPart[] = [];
+    const req = {
+      messages: [{ id: "u", role: "user" as const, parts: [{ type: "text" as const, text: "my cart?" }] }],
+      tools: [],
+      signal: new AbortController().signal,
+      callTool: vi.fn(),
+    };
+    for await (const p of adapter.run(req)) parts.push(p);
+    expect(parts.filter((p) => p.type.startsWith("reasoning"))).toEqual([]);
+    // through the chat's reducer, as the session plays it: one assistant message holding the text alone
+    const empty: SessionState = { messages: [], status: "idle" };
+    const sent = sessionReducer(empty, { type: "send", id: "u", text: "my cart?" });
+    const state = parts.reduce((s, part) => sessionReducer(s, { type: "part", part }), sent);
+    expect(state.messages.at(-1)).toMatchObject({ role: "assistant", parts: [{ type: "text", text: "Your cart is empty." }] });
   });
 
   it("a cancelled download goes back to needs-download; a failed one is an error", async () => {

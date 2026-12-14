@@ -2,7 +2,7 @@ import { defineWebTool, installAgentVisuals, registerWebTool } from "@webmcp-age
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { defineWebAgent, type WebAgent } from "../src/agent";
 import { AgentChat } from "../src/components/AgentChat";
 import { createChatHandler } from "../src/server/handler";
@@ -274,7 +274,11 @@ describe("<AgentChat> without adapters", () => {
     const screen = await render(<AgentChat agent={agent} defaultOpen storageKey={false} />);
     const host = () => document.querySelector<HTMLElement>(".wa-chat")!;
     await userEvent.type(host().querySelector("textarea")!, "Hi{Enter}");
-    await until(() => host().querySelector('[data-role="assistant"]')?.textContent === "Hello from the cloud.", 4000, "reply");
+    await until(
+      () => host().querySelector('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Hello from the cloud.",
+      4000,
+      "reply",
+    );
     expect(fetch.mock.calls.some(([url, init]) => String(url) === "/api/chat" && init?.method === "POST")).toBe(true);
     await screen.unmount();
   });

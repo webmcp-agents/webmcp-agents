@@ -4,6 +4,12 @@ import { defineConfig } from "vitest/config";
 // `@webmcp-agents/source` condition does not apply.
 import { webAgentsProject } from "../testing/src/vitest.ts";
 
+// The chat renders here from source: its inlined libraries are pre-bundled, or Vite discovers them mid-run and
+// reloads the test ("Failed to fetch dynamically imported module").
+const chatDeps = ["react-aria-components", "react-aria", "class-variance-authority", "tailwind-merge"].map(
+  (dep) => `@webmcp-agents/chat > ${dep}`,
+);
+
 // No test downloads a model, opens a real microphone or calls a provider (D40): workers take an injected kit, capture
 // takes a synthetic MediaStream, endpoints are stubbed.
 export default defineConfig({
@@ -20,10 +26,15 @@ export default defineConfig({
         // a page with no WebMCP: these tests drive audio, not tools. Audio that needs a gesture starts from a
         // `userEvent` click (trusted), as the person's press would.
         setupFiles: ["@webmcp-agents/testing/matchers"],
+        optimizeDeps: { include: chatDeps },
       }),
       // voice mode through the chat (`*.chat.browser.test`): the full kit setup, with WebMCP (the polyfill), page tools
       // and the guard that fails a test leaving a call running
-      webAgentsProject("browser", { name: "voice:chat", include: ["test/**/*.chat.browser.test.{ts,tsx}"] }),
+      webAgentsProject("browser", {
+        name: "voice:chat",
+        include: ["test/**/*.chat.browser.test.{ts,tsx}"],
+        optimizeDeps: { include: chatDeps },
+      }),
     ],
   },
 });

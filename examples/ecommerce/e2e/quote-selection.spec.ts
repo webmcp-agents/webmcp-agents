@@ -64,8 +64,9 @@ test("select a product description, quote it, and ask about it", async ({ page, 
   await expect(chat.getByRole("textbox")).toBeFocused();
   await expect(quote).toBeHidden();
 
-  // quotes alone do not send
-  await expect(chat.getByRole("button", { name: "Send" })).toBeDisabled();
+  // quotes alone do not send: with no words typed, the composer still offers voice mode where Send would be
+  await expect(chat.getByRole("button", { name: "Send" })).toHaveCount(0);
+  await expect(chat.getByRole("button", { name: "Start voice mode" })).toBeVisible();
 
   await chat.getByRole("textbox").fill("Does a 15-inch laptop fit?");
   await chat.getByRole("textbox").press("Enter");
@@ -74,7 +75,7 @@ test("select a product description, quote it, and ask about it", async ({ page, 
   const sent = chat.locator('[data-wa-part="message"]').filter({ hasText: "Does a 15-inch laptop fit?" });
   await expect(sent.locator('[data-wa-part="quoteChip"]')).toContainText(DESCRIPTION);
   await expect(chat.locator('[data-wa-part="composer"] [data-wa-part="quoteChip"]')).toHaveCount(0);
-  await expect(chat.getByText("Yes, a 15-inch laptop fits.")).toBeVisible();
+  await expect(chat.getByRole("log").getByText("Yes, a 15-inch laptop fits.")).toBeVisible();
 
   // what the server got: the quote as its own part, before the text, from this page
   await expect.poll(() => posts.length).toBe(1);

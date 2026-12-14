@@ -82,6 +82,61 @@ export function defineChatTheme<T extends ChatThemeInput>(theme: T): T {
   return theme;
 }
 
+/** A group object with its `undefined` values left out (an override that is silent on a key keeps the base's). */
+const defined = (values: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
+
+/** `over` on top of `base`: each group merges key by key, a single value (`z`) is replaced, later wins. */
+function mergeTheme(base: ChatTheme, over: ChatTheme | undefined): ChatTheme {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(base)) out[key] = isRecord(value) ? { ...value } : value;
+  if (!isRecord(over)) return out as ChatTheme;
+  for (const [key, value] of Object.entries(over)) {
+    if (value === undefined) continue;
+    const current = out[key];
+    out[key] = isRecord(value) ? { ...(isRecord(current) ? current : {}), ...defined(value) } : value;
+  }
+  return out as ChatTheme;
+}
+
+/**
+ * A theme built on another: `base` with each override on top, in order (design D11). Each group (`color`, `radius`…)
+ * merges key by key and a later value wins; a key an override leaves out keeps the base's. When any argument is one
+ * theme per scheme the result is `{ light, dark }`: an override given once (not split by scheme) applies to both,
+ * one given per scheme to that scheme only. Pure: no argument is changed, no DOM is read.
+ *
+ * @example
+ * // a preset with the app's own accent, in light and dark
+ * const theme = extendChatTheme(dga(), { color: { accent: "#0f62fe" } });
+ * // dark only
+ * const night = extendChatTheme(theme, { dark: { color: { bg: "#000000" } } });
+ */
+export function extendChatTheme(
+  base: { light?: ChatTheme; dark?: ChatTheme },
+  ...overrides: ChatThemeInput[]
+): { light: ChatTheme; dark: ChatTheme };
+export function extendChatTheme(base: ChatTheme, ...overrides: ChatTheme[]): ChatTheme;
+export function extendChatTheme(base: ChatThemeInput, ...overrides: ChatThemeInput[]): ChatThemeInput;
+export function extendChatTheme(base: ChatThemeInput, ...overrides: ChatThemeInput[]): ChatThemeInput {
+  const all = [base, ...overrides];
+  if (!all.some((theme) => isRecord(theme) && isSchemedTheme(theme))) {
+    return all.reduce<ChatTheme>((acc, theme) => mergeTheme(acc, theme as ChatTheme), {});
+  }
+  let light: ChatTheme = {};
+  let dark: ChatTheme = {};
+  for (const theme of all) {
+    if (!isRecord(theme)) continue;
+    if (isSchemedTheme(theme)) {
+      light = mergeTheme(light, theme.light);
+      dark = mergeTheme(dark, theme.dark);
+    } else {
+      light = mergeTheme(light, theme);
+      dark = mergeTheme(dark, theme);
+    }
+  }
+  return { light, dark };
+}
+
 /**
  * A catalog override, typed: the identity function, for autocomplete and a type check where the messages are written.
  *

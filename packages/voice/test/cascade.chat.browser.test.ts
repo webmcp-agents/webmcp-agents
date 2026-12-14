@@ -27,7 +27,7 @@ async function startVoice(adapter: AgentAdapter, voice: ReturnType<typeof create
   const chat = await renderChat({ adapter, props: { voice } as Partial<AgentChatProps> });
   await until(() => !!chat.part("voiceButton"), 2000, "the voice button");
   await userEvent.click(chat.part("voiceButton")!);
-  await until(() => chat.part("voiceButton")?.getAttribute("aria-pressed") === "true", 2000, "voice mode on");
+  await until(() => chat.part("voice")?.hasAttribute("data-active") ?? false, 2000, "voice mode on");
   return chat;
 }
 
@@ -205,7 +205,7 @@ describe("the cascade in the chat", () => {
     expect(transcriber.microphoneOpen).toBe(true);
     await userEvent.keyboard("{Escape}");
     await until(() => !transcriber.microphoneOpen, 2000, "the microphone released");
-    expect(chat.part("voiceButton")?.getAttribute("aria-pressed")).toBe("false");
+    expect(chat.part("voiceButton")?.getAttribute("data-state")).toBe("idle");
   });
 
   test("taking the chat down mid-turn releases the microphone and closes playback", async () => {

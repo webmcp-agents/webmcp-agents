@@ -1,132 +1,118 @@
 /**
- * `ask_choice`: a question with options, one or several, then Submit. Native radios / checkboxes in a fieldset whose
- * legend is the question, so the arrow keys move between options and the group is announced by its question.
+ * `ask_choice`: a question with options, one or several, then Submit. A React Aria radio group (one answer) or
+ * checkbox group (several) named by the question: a single choice is one tab stop, moved through with the arrow keys
+ * (R-UI-11). The logic is `../hooks/use-ask-choice.ts`.
  */
-import { type FormEvent, useRef, useState } from "react";
+import { Button } from "../../primitives/button";
+import { Checkbox, CheckboxGroup } from "../../primitives/checkbox";
+import { cn } from "../../primitives/cn";
+import { FieldError } from "../../primitives/field";
+import { RadioGroup, RadioGroupItem } from "../../primitives/radio-group";
 import { defineChatComponent } from "../define";
+import { type AskChoiceInput, type AskChoiceState, type AskChoiceValue, useAskChoice } from "../hooks/use-ask-choice";
 import type { ChatComponentProps } from "../types";
-import { AnswerNote, domId, useUI } from "./shared";
+import { ACTIONS_CLASS, AnswerNote, GROUP_CLASS, HINT_CLASS, PendingSpinner, TITLE_CLASS, useUI } from "./shared";
 
-/** One option of `ask_choice`. */
-export interface ChoiceOption {
-  /** What the answer carries. */
-  id: string;
-  /** What the person reads. */
-  label: string;
-  /** A line under the label. */
-  description?: string;
+export type { AskChoiceInput, AskChoiceValue, ChoiceOption } from "../hooks/use-ask-choice";
+
+/** An option row: at least 32 px high, 44 px under a coarse pointer (K6). */
+const OPTION_CLASS = "wa:min-h-control-md wa:items-start wa:py-xs wa:pointer-coarse:min-h-target-coarse";
+
+/** The options: the radio items or checkboxes, each a label with an optional hint under it. */
+function Options({ input, s }: { input: AskChoiceInput; s: AskChoiceState }) {
+  const { part } = useUI();
+  const Item = input.multiple ? Checkbox : RadioGroupItem;
+  return input.options.map((option, i) => {
+    const optionId = s.optionId(i);
+    const hintId = option.description ? `${optionId}-hint` : undefined;
+    const row = part("uiOption", "wa-chat__ui-option");
+    const label = part("uiOptionLabel", "wa-chat__ui-option-label");
+    const hint = part("uiOptionHint", "wa-chat__ui-hint");
+    return (
+      <Item
+        key={optionId}
+        {...row}
+        className={cn(OPTION_CLASS, row.className)}
+        id={optionId}
+        value={option.id}
+        inputRef={i === 0 ? s.firstInput : undefined}
+        aria-describedby={[hintId, s.error ? s.errorId : undefined].filter(Boolean).join(" ") || undefined}
+        data-checked={s.shown.includes(option.id) || undefined}
+      >
+        <span className="wa:grid wa:gap-xxs">
+          <span {...label} dir="auto">
+            {option.label}
+          </span>
+          {option.description && (
+            <span {...hint} className={cn(HINT_CLASS, hint.className)} id={hintId} dir="auto">
+              {option.description}
+            </span>
+          )}
+        </span>
+      </Item>
+    );
+  });
 }
 
-/** The input of `ask_choice`. */
-export interface AskChoiceInput {
-  question: string;
-  options: ChoiceOption[];
-  /** Several may be picked; the answer lists their ids in the order shown. Default false. */
-  multiple?: boolean;
-  /** The submit button's text. Default: the catalog's `ui.submit`. */
-  submitLabel?: string;
-}
-
-/** What `ask_choice` answers with `accept`: the option's id, or the ids in the order shown when `multiple`. */
-export type AskChoiceValue = string | string[];
-
-function picked(result: ChatComponentProps["result"]): string[] {
-  const value = result?.outcome === "accept" ? result.value : undefined;
-  return typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
-}
-
-function AskChoice({ id, input, state, result, answer }: ChatComponentProps<AskChoiceInput, AskChoiceValue>) {
+function AskChoice(props: ChatComponentProps<AskChoiceInput, AskChoiceValue>) {
+  const { input, state, result } = props;
   const { t, part } = useUI();
-  const open = state === "waiting";
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [error, setError] = useState(false);
-  const fieldset = useRef<HTMLFieldSetElement>(null);
-  const shown = open ? chosen : picked(result);
-  const legendId = domId(id, "title");
-  const errorId = domId(id, "error");
-
-  function toggle(option: string, on: boolean) {
-    setError(false);
-    setChosen((current) => (input.multiple ? (on ? [...current, option] : current.filter((c) => c !== option)) : [option]));
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!open) return;
-    // the order shown, not the order clicked
-    const ids = input.options.map((o) => o.id).filter((o) => chosen.includes(o));
-    if (ids.length === 0) {
-      setError(true);
-      // to the options, which the error describes: a keyboard or screen-reader user lands where to fix it
-      fieldset.current?.querySelector<HTMLInputElement>("input")?.focus();
-      return;
-    }
-    answer("accept", input.multiple ? ids : ids[0]!);
-  }
-
-  const labels = input.options.filter((o) => shown.includes(o.id)).map((o) => o.label);
+  const s = useAskChoice(props);
+  const group = part("uiGroup", "wa-chat__ui-group");
+  const options = part("uiOptions", "wa-chat__ui-options");
+  const title = part("uiTitle", "wa-chat__ui-title");
+  const error = part("uiError", "wa-chat__ui-error");
+  const actions = part("uiActions", "wa-chat__ui-actions");
+  const shared = {
+    ...options,
+    className: cn("wa:gap-xs", options.className),
+    "aria-labelledby": s.titleId,
+    "aria-describedby": s.error ? s.errorId : undefined,
+    isDisabled: !s.open,
+    isInvalid: s.error,
+    // the error is ours (`ui.pickOne`), not the browser's: no native constraint on the inputs
+    validationBehavior: "aria" as const,
+  };
+  const question = (
+    <p {...title} className={cn(TITLE_CLASS, title.className)} id={s.titleId} dir="auto">
+      {input.question}
+      <PendingSpinner state={state} />
+    </p>
+  );
   return (
     <form
-      {...part("uiGroup", "wa-chat__ui-group")}
+      {...group}
+      className={cn(GROUP_CLASS, group.className)}
       data-state={state}
       aria-busy={state === "pending" || undefined}
-      onSubmit={submit}
+      onSubmit={s.submit}
       noValidate
     >
-      <fieldset
-        ref={fieldset}
-        {...part("uiOptions", "wa-chat__ui-options")}
-        disabled={!open}
-        aria-describedby={error ? errorId : undefined}
-      >
-        <legend {...part("uiTitle", "wa-chat__ui-title")} id={legendId}>
-          {input.question}
-        </legend>
-        {input.options.map((option, i) => {
-          const optionId = domId(id, `option-${i}`);
-          const hintId = option.description ? `${optionId}-hint` : undefined;
-          return (
-            <label
-              key={optionId}
-              {...part("uiOption", "wa-chat__ui-option")}
-              htmlFor={optionId}
-              data-checked={shown.includes(option.id) || undefined}
-            >
-              <input
-                {...part("uiInput")}
-                id={optionId}
-                type={input.multiple ? "checkbox" : "radio"}
-                name={domId(id, "choice")}
-                value={option.id}
-                checked={shown.includes(option.id)}
-                aria-describedby={[hintId, error ? errorId : undefined].filter(Boolean).join(" ") || undefined}
-                aria-invalid={error || undefined}
-                onChange={(e) => toggle(option.id, e.currentTarget.checked)}
-              />
-              <span {...part("uiOptionLabel", "wa-chat__ui-option-label")}>{option.label}</span>
-              {option.description && (
-                <span {...part("uiOptionHint", "wa-chat__ui-hint")} id={hintId}>
-                  {option.description}
-                </span>
-              )}
-            </label>
-          );
-        })}
-      </fieldset>
-      {error && (
-        // an alert: said at once, even with focus on Submit
-        <p {...part("uiError", "wa-chat__ui-error")} id={errorId} role="alert">
-          {t("ui.pickOne")}
-        </p>
+      {input.multiple ? (
+        <CheckboxGroup {...shared} value={s.shown} onChange={s.pickMany}>
+          {question}
+          <Options input={input} s={s} />
+        </CheckboxGroup>
+      ) : (
+        <RadioGroup {...shared} value={s.single} onChange={s.pick}>
+          {question}
+          <Options input={input} s={s} />
+        </RadioGroup>
       )}
-      {open && (
-        <div {...part("uiActions", "wa-chat__ui-actions")}>
-          <button type="submit" {...part("uiButton", "wa-chat__button")} data-primary="">
+      {s.error && (
+        // an alert: said at once, even with focus on Submit
+        <FieldError {...error} className={cn("wa:m-0", error.className)} id={s.errorId}>
+          {t("ui.pickOne")}
+        </FieldError>
+      )}
+      {s.open && (
+        <div {...actions} className={cn(ACTIONS_CLASS, actions.className)}>
+          <Button type="submit" {...part("uiButton", "wa-chat__button")}>
             {input.submitLabel ?? t("ui.submit")}
-          </button>
+          </Button>
         </div>
       )}
-      <AnswerNote state={state} result={result} answered={labels.join(", ")} />
+      <AnswerNote state={state} result={result} answered={s.answered} />
     </form>
   );
 }

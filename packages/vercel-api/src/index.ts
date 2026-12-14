@@ -11,11 +11,11 @@ import {
   type AllowedTool,
   type ChatSessionOptions,
   createChatHandler,
+  type LanguageModelInstance,
   type ModelId,
   type SkillSources,
   type WebAgent,
 } from "@webmcp-agents/chat/server";
-import type { LanguageModel } from "ai";
 import { budgetGuard, composeGuards, originGuard, rateLimitGuard, secretMissingGuard, sessionGuard } from "./guards";
 import { createLimiter, type Env } from "./limiter";
 import type { Observability } from "@webmcp-agents/telemetry/server";
@@ -42,7 +42,7 @@ export interface VercelChatRouteOptions {
   /** Default `process.env`. */
   env?: Env;
   /** A model instance, or a `"<provider>/<model>"` id, instead of `WEB_AGENTS_MODEL` (default `anthropic/claude-sonnet-5-5`). */
-  model?: LanguageModel | ModelId;
+  model?: ModelId | LanguageModelInstance;
   /**
    * The page's agents (`defineWebAgent`): the same list the page passes to `<AgentChat>`. With agents, a request must
    * name one of them (`requireAgent`): nobody gets the model without the site's instructions.

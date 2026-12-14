@@ -33,14 +33,38 @@ const visit = (file) => {
   for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+\.js)["']/g)) visit(join(file, "..", m[1]));
 };
 visit(join(dist, "index.js"));
+// The primitives only the catalog uses (design D3: field, checkbox, table, alert) stay out of the main entry too,
+// found by their `data-slot` strings: a page that never imports `/ui` ships none of them.
+const UI_ONLY_PRIMITIVES = /["'`](?:field-set|field-error|checkbox-indicator|table-container|alert-description)["'`]/;
 for (const file of loaded) {
-  const hit = readFileSync(file, "utf8").match(CATALOG);
+  const code = readFileSync(file, "utf8");
+  const hit = code.match(CATALOG);
   if (hit) problems.push(`${file} (loaded by dist/index.js) holds catalog code (${hit[0]})`);
+  const primitive = code.match(UI_ONLY_PRIMITIVES);
+  if (primitive) problems.push(`${file} (loaded by dist/index.js) holds a /ui-only primitive (data-slot ${primitive[0]})`);
 }
 if (!readFileSync(join(dist, "ui.js"), "utf8").match(/["'`]ask_choice["'`]/)) problems.push("dist/ui.js does not hold the catalog");
+
+// A preset costs nothing when it is not used (R-THEME-2): no DGA value is reachable from the main entry; they live in
+// `themes/dga.js`. Found by values no other code has: the SA green steps, DGA's font and its shadow colour.
+const DGA = /#1b8354|#166a45|#104631|#14573a|IBM Plex Sans Arabic|rgba\(16, 24, 40/i;
+for (const file of loaded) {
+  const hit = readFileSync(file, "utf8").match(DGA);
+  if (hit) problems.push(`${file} (loaded by dist/index.js) holds a DGA preset value (${hit[0]})`);
+}
+if (!readFileSync(join(dist, "themes/dga.js"), "utf8").match(DGA)) problems.push("dist/themes/dga.js does not hold the DGA values");
+
+// The browser entries are plain ESM: an inlined CommonJS module that calls `require` (React Aria's
+// use-sync-external-store shim did) throws in a bundler that provides none (Vite, Rolldown).
+for (const entry of ["ui.js", "agent.js", "locales/ar.js", "locales/es.js", "themes/dga.js"]) visit(join(dist, entry));
+for (const file of loaded) {
+  if (/\b__require\(/.test(readFileSync(file, "utf8"))) problems.push(`${file} (a browser entry) calls require()`);
+}
 
 if (problems.length) {
   console.error(`check-build: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
-console.log("check-build: no provider code in the client entries or the types, no catalog code in the main entry");
+console.log(
+  "check-build: no provider code in the client entries or the types, no catalog code, /ui-only primitive or DGA value in the main entry",
+);

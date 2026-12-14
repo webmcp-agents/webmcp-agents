@@ -4,8 +4,8 @@ description: "The composer's microphone button and the dictation model's downloa
 
 # `MicButton`
 
-The chat's microphone button for one [`useDictation`](./use-dictation.md): its state as an accessible name, pressed
-while it listens, a level meter that moves with the voice (none under reduced motion), a failure in the page's language
+The chat's microphone button for one [`useDictation`](./use-dictation.md): one accessible name ("Dictate") with
+`aria-pressed` while it listens and its state's words as the tooltip, a level meter that moves with the voice (none under reduced motion), a failure in the page's language
 with the button left usable, and the start and stop said once to assistive technology.
 
 ## Import
@@ -49,6 +49,7 @@ What the built-in button renders from, and what `components.MicButton` gets (wit
 | `level()` | `() => number` | — | The input level now, 0–1. Poll it once per frame while `listening`; skip it under reduced motion. |
 | `label` | `string` | — | The button's accessible name for its state ("Dictate", "Stop dictating"…), in the page's language. |
 | `unavailable` | `boolean` | — | The transcriber cannot run here (a language it lacks, no WebGPU, an endpoint not set up): render `aria-disabled`. |
+| `hint` | `string` | — | The button's tooltip: `label`, or why dictation cannot run here when `unavailable` ("Voice isn't set up on this site."), so a disabled button explains itself. |
 | `message` | `string \| null` | — | Why the last press failed (blocked, no microphone, the reason it is unavailable), or `null`. Show it with `role="alert"`. |
 | `announcement` | `string` | — | "Listening…", "Stopped listening." or "Dictation discarded.", once each, for a polite live region. |
 
@@ -61,7 +62,8 @@ What the built-in button renders from, and what `components.MicButton` gets (wit
 
 ## Returns
 
-`<MicButton>` renders the button, its level element (`micLevel`, driven by the `--wa-chat-mic-level` property), the
+`<MicButton>` renders the button (named `t("voice.mic.start")` in every state, `aria-pressed` while it listens or
+finishes, `aria-busy` while it starts or finishes, `label` as its tooltip), its level element (`micLevel`, driven by the `--wa-chat-mic-level` property), the
 failure message and a live region. `<DictationDownload>` renders the chat's download card while
 `dictation.download.card` is set (the model's name and size, Download, Cancel, Retry after a failure), else nothing.
 

@@ -120,6 +120,8 @@ export class RunTracker {
         return;
       case "text-delta":
       case "reasoning":
+      case "reasoning-start":
+      case "reasoning-delta":
         this.afterReply = false;
         this.count(false);
         return;

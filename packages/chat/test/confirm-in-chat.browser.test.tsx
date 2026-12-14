@@ -4,7 +4,7 @@ import { mockAdapter } from "@webmcp-agents/testing/chat";
 import { afterEach, beforeAll, describe, expect } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { AgentChat } from "../src/components/AgentChat";
 import { toolLabel } from "../src/components/ToolCallCard";
 import type { ChatComponents } from "../src/customize/types";
@@ -117,6 +117,24 @@ describe("Confirm and Decline on a parked tool's card", () => {
     off();
   });
 
+  test("Enter on the focused Confirm runs the tool once (a keyboard press is the person's own)", async () => {
+    visuals = installAgentVisuals({ yieldToUser: false });
+    const { name, counts, off, adapter } = placeOrder();
+    const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
+    await parked(name);
+    const confirm = q<HTMLButtonElement>(`[${CONFIRM_ATTR}="${name}"]`)!;
+    expect(confirm.tagName).toBe("BUTTON");
+    confirm.focus();
+    await userEvent.keyboard("{Enter}");
+    await until(() => q(".wa-chat__tool")?.dataset.status === "done", 5000, "done card");
+    expect(counts.executed).toBe(1);
+    expect(counts.page).toBe(0);
+    // answered, the button is gone and focus is on the row's header, not on <body> (UX T1)
+    await until(() => document.activeElement?.getAttribute("data-wa-part") === "toolTrigger", 2000, "focus on the row");
+    await screen.unmount();
+    off();
+  });
+
   test("a script's click on the card's Confirm or Decline does nothing", async ({ user }) => {
     visuals = installAgentVisuals({ yieldToUser: false });
     const { name, counts, off, adapter } = placeOrder();
@@ -162,7 +180,7 @@ describe("Confirm and Decline on a parked tool's card", () => {
     await parked(name);
     await sleep(500); // the cursor's moves and re-renders while parked do not repeat it
     watch.disconnect();
-    expect(said).toEqual([`Waiting for you: ${name}. Confirm or decline here or on the page.`]);
+    expect(said).toEqual([`Waiting for you: ${toolLabel(name)}. Confirm or decline here or on the page.`]);
     await user.confirmInChat(name);
     await until(() => q(".wa-chat__tool")?.dataset.status === "done", 5000, "done card");
     await screen.unmount();
@@ -205,7 +223,7 @@ describe("Confirm and Decline on a parked tool's card", () => {
     expect(q(".wa-chat__confirm")?.textContent).toContain("Send it");
     expect(q(`[${CONFIRM_ATTR}]`)).toBeNull();
     expect(q(`[${DECLINE_ATTR}]`)).toBeNull();
-    expect(q('[data-wa-part="announcer"]')?.textContent).toBe(`Waiting for you: ${name}. Confirm on the page to continue.`);
+    expect(q('[data-wa-part="announcer"]')?.textContent).toBe(`Waiting for you: ${toolLabel(name)}. Confirm on the page to continue.`);
     await until(() => !!form.querySelector("[data-tool-submit-active]"), 3000, "paused submit");
     await userEvent.click(form.querySelector("button")!);
     await until(() => q(".wa-chat__tool")?.dataset.status === "done", 3000, "done card");

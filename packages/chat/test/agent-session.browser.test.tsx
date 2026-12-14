@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { defineWebAgent } from "../src/agent";
 import { AgentChat } from "../src/components/AgentChat";
 import { cleanupFixtures, echoForm, modelContext, uniqueName, until } from "@webmcp-agents/testing";
@@ -77,12 +77,12 @@ describe("<AgentChat agent>: sub-agents", () => {
 
     // the delegate card, with the nested run inside it
     const card = q(".wa-chat__tool[data-agent]")!;
-    expect(card.querySelector(".wa-chat__tool-name")?.textContent).toBe("Checkout agent");
+    expect(card.querySelector(".wa-chat__tool-name")?.textContent).toBe("The Checkout agent finished");
     expect(card.querySelector(".wa-chat__tool-args")?.textContent).toBe("Pay for the cart");
     const nested = card.querySelector(".wa-chat__nested")!;
     expect(nested).not.toBeNull();
     expect(nested.querySelector(".wa-chat__tool-name")?.textContent).toBe(
-      pay.replace(/[_.-]+/g, " ").replace(/^./, (c) => c.toUpperCase()),
+      `Ran ${pay.replace(/[_.-]+/g, " ").replace(/^./, (c) => c.toUpperCase())}`,
     );
     expect(nested.querySelector<HTMLElement>(".wa-chat__tool")?.dataset.status).toBe("done");
     expect(nested.textContent).toContain("Paid.");

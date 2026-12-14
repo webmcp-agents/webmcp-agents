@@ -1,4 +1,6 @@
 import { slotProps, useChatContext, usePart } from "../customize/context";
+import { useUICall } from "../hooks/use-uicall";
+import { cn } from "../primitives/cn";
 import type { ChatUICall } from "../ui/types";
 
 /**
@@ -9,15 +11,15 @@ import type { ChatUICall } from "../ui/types";
 export function UICall({ call }: { call: ChatUICall }) {
   const ctx = useChatContext();
   const part = usePart();
-  const attrs = { "data-state": call.state, "data-component": call.name };
-  const body = call.component.render(call);
+  const { attrs, body } = useUICall(call);
+  const frame = part("uiComponent", "wa-chat__ui");
   const Custom = ctx.components.UIComponent;
   if (Custom) {
     const props = slotProps(ctx, "uiComponent", "wa-chat__ui", body);
     return <Custom {...props} partProps={{ ...props.partProps, ...attrs }} call={call} />;
   }
   return (
-    <div {...part("uiComponent", "wa-chat__ui")} {...attrs}>
+    <div {...frame} {...attrs} className={cn("wa:w-full wa:min-w-0", frame.className)}>
       {body}
     </div>
   );

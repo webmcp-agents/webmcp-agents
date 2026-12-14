@@ -1,8 +1,8 @@
 /** The catalog, the translator and the theme helpers, without a page (R-CHAT-2, R-CHAT-3, R-CHAT-6). */
 import { describe, expect, it, vi } from "vitest";
 import { en } from "../src/customize/en";
-import { isSchemedTheme, schemedThemeCss, themeToCssVars } from "../src/customize/theme";
-import { THEME_TOKENS } from "../src/customize/tokens";
+import { extendChatTheme, isSchemedTheme, schemedThemeCss, themeToCssVars } from "../src/customize/theme";
+import { THEME_GROUPS, THEME_TOKENS } from "../src/customize/tokens";
 import { createTranslator, deepMerge, directionOf, safeLocale } from "../src/customize/translate";
 import type { ChatMessagesInput, ChatTheme } from "../src/customize/types";
 import { ar } from "../src/locales/ar";
@@ -169,5 +169,110 @@ describe("themeToCssVars", () => {
     expect(css).toContain('.wa-chat[data-wa-theme="t1"][data-theme="dark"]');
     // light's bg is reset in dark: it falls back to the dark default instead of staying white
     expect(css).toContain("--wa-chat-color-bg:initial;");
+  });
+});
+
+describe("state tokens (design D10)", () => {
+  it("every state color and control size maps to its variable", () => {
+    const theme: ChatTheme = {
+      color: {
+        primaryHover: "#111",
+        primaryPressed: "#222",
+        primarySelected: "#333",
+        neutralInk: "#010101",
+        subtleHover: "#020202",
+        outlineSelected: "#030303",
+        dangerPressed: "#040404",
+        disabledBg: "#050505",
+        disabledInk: "#060606",
+        disabledInkSubtle: "#070707",
+        disabledLine: "#080808",
+        inputLineHover: "#090909",
+        inputLineFocus: "#0a0a0a",
+        inputLineError: "#0b0b0b",
+        inputLineReadonly: "#0c0c0c",
+        inputUnderline: "#0d0d0d",
+        link: "#0e0e0e",
+        linkHover: "#0f0f0f",
+        linkPressed: "#101010",
+        focusRingGap: "#fff",
+      },
+      size: { controlSm: "32px", controlMd: "36px", controlLg: "44px", inputUnderline: "2px", focusRingGap: "2px" },
+    };
+    expect(themeToCssVars(theme)).toMatchObject({
+      "--wa-chat-color-primary-hover": "#111",
+      "--wa-chat-color-primary-pressed": "#222",
+      "--wa-chat-color-primary-selected": "#333",
+      "--wa-chat-color-neutral-ink": "#010101",
+      "--wa-chat-color-subtle-hover": "#020202",
+      "--wa-chat-color-outline-selected": "#030303",
+      "--wa-chat-color-danger-pressed": "#040404",
+      "--wa-chat-color-disabled-bg": "#050505",
+      "--wa-chat-color-disabled-ink": "#060606",
+      "--wa-chat-color-disabled-ink-subtle": "#070707",
+      "--wa-chat-color-disabled-line": "#080808",
+      "--wa-chat-color-input-line-hover": "#090909",
+      "--wa-chat-color-input-line-focus": "#0a0a0a",
+      "--wa-chat-color-input-line-error": "#0b0b0b",
+      "--wa-chat-color-input-line-readonly": "#0c0c0c",
+      "--wa-chat-color-input-underline": "#0d0d0d",
+      "--wa-chat-color-link": "#0e0e0e",
+      "--wa-chat-color-link-hover": "#0f0f0f",
+      "--wa-chat-color-link-pressed": "#101010",
+      "--wa-chat-color-focus-ring-gap": "#fff",
+      "--wa-chat-size-control-sm": "32px",
+      "--wa-chat-size-control-md": "36px",
+      "--wa-chat-size-control-lg": "44px",
+      "--wa-chat-size-input-underline": "2px",
+      "--wa-chat-size-focus-ring-gap": "2px",
+    });
+  });
+
+  it("every state family has its hover, pressed and selected keys", () => {
+    for (const family of ["primary", "neutral", "subtle", "outline", "danger"]) {
+      for (const state of ["Hover", "Pressed", "Selected"]) expect(THEME_GROUPS.color).toContain(`${family}${state}`);
+    }
+  });
+});
+
+describe("extendChatTheme (design D11)", () => {
+  it("lays a flat override over both schemes of a schemed base", () => {
+    const base = { light: { color: { accent: "#0f62fe", bg: "#fff" } }, dark: { color: { accent: "#78a9ff", bg: "#000" } } };
+    expect(extendChatTheme(base, { color: { accent: "#e11d48" } })).toEqual({
+      light: { color: { accent: "#e11d48", bg: "#fff" } },
+      dark: { color: { accent: "#e11d48", bg: "#000" } },
+    });
+  });
+
+  it("a dark-only override leaves light alone", () => {
+    const base = { light: { color: { bg: "#fff" } }, dark: { color: { bg: "#111" } } };
+    expect(extendChatTheme(base, { dark: { color: { bg: "#000" } } })).toEqual({
+      light: { color: { bg: "#fff" } },
+      dark: { color: { bg: "#000" } },
+    });
+  });
+
+  it("merges group by group, key by key: the base's other keys and groups stay", () => {
+    const merged = extendChatTheme(
+      { color: { accent: "red", bg: "white" }, radius: { panel: "12px" }, z: "10" },
+      { color: { accent: "blue" }, font: { size: "15px" } },
+    );
+    expect(merged).toEqual({ color: { accent: "blue", bg: "white" }, radius: { panel: "12px" }, font: { size: "15px" }, z: "10" });
+  });
+
+  it("later overrides win, undefined values are skipped, and no argument changes", () => {
+    const base: ChatTheme = { color: { accent: "red" } };
+    const first: ChatTheme = { color: { accent: "green", bg: "black" } };
+    const merged = extendChatTheme(base, first, { color: { accent: "blue", bg: undefined } });
+    expect(merged).toEqual({ color: { accent: "blue", bg: "black" } });
+    expect(base).toEqual({ color: { accent: "red" } });
+    expect(first).toEqual({ color: { accent: "green", bg: "black" } });
+  });
+
+  it("a schemed override on a flat base splits the result by scheme", () => {
+    expect(extendChatTheme({ color: { accent: "red" } }, { light: { color: { bg: "#fff" } } })).toEqual({
+      light: { color: { accent: "red", bg: "#fff" } },
+      dark: { color: { accent: "red" } },
+    });
   });
 });

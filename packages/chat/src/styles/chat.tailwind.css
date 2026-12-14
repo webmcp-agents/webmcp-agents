@@ -1,0 +1,428 @@
+/* @webmcp-agents/chat: the utilities of the components built on the primitives (design D4). Compiled once, at the
+   library's build, by scripts/build-css.mjs: apps need no Tailwind, no plugin and no configuration.
+
+   - Unlayered: no `layer()` on the imports and no preflight, so an app's plain element rule (`button { color: inherit }`)
+     never beats the chat (R-CHAT-3, R-PRIM-2).
+   - `prefix(wa)`: every utility is written `wa:<utility>` (`wa:flex`, `wa:hover:bg-primary-hover`), so an app's own
+     Tailwind and the chat's never match each other's classes.
+   - Scoped: the build adds `:where(.wa-chat, .wa-chat *)` to every utility, so it styles only the chat and keeps one
+     class of weight (an app's class on the same part, through `classNames`, wins when it comes later).
+   - The `@theme inline` block maps shadcn's names onto the chat's private tokens, so a vendored class keeps meaning
+     what shadcn means (`bg-primary` is the accent) and every value resolves to a `--wa-chat-*` variable. Use these
+     names, never an arbitrary value (`wa:p-[13px]`, `wa:text-[#fff]`): the chat-css test fails on one. */
+@import "tailwindcss/theme.css" prefix(wa);
+@import "tailwindcss/utilities.css";
+
+/* the component sources only: never the tests, never the server */
+@source not "../**/*";
+@source "../components/**/*.{ts,tsx}";
+@source "../primitives/**/*.{ts,tsx}";
+@source "../ui/components/**/*.{ts,tsx}";
+@source "../hooks/**/*.ts";
+@source "../ui/hooks/**/*.ts";
+
+@theme inline {
+  /* ---------- colours: shadcn's names, then the chat's own (each a private token of styles/tokens.css) ---------- */
+  --color-background: var(--wa-chat--color-bg);
+  --color-foreground: var(--wa-chat--color-fg);
+  --color-card: var(--wa-chat--color-bg);
+  --color-card-foreground: var(--wa-chat--color-fg);
+  --color-popover: var(--wa-chat--color-bg);
+  --color-popover-foreground: var(--wa-chat--color-fg);
+  --color-primary: var(--wa-chat--color-accent);
+  --color-primary-foreground: var(--wa-chat--color-accent-ink);
+  --color-primary-hover: var(--wa-chat--color-primary-hover);
+  --color-primary-pressed: var(--wa-chat--color-primary-pressed);
+  --color-primary-selected: var(--wa-chat--color-primary-selected);
+  --color-secondary: var(--wa-chat--color-soft);
+  --color-secondary-foreground: var(--wa-chat--color-neutral-ink);
+  --color-secondary-hover: var(--wa-chat--color-neutral-hover);
+  --color-secondary-pressed: var(--wa-chat--color-neutral-pressed);
+  --color-secondary-selected: var(--wa-chat--color-neutral-selected);
+  --color-ghost-foreground: var(--wa-chat--color-subtle-ink);
+  --color-ghost-hover: var(--wa-chat--color-subtle-hover);
+  --color-ghost-pressed: var(--wa-chat--color-subtle-pressed);
+  --color-ghost-selected: var(--wa-chat--color-subtle-selected);
+  --color-outline-foreground: var(--wa-chat--color-outline-ink);
+  --color-outline-hover: var(--wa-chat--color-outline-hover);
+  --color-outline-pressed: var(--wa-chat--color-outline-pressed);
+  --color-outline-selected: var(--wa-chat--color-outline-selected);
+  --color-muted: var(--wa-chat--color-soft);
+  --color-muted-foreground: var(--wa-chat--color-muted);
+  --color-accent: var(--wa-chat--color-soft);
+  --color-accent-foreground: var(--wa-chat--color-fg);
+  --color-destructive: var(--wa-chat--color-danger);
+  --color-destructive-foreground: var(--wa-chat--color-danger-ink);
+  --color-destructive-hover: var(--wa-chat--color-danger-hover);
+  --color-destructive-pressed: var(--wa-chat--color-danger-pressed);
+  --color-destructive-selected: var(--wa-chat--color-danger-selected);
+  --color-success: var(--wa-chat--color-success);
+  --color-warning: var(--wa-chat--color-warning);
+  --color-disabled: var(--wa-chat--color-disabled-bg);
+  --color-disabled-foreground: var(--wa-chat--color-disabled-ink);
+  --color-disabled-subtle-foreground: var(--wa-chat--color-disabled-ink-subtle);
+  --color-disabled-border: var(--wa-chat--color-disabled-line);
+  --color-border: var(--wa-chat--color-line);
+  --color-input: var(--wa-chat--color-input-line);
+  --color-input-background: var(--wa-chat--color-input-bg);
+  --color-input-hover: var(--wa-chat--color-input-line-hover);
+  --color-input-focus: var(--wa-chat--color-input-line-focus);
+  --color-input-error: var(--wa-chat--color-input-line-error);
+  --color-input-readonly: var(--wa-chat--color-input-line-readonly);
+  --color-input-underline: var(--wa-chat--color-input-underline);
+  --color-ring: var(--wa-chat--color-focus-ring);
+  --color-ring-gap: var(--wa-chat--color-focus-ring-gap);
+  --color-link: var(--wa-chat--color-link);
+  --color-link-hover: var(--wa-chat--color-link-hover);
+  --color-link-pressed: var(--wa-chat--color-link-pressed);
+  --color-overlay: var(--wa-chat--color-overlay);
+  --color-error-background: var(--wa-chat--color-error-bg);
+  --color-user-bubble: var(--wa-chat--color-user-bubble);
+  --color-user-bubble-foreground: var(--wa-chat--color-user-bubble-ink);
+  --color-assistant-bubble: var(--wa-chat--color-assistant-bubble);
+  --color-assistant-bubble-foreground: var(--wa-chat--color-assistant-bubble-ink);
+  --color-tool: var(--wa-chat--color-tool-bg);
+  --color-tool-border: var(--wa-chat--color-tool-line);
+  --color-mic-active: var(--wa-chat--color-mic-active);
+  --color-mic-level: var(--wa-chat--color-mic-level);
+  --color-read-aloud-active: var(--wa-chat--color-read-aloud-active);
+  --color-voice-active: var(--wa-chat--color-voice-active);
+  --color-voice-speaking: var(--wa-chat--color-voice-speaking);
+  --color-voice-end: var(--wa-chat--color-voice-end);
+  --color-voice-end-foreground: var(--wa-chat--color-voice-end-ink);
+  --color-quote-highlight: var(--wa-chat--color-quote-highlight);
+
+  /* ---------- type ---------- */
+  --font-sans: var(--wa-chat--font-family);
+  --font-mono: var(--wa-chat--font-mono);
+  --text-xs: var(--wa-chat--font-size-x-small);
+  --text-xs--line-height: var(--wa-chat--font-line-height-tight);
+  --text-sm: var(--wa-chat--font-size);
+  --text-sm--line-height: var(--wa-chat--font-line-height);
+  --text-base: var(--wa-chat--font-size-input);
+  --text-base--line-height: var(--wa-chat--font-line-height-tight);
+  --text-small: var(--wa-chat--font-size-small);
+  --text-small--line-height: var(--wa-chat--font-line-height-tight);
+  --text-title: var(--wa-chat--font-size-title);
+  --text-title--line-height: var(--wa-chat--font-line-height-tight);
+  --leading-normal: var(--wa-chat--font-line-height);
+  --leading-relaxed: var(--wa-chat--font-line-height);
+  --leading-snug: var(--wa-chat--font-line-height-tight);
+  --leading-tight: var(--wa-chat--font-line-height-tight);
+  --font-weight-normal: normal;
+  --font-weight-medium: var(--wa-chat--font-weight);
+  --font-weight-semibold: var(--wa-chat--font-weight-strong);
+
+  /* ---------- radii: shadcn's scale onto the chat's, then the chat's names ---------- */
+  --radius-xs: calc(var(--wa-chat--radius-control) / 2);
+  --radius-sm: var(--wa-chat--radius-control);
+  --radius-md: var(--wa-chat--radius-control);
+  --radius-lg: var(--wa-chat--radius-control);
+  --radius-xl: var(--wa-chat--radius-bubble);
+  --radius-2xl: var(--wa-chat--radius-card);
+  --radius-3xl: var(--wa-chat--radius-panel);
+  --radius-4xl: var(--wa-chat--radius-pill);
+  --radius-control: var(--wa-chat--radius-control);
+  --radius-card: var(--wa-chat--radius-card);
+  --radius-bubble: var(--wa-chat--radius-bubble);
+  --radius-panel: var(--wa-chat--radius-panel);
+  --radius-launcher: var(--wa-chat--radius-launcher);
+  --radius-pill: var(--wa-chat--radius-pill);
+  --radius-composer: var(--wa-chat--radius-composer);
+  --radius-send: var(--wa-chat--radius-send);
+
+  /* ---------- spacing: the unit of the numeric scale (`p-2` = 2 × space-xs), and the chat's named steps ---------- */
+  --spacing: var(--wa-chat--space-xs);
+  --spacing-xxs: var(--wa-chat--space-xxs);
+  --spacing-xs: var(--wa-chat--space-xs);
+  --spacing-sm: var(--wa-chat--space-sm);
+  --spacing-md: var(--wa-chat--space-md);
+  --spacing-lg: var(--wa-chat--space-lg);
+  --spacing-xl: var(--wa-chat--space-xl);
+  --spacing-xxl: var(--wa-chat--space-xxl);
+  --spacing-pad: var(--wa-chat--space-pad);
+  /* sizes as spacing values, so `size-control-md`, `h-control-lg`, `min-h-target` work */
+  --spacing-control-sm: var(--wa-chat--size-control-sm);
+  --spacing-control-md: var(--wa-chat--size-control-md);
+  --spacing-control-lg: var(--wa-chat--size-control-lg);
+  --spacing-target: var(--wa-chat--size-target);
+  --spacing-target-coarse: var(--wa-chat--size-target-coarse);
+  --spacing-icon: var(--wa-chat--size-icon);
+  --spacing-button: var(--wa-chat--size-button);
+  --spacing-border: var(--wa-chat--size-border);
+  --spacing-input-min: var(--wa-chat--size-input-min-height);
+  --spacing-input-max: var(--wa-chat--size-input-max-height);
+  --spacing-dot: var(--wa-chat--size-dot);
+  --spacing-progress: var(--wa-chat--size-progress);
+  --spacing-handle: var(--wa-chat--size-handle);
+  --spacing-launcher: var(--wa-chat--size-launcher);
+  --spacing-wave-bar: var(--wa-chat--size-wave-bar);
+  --spacing-status-max: var(--wa-chat--size-status-max);
+  --spacing-bubble-max: var(--wa-chat--size-bubble-max);
+
+  /* ---------- shadows, motion ---------- */
+  --shadow-xs: var(--wa-chat--shadow-control);
+  --shadow-sm: var(--wa-chat--shadow-control);
+  --shadow-md: var(--wa-chat--shadow-card);
+  --shadow-lg: var(--wa-chat--shadow-panel);
+  --shadow-control: var(--wa-chat--shadow-control);
+  --shadow-chip: var(--wa-chat--shadow-chip);
+  --shadow-card: var(--wa-chat--shadow-card);
+  --shadow-panel: var(--wa-chat--shadow-panel);
+  --shadow-launcher: var(--wa-chat--shadow-launcher);
+  --ease-chat: var(--wa-chat--motion-ease);
+  --default-transition-duration: var(--wa-chat--motion-duration-fast);
+  --default-transition-timing-function: var(--wa-chat--motion-ease);
+  --animate-pulse: wa-chat-pulse var(--wa-chat--motion-duration-loop) ease-out infinite;
+  --animate-spin: wa-chat-spin var(--wa-chat--motion-duration-loop) linear infinite;
+  --animate-enter: wa-chat-enter var(--wa-chat--motion-duration-fast) var(--wa-chat--motion-ease);
+  --animate-exit: wa-chat-exit var(--wa-chat--motion-duration-fast) var(--wa-chat--motion-ease);
+}
+
+/* Dark, as the tokens decide it (styles/tokens.css): the OS unless the chat is forced light, or a dark attribute on
+   the chat or an ancestor. Prefer tokens over `wa:dark:`: a token already changes with the scheme. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:not(:where(.wa-chat[data-theme="light"], .wa-chat[data-theme="light"] *)) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *):not(:where(.wa-chat[data-theme="light"], .wa-chat[data-theme="light"] *)) {
+    @slot;
+  }
+}
+
+/* The focus ring of the primitives: a ring of `color.focusRing`, outside an inner gap of `color.focusRingGap`
+   (`size.focusRingGap` wide, 0 by default), drawn for keyboard focus only (React Aria's `data-focus-visible`). */
+@utility focus-ring {
+  outline: var(--wa-chat--size-focus-ring) solid var(--wa-chat--color-focus-ring);
+  outline-offset: var(--wa-chat--size-focus-offset);
+  box-shadow: 0 0 0 var(--wa-chat--size-focus-ring-gap) var(--wa-chat--color-focus-ring-gap);
+}
+
+/* A focused field's ring, for a frame around a text box (the composer's pill): the text box inside has none of its
+   own, and a text box counts as focused for the pointer too, so this follows focus-within, not focus-visible.
+   It draws the field's underline too (`input-underline`), in the same declaration: two utilities that both set
+   `box-shadow` would hide each other. */
+@utility field-ring {
+  box-shadow:
+    0 0 0 calc(var(--wa-chat--size-focus-ring) - var(--wa-chat--size-border)) var(--wa-chat--color-input-line-focus),
+    inset 0 calc(var(--wa-chat--size-input-underline) * -1) 0 0 var(--wa-chat--color-input-underline);
+}
+
+/* A focused field's underline: an inset stroke along its bottom edge, `size.inputUnderline` thick (0 by default). */
+@utility input-underline {
+  box-shadow: inset 0 calc(var(--wa-chat--size-input-underline) * -1) 0 0 var(--wa-chat--color-input-underline);
+}
+
+/* A field's border and underline changing, at `motion.durationUnderline` (DGA: 0.2 s); none under reduced motion. */
+@utility field-motion {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-timing-function: var(--wa-chat--motion-ease);
+  transition-duration: var(--wa-chat--motion-duration-underline);
+}
+
+/* ---------- from shadcn/ui's `shadcn/tailwind.css` (MIT, shadcn@4.24.1, read 2026-12-13): the utilities the
+   vendored trace, message scroller and code block use, with their custom properties ---------- */
+@property --scroll-fade-b {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-s {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-e {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-t {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-mask {
+  syntax: "*";
+  inherits: false;
+}
+@property --shimmer-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 20deg;
+}
+@property --shimmer-image {
+  syntax: "*";
+  inherits: false;
+}
+@property --shimmer-text-fill {
+  syntax: "*";
+  inherits: false;
+}
+
+@utility scroll-fade-b {
+  --_scroll-fade-size-b: var(--scroll-fade-b-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  --scroll-fade-mask: linear-gradient(to bottom, #000 0, #000 calc(100% - var(--scroll-fade-b, 0px)), transparent 100%);
+  -webkit-mask-image: var(--scroll-fade-mask);
+  mask-image: var(--scroll-fade-mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  @supports (animation-timeline: scroll()) {
+    animation: wa-chat-scroll-fade-reveal-b 1ms ease-in-out;
+    animation-timeline: scroll(self y);
+    animation-range: calc(100% - var(--scroll-fade-reveal, calc(var(--wa-chat--space-xs) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-b: var(--_scroll-fade-size-b);
+  }
+}
+
+@utility scroll-fade-x {
+  --_scroll-fade-size-s: var(--scroll-fade-s-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  --_scroll-fade-size-e: var(--scroll-fade-e-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  --scroll-fade-inline: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-s, 0px),
+    #000 calc(100% - var(--scroll-fade-e, 0px)),
+    transparent 100%
+  );
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    --scroll-fade-inline: linear-gradient(
+      to left,
+      transparent 0,
+      #000 var(--scroll-fade-s, 0px),
+      #000 calc(100% - var(--scroll-fade-e, 0px)),
+      transparent 100%
+    );
+  }
+  -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
+  mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  @supports (animation-timeline: scroll()) {
+    animation:
+      wa-chat-scroll-fade-reveal-s 1ms ease-in-out,
+      wa-chat-scroll-fade-reveal-e 1ms ease-in-out;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range:
+      0 var(--scroll-fade-reveal, calc(var(--wa-chat--space-xs) * 24)),
+      calc(100% - var(--scroll-fade-reveal, calc(var(--wa-chat--space-xs) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-s: var(--_scroll-fade-size-s);
+    --scroll-fade-e: var(--_scroll-fade-size-e);
+  }
+}
+
+@utility scroll-fade-y {
+  --_scroll-fade-size-t: var(--scroll-fade-t-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  --_scroll-fade-size-b: var(--scroll-fade-b-size, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  --scroll-fade-block: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-t, 0px),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
+  -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
+  mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  @supports (animation-timeline: scroll()) {
+    animation:
+      wa-chat-scroll-fade-reveal-t 1ms ease-in-out,
+      wa-chat-scroll-fade-reveal-b 1ms ease-in-out;
+    animation-timeline: scroll(self y), scroll(self y);
+    animation-range:
+      0 var(--scroll-fade-reveal, calc(var(--wa-chat--space-xs) * 24)),
+      calc(100% - var(--scroll-fade-reveal, calc(var(--wa-chat--space-xs) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-t: var(--_scroll-fade-size-t);
+    --scroll-fade-b: var(--_scroll-fade-size-b);
+  }
+}
+
+@utility shimmer {
+  --_spread: var(--shimmer-spread, calc(3ch + 40px));
+  --_base: currentColor;
+  --_highlight: var(--shimmer-color, oklch(from currentColor l c h / calc(alpha * 0.2)));
+  background-image: var(
+    --shimmer-image,
+    linear-gradient(
+      calc(90deg + var(--shimmer-angle)),
+      var(--_base) calc(50% - var(--_spread)),
+      color-mix(in oklch, var(--_highlight), var(--_base) 50%) calc(50% - var(--_spread) * 0.5),
+      var(--_highlight) 50%,
+      color-mix(in oklch, var(--_highlight), var(--_base) 50%) calc(50% + var(--_spread) * 0.5),
+      var(--_base) calc(50% + var(--_spread))
+    )
+  );
+  background-repeat: no-repeat;
+  background-size: calc(200% + var(--_spread) * 2) 100%;
+  background-position: 0 0;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: var(--shimmer-text-fill, transparent);
+  animation: wa-chat-text-shimmer var(--shimmer-duration, 2s) linear infinite;
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    animation-direction: reverse;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+@utility shimmer-none {
+  --shimmer-image: none;
+  --shimmer-text-fill: currentColor;
+}
+
+@keyframes wa-chat-scroll-fade-reveal-t {
+  from {
+    --scroll-fade-t: 0px;
+  }
+  to {
+    --scroll-fade-t: var(--_scroll-fade-size-t, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  }
+}
+@keyframes wa-chat-scroll-fade-reveal-b {
+  from {
+    --scroll-fade-b: var(--_scroll-fade-size-b, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  }
+  to {
+    --scroll-fade-b: 0px;
+  }
+}
+@keyframes wa-chat-scroll-fade-reveal-s {
+  from {
+    --scroll-fade-s: 0px;
+  }
+  to {
+    --scroll-fade-s: var(--_scroll-fade-size-s, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  }
+}
+@keyframes wa-chat-scroll-fade-reveal-e {
+  from {
+    --scroll-fade-e: var(--_scroll-fade-size-e, var(--scroll-fade-size, min(12%, calc(var(--wa-chat--space-xs) * 10))));
+  }
+  to {
+    --scroll-fade-e: 0px;
+  }
+}
+@keyframes wa-chat-text-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}

@@ -53,7 +53,9 @@ A `SessionError` is `{ message: string; code?: "chat_disabled" | "rate_limited" 
 |---|---|
 | `message-start` | Appends an empty assistant message. |
 | `text-delta` | Appends to the message's last text part, or adds one. |
-| `reasoning` | Adds a reasoning part (kept for the next request, not rendered). |
+| `reasoning-start` | Adds an empty reasoning part: the "Thinking" row of a thought that has no words yet. |
+| `reasoning-delta` | Appends to the message's last reasoning part, or adds one. |
+| `reasoning` | With an `id`, replaces the message's last reasoning part with the finished thought (its whole text and `providerMetadata`); without one, adds a reasoning part. Either way the stored part is the finished thought, sent back on the next request. |
 | `tool-call` | Adds a tool part in state `running`. |
 | `tool-result` | That call becomes `done` with its `output` (also for a call the server answered itself). |
 | `tool-error` | That call becomes `cancelled` when [`isCancelled(error)`](./call-model-context-tool.md#cancelled-and-iscancelled), else `error`. |

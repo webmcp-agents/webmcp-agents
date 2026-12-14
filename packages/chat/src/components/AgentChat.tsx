@@ -7,51 +7,38 @@
  *
  * The panel lives in a body-level host carrying `data-web-agents-ui`, so typing
  * here never counts as "the user took over" for the agent cursor.
+ *
+ * Markup only (design D7): the state, effects and focus rules are `hooks/use-agent-chat.ts` (`useChatShell`).
  */
-import { UI_HOST_ATTR } from "@webmcp-agents/core";
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { createPortal, flushSync } from "react-dom";
-import type { WebAgent } from "../agent";
-import { useAgentChat } from "../session/use-agent-chat";
+import type { CSSProperties, ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { I18nProvider } from "react-aria-components";
+import { ChatProvider, partAttrs, SR_ONLY, slotProps } from "../customize/context";
+import type { ChatCustomization } from "../customize/types";
+import { type ChatShellState, type UseChatShellOptions, useChatShell } from "../hooks/use-agent-chat";
+import { Button } from "../primitives/button";
+import { cn } from "../primitives/cn";
+import { ChatPortal } from "../primitives/portal";
+import { SR_ONLY_CLASS } from "../primitives/sr-only";
+import { Tooltip, TooltipTrigger } from "../primitives/tooltip";
 import type { ChatRestoreSnapshots } from "../session/restore-snapshot";
 import type { AgentAdapter, Speaker, Transcriber, VoiceEngine } from "../types";
-import { useReadAloud } from "../voice/read-aloud";
-import { AUTO_LANGUAGE } from "../voice/language";
-import { selectedModel } from "../voice/resource";
-import { useDictation } from "../voice/use-dictation";
-import { useVoiceMode, type VoiceModeControls } from "../voice/voice-mode";
-import type { ChatCatalog } from "../ui/types";
-import { useTextSelection } from "../selection/use-text-selection";
+import type { ChatCatalogInput } from "../ui/types";
 import type { TextSelectionOptions } from "../selection/types";
+import type { WebAgent } from "../agent";
+import { AdapterSwitcher } from "./AdapterSwitcher";
 import { Composer } from "./Composer";
-import { QuoteButton } from "./QuoteButton";
-import { QuoteChips } from "./QuoteChip";
-import { ResizeHandle, useDock, useSheetInset } from "./dock";
+import { ResizeHandle } from "./dock";
 import { DownloadCard } from "./DownloadCard";
-import { DictationDownload, MicButton } from "./MicButton";
-import { ReadAloudDownload } from "./ReadAloud";
-import { VoiceControl, VoiceModeDownload } from "./VoiceControl";
-import { type ChatContextValue, ChatProvider, partAttrs, SR_ONLY, slotProps } from "../customize/context";
-import { chatErrorCode } from "../customize/errors";
-import { isSchemedTheme, schemedThemeCss, themeToCssVars } from "../customize/theme";
-import { directionOf, safeLocale } from "../customize/translate";
-import type { ChatCustomization, ChatTheme } from "../customize/types";
-import { AdapterSwitcher, adapterLabel, unavailableReason } from "./AdapterSwitcher";
 import { Icon } from "./icons";
+import { DictationDownload, MicButton } from "./MicButton";
 import { MessageList } from "./MessageList";
 import { ModelPicker } from "./ModelPicker";
+import { QuoteButton } from "./QuoteButton";
+import { QuoteChips } from "./QuoteChip";
+import { ReadAloudDownload } from "./ReadAloud";
 import { Suggestions } from "./Suggestions";
+import { VoiceControl, VoiceModeDownload } from "./VoiceControl";
 
 /** Props of `<AgentChat>`: what it runs, where it sits, and how it looks and reads (`ChatCustomization`). */
 export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization {
@@ -67,10 +54,12 @@ export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization 
   /**
    * Components the model may show in the conversation and ask the person through: the built-in `catalog` from
    * `@webmcp-agents/chat/ui`, a few of its components (`[askChoice, showCard]`), or your own (`defineChatComponent`).
+   * A list, or an object by name whose built-in names the editor offers: `{ askChoice, showCard, showSeatMap }`,
+   * `{ ...catalog, showSeatMap }`.
    * Each is offered to the model as a tool beside the page's (a page tool with the same name wins) and goes through
    * the agent's `tools` filter and the server's allowlist. Only what you import ships. Default: none.
    */
-  ui?: ChatCatalog;
+  ui?: ChatCatalogInput;
   /**
    * Dictation: a microphone button in the composer that puts the person's speech in the message box, at the caret,
    * for them to read and send. `createLocalTranscriber`, `createBrowserTranscriber` or `createCloudTranscriber` from
@@ -91,7 +80,7 @@ export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization 
    * `@webmcp-agents/voice` (the chat's own agent between the two), a hosted realtime engine, or your own
    * `VoiceEngine`. Both sides' words are the conversation's messages. The microphone is asked for only in the press;
    * starting it stops dictation and read-aloud, which wait until it ends. Create it once, outside the component.
-   * Default: none, no button.
+   * Not offered while the adapter cannot answer at all (unavailable). Default: none, no button.
    */
   voice?: VoiceEngine;
   /**
@@ -131,494 +120,217 @@ export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization 
   storageKey?: string | false;
 }
 
-/**
- * The panel's open state, kept in sessionStorage under `key`. Read after the first render (the server's HTML and the
- * first render match) but before the first paint (a layout effect), so a panel saved closed never flashes open or
- * docks the page; written only when it is changed, never by an effect (StrictMode runs effects twice in
- * development, and an effect would save the not-yet-restored state over the saved one).
- */
-function useOpen(defaultOpen: boolean, key: string | false): [boolean, (open: boolean) => void] {
-  const [open, setOpen] = useState(defaultOpen);
-  useLayoutEffect(() => {
-    if (!key) return;
-    try {
-      const saved = sessionStorage.getItem(key);
-      if (saved !== null) setOpen(saved === "1");
-    } catch {
-      // storage blocked: the chat starts as `defaultOpen`
-    }
-  }, [key]);
-  const change = useCallback(
-    (next: boolean) => {
-      setOpen(next);
-      if (!key) return;
-      try {
-        sessionStorage.setItem(key, next ? "1" : "0");
-      } catch {
-        // storage blocked or full: only the open state is lost
-      }
-    },
-    [key],
-  );
-  return [open, change];
-}
-
-/** The page's language and direction (`<html lang>`, `<html dir>`), read in the browser. */
-function pageLanguage(): { lang?: string; dir?: "ltr" | "rtl" } {
-  if (typeof document === "undefined") return {};
-  const html = document.documentElement;
-  const dir = html.getAttribute("dir")?.toLowerCase();
-  return { lang: html.lang || undefined, dir: dir === "rtl" || dir === "ltr" ? dir : undefined };
-}
-
-/** The body-level host the chat renders into (so it sits above the page, outside its layout). */
-function useHost(): HTMLElement | null {
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    const el = document.createElement("div");
-    el.setAttribute(UI_HOST_ATTR, "chat");
-    document.body.append(el);
-    setHost(el);
-    return () => el.remove();
-  }, []);
-  return host;
-}
-
-/** CSS properties whose numbers take no unit (React's list, cut to what a chat root plausibly sets). */
-const UNITLESS = new Set(["opacity", "zIndex", "flex", "flexGrow", "flexShrink", "order", "fontWeight", "lineHeight", "zoom"]);
-
-/** What the host carries: classes, hooks, direction, scheme and the theme's variables. */
-interface HostAttributes {
-  className: string;
-  position: string;
-  layout: string;
-  dir: "ltr" | "rtl";
-  lang: string;
-  colorScheme: ChatCustomization["colorScheme"];
-  themeId?: string;
-  vars: Record<string, string>;
-  style?: CSSProperties;
-}
-
-/**
- * Keep the host's attributes in sync, before paint (a layout effect), so the first frame already has the theme. Only
- * what this chat set is removed again: an app's own attributes on the host are left alone.
- */
-function useHostAttributes(host: HTMLElement | null, attrs: HostAttributes): void {
-  const applied = useRef<string[]>([]);
-  const forced = useRef(false);
-  const { className, position, layout, dir, lang, colorScheme, themeId, vars, style } = attrs;
-  useLayoutEffect(() => {
-    if (!host) return;
-    host.className = className;
-    if (!host.className) host.removeAttribute("class");
-    host.setAttribute("data-wa-part", "root");
-    host.dataset.position = position;
-    host.dataset.layout = layout;
-    host.dir = dir;
-    host.lang = lang;
-    // "auto" leaves `data-theme` to the page (0.4.0); only a value this chat set is taken back
-    if (colorScheme === "light" || colorScheme === "dark") {
-      host.dataset.theme = colorScheme;
-      forced.current = true;
-    } else if (forced.current) {
-      delete host.dataset.theme;
-      forced.current = false;
-    }
-    if (themeId) host.dataset.waTheme = themeId;
-    else delete host.dataset.waTheme;
-    // inline: the theme's variables, then the page's `styles.root`
-    for (const name of applied.current) host.style.removeProperty(name);
-    const set: string[] = [];
-    for (const [name, value] of Object.entries(vars)) {
-      host.style.setProperty(name, value);
-      set.push(name);
-    }
-    for (const [key, value] of Object.entries(style ?? {})) {
-      if (value === undefined || value === null) continue;
-      const name = key.startsWith("--") ? key : key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-      host.style.setProperty(name, typeof value === "number" && !UNITLESS.has(key) && !key.startsWith("--") ? `${value}px` : String(value));
-      set.push(name);
-    }
-    applied.current = set;
-  }, [host, className, position, layout, dir, lang, colorScheme, themeId, vars, style]);
-}
-
 /** The chat launcher and panel. Render it inside `<WebAgentsProvider>` so the agent sees the tools the page has on. */
-export function AgentChat({
-  adapter,
-  adapters,
-  agent,
-  title: titleProp,
-  defaultOpen = false,
-  position = "bottom-right",
-  layout = "docked",
-  suggestions,
-  className,
-  storageKey,
-  getSnapshot,
-  applySnapshot,
-  theme,
-  colorScheme,
-  messages,
-  locale: localeProp,
-  dir: dirProp,
-  classNames,
-  styles,
-  components,
-  unstyled = false,
-  ui,
-  transcriber,
-  speaker,
-  voice,
-  voiceLanguage,
-  textSelection,
-}: AgentChatProps) {
-  // ---------- 1. language and direction: the props, else the page's ----------
-  const [page, setPage] = useState<{ lang?: string; dir?: "ltr" | "rtl" }>({});
-  useLayoutEffect(() => setPage(pageLanguage()), []);
-  const locale = safeLocale(localeProp ?? page.lang);
-  const dir = dirProp ?? (localeProp ? directionOf(locale) : (page.dir ?? (page.lang ? directionOf(locale) : "ltr")));
-
-  // one state source, shared with custom UIs: the adapter choice, the session, the adapter's status and models
-  const chat = useAgentChat({ adapter, adapters, agent, storageKey, getSnapshot, applySnapshot, messages, locale, ui });
-  const { adapters: all, adapter: current, selectAdapter: choose, session, t } = chat;
-  const title = titleProp ?? t("title");
-
-  // ---------- 2. the context every part reads ----------
-  // the catalog call behind a tool part (`ui`): one stable function reading the session's latest
-  const uiCallRef = useRef(session.uiCall);
-  uiCallRef.current = session.uiCall;
-  const uiCall = useCallback<NonNullable<ChatContextValue["uiCall"]>>((p) => uiCallRef.current(p), []);
-  const ctx = useMemo<ChatContextValue>(
-    () => ({
-      t,
-      messages: t.messages,
-      locale: t.locale,
-      dir,
-      classNames: classNames ?? {},
-      styles: styles ?? {},
-      components: components ?? {},
-      unstyled,
-      uiCall: ui?.length ? uiCall : undefined,
-    }),
-    [t, dir, classNames, styles, components, unstyled, ui, uiCall],
+export function AgentChat(props: AgentChatProps) {
+  const shell = useChatShell(props satisfies UseChatShellOptions);
+  if (!shell.host) return null;
+  return createPortal(
+    <ChatProvider value={shell.ctx}>
+      <I18nProvider locale={shell.ctx.locale}>
+        <ChatPortal container={shell.ctx.unstyled ? shell.host : shell.overlays}>
+          <AgentChatView {...shell} />
+        </ChatPortal>
+      </I18nProvider>
+    </ChatProvider>,
+    shell.host,
   );
+}
+
+/** An icon-only button in the header, with its name as a tooltip (UX review S4). */
+function HeaderButton({
+  part,
+  label,
+  icon,
+  onPress,
+}: {
+  part: ReturnType<typeof partAttrs>;
+  label: string;
+  icon: "reset" | "close";
+  onPress(): void;
+}) {
+  return (
+    <TooltipTrigger>
+      <Button
+        {...part}
+        variant="ghost"
+        size="icon"
+        className={cn("wa:rounded-control wa:pointer-coarse:size-target-coarse", part.className)}
+        aria-label={label}
+        onPress={onPress}
+      >
+        <Icon name={icon} />
+      </Button>
+      <Tooltip>{label}</Tooltip>
+    </TooltipTrigger>
+  );
+}
+
+/** The shell's markup: the panel (header, switcher, picker, conversation or empty state, error, composer) and the launcher. */
+function AgentChatView(shell: ChatShellState) {
+  const { ctx, chat, title, titleId, panelId, open, streaming, layout, dock, side, unavailable, download } = shell;
+  const { t, unstyled } = ctx;
+  const session = chat.session;
   const part = (name: Parameters<typeof partAttrs>[1], builtIn?: string, style?: CSSProperties) => partAttrs(ctx, name, builtIn, style);
-
-  // ---------- 3. the host: classes, hooks, theme ----------
-  const host = useHost();
-  const themeKey = useId().replace(/[^\w-]/g, "");
-  const schemed = !unstyled && theme ? isSchemedTheme(theme) : false;
-  const themeCss = useMemo(
-    () =>
-      schemed && theme ? schemedThemeCss(theme as { light?: ChatTheme; dark?: ChatTheme }, `.wa-chat[data-wa-theme="${themeKey}"]`) : "",
-    [schemed, theme, themeKey],
-  );
-  const vars = useMemo(() => (!unstyled && theme && !schemed ? themeToCssVars(theme as ChatTheme) : {}), [unstyled, theme, schemed]);
-  // the physical side the dock takes: `position` read in the chat's own direction
-  const side = (position === "bottom-left") === (dir === "rtl") ? "right" : "left";
-  useHostAttributes(host, {
-    className: [unstyled ? undefined : "wa-chat", className, classNames?.root].filter(Boolean).join(" "),
-    position,
-    layout,
-    dir,
-    lang: t.locale,
-    colorScheme,
-    themeId: themeCss ? themeKey : undefined,
-    vars,
-    style: styles?.root,
-  });
-
-  const [open, setOpen] = useOpen(defaultOpen, storageKey === false ? false : `${storageKey ?? "web-agents:chat"}:open`);
-  const dock = useDock(open && layout === "docked", side, host);
-  useSheetInset(open, host);
-  const panelId = useId();
-  const titleId = useId();
-  const launcherRef = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [draft, setDraft] = useState("");
-  // dictation into the draft; closing the panel stops it. A second voice control (read-aloud's speaker button on a
-  // message) hooks in beside this one: its own hook from ../voice, rendered from MessageList, not the composer.
-  const auto = voiceLanguage === AUTO_LANGUAGE;
-  const spokenLanguage = auto ? t.locale : (voiceLanguage ?? t.locale);
-  const dictationLanguage = auto && transcriber?.languages === "any" ? AUTO_LANGUAGE : spokenLanguage;
-  const dictation = useDictation({ transcriber, language: dictationLanguage, value: draft, setValue: setDraft, inputRef, open });
-  const transcriberName = selectedModel(transcriber)?.label ?? transcriber?.label;
-  // read-aloud on finished replies: stopped by sending, a new conversation and closing (R-TTS-2)
-  const readAloud = useReadAloud({ speaker, language: spokenLanguage, open });
-  // voice mode: one microphone and one speaker at a time. Starting it stops dictation (the words so far stay in the box)
-  // and read-aloud, in the same press; while it runs neither is offered (their buttons are not rendered), so neither
-  // can start until it ends. Escape, closing the chat and unmounting end it (the hook).
-  const voiceMode = useVoiceMode({ engine: voice, session, language: spokenLanguage, translate: t, open });
-  const voiceOn = voiceMode.state !== "idle";
-  const voiceControls: VoiceModeControls = {
-    ...voiceMode,
-    toggle: () => {
-      if (!voiceOn) {
-        if (dictation.state !== "idle") dictation.stop();
-        readAloud.stop();
-      }
-      voiceMode.toggle();
-    },
-  };
-  // text selection: quotes ride on the next send, whether its words were typed or dictated. Off while voice mode runs:
-  // a spoken turn carries no chips, and the button must never sit over (or take focus from) the voice control
-  const quoting = useTextSelection({ textSelection, open: open && !voiceOn, inputRef, t });
-  const [restoredNote, setRestoredNote] = useState(false);
-  const restoredTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const restoring = useRef(false);
-
-  // Opening puts the cursor in the composer, unless page text is selected: focusing the box would drop that selection
-  // before the quote button can offer it (R-SEL-1); the button's press moves the focus instead.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: on opening only
-  useEffect(() => {
-    if (open && !quoting.selectionPending()) inputRef.current?.focus();
-  }, [open]);
-
-  useEffect(
-    () => () => {
-      if (restoredTimer.current) clearTimeout(restoredTimer.current);
-    },
-    [],
-  );
-
-  function clearRestoredNote() {
-    if (restoredTimer.current) clearTimeout(restoredTimer.current);
-    restoredTimer.current = null;
-    setRestoredNote(false);
-  }
-
-  function showRestoredNote() {
-    clearRestoredNote();
-    setRestoredNote(true);
-    restoredTimer.current = setTimeout(() => {
-      restoredTimer.current = null;
-      setRestoredNote(false);
-    }, 4000);
-  }
-
-  async function restore(messageId: string) {
-    restoring.current = true;
-    let result: Awaited<ReturnType<typeof session.restore>>;
-    try {
-      result = await session.restore(messageId);
-    } finally {
-      restoring.current = false;
-    }
-    if (!result) return;
-    // keep a half-written message: the restored text goes first, the draft after it
-    setDraft((current) => (current.trim() ? `${result.restoredText}\n\n${current}` : result.restoredText));
-    showRestoredNote();
-    inputRef.current?.focus();
-  }
-
-  /** `false` while a restore is under way: the session won't send, so the composer keeps the text (merged after). */
-  function send(text: string): boolean {
-    if (restoring.current) return false;
-    clearRestoredNote();
-    readAloud.stop();
-    session.send(text, quoting.inputs.length ? { quotes: quoting.inputs } : undefined);
-    quoting.clear();
-    return true;
-  }
-
-  function reset() {
-    clearRestoredNote();
-    readAloud.stop();
-    quoting.clear();
-    session.reset();
-  }
-
-  function close() {
-    // commit first: the launcher is hidden while the panel is open, and a hidden button can't take focus
-    flushSync(() => setOpen(false));
-    launcherRef.current?.focus();
-  }
-
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      close();
-    }
-  }
-
-  // ---------- 4. the adapter's state, worded ----------
-  const status = session.adapterStatus;
-  const percent = (progress: number) => ({ percent: Math.round(progress * 100), formatted: t.format.percent(progress) });
-  const unavailable =
-    status.state === "ready"
-      ? null
-      : status.state === "unavailable"
-        ? unavailableReason(status, t)
-        : status.state === "error"
-          ? status.error || t("errors.unknown")
-          : status.state === "loading"
-            ? status.progress === undefined
-              ? t("status.connecting")
-              : t("download.loading", percent(status.progress))
-            : status.state === "downloading"
-              ? t("download.downloading", percent(status.progress))
-              : t("status.needsDownload");
-
-  // ---------- model download (opt-in, cancellable) ----------
-  const download = useRef<AbortController | null>(null);
-  const size = useRef<number | undefined>(undefined);
-  if (status.state === "needs-download") size.current = status.bytes;
-  const startDownload = (): void => {
-    download.current?.abort();
-    const ctrl = new AbortController();
-    download.current = ctrl;
-    chat.prepare?.(ctrl.signal).catch(() => {}); // failures show as the adapter's "error" status
-  };
-  const other = all.find((a) => a.id !== current.id);
-  // ---------- model picker (adapters that offer several models) ----------
-  const models = chat.models;
-  const streaming = session.status === "streaming";
-  const busy = streaming || status.state === "downloading" || (status.state === "loading" && status.progress !== undefined);
-  const picker =
-    models.length > 1 ? (
-      <ModelPicker models={models} disabled={busy} onSelect={(id) => void chat.selectModel?.(id).catch(() => {})} />
-    ) : null;
-  // a cached model loading from disk (`loading` with progress) shows the same card, worded as a load
-  const downloadCard =
-    current.prepare &&
-    (status.state === "needs-download" ||
-      status.state === "downloading" ||
-      status.state === "error" ||
-      (status.state === "loading" && status.progress !== undefined)) ? (
-      <DownloadCard
-        status={status}
-        bytes={size.current}
-        onDownload={startDownload}
-        onCancel={() => download.current?.abort()}
-        onUseOther={other ? () => choose(other.id) : undefined}
-        otherLabel={other ? adapterLabel(other, t) : undefined}
-      />
-    ) : null;
-
-  const last = session.messages.at(-1);
-  // a call under way, or waiting for the person (on the page, or in a catalog component): not "thinking"
-  const busyTool = last?.parts.some(
-    (p) => p.type === "tool" && (p.state === "running" || p.state === "awaiting-confirmation" || p.state === "awaiting-answer"),
-  );
-  const thinking = streaming && !busyTool && !(last?.role === "assistant" && last.parts.at(-1)?.type === "text");
-  const chips = suggestions === false ? [] : (suggestions ?? chat.suggestions);
-  // a tool parked on the page for the person's click: said once for screen readers (the card changes in place), with
-  // Confirm and Decline offered here too when core's confirm gate is the one waiting
-  const parked = last?.parts.find((p) => p.type === "tool" && p.state === "awaiting-confirmation");
-  const announcement =
-    parked?.type === "tool" ? t(parked.confirm ? "live.waitingToConfirm" : "live.waitingForYou", { tool: parked.name }) : "";
-  const errorCode = session.status === "error" && session.error ? chatErrorCode(session.error.code) : undefined;
-  // the server's own words (development only): not catalog text, shown as is under the translated sentence
-  const errorDetail = errorCode ? session.error?.detail : undefined;
-
-  if (!host) return null;
-
-  // ---------- 5. the parts, each replaceable ----------
   const C = ctx.components;
+
+  // ---------- the parts, each replaceable ----------
+  const headerPart = part("header", "wa-chat__header");
+  const announcer = part("announcer", "wa-chat__sr", unstyled ? SR_ONLY : undefined);
+  const titlePart = part("title");
   const header = C.Header ? (
     <C.Header
       {...slotProps(ctx, "header", "wa-chat__header")}
       title={title}
       titleId={titleId}
-      close={close}
-      reset={reset}
+      close={shell.close}
+      reset={shell.reset}
       canReset={session.messages.length > 0}
     />
   ) : (
-    <header {...part("header", "wa-chat__header")}>
-      <h2 {...part("title")} id={titleId}>
+    <header
+      {...headerPart}
+      className={cn("wa:flex wa:items-center wa:gap-sm wa:border-b wa:border-border wa:py-lg wa:ps-pad wa:pe-lg", headerPart.className)}
+    >
+      <h2 {...titlePart} id={titleId} className={cn("wa:m-0 wa:me-auto wa:text-title wa:font-semibold", titlePart.className)}>
         {title}
       </h2>
       {session.messages.length > 0 && (
-        <button
-          type="button"
-          {...part("newChat", "wa-chat__icon")}
-          onClick={reset}
-          aria-label={t("header.newChat")}
-          title={t("header.newChat")}
-        >
-          <Icon name="reset" />
-        </button>
+        <HeaderButton part={part("newChat", "wa-chat__icon")} label={t("header.newChat")} icon="reset" onPress={shell.reset} />
       )}
-      <button type="button" {...part("close", "wa-chat__icon")} onClick={close} aria-label={t("header.close")}>
-        <Icon name="close" />
-      </button>
+      <HeaderButton part={part("close", "wa-chat__icon")} label={t("header.close")} icon="close" onPress={shell.close} />
     </header>
   );
 
+  const downloadCard = download ? (
+    <DownloadCard
+      status={download.status}
+      bytes={download.bytes}
+      onDownload={download.start}
+      onCancel={download.cancel}
+      onUseOther={download.useOther}
+      otherLabel={download.otherLabel}
+    />
+  ) : null;
+
   const emptyChildren: ReactNode = (
     <>
-      {chips.length > 0 && !unavailable && <Suggestions items={chips} onPick={send} />}
+      {shell.suggestions.length > 0 && !unavailable && <Suggestions items={shell.suggestions} onPick={shell.send} />}
       {downloadCard}
     </>
   );
   const emptyTitle = t("empty.title");
+  const emptyPart = part("empty", "wa-chat__empty");
+  const emptyTitlePart = part("emptyTitle", "wa-chat__empty-title");
   const empty = C.Empty ? (
     <C.Empty {...slotProps(ctx, "empty", "wa-chat__empty", emptyChildren)} />
   ) : (
-    <div {...part("empty", "wa-chat__empty")}>
-      {emptyTitle && <h3 {...part("emptyTitle", "wa-chat__empty-title")}>{emptyTitle}</h3>}
+    <div
+      {...emptyPart}
+      className={cn(
+        "wa:flex wa:flex-1 wa:flex-col wa:justify-end wa:gap-xxl wa:overflow-y-auto wa:p-pad wa:text-muted-foreground",
+        emptyPart.className,
+      )}
+    >
+      {emptyTitle && (
+        <h3 {...emptyTitlePart} className={cn("wa:m-0 wa:text-title wa:font-semibold wa:text-foreground", emptyTitlePart.className)}>
+          {emptyTitle}
+        </h3>
+      )}
       <p {...part("emptyHint")}>{t("empty.hint")}</p>
       {emptyChildren}
     </div>
   );
 
-  const retry = errorCode && errorCode !== "chat_disabled" ? session.retry : undefined;
-  const error = !errorCode ? null : C.Error ? (
-    <C.Error {...slotProps(ctx, "error", "wa-chat__error")} code={errorCode} retry={retry} detail={errorDetail} />
+  const errorPart = part("error", "wa-chat__error");
+  const detailPart = part("errorDetail", "wa-chat__error-detail");
+  const retryPart = part("retry", "wa-chat__link");
+  const error = !shell.errorCode ? null : C.Error ? (
+    <C.Error {...slotProps(ctx, "error", "wa-chat__error")} code={shell.errorCode} retry={shell.retry} detail={shell.errorDetail} />
   ) : (
-    <div {...part("error", "wa-chat__error")} role="alert" data-state={errorCode}>
-      <p {...part("errorText")}>{t(`errors.${errorCode}`)}</p>
-      {errorDetail && <p {...part("errorDetail", "wa-chat__error-detail")}>{errorDetail}</p>}
-      {retry && (
-        <button type="button" {...part("retry", "wa-chat__link")} onClick={retry}>
+    <div
+      {...errorPart}
+      className={cn(
+        "wa:mx-pad wa:mb-md wa:flex wa:flex-wrap wa:items-center wa:justify-between wa:gap-md wa:rounded-card wa:bg-error-background wa:px-lg wa:py-md wa:text-small wa:text-destructive",
+        errorPart.className,
+      )}
+      role="alert"
+      data-state={shell.errorCode}
+    >
+      <p {...part("errorText")}>{t(`errors.${shell.errorCode}`)}</p>
+      {shell.errorDetail && (
+        // the server's development detail: its own line under the text and the button, copyable
+        <p
+          {...detailPart}
+          className={cn(
+            "wa:order-1 wa:m-0 wa:basis-full wa:text-xs wa:whitespace-pre-wrap wa:wrap-anywhere wa:select-text",
+            detailPart.className,
+          )}
+        >
+          {shell.errorDetail}
+        </p>
+      )}
+      {shell.retry && (
+        <Button {...retryPart} variant="outline" size="sm" className={retryPart.className} onPress={shell.retry}>
           {t("retry")}
-        </button>
+        </Button>
       )}
     </div>
   );
 
-  const toggle = () => (open ? close() : setOpen(true));
-  const launcherLabel = t(open ? "launcher.close" : "launcher.open", { title });
+  const launcherPart = part("launcher", "wa-chat__launcher");
   const launcher = C.Launcher ? (
-    <C.Launcher {...slotProps(ctx, "launcher", "wa-chat__launcher")} open={open} toggle={toggle} busy={streaming} />
+    <C.Launcher {...slotProps(ctx, "launcher", "wa-chat__launcher")} open={open} toggle={shell.toggle} busy={streaming} />
   ) : (
-    <button
-      ref={launcherRef}
-      type="button"
-      {...part("launcher", "wa-chat__launcher")}
-      aria-expanded={open}
-      aria-controls={panelId}
-      aria-label={launcherLabel}
-      onClick={toggle}
-      data-open={open}
-      data-busy={streaming || undefined}
-    >
-      <Icon name={open ? "close" : "chat"} />
-    </button>
+    <TooltipTrigger>
+      <Button
+        ref={shell.launcherRef}
+        {...launcherPart}
+        // the look is styles/layout.css's launcher rule (position, size, pulse); `unstyled` keeps it a bare button
+        variant="default"
+        size="icon-lg"
+        className={cn("wa:size-launcher wa:rounded-launcher wa:shadow-launcher", launcherPart.className)}
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={shell.launcherLabel}
+        onPress={shell.toggle}
+        data-open={open}
+        data-busy={streaming || undefined}
+      >
+        <Icon name={open ? "close" : "chat"} />
+      </Button>
+      <Tooltip placement="start">{shell.launcherLabel}</Tooltip>
+    </TooltipTrigger>
   );
 
-  return createPortal(
-    <ChatProvider value={ctx}>
-      {themeCss && <style data-wa-part="root">{themeCss}</style>}
-      <div
+  const restoredPart = part("restored", "wa-chat__restored");
+  const overlaysPart = part("overlays");
+  const Panel = shell.panelRole === "complementary" ? "aside" : "div";
+  const models = chat.models;
+  const readAloudOn = shell.readAloud.available && !shell.voiceOn;
+
+  return (
+    <>
+      {shell.themeCss && <style data-wa-part="root">{shell.themeCss}</style>}
+      <Panel
         id={panelId}
         {...part("panel", "wa-chat__panel", layout === "docked" ? ({ "--wa-chat-width": `${dock.width}px` } as CSSProperties) : undefined)}
-        role="dialog"
-        aria-modal="false"
+        {...(shell.panelRole === "dialog" ? { role: "dialog", "aria-modal": "false" as const } : {})}
         aria-labelledby={titleId}
         data-state={open ? "open" : "closed"}
         data-open={open}
         data-busy={streaming || undefined}
         hidden={!open}
-        onKeyDown={onKeyDown}
+        onKeyDown={shell.onPanelKeyDown}
       >
-        {dock.active && <ResizeHandle side={side} width={dock.width} onResize={dock.setWidth} />}
         {header}
-        {all.length > 1 && <AdapterSwitcher adapters={all} value={current.id} disabled={streaming} onChange={choose} />}
-        {picker}
+        {/* after the header in Tab order (it is drawn on the panel's edge either way; UX review S15) */}
+        {dock.active && <ResizeHandle side={side} width={dock.width} onResize={dock.setWidth} />}
+        {chat.adapters.length > 1 && (
+          <AdapterSwitcher adapters={chat.adapters} value={chat.adapter.id} disabled={streaming} onChange={chat.selectAdapter} />
+        )}
+        {models.length > 1 && (
+          <ModelPicker models={models} disabled={shell.busy} onSelect={(id) => void chat.selectModel?.(id).catch(() => {})} />
+        )}
 
         {session.messages.length === 0 ? (
           empty
@@ -626,79 +338,87 @@ export function AgentChat({
           <>
             <MessageList
               messages={session.messages}
-              thinking={thinking}
+              thinking={shell.thinking}
               busy={streaming}
-              onRestore={(id) => void restore(id)}
-              readAloud={readAloud.available && !voiceOn ? { controls: readAloud, language: spokenLanguage } : undefined}
+              onRestore={shell.restore}
+              stoppedId={shell.stoppedId}
+              readAloud={readAloudOn ? { controls: shell.readAloud, language: shell.spokenLanguage } : undefined}
             />
             {downloadCard}
-            {readAloud.available && !voiceOn && <ReadAloudDownload read={readAloud} />}
+            {readAloudOn && <ReadAloudDownload read={shell.readAloud} />}
           </>
         )}
 
         {error}
 
-        {restoredNote && (
-          <p {...part("restored", "wa-chat__restored")} role="status">
+        {shell.restoredNote && (
+          <p
+            {...restoredPart}
+            className={cn(
+              "wa:mx-pad wa:mb-md wa:rounded-control wa:border wa:border-border wa:bg-muted wa:px-lg wa:py-md wa:text-xs wa:text-muted-foreground",
+              restoredPart.className,
+            )}
+            role="status"
+          >
             {t("restore.done")}
           </p>
         )}
 
-        <p {...part("announcer", "wa-chat__sr", unstyled ? SR_ONLY : undefined)} aria-live="polite">
-          {announcement}
+        {/* the one announcer: a parked call, the finished reply, read-aloud's state */}
+        <p {...announcer} className={cn(SR_ONLY_CLASS, announcer.className)} aria-live="polite">
+          {shell.announcement}
         </p>
-        {readAloud.available && (
-          // "Reading aloud…" / "Stopped reading.", said once each (R-TTS-10)
-          <p {...part("announcer", "wa-chat__sr", unstyled ? SR_ONLY : undefined)} role="status">
-            {readAloud.announcement ? t(readAloud.announcement.kind === "started" ? "voice.read.started" : "voice.read.stopped") : ""}
-          </p>
-        )}
 
         <Composer
-          inputRef={inputRef}
+          inputRef={shell.inputRef}
           streaming={streaming}
           awaitingAnswer={session.awaitingAnswer}
           unavailable={unavailable}
-          value={draft}
-          onChange={setDraft}
-          onSend={send}
-          onStop={session.stop}
+          value={shell.draft}
+          onChange={shell.setDraft}
+          onSend={shell.send}
+          onStop={shell.stop}
           quotes={
-            quoting.enabled ? (
-              <QuoteChips quotes={quoting.quotes} remove={quoting.remove} notice={quoting.notice} announcement={quoting.announcement} />
+            shell.quoting.enabled ? (
+              <QuoteChips
+                quotes={shell.quoting.quotes}
+                remove={shell.quoting.remove}
+                notice={shell.quoting.notice}
+                announcement={shell.quoting.announcement}
+              />
             ) : undefined
           }
-          onQuoteKeyDown={quoting.enabled ? quoting.onComposerKeyDown : undefined}
+          onQuoteKeyDown={shell.quoting.enabled ? shell.quoting.onComposerKeyDown : undefined}
           mic={
-            dictation.available && !voiceOn ? <MicButton dictation={dictation} language={spokenLanguage} name={transcriberName} /> : null
+            shell.dictation.available && !shell.voiceOn ? (
+              <MicButton dictation={shell.dictation} language={shell.spokenLanguage} name={shell.transcriberName} />
+            ) : null
           }
-          voice={voiceMode.available ? <VoiceControl voice={voiceControls} /> : null}
-          voiceActive={voiceOn}
+          voice={shell.voiceOffered ? <VoiceControl voice={shell.voice} /> : null}
+          voiceActive={shell.voiceOn}
           download={
-            dictation.available || voiceMode.available ? (
+            shell.dictation.available || shell.voiceOffered ? (
               <>
-                {dictation.available && !voiceOn && <DictationDownload dictation={dictation} name={transcriberName} />}
-                {voiceMode.available && <VoiceModeDownload voice={voiceControls} />}
+                {shell.dictation.available && !shell.voiceOn && (
+                  <DictationDownload dictation={shell.dictation} name={shell.transcriberName} />
+                )}
+                {shell.voiceOffered && <VoiceModeDownload voice={shell.voice} />}
               </>
             ) : null
           }
         />
-      </div>
+      </Panel>
 
       {launcher}
-      {quoting.enabled && (
-        <QuoteButton
-          offer={quoting.offer}
-          quote={quoting.quote}
-          avoid={() => {
-            const panel = document.getElementById(panelId);
-            const boxes = [launcherRef.current?.getBoundingClientRect()];
-            if (panel && !panel.hidden) boxes.push(panel.getBoundingClientRect());
-            return boxes.filter((r): r is DOMRect => !!r && r.width > 0 && r.height > 0);
-          }}
+      {shell.quoting.enabled && <QuoteButton offer={shell.quoting.offer} quote={shell.quoting.quote} avoid={shell.quoteAvoid} />}
+      {/* last, so overlays paint above the panel; pointer events pass through the empty layer to the page */}
+      {!ctx.unstyled && (
+        <div
+          ref={shell.setOverlays}
+          {...overlaysPart}
+          className={cn("wa:pointer-events-none wa:fixed wa:inset-0 wa:*:pointer-events-auto", overlaysPart.className)}
         />
       )}
-    </ChatProvider>,
-    host,
+    </>
   );
 }

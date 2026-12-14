@@ -58,6 +58,25 @@ theme switch writes `data-theme` on `<html>` needs nothing). `colorScheme` force
 
 `"light"` and `"dark"` always win, over the system and over an ancestor. `"auto"` is the default.
 
+### Hover, pressed, disabled: state tokens
+
+Every state of a control has its own color, so a brand theme can set exactly what hover and pressed look like instead
+of an opacity: `color.primaryHover`, `primaryPressed` and `primarySelected` for filled buttons such as Send, the same
+three for `neutral`, `subtle` (ghost icon buttons), `outline` and `danger`, the `disabled*` colors, the field borders
+(`inputLineHover`, `inputLineFocus`, `inputLineError`), and a focused field's underline (`inputUnderline` with
+`size.inputUnderline`, 0 by default). Their defaults are mixes of the base colors, so setting only `color.accent`
+already gives a matching hover. `extendChatTheme` changes a few keys of a theme without copying the rest, in both schemes
+or in one:
+
+<include meta='title="theme.ts"'>/_examples/chat/state-tokens.ts</include>
+
+### Forced schemes, high contrast
+
+`colorScheme="light"` under a dark page is light all the way through: the theme's `light` values, and `color-scheme:
+light`, so the chat's scrollbars and form controls are light too. Under Windows High Contrast (`forced-colors: active`)
+the chat draws with the system colors and keeps its focus rings and disabled states visible; with `prefers-contrast:
+more` its lines and secondary text take the text color. Neither needs anything from you.
+
 ### A page without React
 
 `themeToCssVars` turns a theme into the variables, for a server render that should not flash or a page that mounts
@@ -68,9 +87,19 @@ the chat some other way:
 ## Level 3: replace a part
 
 `components` takes your own component for any of the replaceable parts: `Launcher`, `Header`, `Message`, `Text`,
-`ToolCard`, `Reasoning`, `Suggestions`, `Composer`, `DownloadCard`, `ModelPicker`, `Empty`, `Error`, `Icon` and
-`Restore`. Each receives `partProps` (spread them on your root element to keep the part's attribute, classes and
+`ToolCard`, `ToolResult`, `Reasoning`, `Suggestions`, `Composer`, `DownloadCard`, `ModelPicker`, `Empty`, `Error`,
+`Icon` and `Restore`. Each receives `partProps` (spread them on your root element to keep the part's attribute, classes and
 styles), the merged `messages`, the translate function `t`, and the part's own data.
+
+Thoughts and tool calls are rows of one trace. Replace the smallest piece you need:
+
+- `Reasoning` replaces the thoughts row. It gets `text`, `streaming` (still thinking) and `durationMs` (how long it
+  thought, once done; absent in a restored conversation). The built-in row is closed by default and titled "Thinking",
+  then "Thought for 5 seconds".
+- `ToolResult` replaces only a call's result inside its row: `text` (redacted, without its `Error [code]:` prefix),
+  `failed`, and `long` (the built-in block would clamp it). The row, its title, its question and Confirm / Decline stay.
+- `ToolCard` replaces the whole row. Spread `confirmProps` / `declineProps` on two native buttons of yours while the
+  call waits: the person's click on them confirms or declines.
 
 <include meta='title="chat.tsx"'>/_examples/chat/tool-card.tsx</include>
 
@@ -83,6 +112,19 @@ Every prop is on [`ChatComponents`](/reference/chat/chat-components).
 classes. Do not import `@webmcp-agents/chat/chat.css` then.
 
 <include meta='title="chat.tsx"'>/_examples/chat/unstyled.tsx</include>
+
+## Write your own theme
+
+A preset is nothing more than a theme: an object with `light` and `dark`, each holding the same groups (`color` and
+its states, `radius`, `space`, `size`, `shadow`, `motion`, `font`). A theme of your own built from the same keys is
+applied exactly the same way. Wrap it in `defineChatTheme` for autocomplete, and build variants with `extendChatTheme`,
+which keeps every key the override leaves out:
+
+<include meta='title="theme.ts"'>/_examples/chat/own-theme.ts</include>
+
+Set a key in both schemes when it should not change between them: a key only `light` sets falls back to the chat's
+default in dark. To start from a design system instead of from scratch, extend a preset: [The DGA
+theme](/more/chat-theme-dga) is the first.
 
 ## Every token
 

@@ -8,7 +8,7 @@ import { defineWebTool, registerWebTool, waitingForUser } from "@webmcp-agents/c
 import { afterAll, beforeAll, describe, expect } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { defineWebAgent } from "../src/agent";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { CHAT_ERROR_CODES } from "../src/customize/errors";
 import { CHAT_PARTS } from "../src/customize/parts";
 import type { AdapterStatus, AgentAdapter, AgentRunRequest, AgentStreamPart, ModelChoice } from "../src/types";
@@ -57,11 +57,20 @@ function controlled() {
   };
 }
 
-const other: AgentAdapter = { id: "other", label: "Other", labelParts: { kind: "cloud", model: "Claude" }, async *run() {} };
+/** A second adapter, off: the switcher says why under the group (`adapterReasons`). */
+const other: AgentAdapter = {
+  id: "other",
+  label: "Other",
+  labelParts: { kind: "cloud", model: "Claude" },
+  status: () => ({ state: "unavailable", reason: "Not offered here" }),
+  subscribe: () => () => {},
+  async *run() {},
+};
 
 /** Text that is not the chat's: what the person typed, what the model and the tools answered, adapter data. */
 const ALLOW = [
   "Add two mugs",
+  "Checking the cart first.",
   /Try [\w_]+/g,
   "Qwen Tiny",
   "Gemma Small",
@@ -73,6 +82,10 @@ const ALLOW = [
   "Click Pay now.",
   "Add to cart",
   "qty: 2",
+  // a tool row's arguments, as indented JSON (design D15)
+  '"qty": 2',
+  // a failed call's error (the tool's words)
+  "Out of stock",
   "Added 2 mugs.",
   "Find order 1014",
   "Order 1014 is on its way.",
@@ -87,6 +100,8 @@ const ALLOW = [
   "Paid.",
   // a skill load the server answered: its stub (the server's words)
   'Loaded the skill "returns-policy".',
+  // React Aria's visually hidden close button around an open popover (the model list), worded by React Aria
+  "Dismiss",
 ];
 
 describe("no hard-coded text, in any state", () => {
@@ -122,7 +137,21 @@ describe("no hard-coded text, in any state", () => {
       } catch (err) {
         throw new Error(`in state "${state}": ${(err as Error).message}`);
       }
-      const bare = [host, ...host.querySelectorAll("*")].filter((el) => !el.hasAttribute("data-wa-part") && !el.closest("svg"));
+      // a primitive's own elements (`data-slot`: a trace line, a code block's header) and what React Aria renders inside
+      // them (a radio's visually hidden input, a select's hidden native select) sit inside a part
+      const inner = (el: Element) => !!el.closest("[data-slot]") && !!el.parentElement?.closest("[data-wa-part]");
+      const bare = [host, ...host.querySelectorAll("*")].filter(
+        // `template`: React Aria's inert copy of a collection's children (the select's list). An element whose nearest
+        // part is the `overlays` layer is React Aria's plumbing around an overlay (its wrapper, focus-scope sentinels,
+        // the underlay, the popover's positioner); the overlay's text is still checked, and its parts (`tooltip`,
+        // `modelOption`) are counted below
+        (el) =>
+          !el.hasAttribute("data-wa-part") &&
+          !el.closest("svg") &&
+          !el.closest("template") &&
+          el.parentElement?.closest("[data-wa-part]")?.getAttribute("data-wa-part") !== "overlays" &&
+          !inner(el),
+      );
       expect(
         bare.map((el) => el.outerHTML.slice(0, 120)),
         `elements without data-wa-part in "${state}"`,
@@ -156,6 +185,11 @@ describe("no hard-coded text, in any state", () => {
     ctl.set({ state: "ready" });
     await waitFor("ready: suggestions", () => part("suggestion") !== null);
     await check("empty");
+    await userEvent.click(part("modelSelect")!);
+    await waitFor("the model list", () => part("modelOption") !== null);
+    await check("the model list open");
+    await userEvent.keyboard("{Escape}");
+    await waitFor("the model list closed", () => part("modelOption") === null);
 
     // ---------- 2. answering: working, a running tool, a parked tool, a sub-agent ----------
     const look = gate();
@@ -168,10 +202,14 @@ describe("no hard-coded text, in any state", () => {
         return;
       }
       yield { type: "message-start", messageId: "a1" };
+      yield { type: "reasoning", messageId: "a1", text: "Checking the cart first." };
       await look.wait;
       yield { type: "tool-call", messageId: "a1", id: "t1", name: "add_to_cart", input: { qty: 2 } };
       await parked.wait;
       yield { type: "tool-result", id: "t1", output: { content: [{ type: "text", text: "Added 2 mugs." }] } };
+      // a failed call: its row's result is framed as an error (`toolError`)
+      yield { type: "tool-call", messageId: "a1", id: "e1", name: "check_stock", input: {} };
+      yield { type: "tool-error", id: "e1", error: "Out of stock" };
       yield { type: "tool-call", messageId: "a1", id: "p1", name: "pay_now", input: {} };
       yield { type: "tool-result", id: "p1", output: await req.callTool({ id: "p1", name: "pay_now", input: {} }) };
       yield { type: "tool-call", messageId: "a1", id: "d1", name: "delegate_to_helper", input: { task: "Find order 1014" } };
@@ -216,6 +254,9 @@ describe("no hard-coded text, in any state", () => {
     await userEvent.click(part("restoreAsk")!);
     await waitFor("confirming", () => part("restoreConfirm") !== null);
     expect(part("restore")?.dataset.state).toBe("confirming");
+    // the question opens under the bubble, away from the pointer: point at it, so its tooltip shows
+    await userEvent.hover(part("restoreConfirm")!);
+    await waitFor("the confirm button's tooltip", () => part("tooltip") !== null);
     await check("restore confirming");
     await userEvent.click(part("restoreCancel")!);
     await waitFor("restore idle again", () => part("restoreAsk") !== null);
@@ -281,13 +322,12 @@ describe("no hard-coded text, in any state", () => {
     await check("restored");
 
     // ---------- every part was rendered at least once ----------
-    // `reasoning` is only ever a page's own `Reasoning` component (the built-in chat never shows reasoning); the UI
-    // catalog's `ui*` parts need `ui` and have their own sentinel test (ui-strings.browser.test.tsx); the `mic*` parts
+    // the UI catalog's `ui*` parts need `ui` and have their own sentinel test (ui-strings.browser.test.tsx); the `mic*` parts
     // need a `transcriber` (dictation.browser.test.tsx); the `readAloud*` parts need a `speaker` (read-aloud.browser.test.tsx);
     // the `voice*` parts and `cutShort` need a `voice` engine (voice-mode.browser.test.tsx); the `quote*` parts need
     // `textSelection` (text-selection-chat.browser.test.tsx). Each of those files has its own sentinel test.
     const OWN_TEST = ["ui", "mic", "readAloud", "voice", "quote"];
-    const expected = CHAT_PARTS.filter((p) => p !== "reasoning" && p !== "cutShort" && !OWN_TEST.some((prefix) => p.startsWith(prefix)));
+    const expected = CHAT_PARTS.filter((p) => p !== "cutShort" && !OWN_TEST.some((prefix) => p.startsWith(prefix)));
     expect(
       expected.filter((p) => !seen.has(p)),
       `parts never rendered (states: ${states.join(", ")})`,

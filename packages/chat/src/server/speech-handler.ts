@@ -16,6 +16,7 @@ import {
   ModelUnavailableError,
   parseVoiceModelId,
   type ProviderSpeechModel,
+  type SpeechModelInstance,
   resolveSpeechModel,
   voiceModelAvailability,
 } from "./models";
@@ -52,7 +53,7 @@ export interface SpeechHandlerOptions {
    * instance from a provider package. An id with an unknown provider, or a provider without speech models, throws here,
    * when the handler is created. Default: env `WEB_AGENTS_SPEECH_MODEL` ?? `DEFAULT_SPEECH_MODEL`.
    */
-  model?: SpeechModelId | ProviderSpeechModel;
+  model?: SpeechModelId | SpeechModelInstance;
   /** The provider's voice (`"alloy"`, an ElevenLabs voice id…). Default: the provider's own default voice. */
   voice?: string;
   /** Instructions for the voice, where the model takes them (OpenAI's `gpt-4o-mini-tts`): "Speak calmly." Default: none. */
@@ -114,7 +115,7 @@ const STATUS: Record<string, number> = { rate_limited: 429, provider_limit: 429,
  */
 export function createSpeechHandler(opts: SpeechHandlerOptions = {}): (req: Request, ...host: unknown[]) => Promise<Response> {
   const env = opts.env ?? (typeof process === "undefined" ? {} : process.env);
-  const instance = typeof opts.model === "object" ? opts.model : undefined;
+  const instance = typeof opts.model === "object" ? (opts.model as ProviderSpeechModel) : undefined;
   const configured = typeof opts.model === "string" ? opts.model.trim() : env.WEB_AGENTS_SPEECH_MODEL?.trim() || DEFAULT_SPEECH_MODEL;
   // a bad id fails now, at start, with what to write instead
   const parsed = instance ? undefined : parseVoiceModelId(configured, "speech");

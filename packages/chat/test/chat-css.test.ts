@@ -1,13 +1,20 @@
 /**
- * The stylesheet, read as a file (so a Node test: a browser test cannot read it). R-CHAT-3: no raw value outside a
- * token declaration, logical properties only, every token read; R-CHAT-7: the 18 names of 0.4.0 still declared.
+ * The stylesheet, read as files (so a Node test: a browser test cannot read it). The hand-written CSS
+ * (`src/styles/tokens.css` and `src/styles/layout.css`): R-CHAT-3, no raw value outside a token declaration,
+ * logical properties only, every token read; R-CHAT-7, the 18 names of 0.4.0 still declared. The component sources
+ * (design D5): no arbitrary-value utility, no physical left/right utility. The compiled `src/styles/chat.css` (built by
+ * test/global-setup.ts, the file `dist/chat.css` copies): no `@layer`, every token read, every rule inside the chat.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { THEME_TOKENS } from "../src/customize/tokens";
 
-const source = readFileSync(fileURLToPath(new URL("../src/chat.css", import.meta.url)), "utf8");
+const read = (path: string): string => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+const layout = read("../src/styles/layout.css");
+const source = `${read("../src/styles/tokens.css")}\n${layout}`;
+const compiled = read("../src/styles/chat.css");
 /** The stylesheet without comments, and without the preludes of media queries (a breakpoint can't be a variable). */
 const css = source
   .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -44,7 +51,7 @@ const OLD_NAMES = [
   "inset-right",
 ];
 
-describe("chat.css", () => {
+describe("the hand-written CSS (tokens.css, layout.css)", () => {
   it("has no raw color, length, duration or z-index outside token declarations (R-CHAT-3: no raw value)", () => {
     expect(outsideTokens).not.toMatch(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/i);
     expect(outsideTokens).not.toMatch(/(?<![\w-])-?\d*\.?\d+(?:px|rem|em|lh)\b/);
@@ -74,7 +81,7 @@ describe("chat.css", () => {
         expect(css, token).toContain(`var(--wa-chat-${token}, var(--wa-chat-${token.replace("space-", "")}))`);
         continue;
       }
-      expect(css, token).toMatch(new RegExp(`--wa-chat--${token}:\\s*var\\(--wa-chat-${token},`));
+      expect(css, token).toMatch(new RegExp(`--wa-chat--${token}:\\s*var\\(\\s*--wa-chat-${token},`));
     }
     expect(css).toContain("z-index: var(--wa-chat-z)");
   });
@@ -106,5 +113,105 @@ describe("chat.css", () => {
 
   it("stays unlayered, so an app's plain element rules never beat it", () => {
     expect(css).not.toMatch(/@layer/);
+  });
+});
+
+describe("layout.css (design D5)", () => {
+  /** Each style rule's selector list, comments, at-rule preludes and keyframe steps left out. */
+  const selectors = [...layout.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(^|[{};])\s*([^{};@]+?)\s*\{/g)]
+    .map((m) => m[2]!.trim())
+    .filter((s) => !/^(from|to|\d+%)$/.test(s));
+
+  it("selects parts, never a 0.4.0 class: the class is dropped when `unstyled`, the part name never is", () => {
+    expect(selectors.length).toBeGreaterThan(10);
+    expect(layout).not.toMatch(/wa-chat__/);
+  });
+
+  it("keeps every rule under the chat's root, at the weight of one class unless the root's attributes narrow it", () => {
+    for (const list of selectors) {
+      for (const sel of list.split(/,(?![^(]*\))/).map((s) => s.trim())) {
+        if (sel === ".wa-chat") continue; // the phone breakpoint's 0.4.0 gap
+        expect(sel, sel).toMatch(/(^|\s):where\(\.wa-chat\)\s|^\.wa-chat\[|^html\[data-wa-chat-resizing\] :where\(\.wa-chat\)\s/);
+      }
+    }
+  });
+
+  it("marks the trace in forced colours: each row's start rule, the waiting row in the system highlight (UX review T11)", () => {
+    const forced = layout.slice(layout.indexOf("@media (forced-colors: active)"));
+    expect(forced).toMatch(/\[data-wa-part="toolCard"\][^{]*\{[^}]*CanvasText/);
+    expect(forced).toMatch(/\[data-state="awaiting-confirmation"\]\s*\{[^}]*Highlight/);
+  });
+});
+
+/** Every `wa:` utility written in the component sources (components, primitives, catalog components, hooks). */
+function utilities(): { file: string; utility: string }[] {
+  const root = fileURLToPath(new URL("../src/", import.meta.url));
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+  const files = ["components", "primitives", "ui/components", "hooks"].flatMap((dir) => {
+    try {
+      return walk(join(root, dir)).filter((f) => /\.tsx?$/.test(f));
+    } catch {
+      return []; // a folder a later group adds
+    }
+  });
+  return files.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/(?<![\w-])wa:[^\s"'`]+/g)].map((m) => ({ file: file.slice(root.length), utility: m[0] })),
+  );
+}
+
+/** The utility itself, without its variants (`wa:data-hovered:bg-x` → `bg-x`); brackets in a variant are skipped. */
+function base(utility: string): string {
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < utility.length; i++) {
+    const c = utility[i];
+    if (c === "[" || c === "(") depth++;
+    else if (c === "]" || c === ")") depth--;
+    else if (c === ":" && depth === 0) start = i + 1;
+  }
+  return utility.slice(start).replace(/^!|!$/g, "");
+}
+
+describe("the component sources (design D5)", () => {
+  const found = utilities();
+
+  it("are written with the utilities", () => {
+    expect(found.some((u) => u.file.startsWith("primitives/"))).toBe(true);
+  });
+
+  it("use no arbitrary values: every length, color and duration comes from a token", () => {
+    const arbitrary = found.filter((u) => base(u.utility).includes("["));
+    expect(arbitrary.map((u) => `${u.file}: ${u.utility}`)).toEqual([]);
+  });
+
+  it("use no physical left/right utility: start/end, so RTL mirrors", () => {
+    const physical =
+      /^-?(?:left|right|ml|mr|pl|pr|scroll-m[lr]|scroll-p[lr]|border-[lr]|rounded-(?:[lr]|tl|tr|bl|br)|text-(?:left|right)|float-(?:left|right)|clear-(?:left|right))(?:-|$)/;
+    const hits = found.filter((u) => physical.test(base(u.utility)));
+    expect(hits.map((u) => `${u.file}: ${u.utility}`)).toEqual([]);
+  });
+});
+
+describe("the compiled stylesheet (design D4, D5)", () => {
+  it("has no @layer, so an app's unlayered rules never beat it", () => {
+    expect(compiled).not.toMatch(/@layer/);
+  });
+
+  it("reads every theme token", () => {
+    for (const token of THEME_TOKENS) {
+      if (token === "z") continue;
+      if (token === "space-inset-left" || token === "space-inset-right") {
+        expect(compiled, token).toContain(`var(--wa-chat-${token}`);
+        continue;
+      }
+      expect(compiled, token).toMatch(new RegExp(`--wa-chat--${token}:\\s*var\\(\\s*--wa-chat-${token},`));
+    }
+  });
+
+  it("scopes every utility to the chat", () => {
+    const rules = [...compiled.matchAll(/^(\.wa\\:[^{]+)\{/gm)].map((m) => m[1]!.trim());
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) expect(rule).toContain(":where(.wa-chat, .wa-chat *)");
   });
 });

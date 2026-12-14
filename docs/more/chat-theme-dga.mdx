@@ -1,0 +1,99 @@
+---
+title: The DGA theme
+description: "Dress <AgentChat> in the Saudi Digital Government Authority's Platforms Code: one import, light and dark, IBM Plex Sans Arabic, DGA's states, focus ring and field underline."
+related:
+  - /more/chat-theming
+  - /more/chat-localization
+  - /reference/chat/dga
+---
+
+`dga()` is a ready-made theme in the identity of the Saudi Digital Government Authority's "Platforms Code" design
+system: the SA green, DGA's neutrals, its button, field and link states, its 2 px focus ring, its 4 px shapes and
+control heights, and IBM Plex Sans Arabic. It is a separate entry of the package, so an app that does not import it
+ships none of it.
+
+{/* Still to capture with `pnpm capture`: docs/media/chat/theme-dga.png, the chat in DGA light and dark side by side, in Arabic. */}
+
+## Turn it on
+
+Import the preset and pass what it returns as `theme`. Nothing else is needed: no other prop, no stylesheet besides
+the chat's own `chat.css`.
+
+<include meta='title="chat.tsx"'>/_examples/chat/theme-dga.tsx</include>
+
+It gives the chat a light and a dark theme. The chat picks one as it always does: the system setting, a
+`data-theme="dark"` on an ancestor, or `colorScheme` ([Theme the chat](/more/chat-theming)).
+For an Arabic interface, add `locale="ar"` ([Translate the chat](/more/chat-localization)): the layout mirrors and the
+words are in Arabic.
+
+## Load the font
+
+The preset names DGA's font stack, `"IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, …`, but does not load a
+font: your app does, once, the way it loads its other fonts. With Fontsource:
+
+```package-install
+@fontsource/ibm-plex-sans-arabic
+```
+
+```ts
+// in your app's entry, the three weights DGA uses
+import "@fontsource/ibm-plex-sans-arabic/400.css";
+import "@fontsource/ibm-plex-sans-arabic/500.css";
+import "@fontsource/ibm-plex-sans-arabic/600.css";
+```
+
+Until the font is there, the browser uses the next one in the stack. To keep your page's own font and type scale,
+create the preset with `dga({ font: false })`.
+
+## What it sets
+
+Every value is copied from DGA's package, `@platformscode/core` 0.0.53:
+
+| Part | Light | Dark |
+|---|---|---|
+| Panel, text, secondary text | `#ffffff`, `#161616`, `#6c727e` | `#0c111b`, `#ffffff`, `#e5e7eb` |
+| Soft surface, lines | `#f3f4f6`, `#d2d6db` | `#1f2a37`, `#6c727e` |
+| Send and every primary button | `#1b8354`; hovered `#166a45`, pressed `#104631`, selected `#14573a` | the same |
+| Disabled buttons | `#e5e7eb` with `#9da4ae` text | `#384250` with `#9da4ae` text |
+| Destructive buttons, errors | `#d92c20`; hovered `#b42318`, pressed `#7a2619` | `#f97066` with dark text |
+| The message box | border `#9da4ae`, hovered `#384250`, a 2 px `#0c111b` underline when focused | `#6c727e`, `#e5e7eb`, `#fcfcfd` |
+| Links | `#1b8354`; hovered `#166a45`, pressed `#14573a` | `#54c08a`; `#88d8ad`, `#b8eacb` |
+| Warnings | `#b54707` | `#fdb022` |
+| Focus | a 2 px `#161616` ring outside a 1 px white gap | a white ring outside a `#0c111b` gap |
+
+The rest is the same in both schemes: a 4 px radius on controls and the message box (8 px cards and bubbles, a 16 px
+panel); controls 24, 32 and 40 px tall; DGA's spacing (2, 4, 6, 8, 12, 16, 20 and 24 px) and shadows; text at 14 px on
+a 20 px line (12 px small, 16 px in the message box and titles), weights 500 and 600; Send and Stop are 4 px buttons
+like the others; and the field's underline grows in 0.2 s. The full list of keys is on the [`dga` reference](/reference/chat/dga).
+
+Where the chat would be hard to read with the package's values as they are, the preset takes another step of the same
+DGA scale: in dark, errors and destructive buttons use red `#f97066` with dark text, and links start at `#54c08a`,
+because the package's dark `#d92c20` and `#1b8354` read below 4.5:1 on its dark panel. In light, DGA's link hover and
+press (`#54c08a` and `#88d8ad`, 2.3:1 and 1.7:1 on white) give way to the next darker greens that read 4.5:1 and still
+differ from the link at rest: `#166a45` and `#14573a`. Readability wins over the literal value.
+
+## Make it yours
+
+`extendChatTheme` changes a few keys and keeps every other value of the preset, in both schemes or in one:
+
+<include meta='title="theme.ts"'>/_examples/chat/theme-dga-extend.ts</include>
+
+An override given once applies to light and dark; one under `light` or `dark` applies to that scheme only. A key you
+set on `:root` as a CSS variable still wins over the preset, as it does over any theme.
+
+## What this theme is, and is not
+
+- The values come from DGA's MIT-licensed package, `@platformscode/core` 0.0.53, copied as literals (the package is not
+  a dependency).
+- DGA's site documents light mode only. The dark theme comes from the package's own dark values.
+- The font is loaded by your app. The preset only names it.
+- DGA has not published who may present a product in its identity. Using this theme does not mean DGA has approved
+  your product; check with DGA before you present a service as part of a government platform.
+
+## Options you'll use most
+
+| Option | Default | What it does |
+|---|---|---|
+| `font` | `true` | Sets DGA's type. `false` keeps your page's font and type scale. |
+
+Every option and key is on the [`dga` reference](/reference/chat/dga).

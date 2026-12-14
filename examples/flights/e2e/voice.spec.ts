@@ -78,7 +78,8 @@ test("dictation puts the spoken words in the message box", async ({ page }) => {
   const chat = await openChat(page);
   await chat.getByRole("button", { name: "Dictate" }).click();
   await expect(chat.getByRole("textbox")).toHaveValue("Flights to Dubai");
-  await chat.getByRole("button", { name: "Stop dictating" }).click();
+  // one name, pressed while it listens
+  await chat.getByRole("button", { name: "Dictate", pressed: true }).click();
   await expect(chat.getByRole("button", { name: "Dictate" })).toHaveAttribute("aria-pressed", "false");
   // the words stay for the person to edit and send
   await expect(chat.getByRole("textbox")).toHaveValue("Flights to Dubai");
@@ -93,7 +94,7 @@ test("read-aloud offers the on-device voice before downloading anything", async 
   const chat = await openChat(page);
   await chat.getByRole("textbox").fill("Any flights to Dubai tomorrow?");
   await chat.getByRole("textbox").press("Enter");
-  await expect(chat.getByText("There are three direct flights to Dubai tomorrow.")).toBeVisible();
+  await expect(chat.getByRole("log").getByText("There are three direct flights to Dubai tomorrow.")).toBeVisible();
   await chat.getByRole("button", { name: "Read aloud" }).click();
   await expect(chat.getByText(/^Download a voice \(.+\) to read replies aloud/)).toBeVisible();
   expect(downloads).toEqual([]);

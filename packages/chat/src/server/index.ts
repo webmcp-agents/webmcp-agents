@@ -88,7 +88,16 @@ export {
   resolveTranscriptionModel,
   voiceModelAvailability,
 } from "./models";
-export type { ProviderSpeechModel, ProviderTranscriptionModel, VoiceModelKind } from "./models";
+export type {
+  CatalogProviderId,
+  LanguageModelInstance,
+  ProviderLanguageModel,
+  ProviderSpeechModel,
+  ProviderTranscriptionModel,
+  SpeechModelInstance,
+  TranscriptionModelInstance,
+  VoiceModelKind,
+} from "./models";
 export {
   createTranscriptionHandler,
   DEFAULT_TRANSCRIPTION_MODEL,

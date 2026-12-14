@@ -11,6 +11,7 @@ import type { AgentPart, ToolDescriptor, ToolOutput } from "../types";
 import type {
   ChatAnswerOutcome,
   ChatCatalog,
+  ChatCatalogInput,
   ChatComponent,
   ChatComponentResult,
   ChatComponentState,
@@ -70,6 +71,21 @@ export function catalogTool(component: ChatComponent<any, any>): ChatTool {
       return ctx.waitForAnswer({ cancelled: answerOutput("cancel") });
     },
   };
+}
+
+/**
+ * `ui` as a list. An object of components by name (`{ askChoice, showCard }`, `{ ...catalog, showSeatMap }`) gives
+ * its components in the order written, each once: spreading the built-in catalog in brings every component under
+ * its index and again under its name.
+ */
+export function toCatalog(ui: ChatCatalogInput | undefined): ChatCatalog | undefined {
+  if (!ui || Array.isArray(ui)) return ui as ChatCatalog | undefined;
+  if (typeof ui !== "object") return undefined;
+  const found = new Set<ChatCatalog[number]>();
+  for (const value of Object.values(ui)) {
+    if (value && typeof value === "object" && typeof value.id === "string" && typeof value.render === "function") found.add(value);
+  }
+  return [...found];
 }
 
 /** Register every component of `catalog` in `registry`; returns the removal of all of them. Throws on a repeated id. */

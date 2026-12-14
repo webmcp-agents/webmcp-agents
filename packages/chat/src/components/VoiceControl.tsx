@@ -2,218 +2,179 @@
  * The voice-mode control (D38, R-VOICE-1, R-VOICE-2): one button that starts the session; while it runs, an orb whose
  * wave follows the person's voice as they talk and the agent's as it speaks (none under reduced motion), the state in
  * words, mute and End at the row's end; each change said once to assistive technology, and why the last session ended
- * with the same button to start again. `components.VoiceControl` replaces it.
+ * with the same button to start again. `components.VoiceControl` replaces it. Markup only: the logic is
+ * `hooks/use-voice-control.ts` (design D7).
  */
-import { type CSSProperties, useCallback, useEffect, useRef } from "react";
 import { SR_ONLY, slotProps, useChatContext, usePart } from "../customize/context";
-import type { MessageKey, Translate } from "../customize/types";
-import { useLevelMeter } from "../voice/level";
-import type { VoiceModeAnnouncement, VoiceModeControls, VoiceModeState } from "../voice/voice-mode/use-voice-mode";
+import { useVoiceControl, type VoiceControlState } from "../hooks/use-voice-control";
+import { Button } from "../primitives/button";
+import { cn } from "../primitives/cn";
+import { Tooltip, TooltipTrigger } from "../primitives/tooltip";
+import type { VoiceModeControls } from "../voice/voice-mode/use-voice-mode";
 import { DownloadCard } from "./DownloadCard";
 import { Icon } from "./icons";
+import { MUTE_PRESSED, VOICE_BUTTON, VOICE_STATUS } from "./voice-looks";
 
-/** What the voice control shows and does: the built-in one's props, and a replacement's (with `PartProps`). */
-export interface VoiceControlProps {
-  /** Where voice mode is: `idle`, or the session's `connecting` / `listening` / `thinking` / `speaking`. */
-  state: VoiceModeState;
-  /** The microphone is muted (the session stays open). */
-  muted: boolean;
-  /** The press: start when idle (call it from the click itself: the microphone is asked for in it), end otherwise. */
-  toggle(): void;
-  /** Mute or unmute. */
-  toggleMute(): void;
-  /** The input level now, 0–1. Poll it once per frame while `state` is `listening` (skip under reduced motion). */
-  level(): number;
-  /**
-   * The agent's voice level now, 0–1, while `state` is `speaking`; `undefined` when the engine does not report one
-   * (then show a steady wave).
-   */
-  outputLevel(): number | undefined;
-  /** End the session (the End button). */
-  end(): void;
-  /** End's visible text ("End"); its accessible name is `label`. */
-  endLabel: string;
-  /** The button's accessible name for its state ("Start voice mode", "End voice mode"), in the page's language. */
-  label: string;
-  /** The state in words ("Listening", "Muted"…), shown next to the button while a session runs; "" when idle. */
-  stateLabel: string;
-  /** The mute button's accessible name ("Mute microphone" / "Unmute microphone"). */
-  muteLabel: string;
-  /** The engine cannot run here (a language it lacks, a missing package, an endpoint not set up): `aria-disabled`. */
-  unavailable: boolean;
-  /** Why the last session ended or a press failed, with the button to start again; null when there is nothing to say. */
-  message: string | null;
-  /** The live region's text: each state change, mute, the end, once each. */
-  announcement: string;
-}
+export type { VoiceControlProps } from "../hooks/use-voice-control";
+export { voiceControlProps } from "../hooks/use-voice-control";
 
-/** The orb's wave bars, by index (each scales by its own share of the level). */
-const WAVE_BARS = [0, 1, 2, 3, 4] as const;
-
-/** The catalog key of each state's words. */
-const STATES: Record<Exclude<VoiceModeState, "idle">, MessageKey> = {
-  connecting: "voice.mode.state.connecting",
-  listening: "voice.mode.state.listening",
-  thinking: "voice.mode.state.thinking",
-  speaking: "voice.mode.state.speaking",
-};
-
-/** What the last session's end says: nothing for the person's own end, else why, in the page's language. */
-function endMessage(voice: VoiceModeControls, t: Translate): string | null {
-  if (voice.error) return t(`errors.${voice.error}` as MessageKey);
-  const end = voice.lastEnd;
-  if (!end || end.reason === "user" || end.reason === "closed") return null;
-  if (end.reason === "error") return t("voice.mode.ended.error", { reason: t(`errors.${end.code ?? "voice_failed"}` as MessageKey) });
-  return t(`voice.mode.ended.${end.reason}` as MessageKey);
-}
-
-/** The live region's words for one announcement. */
-function announcementText(kind: VoiceModeAnnouncement | undefined, voice: VoiceModeControls, t: Translate): string {
-  if (!kind) return "";
-  if (kind === "muted") return t("voice.mode.state.muted");
-  if (kind === "unmuted") return t("voice.mode.state.listening");
-  if (kind === "ended") return endMessage(voice, t) ?? t("voice.mode.ended.user");
-  return t(STATES[kind]);
-}
-
-/** The props a voice control gets from the voice-mode controls, worded in the page's language. */
-export function voiceControlProps(voice: VoiceModeControls, t: Translate): VoiceControlProps {
-  const { state, muted } = voice;
-  return {
-    state,
-    muted,
-    toggle: voice.toggle,
-    toggleMute: () => voice.mute(!muted),
-    level: voice.level,
-    outputLevel: voice.outputLevel ?? (() => undefined),
-    end: () => voice.end("user"),
-    endLabel: t("voice.mode.hangUp"),
-    label: t(state === "idle" ? "voice.mode.start" : "voice.mode.end"),
-    stateLabel: state === "idle" ? "" : muted ? t("voice.mode.state.muted") : t(STATES[state]),
-    muteLabel: t(muted ? "voice.mode.unmute" : "voice.mode.mute"),
-    unavailable: voice.status?.state === "unavailable",
-    message: state === "idle" ? endMessage(voice, t) : null,
-    announcement: announcementText(voice.announcement?.kind, voice, t),
-  };
-}
-
-/** The built-in voice-mode control, or the app's `components.VoiceControl`. */
+/**
+ * The voice control's slot (design D8): calls `useVoiceControl` once, then renders the app's
+ * `components.VoiceControl` with its props, else the built-in `VoiceControlView`.
+ */
 export function VoiceControl({ voice }: { voice: VoiceModeControls }) {
   const ctx = useChatContext();
-  const part = usePart();
-  const props = voiceControlProps(voice, ctx.t);
-  const meter = useRef<HTMLSpanElement>(null);
-  const listening = props.state === "listening" && !props.muted;
-  const speaking = props.state === "speaking";
-  // the wave: the person's voice while listening, the agent's while it speaks (a steady wave when the engine has no level)
-  const { level, outputLevel } = props;
-  const waveLevel = useCallback(() => (speaking ? (outputLevel() ?? 0) : level()), [speaking, level, outputLevel]);
-  const measuredOutput = speaking && props.outputLevel() !== undefined;
-  const custom = !!ctx.components.VoiceControl;
-  // one meter: the idle button's ring, or the orb's wave while a session runs
-  useLevelMeter(meter, waveLevel, (listening || measuredOutput) && !custom);
-  // Start and End are two buttons: the one pressed leaves the page, so its focus moves to the other (else it falls to
-  // the body, and Escape, which ends voice mode only from inside the chat, stops working)
-  const pressable = useRef<HTMLButtonElement>(null);
-  const active = props.state !== "idle";
-  const hadFocus = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when Start and End swap (`active`), reading refs
-  useEffect(() => {
-    const el = pressable.current;
-    if (!el) return;
-    const root = el.getRootNode() as Document | ShadowRoot;
-    const focused = root.activeElement;
-    if (hadFocus.current && (!focused || focused === document.body || !focused.isConnected)) el.focus();
-  }, [active]);
-  // whether the button had focus when it left (a removed element fires no blur, so this stays true then)
-  const track = {
-    onFocus: () => {
-      hadFocus.current = true;
-    },
-    onBlur: () => {
-      hadFocus.current = false;
-    },
-  };
+  const state = useVoiceControl({ voice });
   const Custom = ctx.components.VoiceControl;
   if (Custom) {
     const slot = slotProps(ctx, "voice", "wa-chat__voice");
-    return <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": props.state } }} {...props} />;
+    return <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": state.props.state } }} {...state.props} />;
   }
+  return <VoiceControlView {...state} />;
+}
+
+/**
+ * The built-in voice control, markup only. Idle: the Start button (filled like Send while it takes Send's place) and
+ * why the last session ended. Running: the orb, the state in words, mute (one name, `aria-pressed`) and End (a plain
+ * button, never pressed: UX review V2).
+ */
+export function VoiceControlView({ props, active, measured, muteName, stateId, bars, rootRef, meterRef, focusProps }: VoiceControlState) {
+  const part = usePart();
+  const root = part("voice", "wa-chat__voice");
+  const tooltip = part("tooltip");
+  const announcer = (
+    <span {...part("announcer")} role="status" aria-live="polite" style={SR_ONLY}>
+      {props.announcement}
+    </span>
+  );
+
   if (active) {
+    const orb = part("voiceLevel", "wa-chat__voice-orb");
+    const stateText = part("voiceState", "wa-chat__voice-state");
+    const mute = part("voiceMute", "wa-chat__voice-mute");
+    const end = part("voiceButton", "wa-chat__voice-end");
     return (
-      <span {...part("voice", "wa-chat__voice")} data-state={props.state} data-muted={props.muted || undefined} data-active="">
+      <span
+        ref={rootRef}
+        {...root}
+        className={cn("wa:group/voice wa:relative wa:flex wa:min-w-0 wa:flex-1 wa:items-center wa:gap-sm", root.className)}
+        data-state={props.state}
+        data-muted={props.muted || undefined}
+        data-active=""
+        {...focusProps}
+      >
         <span
-          ref={meter}
-          {...part("voiceLevel", "wa-chat__voice-orb")}
+          ref={meterRef}
+          {...orb}
+          className={cn(
+            "wa:flex wa:size-input-min wa:flex-none wa:items-center wa:justify-center wa:gap-wave-bar wa:rounded-pill wa:bg-voice-active wa:text-primary-foreground wa:transition-colors wa:ease-linear wa:data-[state=speaking]:bg-voice-speaking wa:data-[state=connecting]:bg-voice-active/55 wa:data-[state=thinking]:bg-voice-active/55 wa:group-data-muted/voice:bg-voice-active/55",
+            orb.className,
+          )}
           data-state={props.state}
-          data-level={listening || measuredOutput ? "" : undefined}
+          data-level={measured ? "" : undefined}
           aria-hidden="true"
         >
-          {WAVE_BARS.map((i) => (
-            <span key={i} {...part("voiceWave", "wa-chat__voice-wave")} style={{ "--wa-chat-wave-i": i } as CSSProperties} />
-          ))}
+          {bars.map((bar) => {
+            const wave = part("voiceWave", "wa-chat__voice-wave", bar.style);
+            return (
+              <span
+                key={bar.index}
+                {...wave}
+                className={cn(
+                  "wa:h-1/2 wa:w-wave-bar wa:rounded-pill wa:bg-current wa:motion-reduce:animate-none wa:motion-reduce:scale-y-(--wa-chat-wave-still) wa:motion-reduce:transition-none",
+                  props.muted
+                    ? "wa:scale-y-20"
+                    : measured
+                      ? "wa:scale-y-(--wa-chat-wave-scale) wa:transition-transform wa:ease-linear"
+                      : "wa:animate-(--wa-chat-wave-animation)",
+                  wave.className,
+                )}
+              />
+            );
+          })}
         </span>
-        <span {...part("voiceState", "wa-chat__voice-state")} data-state={props.state}>
+        <span
+          id={stateId}
+          {...stateText}
+          className={cn("wa:min-w-0 wa:flex-1 wa:truncate wa:text-small wa:text-muted-foreground", stateText.className)}
+          data-state={props.state}
+        >
           {props.stateLabel}
         </span>
-        <button
-          type="button"
-          {...part("voiceMute", "wa-chat__voice-mute")}
-          aria-pressed={props.muted}
-          aria-label={props.muteLabel}
-          title={props.muteLabel}
-          onClick={props.toggleMute}
-        >
-          <Icon name={props.muted ? "micOff" : "mic"} />
-        </button>
-        <button
-          ref={pressable}
-          type="button"
-          {...part("voiceButton", "wa-chat__voice-end")}
+        <TooltipTrigger>
+          <Button
+            {...mute}
+            className={cn(VOICE_BUTTON, MUTE_PRESSED, "wa:size-input-min wa:text-foreground", mute.className)}
+            variant="secondary"
+            size="icon"
+            aria-label={muteName}
+            aria-pressed={props.muted}
+            aria-describedby={stateId}
+            onPress={props.toggleMute}
+          >
+            <Icon name={props.muted ? "micOff" : "mic"} />
+          </Button>
+          <Tooltip {...tooltip}>{props.muteLabel}</Tooltip>
+        </TooltipTrigger>
+        <Button
+          {...end}
+          className={cn(
+            "wa:h-input-min wa:gap-xs wa:rounded-pill wa:bg-voice-end wa:ps-lg wa:pe-xl wa:text-small wa:font-semibold wa:text-voice-end-foreground wa:data-hovered:bg-voice-end/85 wa:data-pressed:bg-voice-end/75 wa:pointer-coarse:h-11 wa:aria-busy:animate-pulse wa:motion-reduce:animate-none",
+            end.className,
+          )}
+          variant="destructive"
           data-state={props.state}
           aria-label={props.label}
-          aria-pressed={true}
+          aria-describedby={stateId}
           aria-busy={props.state === "connecting" || undefined}
-          onClick={props.end}
-          {...track}
+          onPress={props.end}
         >
           <Icon name="hangUp" />
           <span>{props.endLabel}</span>
-        </button>
-        <span {...part("announcer")} role="status" aria-live="polite" style={SR_ONLY}>
-          {props.announcement}
-        </span>
+        </Button>
+        {announcer}
       </span>
     );
   }
+
+  const start = part("voiceButton", "wa-chat__voice-button");
+  const level = part("voiceLevel", "wa-chat__voice-level");
+  const status = part("voiceStatus", "wa-chat__voice-status");
   return (
-    <span {...part("voice", "wa-chat__voice")} data-state={props.state} data-muted={props.muted || undefined}>
-      <button
-        ref={pressable}
-        type="button"
-        {...part("voiceButton", "wa-chat__voice-button")}
-        data-state={props.state}
-        aria-label={props.label}
-        aria-pressed={active}
-        aria-disabled={(!active && props.unavailable) || undefined}
-        aria-busy={props.state === "connecting" || undefined}
-        title={props.label}
-        onClick={() => {
-          if (active || !props.unavailable) props.toggle();
-        }}
-        {...track}
-      >
-        <Icon name="voice" />
-        <span ref={meter} {...part("voiceLevel", "wa-chat__voice-level")} aria-hidden="true" />
-      </button>
+    <span
+      ref={rootRef}
+      {...root}
+      className={cn("wa:relative wa:inline-flex wa:flex-none wa:items-center wa:gap-xs", root.className)}
+      data-state={props.state}
+      data-muted={props.muted || undefined}
+      {...focusProps}
+    >
+      <TooltipTrigger>
+        <Button
+          {...start}
+          className={cn(
+            VOICE_BUTTON,
+            "wa:size-input-min wa:[[data-voice-primary]_&]:bg-primary wa:[[data-voice-primary]_&]:text-primary-foreground wa:[[data-voice-primary]_&]:data-hovered:bg-primary-hover wa:[[data-voice-primary]_&]:data-pressed:bg-primary-pressed",
+            start.className,
+          )}
+          variant="ghost"
+          size="icon"
+          data-state={props.state}
+          aria-label={props.label}
+          aria-disabled={props.unavailable || undefined}
+          onPress={props.toggle}
+        >
+          <Icon name="voice" />
+          <span {...level} aria-hidden="true" />
+        </Button>
+        <Tooltip {...tooltip}>{props.hint}</Tooltip>
+      </TooltipTrigger>
       {props.message && (
-        <span {...part("voiceStatus", "wa-chat__voice-status")} role="alert">
+        <span {...status} className={cn(VOICE_STATUS, status.className)} role="alert">
           {props.message}
         </span>
       )}
-      <span {...part("announcer")} role="status" aria-live="polite" style={SR_ONLY}>
-        {props.announcement}
-      </span>
+      {announcer}
     </span>
   );
 }
@@ -236,6 +197,7 @@ export function VoiceModeDownload({ voice }: { voice: VoiceModeControls }) {
       bytes={bytes}
       onDownload={start}
       onCancel={cancel}
+      onDismiss={cancel}
       title={t("voice.mode.download.offer", { models: models || t("voice.mode.download.fallbackModels") })}
       privacy={t("voice.mode.download.privacy")}
     />

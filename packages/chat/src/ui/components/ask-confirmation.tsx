@@ -1,53 +1,35 @@
 /**
  * `ask_confirmation`: a yes / no question in the chat. It answers its own call and nothing else: it is not core's
  * confirm gate, and it never carries `data-web-agents-confirm` / `data-web-agents-decline` (those confirm a parked
- * page tool; this is a question the model asks).
+ * page tool; this is a question the model asks). The logic is `../hooks/use-ask-confirmation.ts`.
  */
+import { Button } from "../../primitives/button";
+import { cn } from "../../primitives/cn";
 import { defineChatComponent } from "../define";
+import { type AskConfirmationInput, useAskConfirmation } from "../hooks/use-ask-confirmation";
 import type { ChatComponentProps } from "../types";
-import { AnswerNote, Group, Paragraphs, useUI } from "./shared";
+import { ACTIONS_CLASS, AnswerNote, Group, Paragraphs, useUI } from "./shared";
 
-/** The input of `ask_confirmation`. */
-export interface AskConfirmationInput {
-  /** The question, as the person reads it. */
-  question: string;
-  /** More context under the question. */
-  detail?: string;
-  /** The yes button's text. Default: the catalog's `ui.confirm` ("Confirm"). */
-  confirmLabel?: string;
-  /** The no button's text. Default: the catalog's `ui.decline` ("Decline"). */
-  declineLabel?: string;
-}
+export type { AskConfirmationInput } from "../hooks/use-ask-confirmation";
 
-function AskConfirmation({ id, input, state, result, answer }: ChatComponentProps<AskConfirmationInput, never>) {
+function AskConfirmation(props: ChatComponentProps<AskConfirmationInput, never>) {
+  const { id, input, state, result } = props;
   const { t, part } = useUI();
-  const open = state === "waiting";
+  const s = useAskConfirmation(props);
+  const actions = part("uiActions", "wa-chat__ui-actions");
   return (
     <Group callId={id} title={input.question} state={state}>
       <Paragraphs text={input.detail} />
-      <div {...part("uiActions", "wa-chat__ui-actions")}>
-        <button
-          type="button"
-          {...part("uiButton", "wa-chat__button")}
-          data-primary=""
-          data-answer="accept"
-          disabled={!open}
-          aria-pressed={state === "answered" ? result?.outcome === "accept" : undefined}
-          onClick={() => answer("accept")}
-        >
-          {input.confirmLabel ?? t("ui.confirm")}
-        </button>
-        <button
-          type="button"
-          {...part("uiButton", "wa-chat__button")}
-          data-answer="decline"
-          disabled={!open}
-          aria-pressed={state === "answered" ? result?.outcome === "decline" : undefined}
-          onClick={() => answer("decline")}
-        >
-          {input.declineLabel ?? t("ui.decline")}
-        </button>
-      </div>
+      {s.showButtons && (
+        <div {...actions} className={cn(ACTIONS_CLASS, actions.className)}>
+          <Button {...part("uiButton", "wa-chat__button")} data-answer="accept" isDisabled={!s.open} onPress={s.accept}>
+            {input.confirmLabel ?? t("ui.confirm")}
+          </Button>
+          <Button {...part("uiButton", "wa-chat__button")} variant="outline" data-answer="decline" isDisabled={!s.open} onPress={s.decline}>
+            {input.declineLabel ?? t("ui.decline")}
+          </Button>
+        </div>
+      )}
       <AnswerNote state={state} result={result} />
     </Group>
   );

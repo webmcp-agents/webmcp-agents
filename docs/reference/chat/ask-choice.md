@@ -33,7 +33,7 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `question` | `string` (1–300) | required | The question, as the group's legend. |
+| `question` | `string` (1–300) | required | The question, the group's name. |
 | `options` | `{ id, label, description? }[]` (1–20) | required | `id` is what the answer carries; `label` what the person reads; `description` a line under it. |
 | `multiple` | `boolean` | `false` | Checkboxes instead of radio buttons. |
 | `submitLabel` | `string` (1–40) | the catalog's `ui.submit` | The submit button. |
@@ -44,8 +44,10 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 ## Notes
 
-- Everything the model writes is shown as text, never as markup.
-- Native radio buttons and checkboxes in a `fieldset`: arrow keys move between options, Space picks, Enter submits.
+- Everything the model writes is shown as text, never as markup, and laid out in its own direction (`dir="auto"`): an Arabic line in an English chat reads right to left.
+- One answer is a radio group named by the question: one tab stop, the arrow keys move between options and pick, Enter on Submit answers. Several answers are a checkbox group (each checkbox a stop, Space toggles). Both are the chat's own controls, so a theme styles them.
+- Submitting with nothing picked announces the error and moves focus to the first option, which the error describes.
+- Once answered, the options stay, disabled, with the picked ones checked, and the answer note under them takes focus.
 - `AskChoiceInput` types the input above, `ChoiceOption` one of its `options`, and `AskChoiceValue` (`string | string[]`) the answer's `value`.
 
 ## See also

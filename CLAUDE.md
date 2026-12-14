@@ -78,6 +78,8 @@ examples/ecommerce/     "Field Store" example (React Router 7): an app-wide cata
                         ui, cart-rules, chat-locale), lib/navigate.ts (the router's navigate for module tools), lib/chat-theme.ts (the themed
                         chat), the footer's Arabic toggle (RTL chat), a `sensitive` card number on checkout, e2e/ (Playwright);
                         checkout confirms in the chat too, the `ui` catalog (`ask_choice` for sizes) and `textSelection`;
+                        src/webmcp-agents/voice.ts (hosted dictation, read-aloud and realtime voice mode over /api/{transcribe,speech,realtime}:
+                        the dev plugin, api/*.ts on Vercel);
                         skills/returns-policy (skillsFrom in vite.config.ts and api/chat.ts, `includeFiles` in vercel.json)
 examples/flights/       "Skyline" example: search in the URL, results tools with `match` on the results route, forms on React Hook
                         Form (traveler details on TanStack Form), confirm-gated booking; dictation (createBrowserTranscriber)
@@ -131,7 +133,13 @@ packages/react/         @webmcp-agents/react: <WebAgentsProvider> (a wrapper ove
                         development, `devtools` prop), useWebTool({…}) → { invoke }, useEnableTools, useToolAnswer, JSX attr
                         types. Depends on @webmcp-agents/devtools (a regular dependency)
 packages/polyfill/      @webmcp-agents/polyfill: deprecated, re-exports @webmcp-agents/core/polyfill (+ /auto)
-packages/chat/         @webmcp-agents/chat: <AgentChat> (components/), AgentAdapter types, agent.ts (defineWebAgent: instructions,
+packages/chat/         @webmcp-agents/chat: <AgentChat> (components/: markup only, each consumes a hooks/use-<name>.ts that
+                        holds its state, effects and session calls; Biome's noRestrictedImports enforces it), primitives/
+                        (shadcn's React Aria components, vendored and edited: `wa:` classes on tokens; react-aria-components,
+                        cva, tailwind-merge are devDependencies inlined into dist), styles/ (tokens.css: every --wa-chat-*
+                        default; layout.css: the shell; chat.tailwind.css: the `wa` prefix and theme; chat.css generated,
+                        gitignored), scripts/build-css.mjs (Tailwind compile → dist/chat.css), themes/ (dga: its own entry),
+                        customize/ (parts, messages, theme types), size.mjs (min+gz budgets), AgentAdapter types, agent.ts (defineWebAgent: instructions,
                         tool subsets, sub-agents; /agent entry, isomorphic), createCloudAdapter (adapter/cloud.ts: the model ↔ tool loop,
                         adapter/wire.ts: AI SDK UI message stream), session/ (run-agent.ts: the one model ↔ tool run behind
                         useAgentSession, useWebAgent and agent.invoke; reducer; nested delegate runs),
@@ -139,7 +147,7 @@ packages/chat/         @webmcp-agents/chat: <AgentChat> (components/), AgentAdap
                         "<provider>/<model>" ids: PROVIDERS, one ProviderSpec per host (anthropic, openai, google, deepseek,
                         xai, mistral, openrouter, humain, groq), maskProviderKeys, listModels/checkModel (the groq and
                         humain model lists); model-ids.ts (type-only ModelId/KnownModelId, for /agent and /server);
-                        server/model-error.ts words a provider's failure), /vite (webAgentsChatDev), chat.css.
+                        server/model-error.ts words a provider's failure), /vite (webAgentsChatDev), chat.css (compiled).
                         types.ts also holds the voice contracts (Transcriber, Speaker, VoiceEngine; voice implements them).
                         session/: chat-tools.ts (chat-answered tools: a call waits in `awaiting-answer` until the chat answers),
                         chat-ui.ts (the `ui` catalog as chat tools), confirm-controls.ts (confirmProps/declineProps for a parked
@@ -472,6 +480,29 @@ mid-run (the cursor must vanish and the tool still complete).
 - Vercel's function bundler resolves `api/chat.ts` imports with default conditions (`dist`, not `src`): a package used
   there must build what its `exports` name (tsdown `platform: "node"` emits `.mjs`; publint in the build catches it).
 - Library CSS is unlayered on purpose: an app's plain `button { color: inherit }` beats any `@layer` rule.
+- The chat's CSS is built, never hand-written: `scripts/build-css.mjs` (tsdown's `build:prepare` hook) compiles
+  `styles/tokens.css` + `styles/layout.css` + the `wa:` utilities the sources use (`chat.tailwind.css`, `prefix(wa)`)
+  into `dist/chat.css` and the gitignored `src/styles/chat.css` (tests import it). Utilities are scoped
+  `:where(.wa-chat, .wa-chat *)`, so an app's one-class rule wins. The build fails on an `@layer`, or on a selector outside
+  `.wa-chat`. Every value is a `--wa-chat-*` variable from tokens.css. A new token goes in tokens.css, `customize/types.ts`
+  and the theme mapping, then run `generate-partials.mjs`. `unstyled` drops the `.wa-chat` root class, so every
+  utility is off and `data-wa-part` stays.
+- Chat primitives (`src/primitives`) are shadcn's React Aria components, copied in and edited. They are internal: never
+  exported, and never imported from `@/…`. React Aria, cva, tailwind-merge and clsx are devDependencies inlined into
+  `dist` (tsdown `alwaysBundle`), so the app installs none of them. An inlined CommonJS module that calls `require` throws
+  in Vite (React Aria's `use-sync-external-store` shim did; tsdown.config.ts maps it to React's own), and
+  `check-build.mjs` fails on one. Primitives only the catalog uses (field, checkbox, table, alert) stay out of the main
+  entry; `check-build.mjs` finds them by `data-slot`, and finds catalog ids by any quoted `ask_*`/`show_*` string,
+  comments included.
+- Chat components are markup only (D7): state, effects, DOM work and session calls go in `src/hooks/use-<name>.ts`, and
+  a replaced part gets the same hook result. Biome's `noRestrictedImports` keeps React's state hooks out of
+  `components/`.
+- React Aria overlays (the model picker's popover, tooltips) render through `ChatPortal` into the chat's `overlays`
+  part, a full-viewport fixed layer inside `.wa-chat`. They are positioned against the viewport there, and themed
+  by the chat's variables. A hover tooltip shows only after pointer modality (click or move first in a test). React
+  Aria's `Button` runs on press events, and a scripted `.click()` it re-fires is not trusted. Confirm and Decline are native
+  `<button>`s (core's gate needs the person's trusted click), and so is anything else whose click must count as the
+  person's.
 - Only `packages/chat/src/server/**` may import a provider SDK (`@ai-sdk/*`, `@openrouter/*`; Biome `noRestrictedImports` override).
 - Example drawers/sheets are non-modal (`role="dialog"` + `inert` page), never `showModal()`: the top layer would hide
   the agent cursor and make the devtools inert.

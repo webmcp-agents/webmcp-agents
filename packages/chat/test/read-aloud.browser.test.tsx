@@ -7,7 +7,7 @@ import { cleanupFixtures, modelContext, uniqueName, until } from "@webmcp-agents
 import { mockAdapter, mockSpeaker, renderChat, text, toolCall } from "@webmcp-agents/testing/chat";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import type { AgentMessage } from "../src/types";
 import { canReadAloud, spokenText } from "../src/voice/read-aloud";
 
@@ -48,7 +48,28 @@ describe("read-aloud", () => {
     await ask(chat, "order it", 1);
     await until(() => buttons(chat).length === 1);
     expect(buttons(chat)[0]!.getAttribute("aria-label")).toBe("Read aloud");
-    expect(buttons(chat)[0]!.title).toMatch(/Generated voice/);
+    // the tooltip (no `title`: it never shows on focus or touch) says the voice is generated
+    expect(buttons(chat)[0]!.hasAttribute("title")).toBe(false);
+    // React Aria shows a tooltip on hover only after a pointer interaction (the message was typed): a click first
+    await userEvent.click(buttons(chat)[0]!.closest('[data-wa-part="message"]')!, { position: { x: 4, y: 4 } });
+    await userEvent.hover(buttons(chat)[0]!);
+    await until(() => /Generated voice/.test(document.querySelector('[role="tooltip"]')?.textContent ?? ""), 2000, "the tooltip");
+    // inside the chat (its tokens apply) and on screen: overlays render into the full-viewport `overlays` layer
+    const tip = document.querySelector<HTMLElement>('[role="tooltip"]')!;
+    expect(tip.closest('[data-wa-part="overlays"]')?.closest(".wa-chat")).not.toBeNull();
+    const r = tip.getBoundingClientRect();
+    expect(r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight).toBe(true);
+    // its words fit inside it on one line: a max-width that resolved to a spacing step once squeezed it to its padding
+    expect(tip.scrollWidth <= tip.clientWidth && r.height < 40).toBe(true);
+    // the button belongs to its reply: tucked under the bubble, its box starting just before the bubble's edge
+    const button = buttons(chat)[0]!.getBoundingClientRect();
+    const bubble = buttons(chat)[0]!
+      .closest('[data-wa-part="messageBody"]')!
+      .querySelector('[data-wa-part="bubble"]')!
+      .getBoundingClientRect();
+    expect(Math.round(button.top - bubble.bottom)).toBe(2);
+    expect(Math.round(bubble.left - button.left)).toBe(4);
+    await userEvent.unhover(buttons(chat)[0]!);
     expect(buttons(chat)[0]!.closest('[data-wa-part="message"]')?.getAttribute("data-role")).toBe("assistant");
   });
 
@@ -100,8 +121,9 @@ describe("read-aloud", () => {
     const button = buttons(chat)[0]!;
     await userEvent.click(button);
     await until(() => button.dataset.state === "playing");
+    // one name, pressed while it reads (never a changing name *and* pressed: UX review V1)
     expect(button.getAttribute("aria-pressed")).toBe("true");
-    expect(button.getAttribute("aria-label")).toBe("Stop reading");
+    expect(button.getAttribute("aria-label")).toBe("Read aloud");
     expect(chat.panel.textContent).toContain("Reading aloud…");
 
     await userEvent.click(button);
@@ -184,6 +206,26 @@ describe("read-aloud", () => {
     expect(speaker.speeches).toHaveLength(0);
     await userEvent.click(buttons(chat)[0]!);
     await until(() => speaker.spoken.length === 1);
+  });
+
+  it("the offer says its size once, and Not now closes it with focus back on the button (UX review S9)", async () => {
+    const speaker = mockSpeaker({ status: { state: "needs-download", bytes: 398_600_000 } });
+    const chat = await renderChat({ adapter: mockAdapter([text("Hello.")]), props: { speaker } });
+    await ask(chat, "hi", 1);
+    await until(() => buttons(chat).length === 1);
+    buttons(chat)[0]!.focus();
+    await userEvent.keyboard("{Enter}");
+    await until(() => chat.part("downloadCard") !== null);
+    const card = chat.part("downloadCard")!;
+    const size = card.querySelector('[data-wa-part="downloadTitle"]')!.textContent!.match(/\d[\d.,]*\s*MB/)?.[0];
+    expect(size).toBeDefined();
+    expect(card.textContent!.split(size!).length - 1).toBe(1);
+    const notNow = card.querySelector<HTMLElement>('[data-action="dismiss"]')!;
+    expect(notNow.textContent).toBe("Not now");
+    await userEvent.click(notNow);
+    await until(() => chat.part("downloadCard") === null, 2000, "the card gone");
+    await until(() => document.activeElement === buttons(chat)[0], 2000, "focus back on Read aloud");
+    expect(speaker.prepares).toBe(0);
   });
 
   it("a voice already on the device loads without asking, worded as loading (R-TTS-6)", async () => {

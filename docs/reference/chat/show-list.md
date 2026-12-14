@@ -43,7 +43,8 @@ What the model sends. Keys the schema does not declare are dropped; an input tha
 
 ## Notes
 
-- Everything the model writes is shown as text, never as markup.
+- Everything the model writes is shown as text, never as markup, and laid out in its own direction (`dir="auto"`): an Arabic line in an English chat reads right to left.
+- With `selectable`: each item is a button; once one is picked the items are plain rows again, the picked one marked with a check (`data-chosen`), and the answer note names it.
 - A link to another site opens in a new tab (`rel="noopener noreferrer"`), and says so to screen readers.
 - `ShowListInput` types the input above, and `ListItem` one of its `items`.
 

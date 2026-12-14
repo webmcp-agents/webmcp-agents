@@ -33,6 +33,8 @@ export type {
   ChatAnswer,
   ChatAnswerOutcome,
   ChatCatalog,
+  ChatCatalogInput,
+  ChatCatalogMap,
   ChatComponent,
   ChatComponentConfig,
   ChatComponentProps,
@@ -47,7 +49,7 @@ export type {
 // ---------- customization: theme, messages, parts (0.5.0) ----------
 export { en } from "./customize/en";
 export { createTranslator, deepMerge, directionOf } from "./customize/translate";
-export { defineChatMessages, defineChatTheme, themeToCssVars } from "./customize/theme";
+export { defineChatMessages, defineChatTheme, extendChatTheme, themeToCssVars } from "./customize/theme";
 export type { ChatCssVar } from "./customize/theme";
 export { CHAT_ERROR_CODES, chatErrorCode } from "./customize/errors";
 export { THEME_TOKENS } from "./customize/tokens";
@@ -114,13 +116,20 @@ export type {
   VoiceReadiness,
 } from "./voice";
 export type {
+  ChatAdapterChoice,
+  ChatAdapterSwitcherProps,
   ChatComponents,
+  ChatControlSizes,
   ChatCustomization,
+  ChatLocale,
   ChatErrorCode,
   ChatFormat,
   ChatMessages,
   ChatMessagesInput,
   ChatPart,
+  ChatQuotesProps,
+  ChatResizeHandleProps,
+  ChatStateColors,
   ChatTheme,
   ChatThemeInput,
   DeepPartial,

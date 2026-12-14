@@ -1,65 +1,84 @@
 /**
  * `show_list`: items in the conversation (products, flights, results). With `selectable` each item is a button the
- * person picks from, and the call waits for the pick; without it, the list is shown and answered at once.
+ * person picks from, and the call waits for the pick; without it, the list is shown and answered at once. The logic
+ * is `../hooks/use-show-list.ts`.
  */
+import { Icon } from "../../components/icons";
+import { Button } from "../../primitives/button";
+import { cn } from "../../primitives/cn";
 import { defineChatComponent } from "../define";
+import { type ListItem, type ShowListInput, useShowList } from "../hooks/use-show-list";
 import type { ChatComponentProps } from "../types";
-import { AnswerNote, Group, SafeImage, SafeLink, useUI } from "./shared";
+import { AnswerNote, Group, HINT_CLASS, SafeImage, SafeLink, useUI } from "./shared";
 
-/** One item of `show_list`. */
-export interface ListItem {
-  /** What a pick answers. */
-  id: string;
-  title: string;
-  description?: string;
-  /** A short trailing line: a price, a time. */
-  meta?: string;
-  /** A link for the title (http, https or a path on this site; anything else is dropped). */
-  url?: string;
-  /** A thumbnail (same URL rule). */
-  image?: string;
-}
+export type { ListItem, ShowListInput } from "../hooks/use-show-list";
 
-/** The input of `show_list`. */
-export interface ShowListInput {
-  title?: string;
-  items: ListItem[];
-  /** The person picks one item, and the call waits for the pick. Default false. */
-  selectable?: boolean;
-}
-
-function ShowList({ id, input, state, result, answer }: ChatComponentProps<ShowListInput, string>) {
+/** What an item shows: a thumbnail, its title, description and meta line, and a check when it was the pick. */
+function ItemBody({ item, chosen }: { item: ListItem; chosen: boolean }) {
   const { part } = useUI();
-  const open = state === "waiting";
-  const chosen = result?.outcome === "accept" && typeof result.value === "string" ? result.value : undefined;
+  const title = part("uiItemTitle", "wa-chat__ui-item-title");
+  const text = part("uiItemText", "wa-chat__ui-hint");
+  const meta = part("uiItemMeta", "wa-chat__ui-meta");
+  return (
+    <>
+      <SafeImage url={item.image} className="wa:size-button wa:flex-none wa:object-cover" />
+      <span {...title} className={cn("wa:font-medium wa:wrap-anywhere", title.className)} dir="auto">
+        {item.title}
+      </span>
+      {item.description && (
+        <span {...text} className={cn(HINT_CLASS, text.className)} dir="auto">
+          {item.description}
+        </span>
+      )}
+      {item.meta && (
+        <span {...meta} className={cn(HINT_CLASS, "wa:ms-auto wa:tabular-nums", meta.className)} dir="auto">
+          {item.meta}
+        </span>
+      )}
+      {chosen && <Icon name="check" />}
+    </>
+  );
+}
+
+function ShowList(props: ChatComponentProps<ShowListInput, string>) {
+  const { id, input, state, result } = props;
+  const { part } = useUI();
+  const s = useShowList(props);
+  const list = part("uiList", "wa-chat__ui-list");
   return (
     <Group callId={id} title={input.title} state={state}>
-      <ul {...part("uiList", "wa-chat__ui-list")}>
+      <ul {...list} className={cn("wa:m-0 wa:grid wa:list-none wa:gap-xs wa:p-0", list.className)}>
         {input.items.map((item, i) => {
-          const body = (
-            <>
-              <SafeImage url={item.image} />
-              <span {...part("uiItemTitle", "wa-chat__ui-item-title")}>{item.title}</span>
-              {item.description && <span {...part("uiItemText", "wa-chat__ui-hint")}>{item.description}</span>}
-              {item.meta && <span {...part("uiItemMeta", "wa-chat__ui-meta")}>{item.meta}</span>}
-            </>
-          );
+          const row = part("uiItem", "wa-chat__ui-item");
+          const button = part("uiItemButton", "wa-chat__ui-item-button");
+          const chosen = s.chosen === item.id;
+          const body = <ItemBody item={item} chosen={chosen} />;
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the model's items are fixed once shown, ids may repeat
-            <li key={i} {...part("uiItem", "wa-chat__ui-item")} data-chosen={chosen === item.id || undefined}>
-              {input.selectable ? (
-                <button
-                  type="button"
-                  {...part("uiItemButton", "wa-chat__ui-item-button")}
+            <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: the model's items are fixed once shown, ids may repeat
+              key={i}
+              {...row}
+              className={cn("wa:flex wa:min-w-0 wa:items-start wa:gap-md wa:data-chosen:text-primary", row.className)}
+              data-chosen={chosen || undefined}
+            >
+              {s.pickable ? (
+                <Button
+                  {...button}
+                  variant="outline"
+                  className={cn(
+                    "wa:h-auto wa:min-h-control-md wa:w-full wa:items-start wa:justify-start wa:gap-md wa:px-md wa:py-xs wa:text-start wa:font-normal wa:whitespace-normal wa:pointer-coarse:min-h-target-coarse",
+                    button.className,
+                  )}
                   data-answer={item.id}
-                  disabled={!open}
-                  aria-pressed={state === "answered" ? chosen === item.id : undefined}
-                  onClick={() => answer("accept", item.id)}
+                  isDisabled={!s.open}
+                  onPress={() => s.pick(item.id)}
                 >
                   {body}
-                </button>
+                </Button>
               ) : item.url ? (
-                <SafeLink url={item.url}>{body}</SafeLink>
+                <SafeLink url={item.url} className="wa:flex wa:min-w-0 wa:flex-1 wa:items-start wa:gap-md">
+                  {body}
+                </SafeLink>
               ) : (
                 body
               )}
@@ -67,9 +86,7 @@ function ShowList({ id, input, state, result, answer }: ChatComponentProps<ShowL
           );
         })}
       </ul>
-      {input.selectable && (
-        <AnswerNote state={state} result={result} answered={input.items.find((x) => x.id === chosen)?.title ?? chosen} />
-      )}
+      {input.selectable && <AnswerNote state={state} result={result} answered={s.answered} />}
     </Group>
   );
 }

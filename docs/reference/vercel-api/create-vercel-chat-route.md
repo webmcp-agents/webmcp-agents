@@ -27,7 +27,7 @@ The route file of an example app, with the agents the page passes to `<AgentChat
 |---|---|---|---|
 | `app` | `string` | required | Namespaces the rate-limit keys per app (`<app>:minute`, `<app>:day`, `<app>:session`, `<app>:global`), so apps sharing one Redis do not share counts. |
 | `env` | `Env` | `process.env` | Where every variable below is read. Also passed to the chat handler, which reads the provider's API key from it. |
-| `model` | `LanguageModel \| string` | `env.WEB_AGENTS_MODEL`, else `"anthropic/claude-sonnet-5-5"` | A model instance, or a `"<provider>/<model>"` id (see [`resolveModel`](../chat/resolve-model.md)). |
+| `model` | `ModelId \| LanguageModelInstance` | `env.WEB_AGENTS_MODEL`, else `"anthropic/claude-sonnet-5-5"` | A model instance, or a `"<provider>/<model>"` id (see [`resolveModel`](../chat/resolve-model.md)). |
 | `agents` | `readonly WebAgent[]` | none | The page's agents ([`defineWebAgent`](../chat/define-web-agent.md)): the same list the page passes to `<AgentChat>`, so the server knows each agent's instructions. With agents, a request must name one (`requireAgent`). |
 | `tools` | `readonly (string \| WebTool)[]` | every tool the page sends | The tools the page may offer the model: the app's `defineWebTool` tools (pinned) and the ids of tools defined inline in components. See [`createChatHandler`](../chat/create-chat-handler.md)'s `tools`. |
 | `session` | `false \| ChatSessionOptions` | `{}` (on) | Chat sessions; Turnstile gates them when `TURNSTILE_SECRET_KEY` is set, and `verify` adds any other check. The secret is `WEB_AGENTS_SESSION_SECRET`. See [Sessions](../chat/create-chat-handler.md#sessions). |

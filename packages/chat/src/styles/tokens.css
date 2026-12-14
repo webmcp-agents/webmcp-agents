@@ -1,0 +1,467 @@
+/* @webmcp-agents/chat: the tokens and the base rules (scripts/build-css.mjs puts this file first in dist/chat.css,
+   before the compiled utilities). Every rule is scoped by a .wa-chat* class, except the page-level dock rules and the
+   quote highlight, which say why. No cascade layer: unlayered app resets
+   (`button { color: inherit }`) would beat any layered rule, while one class already outranks them.
+
+   Theming, three ways (docs: reference/chat/chat-theme):
+   - the tokens: --wa-chat-color-accent, --wa-chat-radius-panel, … set anywhere above the chat (`:root` works). This
+     file never declares them: it reads each one at the chat's root, falling back to its default (--wa-chat--<token>);
+   - the 0.4.0 names (--wa-chat-accent, --wa-chat-bg, --wa-chat-radius, …) declared below, exactly as before, so a
+     page that set them on .wa-chat still gets what it got; each one is the default of its new token;
+   - a part: [data-wa-part="toolCard"][data-state="awaiting-confirmation"] { … }, or your class through `classNames`.
+   Layout uses logical properties: the chat mirrors in right-to-left locales. */
+.wa-chat {
+  /* ---------- the 0.4.0 names (unchanged) ---------- */
+  --wa-chat-bg: #ffffff;
+  --wa-chat-fg: #111111;
+  --wa-chat-muted: #5f6368;
+  --wa-chat-line: rgba(17, 17, 17, 0.1);
+  --wa-chat-soft: rgba(17, 17, 17, 0.05);
+  --wa-chat-accent: var(--agent, #111111);
+  --wa-chat-accent-ink: var(--agent-ink, #ffffff);
+  --wa-chat-danger: #c62828;
+  --wa-chat-success: #1b7f3b;
+  --wa-chat-radius: 14px;
+  --wa-chat-shadow: 0 12px 40px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  --wa-chat-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --wa-chat-ease: var(--agent-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  /* above the spotlight (so it stays sharp), below the agent cursor (so the cursor draws over it) */
+  --wa-chat-z: calc(var(--agent-z, 2147483000) - 2);
+  --wa-chat-gap: 20px;
+
+  /* ---------- every token, resolved once here: the page's value, else the default ---------- */
+  --wa-chat--color-bg: var(--wa-chat-color-bg, var(--wa-chat-bg));
+  --wa-chat--color-fg: var(--wa-chat-color-fg, var(--wa-chat-fg));
+  --wa-chat--color-muted: var(--wa-chat-color-muted, var(--wa-chat-muted));
+  --wa-chat--color-soft: var(--wa-chat-color-soft, var(--wa-chat-soft));
+  --wa-chat--color-line: var(--wa-chat-color-line, var(--wa-chat-line));
+  --wa-chat--color-accent: var(--wa-chat-color-accent, var(--wa-chat-accent));
+  --wa-chat--color-accent-ink: var(--wa-chat-color-accent-ink, var(--wa-chat-accent-ink));
+  --wa-chat--color-danger: var(--wa-chat-color-danger, var(--wa-chat-danger));
+  --wa-chat--color-success: var(--wa-chat-color-success, var(--wa-chat-success));
+  /* no 0.4.0 name: an amber that keeps 4.5:1 on the panel; the scheme rules below set its dark default */
+  --wa-chat--color-warning: var(--wa-chat-color-warning, var(--wa-chat--warning-default, #b45309));
+  --wa-chat--color-user-bubble: var(--wa-chat-color-user-bubble, var(--wa-chat--color-accent));
+  --wa-chat--color-user-bubble-ink: var(--wa-chat-color-user-bubble-ink, var(--wa-chat--color-accent-ink));
+  --wa-chat--color-assistant-bubble: var(--wa-chat-color-assistant-bubble, var(--wa-chat--color-soft));
+  --wa-chat--color-assistant-bubble-ink: var(--wa-chat-color-assistant-bubble-ink, var(--wa-chat--color-fg));
+  --wa-chat--color-tool-bg: var(--wa-chat-color-tool-bg, transparent);
+  --wa-chat--color-tool-line: var(--wa-chat-color-tool-line, var(--wa-chat--color-line));
+  --wa-chat--color-input-bg: var(--wa-chat-color-input-bg, var(--wa-chat--color-bg));
+  --wa-chat--color-input-line: var(--wa-chat-color-input-line, var(--wa-chat--color-line));
+  --wa-chat--color-focus-ring: var(--wa-chat-color-focus-ring, var(--wa-chat--color-accent));
+  --wa-chat--color-overlay: var(--wa-chat-color-overlay, color-mix(in srgb, var(--wa-chat--color-fg) 6%, var(--wa-chat--color-bg)));
+  --wa-chat--color-error-bg: var(--wa-chat-color-error-bg, color-mix(in srgb, var(--wa-chat--color-danger) 10%, transparent));
+  --wa-chat--color-mic-active: var(--wa-chat-color-mic-active, var(--wa-chat--color-danger));
+  --wa-chat--color-mic-level: var(--wa-chat-color-mic-level, var(--wa-chat--color-accent));
+  --wa-chat--color-read-aloud-active: var(--wa-chat-color-read-aloud-active, var(--wa-chat--color-accent));
+  --wa-chat--color-voice-active: var(--wa-chat-color-voice-active, var(--wa-chat--color-accent));
+  --wa-chat--color-voice-speaking: var(--wa-chat-color-voice-speaking, var(--wa-chat--color-voice-active));
+  --wa-chat--color-voice-end: var(--wa-chat-color-voice-end, var(--wa-chat--color-danger));
+  --wa-chat--color-voice-end-ink: var(--wa-chat-color-voice-end-ink, #fff);
+  /* the mark on quoted page text, and the edge of its chip; on the page the highlight reads the public name from :root */
+  --wa-chat--color-quote-highlight: var(--wa-chat-color-quote-highlight, Mark);
+
+  /* ---------- state colours (design D10): the looks of every interactive state. Each default derives from the base
+     colours above as the stylesheet computed it before, so a theme that sets none of them looks as it did. ---------- */
+  /* primary: the filled main action (Send, Confirm) */
+  --wa-chat--color-primary-hover: var(
+    --wa-chat-color-primary-hover,
+    color-mix(in srgb, var(--wa-chat--color-accent) 88%, var(--wa-chat--color-fg))
+  );
+  --wa-chat--color-primary-pressed: var(
+    --wa-chat-color-primary-pressed,
+    color-mix(in srgb, var(--wa-chat--color-accent) 80%, var(--wa-chat--color-fg))
+  );
+  --wa-chat--color-primary-selected: var(--wa-chat-color-primary-selected, var(--wa-chat--color-primary-pressed));
+  /* neutral: a quiet filled button, on the soft surface */
+  --wa-chat--color-neutral-ink: var(--wa-chat-color-neutral-ink, var(--wa-chat--color-fg));
+  --wa-chat--color-neutral-hover: var(
+    --wa-chat-color-neutral-hover,
+    color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))
+  );
+  --wa-chat--color-neutral-pressed: var(
+    --wa-chat-color-neutral-pressed,
+    color-mix(in srgb, var(--wa-chat--color-soft) 88%, var(--wa-chat--color-fg))
+  );
+  --wa-chat--color-neutral-selected: var(--wa-chat-color-neutral-selected, var(--wa-chat--color-neutral-pressed));
+  /* subtle: an icon button with no surface until hovered (the header's buttons, the microphone) */
+  --wa-chat--color-subtle-ink: var(--wa-chat-color-subtle-ink, var(--wa-chat--color-muted));
+  --wa-chat--color-subtle-hover: var(--wa-chat-color-subtle-hover, var(--wa-chat--color-soft));
+  --wa-chat--color-subtle-pressed: var(
+    --wa-chat-color-subtle-pressed,
+    color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))
+  );
+  --wa-chat--color-subtle-selected: var(--wa-chat-color-subtle-selected, var(--wa-chat--color-soft));
+  /* outline: a bordered button on the panel (the suggestions) */
+  --wa-chat--color-outline-ink: var(--wa-chat-color-outline-ink, var(--wa-chat--color-fg));
+  --wa-chat--color-outline-hover: var(--wa-chat-color-outline-hover, var(--wa-chat--color-soft));
+  --wa-chat--color-outline-pressed: var(
+    --wa-chat-color-outline-pressed,
+    color-mix(in srgb, var(--wa-chat--color-soft) 94%, var(--wa-chat--color-fg))
+  );
+  --wa-chat--color-outline-selected: var(--wa-chat-color-outline-selected, var(--wa-chat--color-soft));
+  /* danger: a filled destructive action */
+  --wa-chat--color-danger-ink: var(--wa-chat-color-danger-ink, var(--wa-chat--color-bg));
+  --wa-chat--color-danger-hover: var(
+    --wa-chat-color-danger-hover,
+    color-mix(in srgb, var(--wa-chat--color-danger) 88%, var(--wa-chat--color-fg))
+  );
+  --wa-chat--color-danger-pressed: var(
+    --wa-chat-color-danger-pressed,
+    color-mix(in srgb, var(--wa-chat--color-danger) 80%, var(--wa-chat--color-fg))
+  );
+  --wa-chat--color-danger-selected: var(--wa-chat-color-danger-selected, var(--wa-chat--color-danger-pressed));
+  /* disabled: what the 40% opacity of a disabled filled button drew over the panel; `ink-subtle` the same for a
+     button with no surface (subtle, outline, link), whose muted ink faded the same way */
+  --wa-chat--color-disabled-bg: var(
+    --wa-chat-color-disabled-bg,
+    color-mix(in srgb, var(--wa-chat--color-accent) 40%, var(--wa-chat--color-bg))
+  );
+  --wa-chat--color-disabled-ink: var(
+    --wa-chat-color-disabled-ink,
+    color-mix(in srgb, var(--wa-chat--color-accent-ink) 40%, var(--wa-chat--color-bg))
+  );
+  --wa-chat--color-disabled-ink-subtle: var(
+    --wa-chat-color-disabled-ink-subtle,
+    color-mix(in srgb, var(--wa-chat--color-muted) 40%, var(--wa-chat--color-bg))
+  );
+  --wa-chat--color-disabled-line: var(--wa-chat-color-disabled-line, color-mix(in srgb, var(--wa-chat--color-line) 40%, transparent));
+  /* a field's border by state, and the underline drawn inside its bottom edge while focused (0 wide by default) */
+  --wa-chat--color-input-line-hover: var(--wa-chat-color-input-line-hover, var(--wa-chat--color-input-line));
+  --wa-chat--color-input-line-focus: var(--wa-chat-color-input-line-focus, var(--wa-chat--color-focus-ring));
+  --wa-chat--color-input-line-error: var(--wa-chat-color-input-line-error, var(--wa-chat--color-danger));
+  --wa-chat--color-input-line-readonly: var(--wa-chat-color-input-line-readonly, var(--wa-chat--color-input-line));
+  --wa-chat--color-input-underline: var(--wa-chat-color-input-underline, var(--wa-chat--color-focus-ring));
+  /* links in the thread */
+  --wa-chat--color-link: var(--wa-chat-color-link, var(--wa-chat--color-accent));
+  --wa-chat--color-link-hover: var(--wa-chat-color-link-hover, var(--wa-chat--color-link));
+  --wa-chat--color-link-pressed: var(--wa-chat-color-link-pressed, var(--wa-chat--color-link-hover));
+  /* the focus ring's inner stroke, between the control and the ring (none by default: `size-focus-ring-gap` is 0) */
+  --wa-chat--color-focus-ring-gap: var(--wa-chat-color-focus-ring-gap, transparent);
+
+  --wa-chat--font-family: var(--wa-chat-font-family, var(--wa-chat-font));
+  --wa-chat--font-mono: var(--wa-chat-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  --wa-chat--font-size: var(--wa-chat-font-size, 14px);
+  --wa-chat--font-size-small: var(--wa-chat-font-size-small, 13px);
+  --wa-chat--font-size-x-small: var(--wa-chat-font-size-x-small, 12px);
+  --wa-chat--font-size-title: var(--wa-chat-font-size-title, 15px);
+  --wa-chat--font-size-input: var(--wa-chat-font-size-input, 16px);
+  --wa-chat--font-line-height: var(--wa-chat-font-line-height, 1.5);
+  --wa-chat--font-line-height-tight: var(--wa-chat-font-line-height-tight, 1.4);
+  --wa-chat--font-weight: var(--wa-chat-font-weight, 500);
+  --wa-chat--font-weight-strong: var(--wa-chat-font-weight-strong, 600);
+
+  /* bubble, card and control follow the new panel token (never the 0.4.0 --wa-chat-radius, which only drew the panel) */
+  --wa-chat--radius-panel: var(--wa-chat-radius-panel, var(--wa-chat-radius));
+  --wa-chat--radius-bubble: var(--wa-chat-radius-bubble, max(0px, calc(var(--wa-chat-radius-panel, 14px) - 2px)));
+  --wa-chat--radius-card: var(--wa-chat-radius-card, max(0px, calc(var(--wa-chat-radius-panel, 14px) - 4px)));
+  --wa-chat--radius-control: var(--wa-chat-radius-control, max(0px, calc(var(--wa-chat-radius-panel, 14px) - 6px)));
+  --wa-chat--radius-launcher: var(--wa-chat-radius-launcher, 999px);
+  --wa-chat--radius-pill: var(--wa-chat-radius-pill, 999px);
+  /* Send and Stop: a pill unless a theme squares them (DGA's 4 px buttons) */
+  --wa-chat--radius-send: var(--wa-chat-radius-send, var(--wa-chat--radius-pill));
+  /* the message box: a pill on one line, a rounded box when it grows */
+  --wa-chat--radius-composer: var(--wa-chat-radius-composer, 24px);
+
+  --wa-chat--space-gap: var(--wa-chat-space-gap, var(--wa-chat-gap));
+  --wa-chat--space-pad: var(--wa-chat-space-pad, 16px);
+  --wa-chat--space-pad-bubble: var(--wa-chat-space-pad-bubble, 8px 12px);
+  --wa-chat--space-inset-bottom: var(--wa-chat-space-inset-bottom, var(--wa-chat--space-gap));
+  --wa-chat--space-xxs: var(--wa-chat-space-xxs, 2px);
+  --wa-chat--space-xs: var(--wa-chat-space-xs, 4px);
+  --wa-chat--space-sm: var(--wa-chat-space-sm, 6px);
+  --wa-chat--space-md: var(--wa-chat-space-md, 8px);
+  --wa-chat--space-lg: var(--wa-chat-space-lg, 10px);
+  --wa-chat--space-xl: var(--wa-chat-space-xl, 12px);
+  --wa-chat--space-xxl: var(--wa-chat-space-xxl, 14px);
+
+  --wa-chat--size-width: var(--wa-chat-size-width, 400px);
+  --wa-chat--size-max-height: var(--wa-chat-size-max-height, 620px);
+  --wa-chat--size-viewport-gap: var(--wa-chat-size-viewport-gap, 120px);
+  --wa-chat--size-dock-width: var(--wa-chat-size-dock-width, 380px);
+  --wa-chat--size-sheet-height: var(--wa-chat-size-sheet-height, min(85dvh, 640px));
+  --wa-chat--size-launcher: var(--wa-chat-size-launcher, 52px);
+  --wa-chat--size-icon: var(--wa-chat-size-icon, 36px);
+  --wa-chat--size-button: var(--wa-chat-size-button, 36px);
+  --wa-chat--size-control: var(--wa-chat-size-control, 32px);
+  --wa-chat--size-target: var(--wa-chat-size-target, 24px);
+  /* the least an icon button measures under a coarse pointer (touch), whatever its size with a mouse */
+  --wa-chat--size-target-coarse: var(--wa-chat-size-target-coarse, 44px);
+  --wa-chat--size-input-min-height: var(--wa-chat-size-input-min-height, 40px);
+  --wa-chat--size-input-max-height: var(--wa-chat-size-input-max-height, calc(6lh + 18px));
+  --wa-chat--size-bubble-max: var(--wa-chat-size-bubble-max, 88%);
+  --wa-chat--size-dot: var(--wa-chat-size-dot, 7px);
+  --wa-chat--size-typing-dot: var(--wa-chat-size-typing-dot, 6px);
+  --wa-chat--size-progress: var(--wa-chat-size-progress, 6px);
+  --wa-chat--size-handle: var(--wa-chat-size-handle, 8px);
+  --wa-chat--size-border: var(--wa-chat-size-border, 1px);
+  --wa-chat--size-wave-bar: var(--wa-chat-size-wave-bar, 3px);
+  --wa-chat--size-focus-ring: var(--wa-chat-size-focus-ring, 2px);
+  --wa-chat--size-focus-offset: var(--wa-chat-size-focus-offset, 2px);
+  --wa-chat--size-accent-border: var(--wa-chat-size-accent-border, 3px);
+  --wa-chat--size-underline-offset: var(--wa-chat-size-underline-offset, 3px);
+  --wa-chat--size-status-max: var(--wa-chat-size-status-max, 256px);
+  /* control heights: small (24, the minimum target), medium (32), large (40, Send and the message box) */
+  --wa-chat--size-control-sm: var(--wa-chat-size-control-sm, var(--wa-chat--size-target));
+  --wa-chat--size-control-md: var(--wa-chat-size-control-md, var(--wa-chat--size-control));
+  --wa-chat--size-control-lg: var(--wa-chat-size-control-lg, var(--wa-chat--size-input-min-height));
+  /* the focused field's underline, and the focus ring's inner gap: none by default, so the default look is unchanged */
+  --wa-chat--size-input-underline: var(--wa-chat-size-input-underline, 0px);
+  --wa-chat--size-focus-ring-gap: var(--wa-chat-size-focus-ring-gap, 0px);
+
+  --wa-chat--shadow-panel: var(--wa-chat-shadow-panel, var(--wa-chat-shadow));
+  --wa-chat--shadow-launcher: var(--wa-chat-shadow-launcher, var(--wa-chat--shadow-panel));
+  --wa-chat--shadow-card: var(--wa-chat-shadow-card, var(--wa-chat--shadow-panel));
+  --wa-chat--shadow-control: var(--wa-chat-shadow-control, 0 1px 2px rgba(15, 23, 42, 0.12));
+  --wa-chat--shadow-chip: var(--wa-chat-shadow-chip, 0 0 0 1px var(--wa-chat--color-line), 0 1px 2px rgba(15, 23, 42, 0.08));
+
+  --wa-chat--motion-ease: var(--wa-chat-motion-ease, var(--wa-chat-ease));
+  --wa-chat--motion-duration: var(--wa-chat-motion-duration, 0.18s);
+  --wa-chat--motion-duration-fast: var(--wa-chat-motion-duration-fast, 0.15s);
+  /* a field's border and focus underline changing: as fast as other state changes unless a theme says (DGA: 0.2s) */
+  --wa-chat--motion-duration-underline: var(--wa-chat-motion-duration-underline, var(--wa-chat--motion-duration-fast));
+  /* one swing of the voice orb's wave when it has no level to follow */
+  --wa-chat--motion-duration-wave: var(--wa-chat-motion-duration-wave, 0.9s);
+  --wa-chat--motion-duration-slow: var(--wa-chat-motion-duration-slow, 0.3s);
+  --wa-chat--motion-duration-fade: var(--wa-chat-motion-duration-fade, 120ms);
+  --wa-chat--motion-duration-loop: var(--wa-chat-motion-duration-loop, 1.2s);
+  --wa-chat--motion-duration-pulse: var(--wa-chat-motion-duration-pulse, 1.6s);
+  --wa-chat--motion-offset: var(--wa-chat-motion-offset, 8px);
+  --wa-chat--motion-slide: var(--wa-chat-motion-slide, 16px);
+  --wa-chat--motion-bounce: var(--wa-chat-motion-bounce, 3px);
+  --wa-chat--motion-pulse: var(--wa-chat-motion-pulse, 12px);
+
+  --wa-chat--z-handle: var(--wa-chat-z-handle, 1);
+
+  /* direction: what "start" and "end" are for the few things CSS has no logical form of (transforms, origins) */
+  --wa-chat--dir: 1;
+  --wa-chat--x-start: left;
+  --wa-chat--x-end: right;
+
+  position: fixed;
+  inset-block: auto var(--wa-chat--space-inset-bottom);
+  inset-inline: auto var(--wa-chat--space-gap);
+  z-index: var(--wa-chat-z);
+  font: var(--wa-chat--font-size) / var(--wa-chat--font-line-height) var(--wa-chat--font-family);
+  color: var(--wa-chat--color-fg);
+  -webkit-font-smoothing: antialiased;
+  /* native controls and scrollbars follow the chat's scheme (design D12); narrowed by the rules below */
+  color-scheme: light dark;
+}
+.wa-chat[dir="rtl"] {
+  --wa-chat--dir: -1;
+  --wa-chat--x-start: right;
+  --wa-chat--x-end: left;
+}
+.wa-chat[data-position="bottom-left"] {
+  inset-inline: var(--wa-chat--space-gap) auto;
+}
+@media (prefers-color-scheme: dark) {
+  .wa-chat:not([data-theme="light"]) {
+    color-scheme: dark;
+    --wa-chat-bg: #1c1c1f;
+    --wa-chat-fg: #f2f2f3;
+    --wa-chat-muted: #a1a1aa;
+    --wa-chat-line: rgba(255, 255, 255, 0.12);
+    --wa-chat-soft: rgba(255, 255, 255, 0.07);
+    --wa-chat-danger: #ff8a80;
+    --wa-chat-success: #6fcf8f;
+    --wa-chat--warning-default: #fbbf24;
+    --wa-chat-accent: var(--wa-chat-fg);
+    --wa-chat-accent-ink: var(--wa-chat-bg);
+  }
+}
+[data-theme="dark"] .wa-chat,
+.wa-chat[data-theme="dark"] {
+  color-scheme: dark;
+  --wa-chat-bg: #1c1c1f;
+  --wa-chat-fg: #f2f2f3;
+  --wa-chat-muted: #a1a1aa;
+  --wa-chat-line: rgba(255, 255, 255, 0.12);
+  --wa-chat-soft: rgba(255, 255, 255, 0.07);
+  --wa-chat-danger: #ff8a80;
+  --wa-chat-success: #6fcf8f;
+  --wa-chat--warning-default: #fbbf24;
+  --wa-chat-accent: var(--wa-chat-fg);
+  --wa-chat-accent-ink: var(--wa-chat-bg);
+}
+.wa-chat[data-theme="light"] {
+  color-scheme: light;
+}
+/* `colorScheme="light"` (data-theme="light" on the chat itself) wins over a dark ancestor too */
+[data-theme="dark"] .wa-chat[data-theme="light"] {
+  color-scheme: light;
+  --wa-chat-bg: #ffffff;
+  --wa-chat-fg: #111111;
+  --wa-chat-muted: #5f6368;
+  --wa-chat-line: rgba(17, 17, 17, 0.1);
+  --wa-chat-soft: rgba(17, 17, 17, 0.05);
+  --wa-chat-accent: var(--agent, #111111);
+  --wa-chat-accent-ink: var(--agent-ink, #ffffff);
+  --wa-chat-danger: #c62828;
+  --wa-chat-success: #1b7f3b;
+  --wa-chat--warning-default: #b45309;
+}
+/* Dark: the accent sits on a dark panel, so it is never darker than a light tint of the agent's colour (the
+   default near-black agent becomes a light grey, a brand blue a light blue), with dark text on it. Where the
+   browser cannot derive a colour, the rules above use the panel's own text colour instead. */
+@supports (color: oklch(from red l c h)) {
+  @media (prefers-color-scheme: dark) {
+    .wa-chat:not([data-theme="light"]) {
+      --wa-chat-accent: oklch(from var(--agent, #111111) max(l, 0.8) c h);
+    }
+  }
+  [data-theme="dark"] .wa-chat,
+  .wa-chat[data-theme="dark"] {
+    --wa-chat-accent: oklch(from var(--agent, #111111) max(l, 0.8) c h);
+  }
+}
+.wa-chat *,
+.wa-chat *::before,
+.wa-chat *::after {
+  box-sizing: border-box;
+}
+/* :where keeps the reset at zero class weight, so every .wa-chat__* rule overrides it */
+:where(.wa-chat) :where(button, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+/* Every focusable element gets the ring, strong enough that an app's `button:focus-visible { outline: none }` cannot
+   take it away; an element that draws its own (`wa:outline-none`: the composer's text box inside its ringed pill, a
+   list or a row) is left out, since a `:where`-scoped utility would lose to this rule. */
+.wa-chat :focus-visible:not(.wa\:outline-none) {
+  outline: var(--wa-chat--size-focus-ring) solid var(--wa-chat--color-focus-ring);
+  outline-offset: var(--wa-chat--size-focus-offset);
+}
+.wa-chat p {
+  margin: 0;
+}
+/* Forced colours (Windows high contrast): backgrounds are dropped, so every control keeps a system-coloured boundary
+   and the focus ring is the system highlight (design D12, R-PRIM-3). */
+@media (forced-colors: active) {
+  .wa-chat :where(button, [role="button"], [role="radio"], [role="checkbox"], [role="option"], input, textarea, select) {
+    border-color: ButtonBorder;
+  }
+  .wa-chat :where(button, [role="button"]):not(:where([data-variant="ghost"], [data-variant="link"])) {
+    border-style: solid;
+    border-width: var(--wa-chat--size-border);
+  }
+  .wa-chat :focus-visible,
+  .wa-chat [data-focus-visible] {
+    outline: var(--wa-chat--size-focus-ring) solid Highlight;
+    outline-offset: var(--wa-chat--size-focus-offset);
+  }
+  .wa-chat :where(:disabled, [aria-disabled="true"], [data-disabled]) {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+/* More contrast asked for: lines and muted text take the text colour, and every control keeps a visible boundary. */
+@media (prefers-contrast: more) {
+  .wa-chat {
+    --wa-chat--color-line: var(--wa-chat-color-line, var(--wa-chat--color-fg));
+    --wa-chat--color-input-line: var(--wa-chat-color-input-line, var(--wa-chat--color-fg));
+    --wa-chat--color-muted: var(--wa-chat-color-muted, var(--wa-chat--color-fg));
+    --wa-chat--color-subtle-ink: var(--wa-chat-color-subtle-ink, var(--wa-chat--color-fg));
+  }
+  .wa-chat :where(button, [role="button"], [role="radio"], [role="checkbox"], input, textarea, select) {
+    outline: var(--wa-chat--size-border) solid CanvasText;
+    outline-offset: calc(var(--wa-chat--size-border) * -1);
+  }
+  .wa-chat :focus-visible,
+  .wa-chat [data-focus-visible] {
+    outline: var(--wa-chat--size-focus-ring) solid CanvasText;
+    outline-offset: var(--wa-chat--size-focus-offset);
+  }
+}
+
+/* ---------- docked: beside the page, full height; the page makes room ----------
+   The chat writes data-wa-chat-dock="left|right" (the physical side, its own direction applied) and the room on
+   <html>; the body's margin on that side is inline-end in a left-to-right page and inline-start in a right-to-left one. */
+html:not([dir="rtl"])[data-wa-chat-dock="right"] body {
+  margin-inline-end: var(--wa-chat-space-inset-right, var(--wa-chat-inset-right));
+}
+html:not([dir="rtl"])[data-wa-chat-dock="left"] body {
+  margin-inline-start: var(--wa-chat-space-inset-left, var(--wa-chat-inset-left));
+}
+html[dir="rtl"][data-wa-chat-dock="right"] body {
+  margin-inline-start: var(--wa-chat-space-inset-right, var(--wa-chat-inset-right));
+}
+html[dir="rtl"][data-wa-chat-dock="left"] body {
+  margin-inline-end: var(--wa-chat-space-inset-left, var(--wa-chat-inset-left));
+}
+html[data-wa-chat-resizing] {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* the primitives: a spinner's turn, and an overlay (tooltip, select) entering and leaving; reduced motion keeps
+   the fade and drops the scale */
+@keyframes wa-chat-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes wa-chat-enter {
+  from {
+    opacity: 0;
+    transform: scale(var(--wa-chat--motion-enter-scale, 0.96));
+  }
+}
+@keyframes wa-chat-exit {
+  to {
+    opacity: 0;
+    transform: scale(var(--wa-chat--motion-enter-scale, 0.96));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-chat {
+    --wa-chat--motion-enter-scale: 1;
+  }
+}
+@keyframes wa-chat-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(calc(var(--wa-chat--motion-bounce) * -1));
+  }
+}
+@keyframes wa-chat-shimmer {
+  from {
+    transform: translateX(calc(-100% * var(--wa-chat--dir)));
+  }
+  to {
+    transform: translateX(calc(100% * var(--wa-chat--dir)));
+  }
+}
+/* the voice orb's wave when it has no level to follow; its bars read `--wa-chat-wave-share` and play it through
+   `--wa-chat-wave-animation` (hooks/use-voice-control.ts) */
+@keyframes wa-chat-wave {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: scaleY(calc(0.35 + 0.45 * var(--wa-chat-wave-share)));
+  }
+}
+@keyframes wa-chat-pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--wa-chat--color-accent) 40%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 var(--wa-chat--motion-pulse) transparent;
+  }
+}
+
+/* The page text behind each pending quote chip (R-SEL-9, D18). Page-level: the chat's private variables do not reach
+   page text, so the colour is the public token (set it on :root), else the system's Mark colour. */
+::highlight(wa-quote) {
+  background-color: var(--wa-chat-color-quote-highlight, Mark);
+  color: inherit;
+}

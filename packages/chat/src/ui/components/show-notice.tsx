@@ -1,29 +1,47 @@
 /**
- * `show_notice`: a short note with a tone (info, success, warning, error). The tone is said in words too (a visually
- * hidden prefix), never by color alone. Shown and answered at once.
+ * `show_notice`: a short note with a tone (info, success, warning, error), on the chat's `Alert`. The tone is shown by
+ * an icon as well as colour, and said in words (a visually hidden prefix); only an error is an `alert` (K5). Shown
+ * and answered at once. The data is `../hooks/use-show-notice.ts`.
  */
+import { Icon } from "../../components/icons";
 import { SR_ONLY } from "../../customize/context";
+import { Alert, AlertContent, AlertTitle } from "../../primitives/alert";
+import { cn } from "../../primitives/cn";
+import { SR_ONLY_CLASS } from "../../primitives/sr-only";
 import { defineChatComponent } from "../define";
+import { type ShowNoticeInput, useShowNotice } from "../hooks/use-show-notice";
 import type { ChatComponentProps } from "../types";
 import { Paragraphs, useUI } from "./shared";
 
-/** The input of `show_notice`. */
-export interface ShowNoticeInput {
-  text: string;
-  title?: string;
-  /** Default "info". */
-  tone?: "info" | "success" | "warning" | "error";
-}
+export type { ShowNoticeInput } from "../hooks/use-show-notice";
 
-function ShowNotice({ input, state }: ChatComponentProps<ShowNoticeInput, never>) {
+function ShowNotice(props: ChatComponentProps<ShowNoticeInput, never>) {
+  const { input, state } = props;
   const { t, part, unstyled } = useUI();
-  const tone = input.tone ?? "info";
+  const s = useShowNotice(props);
+  const notice = part("uiNotice", "wa-chat__ui-notice");
+  const title = part("uiTitle", "wa-chat__ui-title");
+  const tone = part("uiHint", "wa-chat__sr", unstyled ? SR_ONLY : undefined);
   return (
-    <div {...part("uiNotice", "wa-chat__ui-notice")} data-tone={tone} data-state={state}>
-      <span {...part("uiHint", "wa-chat__sr", unstyled ? SR_ONLY : undefined)}>{`${t(`ui.tone.${tone}`)}: `}</span>
-      {input.title && <p {...part("uiTitle", "wa-chat__ui-title")}>{input.title}</p>}
-      <Paragraphs text={input.text} />
-    </div>
+    <Alert
+      {...notice}
+      className={cn(s.tone === "warning" && "wa:border-warning wa:text-warning", notice.className)}
+      variant={s.variant}
+      role={s.role}
+      data-tone={s.tone}
+      data-state={state}
+    >
+      <Icon name={s.icon} />
+      <AlertContent>
+        <span {...tone} className={cn(SR_ONLY_CLASS, tone.className)}>{`${t(`ui.tone.${s.tone}`)}: `}</span>
+        {input.title && (
+          <AlertTitle {...title} className={cn("wa:m-0", title.className)} dir="auto">
+            {input.title}
+          </AlertTitle>
+        )}
+        <Paragraphs text={input.text} />
+      </AlertContent>
+    </Alert>
   );
 }
 

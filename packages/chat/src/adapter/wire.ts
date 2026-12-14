@@ -187,7 +187,8 @@ function asToolOutput(output: unknown): ToolOutput {
 /**
  * Turn a UI message stream response into stream parts for the assistant
  * message `messageId`. Text arrives as deltas; each tool call once its input
- * is complete; signed reasoning once it ends (to be sent back next request).
+ * is complete; a thought as it streams (`reasoning-start`, `reasoning-delta`), then whole and signed once it ends
+ * (`reasoning` with its `id`, to be sent back next request).
  * A call the server answered itself (an agent skill: `tool-output-available` / `tool-output-error` after its
  * `tool-input-available`) follows its `tool-call` as a `tool-result` / `tool-error`: the adapter records it as
  * finished and never hands it to `callTool`. Provider-executed calls and preliminary outputs are skipped.
@@ -220,7 +221,11 @@ export async function* readParts(
       }
       continue;
     }
-    if (chunk.type === "text-delta" ? Boolean(chunk.delta) : chunk.type === "reasoning-end" || chunk.type === "tool-input-error")
+    if (
+      chunk.type === "text-delta"
+        ? Boolean(chunk.delta)
+        : chunk.type === "reasoning-start" || chunk.type === "reasoning-end" || chunk.type === "tool-input-error"
+    )
       filled = true;
     if (chunk.type === "tool-input-available" && !chunk.providerExecuted) filled = true;
     switch (chunk.type) {
@@ -234,12 +239,18 @@ export async function* readParts(
       case "text-delta":
         if (chunk.delta) yield { type: "text-delta", messageId, delta: chunk.delta };
         break;
+      // A thought streams as it comes (the chat shows "Thinking" and times it), and ends as one `reasoning` part
+      // with the whole text and the signature: that part, not the deltas, is what is kept and sent back.
       case "reasoning-start":
         reasoning.set(chunk.id, { text: "", providerMetadata: chunk.providerMetadata as never });
+        yield { type: "reasoning-start", messageId, id: chunk.id };
         break;
       case "reasoning-delta": {
         const r = reasoning.get(chunk.id);
-        if (r) r.text += chunk.delta;
+        if (r && chunk.delta) {
+          r.text += chunk.delta;
+          yield { type: "reasoning-delta", messageId, id: chunk.id, delta: chunk.delta };
+        }
         break;
       }
       case "reasoning-end": {
@@ -247,7 +258,7 @@ export async function* readParts(
         reasoning.delete(chunk.id);
         // The signature arrives on the end chunk.
         const providerMetadata = (chunk.providerMetadata ?? r?.providerMetadata) as never;
-        yield { type: "reasoning", messageId, text: r?.text ?? "", providerMetadata };
+        yield { type: "reasoning", messageId, text: r?.text ?? "", providerMetadata, ...(r && { id: chunk.id }) };
         break;
       }
       case "tool-input-available":

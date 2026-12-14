@@ -63,6 +63,21 @@ describe("defineChatComponent and createChatCatalog (R-UI-7)", () => {
     expect(createChatCatalog([seatMap(), askChoice]).map((c) => c.id)).toEqual(["show_seat_map", "ask_choice"]);
   });
 
+  it("`ui` as an object of components by name is read as a list, in the order written, each once", async () => {
+    const { toCatalog } = await import("../src/session/chat-ui");
+    const mine = seatMap();
+    expect(toCatalog({ askChoice, showCard, mine })?.map((c) => c.id)).toEqual(["ask_choice", "show_card", "show_seat_map"]);
+    // spreading the built-in catalog brings each component under its index and again under its name
+    expect(toCatalog({ ...catalog, mine })?.map((c) => c.id)).toEqual([...catalog.map((c) => c.id), "show_seat_map"]);
+    expect(toCatalog({ askChoice, nothing: undefined })?.map((c) => c.id)).toEqual(["ask_choice"]);
+    expect(toCatalog(catalog)).toBe(catalog);
+    expect(toCatalog(undefined)).toBeUndefined();
+    // @ts-expect-error a built-in name holds its own component
+    toCatalog({ askChoice: showCard });
+    // @ts-expect-error every entry is a component
+    toCatalog({ mine: 5 });
+  });
+
   it("the built-in catalog has the eight ids in order, and every schema fits the request limits", () => {
     expect(catalog.map((c) => c.id)).toEqual([
       "ask_confirmation",
@@ -74,6 +89,16 @@ describe("defineChatComponent and createChatCatalog (R-UI-7)", () => {
       "show_details",
       "show_notice",
     ]);
+    // each built-in is also on the catalog under its name, with its own type (an editor lists them after `catalog.`)
+    expect(catalog.askChoice).toBe(askChoice);
+    expect(catalog[1]).toBe(catalog.askChoice);
+    expect(
+      Object.keys(catalog)
+        .filter((k) => Number.isNaN(Number(k)))
+        .sort(),
+    ).toEqual(["askChoice", "askConfirmation", "askForm", "showCard", "showDetails", "showList", "showNotice", "showTable"]);
+    expect(Object.isFrozen(catalog)).toBe(true);
+    expect([...catalog, seatMap()]).toHaveLength(9);
     for (const c of catalog) {
       expect(JSON.stringify(c.inputSchema).length, c.id).toBeLessThanOrEqual(LIMITS.schemaBytes);
       expect(c.description.length, c.id).toBeLessThanOrEqual(LIMITS.description);

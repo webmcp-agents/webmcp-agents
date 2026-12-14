@@ -49,7 +49,7 @@ describe("toUIMessages", () => {
 });
 
 describe("readParts", () => {
-  it("turns a real handler's stream into text deltas, signed reasoning and complete tool calls", async () => {
+  it("turns a real handler's stream into text deltas, streamed then signed reasoning, and complete tool calls", async () => {
     const model = mockModel([
       { reasoning: { text: "thinking", signature: "abc" }, text: "On it. ", calls: [{ id: "c1", name: "add_to_cart", input: { qty: 2 } }] },
     ]);
@@ -66,11 +66,42 @@ describe("readParts", () => {
     const parts: AgentStreamPart[] = [];
     for await (const p of readParts(res.body!, "a1")) parts.push(p);
     expect(parts).toEqual([
-      { type: "reasoning", messageId: "a1", text: "thinking", providerMetadata: { anthropic: { signature: "abc" } } },
+      { type: "reasoning-start", messageId: "a1", id: "r1" },
+      { type: "reasoning-delta", messageId: "a1", id: "r1", delta: "thinking" },
+      { type: "reasoning", messageId: "a1", id: "r1", text: "thinking", providerMetadata: { anthropic: { signature: "abc" } } },
       { type: "text-delta", messageId: "a1", delta: "On " },
       { type: "text-delta", messageId: "a1", delta: "it. " },
       { type: "tool-call", messageId: "a1", id: "c1", name: "add_to_cart", input: { qty: 2 } },
     ]);
+  });
+
+  it("streams a thought as it comes: its start, each delta, then the whole signed thought under the same id", async () => {
+    const chunks = [
+      { type: "start-step" },
+      { type: "reasoning-start", id: "r1" },
+      { type: "reasoning-delta", id: "r1", delta: "Check " },
+      { type: "reasoning-delta", id: "r1", delta: "" },
+      { type: "reasoning-delta", id: "r1", delta: "the cart." },
+      { type: "reasoning-end", id: "r1", providerMetadata: { anthropic: { signature: "sig" } } },
+      { type: "text-delta", id: "t1", delta: "Done." },
+    ];
+    const sse = `${chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("")}data: [DONE]\n\n`;
+    const parts: AgentStreamPart[] = [];
+    for await (const p of readParts(new Response(sse).body!, "a1")) parts.push(p);
+    expect(parts).toEqual([
+      { type: "reasoning-start", messageId: "a1", id: "r1" },
+      { type: "reasoning-delta", messageId: "a1", id: "r1", delta: "Check " },
+      { type: "reasoning-delta", messageId: "a1", id: "r1", delta: "the cart." },
+      { type: "reasoning", messageId: "a1", id: "r1", text: "Check the cart.", providerMetadata: { anthropic: { signature: "sig" } } },
+      { type: "text-delta", messageId: "a1", delta: "Done." },
+    ]);
+  });
+
+  it("an end with no start (a server that sends only the end) is a finished thought without an id", async () => {
+    const sse = `data: ${JSON.stringify({ type: "reasoning-end", id: "r9" })}\n\ndata: [DONE]\n\n`;
+    const parts: AgentStreamPart[] = [];
+    for await (const p of readParts(new Response(sse).body!, "a1")) parts.push(p);
+    expect(parts).toEqual([{ type: "reasoning", messageId: "a1", text: "", providerMetadata: undefined }]);
   });
 
   it("handles events split across chunks and error chunks", async () => {

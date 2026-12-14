@@ -27,7 +27,7 @@ import type { TranscriptionHandlerOptions, VoiceObservability, VoicePhraseInfo, 
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `model` | `TranscriptionModelId \| ProviderTranscriptionModel` | env `WEB_AGENTS_TRANSCRIPTION_MODEL` ?? `"openai/gpt-4o-mini-transcribe"` | A `"<provider>/<model>"` id, resolved with that provider's key from `env`, or a model instance from a provider package. A malformed id throws when the handler is created. |
+| `model` | `TranscriptionModelId \| TranscriptionModelInstance` | env `WEB_AGENTS_TRANSCRIPTION_MODEL` ?? `"openai/gpt-4o-mini-transcribe"` | A `"<provider>/<model>"` id, resolved with that provider's key from `env`, or a model instance from a provider package. A malformed id throws when the handler is created. |
 | `maxDurationMs` | `number` | `60000` | The longest phrase. A longer one gets 413 `voice_too_long` before the provider is called. |
 | `maxBytes` | `number` | `2000000` | The largest body. A larger one gets 413 `voice_too_large`, read no further. |
 | `guard` | `(req) => Response \| undefined` (or a promise) | none | Runs first; return a Response to refuse (a rate limit, a session check). Cross-site browser requests are already refused. A public site needs one: every phrase is a paid call. |

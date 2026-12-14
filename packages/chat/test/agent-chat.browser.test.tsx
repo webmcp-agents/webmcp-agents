@@ -2,7 +2,7 @@ import { installAgentVisuals } from "@webmcp-agents/core";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { createCloudAdapter } from "../src/adapter/cloud";
 import { AgentChat } from "../src/components/AgentChat";
 import { ar } from "../src/locales/ar";
@@ -41,23 +41,23 @@ describe("<AgentChat>", () => {
     const screen = await render(<AgentChat adapter={adapter} storageKey={false} />);
     expect(host().hasAttribute("data-web-agents-ui")).toBe(true);
 
-    const launcher = q<HTMLButtonElement>(".wa-chat__launcher")!;
+    const launcher = q<HTMLButtonElement>("[data-wa-part=launcher]")!;
     expect(launcher.getAttribute("aria-expanded")).toBe("false");
     await userEvent.click(launcher);
     expect(launcher.getAttribute("aria-expanded")).toBe("true");
     const input = q<HTMLTextAreaElement>("textarea")!;
     expect(document.activeElement).toBe(input);
-    expect(q('[role="log"]') ?? q(".wa-chat__empty")).not.toBeNull();
+    expect(q('[role="log"]') ?? q("[data-wa-part=empty]")).not.toBeNull();
 
     await userEvent.type(input, "Hi{Enter}");
-    await until(() => !!q(".wa-chat__typing"), 3000, "typing indicator");
+    await until(() => !!q("[data-wa-part=working]"), 3000, "typing indicator");
     seen();
-    expect(q('[data-role="user"] .wa-chat__bubble')?.textContent).toBe("Hi");
-    await until(() => q('[data-role="assistant"] .wa-chat__bubble')?.textContent === "Hello there.", 2000, "streamed text");
+    expect(q('[data-role="user"] [data-wa-part=bubble]')?.textContent).toBe("Hi");
+    await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Hello there.", 2000, "streamed text");
     expect(q('[role="log"]')).not.toBeNull();
 
     await userEvent.keyboard("{Escape}");
-    expect(q(".wa-chat__panel")!.hidden).toBe(true);
+    expect(q("[data-wa-part=panel]")!.hidden).toBe(true);
     expect(document.activeElement).toBe(launcher);
     await screen.unmount();
   });
@@ -109,8 +109,10 @@ describe("<AgentChat>", () => {
       />,
     );
     const top = (id: string) => [...screen.container.querySelectorAll(`[data-role="assistant"]`)][id === "m1" ? 0 : 1]!;
-    expect(top("m1").querySelectorAll(":scope > .wa-chat__message-body > .wa-chat__bubble")).toHaveLength(0);
-    expect(top("m2").querySelector(":scope > .wa-chat__message-body > .wa-chat__bubble")?.textContent).toContain("waiting for your click");
+    expect(top("m1").querySelectorAll(":scope > [data-wa-part=messageBody] > [data-wa-part=bubble]")).toHaveLength(0);
+    expect(top("m2").querySelector(":scope > [data-wa-part=messageBody] > [data-wa-part=bubble]")?.textContent).toContain(
+      "waiting for your click",
+    );
   });
 
   it("comes back open after a page load when it was open, and closed when it was closed", async () => {
@@ -119,12 +121,12 @@ describe("<AgentChat>", () => {
     });
     const key = uniqueName("chat");
     const first = await render(<AgentChat adapter={adapter} storageKey={key} />);
-    await userEvent.click(q<HTMLButtonElement>(".wa-chat__launcher")!);
+    await userEvent.click(q<HTMLButtonElement>("[data-wa-part=launcher]")!);
     expect(sessionStorage.getItem(`${key}:open`)).toBe("1");
     await first.unmount(); // what a page load does to it
 
     await render(<AgentChat adapter={adapter} storageKey={key} />);
-    await until(() => q(".wa-chat__launcher")?.getAttribute("aria-expanded") === "true", 2000, "the chat to reopen");
+    await until(() => q("[data-wa-part=launcher]")?.getAttribute("aria-expanded") === "true", 2000, "the chat to reopen");
     await userEvent.keyboard("{Escape}");
     expect(sessionStorage.getItem(`${key}:open`)).toBe("0");
   });
@@ -170,6 +172,21 @@ describe("<AgentChat>", () => {
     await screen.unmount();
   });
 
+  it("a reply stopped with Stop says so until the next turn (UX review M12)", async () => {
+    const adapter = mockAdapter(async function* (req) {
+      yield { type: "message-start", messageId: "a1" };
+      yield { type: "text-delta", messageId: "a1", delta: "Looking" };
+      await new Promise((r) => req.signal.addEventListener("abort", r));
+    });
+    const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
+    await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "go{Enter}");
+    await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Looking", 2000, "the reply");
+    await userEvent.click(q('[aria-label="Stop"]')!);
+    await until(() => q('[data-wa-part="cutShort"][data-reason="stopped"]')?.textContent === "Stopped", 2000, "the note");
+    expect(q('[data-role="assistant"]')!.hasAttribute("data-interrupted")).toBe(false);
+    await screen.unmount();
+  });
+
   it("Stop pressed before the run starts never starts it", async () => {
     let started = false;
     const adapter = mockAdapter(async function* () {
@@ -196,8 +213,9 @@ describe("<AgentChat>", () => {
       run: async function* () {},
     };
     const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
-    expect(q(".wa-chat__offline")?.textContent).toBe("Chat isn't configured on this site.");
-    expect(q<HTMLTextAreaElement>("textarea")!.disabled).toBe(true);
+    expect(q("[data-wa-part=status]")?.textContent).toBe("Chat isn't configured on this site.");
+    expect(q<HTMLTextAreaElement>("textarea")!.readOnly).toBe(true);
+    expect(q("textarea")!.getAttribute("aria-disabled")).toBe("true");
     await screen.unmount();
   });
 
@@ -218,7 +236,7 @@ describe("<AgentChat>", () => {
     await until(() => !!q('[role="alert"]'), 5000, "error");
     expect(q('[role="alert"]')?.textContent).toContain("too fast");
     await userEvent.click(q('[role="alert"] button')!);
-    await until(() => q('[data-role="assistant"] .wa-chat__bubble')?.textContent === "Second time lucky.", 5000, "retried reply");
+    await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Second time lucky.", 5000, "retried reply");
     expect(host().querySelectorAll('[data-role="user"]')).toHaveLength(1);
     await screen.unmount();
   });
@@ -242,13 +260,13 @@ describe("<AgentChat>", () => {
     await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "مرحبا{Enter}");
     await until(() => !!q('[role="alert"]'), 5000, "error");
     expect(q('[role="alert"]')?.dataset.state).toBe("provider_auth");
-    expect(q('[data-wa-part="errorText"]')?.textContent).toBe(ar.errors.provider_auth);
-    expect(q('[data-wa-part="errorDetail"]')?.textContent).toBe("401 Invalid API Key");
+    expect(q("[data-wa-part=errorText]")?.textContent).toBe(ar.errors.provider_auth);
+    expect(q("[data-wa-part=errorDetail]")?.textContent).toBe("401 Invalid API Key");
     // a production server sends no detail: no line for it
     detail = false;
     await userEvent.click(q('[role="alert"] button')!);
-    await until(() => !!q('[role="alert"]') && !q('[data-wa-part="errorDetail"]'), 5000, "error without detail");
-    expect(q('[data-wa-part="errorText"]')?.textContent).toBe(ar.errors.provider_auth);
+    await until(() => !!q('[role="alert"]') && !q("[data-wa-part=errorDetail]"), 5000, "error without detail");
+    expect(q("[data-wa-part=errorText]")?.textContent).toBe(ar.errors.provider_auth);
     await screen.unmount();
   });
 
@@ -281,34 +299,37 @@ describe("<AgentChat>", () => {
       },
     };
     const screen = await render(<AgentChat adapters={[{ ...cloud, id: "cloud", label: "Cloud" }, local]} defaultOpen storageKey={false} />);
-    const radios = () => [...host().querySelectorAll<HTMLButtonElement>('[role="radio"]')];
-    expect(radios().map((r) => r.textContent)).toEqual(["Cloud", "On-device"]);
-    expect(radios()[0]!.getAttribute("aria-checked")).toBe("true");
-    expect(q(".wa-chat__download")).toBeNull();
+    // React Aria radios: each option is a <label> holding a native radio input
+    const options = () => [...host().querySelectorAll<HTMLElement>("[data-wa-part=adapterOption]")];
+    const radios = () => options().map((o) => o.querySelector<HTMLInputElement>('input[type="radio"]')!);
+    expect(options().map((o) => o.textContent)).toEqual(["Cloud", "On-device"]);
+    expect(radios()[0]!.checked).toBe(true);
+    expect(q("[data-wa-part=downloadCard]")).toBeNull();
 
-    await userEvent.click(radios()[1]!);
+    await userEvent.click(options()[1]!);
     expect(localStorage.getItem("web-agents:chat:adapter")).toBe("local");
-    expect(q(".wa-chat__download")?.textContent).toContain(
+    expect(q("[data-wa-part=downloadCard]")?.textContent).toContain(
       "Downloads 1.4 GB once. Nothing you type leaves your browser. Already on this device.",
     );
-    expect(q<HTMLTextAreaElement>("textarea")!.disabled).toBe(true);
+    expect(q<HTMLTextAreaElement>("textarea")!.readOnly).toBe(true);
+    expect(q("textarea")!.getAttribute("aria-disabled")).toBe("true");
 
     await userEvent.click([...host().querySelectorAll("button")].find((b) => b.textContent === "Download")!);
     const bar = q('[role="progressbar"]')!;
     expect(bar.getAttribute("aria-valuenow")).toBe("25");
-    expect(q(".wa-chat__download-meta")?.textContent).toBe("25% · 360 MB of 1.4 GB");
+    expect(q("[data-wa-part=downloadMeta]")?.textContent).toBe("25% · 360 MB of 1.4 GB");
 
     await userEvent.click([...host().querySelectorAll("button")].find((b) => b.textContent === "Cancel")!);
     expect(lastSignal?.aborted).toBe(true);
 
     act(() => set({ state: "ready" }));
-    await until(() => !q(".wa-chat__download"), 5000, "card gone");
-    expect(q<HTMLTextAreaElement>("textarea")!.disabled).toBe(false);
+    await until(() => !q("[data-wa-part=downloadCard]"), 5000, "card gone");
+    expect(q<HTMLTextAreaElement>("textarea")!.readOnly).toBe(false);
     await screen.unmount();
 
     // the choice survives a remount
     const again = await render(<AgentChat adapters={[{ ...cloud, id: "cloud", label: "Cloud" }, local]} defaultOpen storageKey={false} />);
-    expect(radios()[1]!.getAttribute("aria-checked")).toBe("true");
+    expect(radios()[1]!.checked).toBe(true);
     await again.unmount();
   });
 
@@ -350,7 +371,7 @@ describe("<AgentChat>", () => {
       />,
     );
     await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "bump it{Enter}");
-    await until(() => q('[data-role="assistant"] .wa-chat__bubble')?.textContent === "Done.", 5000, "reply");
+    await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Done.", 5000, "reply");
     expect(order).toEqual(["run"]);
 
     await userEvent.click(q('[aria-label^="Restore to before: "]')!);
@@ -360,7 +381,7 @@ describe("<AgentChat>", () => {
     // snapshot-first: revert is not called when applySnapshot is set
     expect(order).toEqual(["run"]);
     expect(applied).toEqual([{ n: 1 }]);
-    expect(q(".wa-chat__restored")?.textContent).toMatch(/Restored/);
+    expect(q("[data-wa-part=restored]")?.textContent).toMatch(/Restored/);
     unregister();
     await screen.unmount();
   });
@@ -392,7 +413,11 @@ describe("<AgentChat>", () => {
     });
     const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
     await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "bump it{Enter}");
-    await until(() => q('[data-role="assistant"] .wa-chat__bubble')?.textContent === "Done.", 5000, "reply");
+    await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Done.", 5000, "reply");
+    // the chip sits beside the bubble, never on its words
+    const surface = q('[data-role="user"] [data-slot=bubble-content]')!.getBoundingClientRect();
+    const chip = q('[aria-label^="Restore to before: "]')!.getBoundingClientRect();
+    expect(chip.right).toBeLessThanOrEqual(surface.left);
     await userEvent.click(q('[aria-label^="Restore to before: "]')!);
     await userEvent.click(q('[aria-label="Remove this turn and everything after"]')!);
     await until(() => !q('[data-role="user"]'), 3000, "thread cleared");
@@ -432,7 +457,7 @@ describe("<AgentChat>", () => {
     await screen.unmount();
   });
 
-  it("offers restore only once the run has ended, as a chip on the bubble's bottom edge", async () => {
+  it("offers restore only once the run has ended, as a chip beside the bubble", async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((r) => {
       release = r;
@@ -449,18 +474,19 @@ describe("<AgentChat>", () => {
     expect(q('[aria-label^="Restore to before: "]')).toBeNull();
     release();
     await until(() => !!q('[aria-label^="Restore to before: "]'), 2000, "restore after the run");
-    const bubble = q('[data-role="user"] .wa-chat__bubble')!.getBoundingClientRect();
+    const bubble = q('[data-role="user"] [data-slot=bubble-content]')!.getBoundingClientRect();
     const chip = q('[aria-label^="Restore to before: "]')!.getBoundingClientRect();
-    // half over the bubble, half below it, inset from its rounded corner
-    expect(Math.abs(chip.top + chip.height / 2 - bubble.bottom)).toBeLessThanOrEqual(1);
-    expect(chip.right).toBeLessThan(bubble.right);
-    expect(bubble.right - chip.right).toBeLessThanOrEqual(12);
+    // beside the bubble, level with its middle, and covering none of it: the bubble's padding stays even
+    expect(Math.abs(chip.top + chip.height / 2 - (bubble.top + bubble.height / 2))).toBeLessThanOrEqual(1);
+    expect(Math.round(bubble.left - chip.right)).toBe(4);
+    const pad = getComputedStyle(q('[data-role="user"] [data-slot=bubble-content]')!);
+    expect(pad.paddingBottom).toBe(pad.paddingTop);
     // with a mouse: hidden until its message is hovered
     if (matchMedia("(hover: hover)").matches) {
       const ask = q('[aria-label^="Restore to before: "]')!;
       await userEvent.hover(q('[data-role="assistant"]')!);
       await until(() => getComputedStyle(ask).opacity === "0", 2000, "hidden off the message");
-      await userEvent.hover(q('[data-role="user"] .wa-chat__bubble')!);
+      await userEvent.hover(q('[data-role="user"] [data-wa-part=bubble]')!);
       await until(() => getComputedStyle(ask).opacity === "1", 2000, "shown on hover");
     }
     await screen.unmount();
@@ -486,7 +512,7 @@ describe("<AgentChat>", () => {
     });
     const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
     await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "delete it{Enter}");
-    await until(() => q('[data-role="assistant"] .wa-chat__bubble')?.textContent === "Reply 1.", 5000, "reply 1");
+    await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Reply 1.", 5000, "reply 1");
     expect(q('[aria-label^="Restore to before: "]')).toBeNull();
 
     await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "thanks{Enter}");
@@ -517,7 +543,7 @@ describe("<AgentChat>", () => {
       />,
     );
     await userEvent.type(q<HTMLTextAreaElement>("textarea")!, "first{Enter}");
-    await until(() => q('[data-role="assistant"] .wa-chat__bubble')?.textContent === "Done.", 5000, "reply");
+    await until(() => q('[data-role="assistant"] [data-wa-part=bubble]')?.textContent === "Done.", 5000, "reply");
     await userEvent.click(q('[aria-label^="Restore to before: "]')!);
     await userEvent.click(q('[aria-label="Remove this turn and everything after"]')!);
     // the thread truncates at once; the page is still being restored
@@ -542,11 +568,11 @@ describe("<AgentChat>", () => {
       const screen = await render(<AgentChat adapter={adapter} storageKey={false} />);
       expect(root.dataset.waChatDock).toBeUndefined();
 
-      await userEvent.click(q<HTMLButtonElement>(".wa-chat__launcher")!);
+      await userEvent.click(q<HTMLButtonElement>("[data-wa-part=launcher]")!);
       expect(host().dataset.layout).toBe("docked");
       expect(root.dataset.waChatDock).toBe("right");
       expect(root.style.getPropertyValue("--wa-chat-inset-right")).toBe("380px");
-      const panel = q(".wa-chat__panel")!;
+      const panel = q("[data-wa-part=panel]")!;
       await until(() => Math.round(panel.getBoundingClientRect().right) === 1200, 5000, "panel at the right edge");
       expect(Math.round(panel.getBoundingClientRect().width)).toBe(380);
       expect(getComputedStyle(document.body).marginRight).toBe("380px");
@@ -577,7 +603,7 @@ describe("<AgentChat>", () => {
     });
     const screen = await render(<AgentChat adapter={adapter} storageKey={false} />);
     expect(root.style.getPropertyValue("--wa-chat-inset-bottom")).toBe("");
-    await userEvent.click(q<HTMLButtonElement>(".wa-chat__launcher")!);
+    await userEvent.click(q<HTMLButtonElement>("[data-wa-part=launcher]")!);
     const composer = q(".wa-chat__composer")!;
     await until(
       () =>

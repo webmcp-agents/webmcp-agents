@@ -20,7 +20,7 @@ import { showList } from "./components/show-list";
 import { showNotice } from "./components/show-notice";
 import { showTable } from "./components/show-table";
 import { createChatCatalog } from "./define";
-import type { ChatCatalog } from "./types";
+import type { BuiltInComponents, ChatCatalog } from "./types";
 
 export { createChatCatalog, defineChatComponent } from "./define";
 export { askChoice, askConfirmation, askForm, showCard, showDetails, showList, showNotice, showTable };
@@ -37,17 +37,31 @@ export type { ShowNoticeInput } from "./components/show-notice";
 export type { ShowTableInput } from "./components/show-table";
 export type * from "./types";
 
+/** `catalog`'s type: the eight components in order, each with its own type, and each also under its name. */
+export type BuiltInCatalog = readonly [
+  typeof askConfirmation,
+  typeof askChoice,
+  typeof askForm,
+  typeof showList,
+  typeof showCard,
+  typeof showTable,
+  typeof showDetails,
+  typeof showNotice,
+] &
+  BuiltInComponents;
+
+/** The list with its members by name on it, frozen like any catalog. */
+function named<List extends ChatCatalog>(list: List, members: BuiltInComponents): List & BuiltInComponents {
+  return Object.freeze(Object.assign([...list], members)) as unknown as List & BuiltInComponents;
+}
+
 /**
  * The eight built-in components, in this order: `ask_confirmation`, `ask_choice`, `ask_form`, `show_list`,
- * `show_card`, `show_table`, `show_details`, `show_notice`. Pass it as `ui`, or spread it with your own.
+ * `show_card`, `show_table`, `show_details`, `show_notice`. Pass it as `ui` for all eight, spread it with your own
+ * (`[...catalog, showSeatMap]`), or take a few by name: `ui={[catalog.askChoice, catalog.showCard]}`. Taking them
+ * from `catalog` ships all eight; the named imports (`import { askChoice }`) ship only what you import.
  */
-export const catalog: ChatCatalog = /* @__PURE__ */ createChatCatalog([
-  askConfirmation,
-  askChoice,
-  askForm,
-  showList,
-  showCard,
-  showTable,
-  showDetails,
-  showNotice,
-]);
+export const catalog: BuiltInCatalog = /* @__PURE__ */ named(
+  /* @__PURE__ */ createChatCatalog([askConfirmation, askChoice, askForm, showList, showCard, showTable, showDetails, showNotice]),
+  { askConfirmation, askChoice, askForm, showList, showCard, showTable, showDetails, showNotice },
+);

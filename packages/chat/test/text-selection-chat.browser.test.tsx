@@ -9,7 +9,7 @@ import { fixture, modelContext, test, uniqueName, until } from "@webmcp-agents/t
 import { mockAdapter, mockTranscriber, mockVoice, type RenderedChat, renderChat, text } from "@webmcp-agents/testing/chat";
 import { afterEach, beforeAll, describe, expect, vi } from "vitest";
 import { userEvent } from "vitest/browser";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { QUOTE_HIGHLIGHT } from "../src/selection";
 
 const PASSAGE = "Stoneware mug, 350 ml. Hand wash recommended.";
@@ -72,7 +72,8 @@ describe("textSelection in the chat", () => {
     await user.click(quoteButton()!);
     await until(() => pending(chat).length === 1, 2000, "the chip");
     expect(document.activeElement).toBe(box(chat));
-    expect(send(chat).disabled).toBe(true);
+    // aria-disabled, never `disabled`: Stop turns into Send and a disabled button would drop the focus
+    expect(send(chat).getAttribute("aria-disabled")).toBe("true");
   });
 
   test("sending carries the quotes before the text; the chips and the page's mark go", async ({ user }) => {
@@ -189,7 +190,7 @@ describe("quotes and voice", () => {
     await until(() => pending(chat).length === 1, 2000, "the chip");
 
     await user.click(chat.part("voiceButton")!);
-    await until(() => chat.part("voiceButton")?.getAttribute("aria-pressed") === "true", 2000, "voice mode on");
+    await until(() => chat.part("voice")?.hasAttribute("data-active") ?? false, 2000, "voice mode on");
     await user.select("Stoneware", { offer: false });
     await pause();
     expect(quoteButton()).toBeNull();

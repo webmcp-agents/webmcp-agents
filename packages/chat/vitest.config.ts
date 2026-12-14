@@ -13,13 +13,15 @@ export default defineConfig({
   ssr: { resolve: { conditions: ["@webmcp-agents/source", ...defaultServerConditions] } },
   test: {
     projects: [
-      webAgentsProject("unit", { name: "chat:node", include: ["test/**/*.test.ts"] }),
+      // both compile src/styles/chat.css first (test/global-setup.ts): it is generated, not checked in
+      webAgentsProject("unit", { name: "chat:node", include: ["test/**/*.test.ts"], test: { globalSetup: ["./test/global-setup.ts"] } }),
       // Pre-bundle React up front (the kit does) and the test renderer: a dependency discovered mid-run reloads the
       // optimizer and leaves two copies of React.
       webAgentsProject("browser", {
         name: "chat:browser",
         include: ["test/**/*.browser.test.{ts,tsx}"],
         optimizeDeps: { include: ["vitest-browser-react"] },
+        test: { globalSetup: ["./test/global-setup.ts"] },
       }),
     ],
   },

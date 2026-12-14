@@ -13,33 +13,70 @@
       "name": "package-has-reference-docs",
       "paths": "packages/{pkg}",
       "severity": "warning",
-      "must": { "haveFiles": ["../../docs/reference/${pkg}/README.md"] }
+      "must": {
+        "haveFiles": ["../../docs/reference/${pkg}/README.md"]
+      }
     },
     {
       "name": "example-agent-layer",
       "paths": "examples/{app}/src/webmcp-agents",
-      "must": { "haveType": "directory", "haveFiles": ["tools/index.ts"] }
+      "must": {
+        "haveType": "directory",
+        "haveFiles": ["tools/index.ts"]
+      }
     },
     {
       "name": "example-agent-layer-nextjs",
       "paths": "examples/nextjs/webmcp-agents",
-      "must": { "haveType": "directory", "haveFiles": ["agents.ts", "tools/index.ts"] }
+      "must": {
+        "haveType": "directory",
+        "haveFiles": ["agents.ts", "tools/index.ts"]
+      }
     },
     {
       "name": "testing-matcher-exports-itself",
       "paths": "packages/testing/src/matchers/{matcher}.ts",
-      "must": { "exportValues": ["${matcher.toCamelCase()}"] }
+      "must": {
+        "exportValues": ["${matcher.toCamelCase()}"]
+      }
     },
     {
       "name": "chat-locale-exports-itself",
       "paths": "packages/chat/src/locales/{locale}.ts",
-      "must": { "exportValues": ["${locale.toCamelCase()}"] }
+      "must": {
+        "exportValues": ["${locale.toCamelCase()}"]
+      }
     },
     {
       "name": "registry-block-file",
       "paths": "registry/default/{block}",
-      "must": { "haveType": "directory", "haveFiles": ["${block}.tsx"] }
+      "must": {
+        "haveType": "directory",
+        "haveFiles": ["${block}.tsx"]
+      }
+    },
+    {
+      "name": "chat-component-has-hook",
+      "description": "Design D7: a chat component is markup; its logic is one hook, src/hooks/use-<name>.ts. icons.tsx and Text.tsx are pure markup.",
+      "paths": [
+        "packages/chat/src/components/{component}.tsx",
+        "!packages/chat/src/components/icons.tsx",
+        "!packages/chat/src/components/Text.tsx"
+      ],
+      "must": {
+        "haveFiles": ["../hooks/use-${component.toKebabCase()}.ts"]
+      }
+    },
+    {
+      "name": "chat-catalog-component-has-hook",
+      "description": "Design D7: a catalog component's logic is one hook, src/ui/hooks/use-<name>.ts.",
+      "paths": "packages/chat/src/ui/components/{component}.tsx",
+      "must": {
+        "haveFiles": ["../hooks/use-${component.toKebabCase()}.ts"]
+      }
     }
   ],
-  "kebabToCamelMap": { "otlp": "otlp" }
+  "kebabToCamelMap": {
+    "otlp": "otlp"
+  }
 }

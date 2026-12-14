@@ -1,41 +1,49 @@
 import { slotProps, useChatContext, usePart } from "../customize/context";
-import { en } from "../customize/en";
-import type { ToolDescriptor } from "../types";
-
-const MAX = 48;
+import { type SuggestionsState, useSuggestions } from "../hooks/use-suggestions";
+import { Button } from "../primitives/button";
+import { cn } from "../primitives/cn";
 
 /**
- * Up to three prompts from the page's tools (their description's first sentence), plus a general one (`fallback`,
- * the catalog's `suggestions.fallback`; English by default).
+ * Starter prompts for an empty conversation. The slot (design D8): calls `useSuggestions` once, then renders
+ * `components.Suggestions` when the page replaced it, else `SuggestionsView`.
  */
-export function suggestionsFor(tools: readonly ToolDescriptor[], fallback: string = en.suggestions.fallback): string[] {
-  const picks: string[] = [];
-  for (const t of tools) {
-    const sentence = t.description
-      .split(/(?<=[.!?])\s/)[0]
-      ?.replace(/[.!?]$/, "")
-      .trim();
-    if (sentence && sentence.length <= MAX && !picks.includes(sentence)) picks.push(sentence);
-    if (picks.length === 3) break;
-  }
-  return fallback ? [...picks, fallback] : picks;
-}
-
-/** Starter prompts: a labelled list of buttons. `components.Suggestions` replaces it. */
 export function Suggestions({ items, onPick }: { items: readonly string[]; onPick(text: string): void }) {
   const ctx = useChatContext();
-  const part = usePart();
+  const state = useSuggestions({ items, onPick });
   const Custom = ctx.components.Suggestions;
-  if (Custom) return <Custom {...slotProps(ctx, "suggestions", "wa-chat__suggestions")} items={items} pick={onPick} />;
+  if (Custom) return <Custom {...slotProps(ctx, "suggestions", "wa-chat__suggestions")} items={state.items} pick={state.pick} />;
+  return <SuggestionsView {...state} />;
+}
+
+/** The built-in prompts, markup only: a labelled list of outline buttons that wrap their text. */
+export function SuggestionsView({ items, pick }: SuggestionsState) {
+  const { t } = useChatContext();
+  const part = usePart();
+  const list = part("suggestions", "wa-chat__suggestions");
   return (
-    <ul {...part("suggestions", "wa-chat__suggestions")} aria-label={ctx.t("suggestions.label")}>
-      {items.map((s) => (
-        <li key={s} {...part("suggestionItem")}>
-          <button type="button" {...part("suggestion")} onClick={() => onPick(s)}>
-            {s}
-          </button>
-        </li>
-      ))}
+    <ul
+      {...list}
+      className={cn("wa:m-0 wa:flex wa:list-none wa:flex-col wa:items-start wa:gap-md wa:p-0", list.className)}
+      aria-label={t("suggestions.label")}
+    >
+      {items.map((s) => {
+        const button = part("suggestion");
+        return (
+          <li key={s} {...part("suggestionItem")}>
+            <Button
+              {...button}
+              variant="outline"
+              className={cn(
+                "wa:h-auto wa:min-h-control-md wa:rounded-pill wa:px-lg wa:py-sm wa:text-start wa:whitespace-normal",
+                button.className,
+              )}
+              onPress={() => pick(s)}
+            >
+              {s}
+            </Button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

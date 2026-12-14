@@ -4,7 +4,7 @@ import { mockAdapter } from "@webmcp-agents/testing/chat";
 import { afterEach, beforeAll, describe, expect } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { AgentChat } from "../src/components/AgentChat";
 import { CHAT_PARTS } from "../src/customize/parts";
 
@@ -90,7 +90,20 @@ const V060_PARTS = [
 /** The only parts a v0.6.0 page may newly see: the row with Confirm and Decline on a parked tool's card. */
 const CONFIRM_PARTS = ["toolActions", "toolConfirm", "toolDecline"] as const;
 
-const ALLOWED = new Set<string>([...V060_PARTS, ...CONFIRM_PARTS]);
+/**
+ * The trace's own elements (design D15: same names, new structure): a tool row's trigger, icon and details, a code
+ * block's copy button, a failed result's frame, a sub-agent's list of steps. New elements of parts a v0.6.0 page had,
+ * never a new feature.
+ */
+const TRACE_PARTS = ["toolTrigger", "toolIcon", "toolDetail", "copyButton", "toolError", "subagentSteps"] as const;
+
+/**
+ * The empty full-viewport layer after the panel that tooltips and popovers render into: structure, never a feature
+ * (it holds nothing until an overlay opens, and lets every pointer event through).
+ */
+const LAYER_PARTS = ["overlays"] as const;
+
+const ALLOWED = new Set<string>([...V060_PARTS, ...CONFIRM_PARTS, ...TRACE_PARTS, ...LAYER_PARTS]);
 const isConfirmPart = (p: string) => (CONFIRM_PARTS as readonly string[]).includes(p);
 
 /** Every `data-wa-part` on the page, in document order. */
@@ -164,7 +177,7 @@ describe("a v0.6.0 page that upgrades without changing its code (R-CHAT-10)", ()
     off();
   });
 
-  test("a parked tool's card adds only Confirm and Decline, after every part it had in v0.6.0", async ({ user }) => {
+  test("a parked tool's row adds only Confirm and Decline (and the trace's own elements), in the trace's order", async ({ user }) => {
     visuals = installAgentVisuals({ yieldToUser: false });
     const { name, off, adapter } = placeOrder();
     const screen = await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} />);
@@ -181,19 +194,22 @@ describe("a v0.6.0 page that upgrades without changing its code (R-CHAT-10)", ()
     expect(parts.filter(isConfirmPart)).toEqual(inCard);
     expect(inCard).toEqual([...CONFIRM_PARTS]);
 
-    // The card reads as in v0.6.0 (its head, the arguments if any, the prompt and "Show me"), then the new row.
+    // The row in the trace's order (D15): its head (trigger, icon, title, state), then its details: the question,
+    // "Show on page", then the confirm row. The call has no arguments, so no input block.
     const cardParts = ["toolCard", ...partsIn(card)].filter((p) => p !== "icon");
-    const v060Card = [
+    const traceCard = [
       "toolCard",
       "toolHead",
+      "toolTrigger",
+      "toolIcon",
       "toolName",
       "toolState",
-      ...(card.querySelector('[data-wa-part="toolInput"]') ? ["toolInput"] : []),
+      "toolDetail",
       "toolPrompt",
       "toolPromptText",
       "showOnPage",
     ];
-    expect(cardParts).toEqual([...v060Card, ...CONFIRM_PARTS]);
+    expect(cardParts).toEqual([...traceCard, ...CONFIRM_PARTS]);
 
     // Answered, the card is a v0.6.0 card again: the row goes with the wait.
     await user.confirmInChat(name);

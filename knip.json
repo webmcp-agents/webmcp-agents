@@ -20,8 +20,8 @@
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
     },
     "packages/chat": {
-      "entry": ["src/locales/*.ts"],
-      "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
+      "entry": ["src/locales/*.ts", "src/themes/*.ts", "scripts/*.mjs"],
+      "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}", "scripts/*.mjs"]
     },
     "examples/*": {
       "entry": ["src/main.tsx", "api/*.ts", "e2e/*.ts", "app/**/{page,layout,route}.{ts,tsx}", "vite.config.ts"],

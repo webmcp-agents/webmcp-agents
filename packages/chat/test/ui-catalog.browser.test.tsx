@@ -9,7 +9,7 @@ import { type MockAdapter, mockAdapter, text, toolCall } from "@webmcp-agents/te
 import { afterEach, beforeAll, describe, expect, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { defineWebAgent } from "../src/agent";
 import { AgentChat } from "../src/components/AgentChat";
 import type { AgentMessage, AgentPart, AgentStreamPart, ToolDescriptor, ToolOutput } from "../src/types";
@@ -21,6 +21,8 @@ const host = () => document.querySelector<HTMLElement>(".wa-chat")!;
 const q = <T extends Element = HTMLElement>(sel: string) => host().querySelector<T>(sel);
 const component = (id: string) => q(`[data-wa-part="uiComponent"][data-component="${id}"]`);
 const names = (tools: readonly ToolDescriptor[]) => tools.map((t) => t.name);
+/** An option's or a yes/no field's label: React Aria keeps the input itself visually hidden, out of hit testing. */
+const labelOf = (root: Element, selector: string) => root.querySelector(selector)!.closest("label")!;
 
 /** The tool parts of a request's messages (what the model reads), by call id. */
 const toolPart = (messages: readonly AgentMessage[], id: string): ToolPart | undefined =>
@@ -149,13 +151,13 @@ describe("the UI catalog in <AgentChat>", () => {
     await send("ship it");
     await until(() => component("ask_choice")?.dataset.state === "waiting", 3000, "the question");
     // the question names the group; thinking is not shown while it waits
-    const fieldset = component("ask_choice")!.querySelector("fieldset")!;
-    expect(fieldset.querySelector("legend")!.textContent).toBe("Which shipping?");
+    const group = component("ask_choice")!.querySelector('[role="radiogroup"]')!;
+    expect(document.getElementById(group.getAttribute("aria-labelledby")!)!.textContent).toBe("Which shipping?");
     expect(q('[data-wa-part="working"]')).toBeNull();
     // the composer stays usable (R-UI-4): it offers Send once there is text
     expect(q<HTMLTextAreaElement>("textarea")!.disabled).toBe(false);
 
-    await userEvent.click(component("ask_choice")!.querySelector<HTMLInputElement>('input[value="express"]')!);
+    await userEvent.click(labelOf(component("ask_choice")!, 'input[value="express"]'));
     await userEvent.click(component("ask_choice")!.querySelector<HTMLButtonElement>('button[type="submit"]')!);
     const result = await answered("c1");
     expect(result.state).toBe("done");
@@ -165,7 +167,8 @@ describe("the UI catalog in <AgentChat>", () => {
     await until(() => component("ask_choice")?.dataset.state === "answered", 3000, "answered");
     const express = component("ask_choice")!.querySelector<HTMLInputElement>('input[value="express"]')!;
     expect(express.checked).toBe(true);
-    expect(component("ask_choice")!.querySelector("fieldset")!.disabled).toBe(true);
+    expect(express.disabled).toBe(true);
+    expect(component("ask_choice")!.querySelector('[role="radiogroup"]')!.getAttribute("aria-disabled")).toBe("true");
     expect(component("ask_choice")!.querySelector('button[type="submit"]')).toBeNull();
     expect(component("ask_choice")!.querySelector('[role="status"]')!.textContent).toBe("Your answer: Express");
   });
@@ -198,8 +201,8 @@ describe("the UI catalog in <AgentChat>", () => {
     await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} ui={catalog} />);
     await send("extras");
     await until(() => component("ask_choice")?.dataset.state === "waiting", 3000, "the question");
-    await userEvent.click(component("ask_choice")!.querySelector<HTMLInputElement>('input[value="bag"]')!);
-    await userEvent.click(component("ask_choice")!.querySelector<HTMLInputElement>('input[value="wrap"]')!);
+    await userEvent.click(labelOf(component("ask_choice")!, 'input[value="bag"]'));
+    await userEvent.click(labelOf(component("ask_choice")!, 'input[value="wrap"]'));
     await userEvent.click(component("ask_choice")!.querySelector<HTMLButtonElement>('button[type="submit"]')!);
     expect((await answered("c1")).output?.structuredContent).toEqual({ outcome: "accept", value: ["wrap", "bag"] });
   });
@@ -254,7 +257,7 @@ describe("the UI catalog in <AgentChat>", () => {
 
     await userEvent.type(name, "Ann");
     await userEvent.fill(form.querySelector<HTMLInputElement>('input[name="date"]')!, "2026-12-24");
-    await userEvent.click(form.querySelector<HTMLInputElement>('input[name="gift"]')!);
+    await userEvent.click(labelOf(form, 'input[name="gift"]'));
     await userEvent.selectOptions(form.querySelector<HTMLSelectElement>('select[name="size"]')!, "l");
     await userEvent.click(form.querySelector<HTMLButtonElement>('button[type="submit"]')!);
     expect((await answered("c1")).output?.structuredContent).toEqual({
@@ -282,7 +285,7 @@ describe("the UI catalog in <AgentChat>", () => {
   });
 
   // ---------- R-UI-2: showing ----------
-  test("show_table renders a table with header cells and a caption, and answers shown without waiting", async () => {
+  test("show_table renders a table with column headers named by its title, and answers shown without waiting", async () => {
     const input = {
       title: "Shipping",
       columns: [{ label: "Speed" }, { label: "Price", align: "end" }],
@@ -296,8 +299,11 @@ describe("the UI catalog in <AgentChat>", () => {
     await send("compare");
     expect((await answered("t1")).output?.structuredContent).toEqual({ outcome: "shown" });
     const table = component("show_table")!.querySelector("table")!;
-    expect(table.querySelector("caption")!.textContent).toBe("Shipping");
-    expect([...table.querySelectorAll('th[scope="col"]')].map((th) => th.textContent)).toEqual(["Speed", "Price"]);
+    // the title names the table (React Aria's grid has no <caption>): read as the table's name, like a caption
+    expect(document.getElementById(table.getAttribute("aria-labelledby")!)!.textContent).toBe("Shipping");
+    // React Aria builds the table's collection after its first render
+    await until(() => table.querySelectorAll('th[role="columnheader"]').length === 2, 2000, "the column headers");
+    expect([...table.querySelectorAll('th[role="columnheader"]')].map((th) => th.textContent)).toEqual(["Speed", "Price"]);
     expect(table.querySelectorAll("tbody tr")).toHaveLength(2);
     expect(component("show_table")!.dataset.state).toBe("shown");
   });
@@ -410,7 +416,7 @@ describe("the UI catalog in <AgentChat>", () => {
     const first = await render(<AgentChat adapter={adapter} defaultOpen storageKey={storageKey} ui={catalog} />);
     await send("ship it");
     await until(() => component("ask_choice")?.dataset.state === "waiting", 3000, "the question");
-    await userEvent.click(component("ask_choice")!.querySelector<HTMLInputElement>('input[value="express"]')!);
+    await userEvent.click(labelOf(component("ask_choice")!, 'input[value="express"]'));
     await userEvent.click(component("ask_choice")!.querySelector<HTMLButtonElement>('button[type="submit"]')!);
     await until(() => !!q('[data-wa-part="send"]'), 3000, "the first run to end");
     await send("and when?");
@@ -421,7 +427,7 @@ describe("the UI catalog in <AgentChat>", () => {
     await until(() => !!component("ask_form"), 3000, "the restored conversation");
     expect(component("ask_choice")!.dataset.state).toBe("answered");
     expect(component("ask_choice")!.querySelector<HTMLInputElement>('input[value="express"]')!.checked).toBe(true);
-    expect(component("ask_choice")!.querySelector("fieldset")!.disabled).toBe(true);
+    expect(component("ask_choice")!.querySelector<HTMLInputElement>('input[value="express"]')!.disabled).toBe(true);
     expect(component("ask_form")!.dataset.state).toBe("dismissed");
     expect(component("ask_form")!.querySelector('button[type="submit"]')).toBeNull();
   });
@@ -431,7 +437,7 @@ describe("the UI catalog in <AgentChat>", () => {
     await render(<AgentChat adapter={adapter} defaultOpen storageKey={false} ui={catalog} />);
     await send("ship it");
     await until(() => component("ask_choice")?.dataset.state === "waiting", 3000, "the question");
-    await userEvent.click(component("ask_choice")!.querySelector<HTMLInputElement>('input[value="express"]')!);
+    await userEvent.click(labelOf(component("ask_choice")!, 'input[value="express"]'));
     await userEvent.click(component("ask_choice")!.querySelector<HTMLButtonElement>('button[type="submit"]')!);
     await until(() => !!q('[data-wa-part="restoreAsk"]'), 3000, "the restore control");
     await userEvent.click(q('[data-wa-part="restoreAsk"]')!);

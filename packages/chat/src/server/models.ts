@@ -88,6 +88,49 @@ export interface ProviderSpec {
 export type ProviderTranscriptionModel = Exclude<TranscriptionModel, string>;
 /** A speech model as a provider package builds it (`generateSpeech`'s `model`, never a gateway string). */
 export type ProviderSpeechModel = Exclude<SpeechModel, string>;
+/** A chat model as a provider package builds it (`openai("gpt-5.5")`, never a gateway string). */
+export type ProviderLanguageModel = Exclude<LanguageModel, string>;
+
+/*
+ * The three `model` options take an id or a model built by a provider package. Written as `Id | <the AI SDK's type>`,
+ * an editor stops suggesting the ids: with the SDK's model types in the union, TypeScript offers no string
+ * completions. The interfaces below describe the same models in this package's own words (every AI SDK model fits,
+ * whatever its version), and the suggestions stay.
+ */
+
+/** A chat model instance from a provider package, as `createChatHandler({ model })` takes it. */
+export interface LanguageModelInstance {
+  readonly specificationVersion: ProviderLanguageModel["specificationVersion"];
+  /** The provider's name, for logs and telemetry (`"openai.chat"`). */
+  readonly provider: string;
+  /** The provider's own model id (`"gpt-5.5"`). */
+  readonly modelId: string;
+  doGenerate: ProviderLanguageModel["doGenerate"];
+  doStream: ProviderLanguageModel["doStream"];
+}
+
+/** A speech model instance from a provider package, as `createSpeechHandler({ model })` takes it. */
+export interface SpeechModelInstance {
+  readonly specificationVersion: ProviderSpeechModel["specificationVersion"];
+  /** The provider's name, for logs and telemetry. */
+  readonly provider: string;
+  /** The provider's own model id (`"gpt-4o-mini-tts"`). */
+  readonly modelId: string;
+  doGenerate: ProviderSpeechModel["doGenerate"];
+}
+
+/** A transcription model instance from a provider package, as `createTranscriptionHandler({ model })` takes it. */
+export interface TranscriptionModelInstance {
+  readonly specificationVersion: ProviderTranscriptionModel["specificationVersion"];
+  /** The provider's name, for logs and telemetry. */
+  readonly provider: string;
+  /** The provider's own model id (`"whisper-1"`). */
+  readonly modelId: string;
+  doGenerate: ProviderTranscriptionModel["doGenerate"];
+}
+
+/** Providers whose model list `listModels` can read; any other string is accepted and answers with an error. */
+export type CatalogProviderId = "groq" | "humain" | (string & {});
 
 /** One model in a provider's list: its id, plus what the provider says it can do (undefined: not reported). */
 export interface ModelCatalogEntry {
@@ -618,7 +661,7 @@ function catalogFor(spec: ProviderSpec, apiKey: string, timeoutMs = CATALOG_TIME
  * @example
  * console.log(await listModels("humain", process.env)); // ["humain/humain-m3", …]
  */
-export async function listModels(provider: string, env: Env): Promise<string[]> {
+export async function listModels(provider: CatalogProviderId, env: Env): Promise<string[]> {
   const name = provider.trim().toLowerCase();
   const spec = isChatProvider(name) ? PROVIDERS[name] : undefined;
   if (!spec) throw new TypeError(`Unknown provider "${provider}". Pick one of: ${chatProviderIds().join(", ")}.`);

@@ -2,18 +2,20 @@
  * The sentinel test for the UI catalog (R-CHAT-8, task 3.8): `<AgentChat ui={catalog}>` rendered with a messages
  * catalog whose every entry is `⟦its.path⟧`, each built-in component driven through its states (shown, waiting, an
  * error, answered, declined, dismissed). In each, no text or read attribute is anything but a marker or the model's
- * and the person's own words, every element carries `data-wa-part`, and by the end every `ui*` part was rendered.
+ * and the person's own words, every element carries `data-wa-part` (or is a primitive's own markup, under a
+ * `data-slot`, or an icon's drawing), and by the end every `ui*` part was rendered.
  */
 import { modelContext, test, until } from "@webmcp-agents/testing";
 import { mockAdapter, renderChat, text, toolCall } from "@webmcp-agents/testing/chat";
 import { beforeAll, describe, expect } from "vitest";
 import { userEvent } from "vitest/browser";
-import "../src/chat.css";
+import "../src/styles/chat.css";
 import { CHAT_PARTS } from "../src/customize/parts";
 import { catalog } from "../src/ui";
 
 /** Every model-supplied string starts with "Mx", so one pattern allows them all; plus what the person typed. */
-const ALLOW = [/Mx[\w .,:'-]*/g, /Try [\w_]+/g, "mx@example.com"];
+// "Dismiss": React Aria's visually hidden close button around an open popover, worded by React Aria in the chat's locale
+const ALLOW = [/Mx[\w .,:'-]*/g, /Try [\w_]+/g, "mx@example.com", "Dismiss"];
 
 const image = "https://example.com/mug.png";
 const steps = [
@@ -93,7 +95,10 @@ describe("the UI catalog's strings", () => {
       } catch (err) {
         throw new Error(`in state "${state}": ${(err as Error).message}`);
       }
-      const bare = [...host.querySelectorAll(".wa-chat__ui *, .wa-chat__ui")].filter((el) => !el.hasAttribute("data-wa-part"));
+      // a primitive's inner markup (its `data-slot` element and what is inside it) and an icon's drawing have no part
+      const bare = [...host.querySelectorAll(".wa-chat__ui *, .wa-chat__ui")].filter(
+        (el) => !el.hasAttribute("data-wa-part") && !el.closest("[data-slot]") && !el.closest("svg"),
+      );
       expect(
         bare.map((el) => el.outerHTML.slice(0, 120)),
         `elements without data-wa-part in "${state}"`,
@@ -126,7 +131,8 @@ describe("the UI catalog's strings", () => {
     await click(choice.querySelector('button[type="submit"]'));
     await until(() => choice.querySelector('[data-wa-part="uiError"]') !== null, 2000, "ask_choice's error");
     await check("ask_choice nothing picked");
-    await click(choice.querySelector('input[value="blue"]'));
+    // the label: React Aria keeps the input itself visually hidden, out of hit testing
+    await click(choice.querySelector('input[value="blue"]')?.closest("label"));
     await click(choice.querySelector('button[type="submit"]'));
 
     const form = await waiting("ask_form");
@@ -142,8 +148,12 @@ describe("the UI catalog's strings", () => {
     await userEvent.clear(form.querySelector<HTMLInputElement>('[name="email"]')!);
     await userEvent.type(form.querySelector<HTMLInputElement>('[name="email"]')!, "mx@example.com");
     await userEvent.type(form.querySelector<HTMLInputElement>('[name="qty"]')!, "2");
-    await click(form.querySelector('[name="gift"]'));
-    await userEvent.selectOptions(form.querySelector<HTMLSelectElement>('[name="speed"]')!, "std");
+    await click(form.querySelector('[name="gift"]')?.closest("label"));
+    // the choice's list opens in a popover: its options are parts too
+    await click(form.querySelector('[data-field="speed"] [data-slot="select-trigger"]'));
+    await until(() => document.querySelector('[role="option"]') !== null, 2000, "the speed options");
+    for (const el of document.querySelectorAll('[role="listbox"] [data-wa-part]')) seen.add(el.getAttribute("data-wa-part")!);
+    await click([...document.querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes("Mx Standard")));
     await click(form.querySelector('button[type="submit"]'));
 
     const card = await waiting("show_card");

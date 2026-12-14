@@ -6,7 +6,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openApp } from "@webmcp-agents/testing/playwright";
 
-/** Count `getUserMedia` calls and model downloads (Hugging Face) from the first script on. */
+/** Count `getUserMedia` calls and model downloads (Hugging Face) from the first script on; the chat is configured. */
 async function watch(page: Page): Promise<{ microphone: () => Promise<number>; models: string[] }> {
   await page.addInitScript(() => {
     const w = window as unknown as { __microphone: number };
@@ -18,6 +18,12 @@ async function watch(page: Page): Promise<{ microphone: () => Promise<number>; m
         return original(constraints);
       };
   });
+  // the chat can answer (voice mode is offered only then): the cloud adapter's readiness check says so
+  await page.route("**/api/chat", (route) =>
+    route.request().method() === "POST"
+      ? route.abort()
+      : route.fulfill({ json: { enabled: true, model: "anthropic/claude-opus-5-5", provider: "anthropic" } }),
+  );
   const models: string[] = [];
   page.on("request", (req) => {
     if (/huggingface\.co|hf\.co/.test(req.url())) models.push(req.url());
@@ -38,7 +44,7 @@ test("the voice button asks once for both downloads, and nothing is fetched or r
   await openApp(page, "/");
   await openChat(page);
   await expect(voiceButton(page)).toBeVisible();
-  await expect(voiceButton(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(voiceButton(page)).toHaveAttribute("data-state", "idle");
   await voiceButton(page).click();
   // one card, listing the speech model and the voice
   const card = page.locator('[data-wa-part="downloadCard"]');
@@ -48,7 +54,7 @@ test("the voice button asks once for both downloads, and nothing is fetched or r
   await expect(card).toContainText(/MB/);
   expect(await seen.microphone()).toBe(0);
   expect(seen.models).toEqual([]);
-  await expect(voiceButton(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(voiceButton(page)).toHaveAttribute("data-state", "idle");
 });
 
 test("Escape on the page leaves voice mode off and the microphone closed", async ({ page }) => {
@@ -57,6 +63,6 @@ test("Escape on the page leaves voice mode off and the microphone closed", async
   await openChat(page);
   await voiceButton(page).click();
   await page.keyboard.press("Escape");
-  await expect(voiceButton(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(voiceButton(page)).toHaveAttribute("data-state", "idle");
   expect(await seen.microphone()).toBe(0);
 });

@@ -5,6 +5,12 @@ import { defineConfig } from "vitest/config";
 // `@webmcp-agents/source` condition does not apply.
 import { webAgentsProject } from "../testing/src/vitest.ts";
 
+// The chat renders here from source: its inlined libraries are pre-bundled, or Vite discovers them mid-run and
+// reloads the test ("Failed to fetch dynamically imported module").
+const chatDeps = ["react-aria-components", "react-aria", "class-variance-authority", "tailwind-merge"].map(
+  (dep) => `@webmcp-agents/chat > ${dep}`,
+);
+
 export default defineConfig({
   plugins: [react()],
   resolve: { conditions: ["@webmcp-agents/source", ...defaultClientConditions], dedupe: ["react", "react-dom"] },
@@ -25,7 +31,7 @@ export default defineConfig({
       webAgentsProject("browser", {
         name: "telemetry:browser",
         include: ["test/**/*.browser.test.{ts,tsx}"],
-        optimizeDeps: { include: ["vitest-browser-react", "@opentelemetry/api", "@opentelemetry/sdk-trace"] },
+        optimizeDeps: { include: ["vitest-browser-react", "@opentelemetry/api", "@opentelemetry/sdk-trace", ...chatDeps] },
       }),
     ],
   },
