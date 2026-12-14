@@ -163,5 +163,5 @@ opened when phase 3 is complete, or as a draft at the start of phase 3 if CI mus
   docs build.
 - [x] 3.13 Changesets for `core`, `client`, `server` with the version chosen for V1, and the release notes linking
   the codemod and the migration table. Verify: `pnpm release:status` shows three packages at that version.
-- [ ] 3.14 Phase 3 gate: `pnpm check`, then `pnpm e2e`, then a live check of the four apps (cursor, chat, a server
+- [x] 3.14 Phase 3 gate: `pnpm check`, then `pnpm e2e`, then a live check of the four apps (cursor, chat, a server
   tool with confirm, voice). Open the pull request, or mark the draft ready. Verify: CI green on the pull request.

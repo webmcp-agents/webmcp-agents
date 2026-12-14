@@ -6,14 +6,29 @@ Lets the person talk with the agent hands-free while it works the page: a voice 
 
 ## Requirements
 
-### Requirement: R-VOICE-1 Voice mode is offered only when the app provides an engine
+### Requirement: R-VOICE-1 Voice mode is offered only when an engine is available
 
-The chat SHALL show a voice-mode control only when the app passes a voice engine. Voice mode SHALL start only from the person's press and SHALL end from the same control, from Escape, and when the chat closes.
+The chat SHALL show a voice-mode control only when the app passes a voice engine, or when the manifest says the server offers realtime voice (`realtime.enabled`). In that case the chat SHALL connect with the server's realtime configuration and load the provider's package, named by `realtime.provider`, only when voice mode starts; when that package is not installed, the chat SHALL say `[webmcp-agents] realtime voice uses provider "<provider>": install <package>.` and offer no voice mode. An engine the app passes SHALL win over the server's. Voice mode SHALL start only from the person's press and SHALL end from the same control, from Escape, and when the chat closes.
 
 #### Scenario: No engine
 
-- **WHEN** `<AgentChat>` renders without `voice`
+- **WHEN** `<AgentChat>` renders without `voice` and the manifest has `realtime.enabled: false`
 - **THEN** there is no voice-mode control and no voice module in the page's bundle
+
+#### Scenario: Realtime from the server
+
+- **WHEN** the server has `voice: { realtime: { provider: "openai", model: "gpt-realtime" } }`, the app has `@ai-sdk/openai` installed, and renders `<AgentChat agent={shopper} />`
+- **THEN** the voice-mode control appears, and pressing it loads the provider package and connects, with no voice code in the app
+
+#### Scenario: The provider package is missing
+
+- **WHEN** the manifest says realtime runs on `openai` and `@ai-sdk/openai` is not installed
+- **THEN** the console says `[webmcp-agents] realtime voice uses provider "openai": install @ai-sdk/openai.` and the chat says voice mode is not available
+
+#### Scenario: The app's own engine
+
+- **WHEN** the app passes `voice={createCascadeVoice({ transcriber: createLocalTranscriber(), speaker: createLocalSpeaker() })}`
+- **THEN** voice mode uses that engine, whatever the manifest says
 
 #### Scenario: Start and end
 
@@ -112,16 +127,16 @@ When the person starts speaking while the agent is speaking, playback SHALL stop
 
 ### Requirement: R-VOICE-7 The cascade works with any adapter and can run fully on the device
 
-The cascade engine SHALL run a turn as: detect the end of speech, transcribe, run the chat's adapter exactly as a typed message would, and speak the reply as it streams. With an on-device transcriber, speaker and adapter, no audio or text SHALL leave the device.
+The cascade engine SHALL run a turn as: detect the end of speech, transcribe, run the chat's model exactly as a typed message would, and speak the reply as it streams. With an on-device transcriber, speaker and `llm`, no audio or text SHALL leave the device.
 
 #### Scenario: Any adapter
 
-- **WHEN** the cascade is paired with the cloud adapter
-- **THEN** the handler receives the transcript as a user message and applies its instructions, tool allowlist and skills as for a typed one
+- **WHEN** the cascade is paired with a server model
+- **THEN** the server receives the transcript as a user message and applies the agent's instructions, tools and skills as for a typed one
 
 #### Scenario: Fully on the device
 
-- **WHEN** the cascade is paired with an on-device transcriber, speaker and adapter
+- **WHEN** the cascade is paired with an on-device transcriber, speaker and `llm`
 - **THEN** a whole turn makes no network request
 
 #### Scenario: The reply is spoken as it streams
@@ -136,22 +151,27 @@ The cascade engine SHALL run a turn as: detect the end of speech, transcribe, ru
 
 ### Requirement: R-VOICE-8 A hosted realtime session never gives the browser a provider key
 
-A hosted realtime engine SHALL connect with a short-lived credential minted by the app's own endpoint. That endpoint SHALL take the agent's id from the browser, never its instructions, and SHALL apply the server's tool allowlist to the tools the session is given.
+A hosted realtime engine SHALL connect with a short-lived credential minted by the server's `/realtime` route, for the one realtime model the server defines in `voice.realtime: { provider, model }` (R2). That route SHALL take the agent's id from the browser, never its instructions, and SHALL give the session only the tools the registered agent lists.
 
 #### Scenario: Starting a session
 
 - **WHEN** voice mode starts on a hosted realtime engine
-- **THEN** the browser asks the app's endpoint for a credential, connects with it, and no request from the browser carries a provider key
+- **THEN** the browser asks the server for a credential, connects with it, and no request from the browser carries a provider key
 
 #### Scenario: Instructions come from the server
 
-- **WHEN** the browser's request to the endpoint includes instructions of its own
+- **WHEN** the browser's request to the route includes instructions of its own
 - **THEN** they are ignored and the session gets the registered agent's instructions
+
+#### Scenario: Tools come from the agent
+
+- **WHEN** the page offers `checkout` and the agent does not list it
+- **THEN** the realtime session is not given `checkout`
 
 #### Scenario: Not configured
 
-- **WHEN** the endpoint has no key for its model
-- **THEN** it names the missing key in the server log, and the chat says voice mode is not set up
+- **WHEN** the server has no key for its realtime model
+- **THEN** it names the missing key in the server log, the manifest has `realtime.enabled: false`, and the chat shows no voice-mode control
 
 ### Requirement: R-VOICE-9 A hosted session is bounded
 
@@ -166,25 +186,6 @@ A hosted voice session SHALL end after a maximum length and after a stretch of s
 
 - **WHEN** a session reaches the maximum length
 - **THEN** it ends after the current reply, with a message saying so
-
-### Requirement: R-VOICE-10 ElevenLabs Agents runs the page's tools and says what it does not use
-
-The ElevenLabs Agents engine SHALL connect to the app's ElevenLabs agent with a credential from the app's endpoint, run the page's tools under the cursor, and record the conversation in the chat. The docs and the engine's reference SHALL state that the agent's model and prompt live on ElevenLabs, so the chat handler's instructions, skills and model do not apply to it.
-
-#### Scenario: A turn
-
-- **WHEN** the person asks the ElevenLabs agent to open the cart
-- **THEN** the page's tool runs under the cursor, its result goes back to the agent, and both sides' words show in the chat
-
-#### Scenario: A private agent
-
-- **WHEN** the agent requires authorisation
-- **THEN** the browser gets a conversation credential from the app's endpoint and never the ElevenLabs API key
-
-#### Scenario: The package is missing
-
-- **WHEN** the app uses the engine without the ElevenLabs client package installed
-- **THEN** the engine is unavailable and names the package to install
 
 ### Requirement: R-VOICE-11 A failed session ends cleanly
 

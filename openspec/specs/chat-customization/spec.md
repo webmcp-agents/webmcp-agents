@@ -305,9 +305,7 @@ the message catalog, it SHALL be a named part, and the app's own component SHALL
 
 ### Requirement: R-CHAT-13 Thoughts, tool calls and sub-agent runs read as one list of steps
 
-Inside a reply, thoughts, tool calls and sub-agent runs SHALL share one row shape: a title that says in words what
-happened or is happening, a state (running, failed, waiting for the person, done), and detail the person can open.
-A call waiting for the person's confirmation SHALL be open with its question and its Confirm and Decline controls.
+Inside a reply, thoughts, tool calls (page and server) and sub-agent runs SHALL share one row shape: a title that says in words what happened or is happening, where a tool ran (`page` or `server`), a state (running, failed, waiting for the person, done), and detail the person can open. A call waiting for the person's confirmation SHALL be open with its question and its Confirm and Decline controls.
 
 #### Scenario: A running tool
 
@@ -328,3 +326,8 @@ A call waiting for the person's confirmation SHALL be open with its question and
 
 - **WHEN** a sub-agent runs
 - **THEN** its own steps are listed inside its row
+
+#### Scenario: A server tool
+
+- **WHEN** `check_stock` runs on the server
+- **THEN** its row is in the same list as the page tools' rows, labelled `server`, shows its `display` (or "✓ done"), and the cursor does not move for it
