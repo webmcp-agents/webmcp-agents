@@ -4,7 +4,7 @@ description: "The framework-free way to put an app's tools on a page."
 
 # `createWebAgents`
 
-The framework-free way to put an app's tools on a page. It installs the agent cursor, registers every catalog tool that is available and whose `match` fits the current path, and keeps that true as the visitor navigates, following the browser's URL itself. Where the browser has no WebMCP it loads the polyfill first. [`<WebAgentsProvider>`](../react/web-agents-provider.md) is a thin wrapper over it; use it directly from Astro pages, Vue, Svelte or a plain script.
+The framework-free way to put an app's tools on a page. It installs the agent cursor, registers every catalog tool that is available and whose `match` fits the current path, and keeps that true as the visitor navigates, following the browser's URL itself. Where the browser has no WebMCP it loads the polyfill first. [`<WebAgentsProvider>`](../client/react/web-agents-provider.md) is a thin wrapper over it; use it directly from Astro pages, Vue, Svelte or a plain script.
 
 ## Import
 
@@ -81,7 +81,7 @@ await tool?.revert?.(input, { signal, source: "chat", output });
 - **Without WebMCP, `start()` loads the polyfill and the tools wait for it.** The cursor installs and the catalog registers once `document.modelContext` exists, and a tool registered meanwhile (`registerWebTool`, `useWebTool`) registers then too, in the order it came; one released before then never registers. The page itself never waits. With native WebMCP nothing is loaded and everything registers at once.
 - Throws on a duplicate tool id. On the server, and until `start()`, it returns the same object and does nothing: no DOM access at import, safe in SSR.
 - `destroy()` is deferred a macrotask for the cursor, so a restart in the same tick (React StrictMode) changes nothing.
-- **It does not install the devtools**, unlike `<WebAgentsProvider>` in development: `@webmcp-agents/devtools` is built on this package, so this package cannot load it. A page built on `createWebAgents` adds one line after it in development, [`installWebAgentsDevtools()`](../devtools/install-web-agents-devtools.md), whose Settings then drive this cursor.
+- **It does not install the devtools**, unlike `<WebAgentsProvider>` in development: `@webmcp-agents/client/devtools` is built on this package, so this package cannot load it. A page built on `createWebAgents` adds one line after it in development, [`installWebAgentsDevtools()`](../client/devtools/install-web-agents-devtools.md), whose Settings then drive this cursor.
 
 ## See also
 
@@ -92,4 +92,4 @@ await tool?.revert?.(input, { signal, source: "chat", output });
 - [`createToolRegistry`](./create-tool-registry.md)
 - [`loadWebMCPPolyfill`](./load-webmcp-polyfill.md), what `polyfill: "auto"` calls
 - [Browsers without WebMCP](../../more/polyfill.mdx)
-- [`<WebAgentsProvider>`](../react/web-agents-provider.md)
+- [`<WebAgentsProvider>`](../client/react/web-agents-provider.md)

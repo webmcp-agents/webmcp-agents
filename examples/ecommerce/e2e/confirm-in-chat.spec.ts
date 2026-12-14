@@ -4,9 +4,9 @@
  * of text. The order is placed by the tool's `execute` alone; the page's Place order button is never clicked.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/testing/playwright";
+import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/core/testing/playwright";
 // `window.agent`'s type: the devtools the provider installs in development declare it
-import type {} from "@webmcp-agents/react";
+import type {} from "@webmcp-agents/client/react";
 
 const CONTACT = {
   email: "mustafa@mail.test",

@@ -8,7 +8,7 @@
  * is fixed on this page, so the tool's schema never changes while a call is in flight.
  */
 import { useForm } from "@tanstack/react-form";
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { type FormEvent, useState } from "react";
 import { z } from "zod";
 import { useBooking } from "../../hooks/use-booking";

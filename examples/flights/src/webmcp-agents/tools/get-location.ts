@@ -1,6 +1,6 @@
 /**
  * get_location, on every page: where the user is and their nearest airports, so "book me a flight to Dubai" needs no
- * "from where?". A small Skyline tool on top of the common `getLocation` from @webmcp-agents/tools, which asks the
+ * "from where?". A small Skyline tool on top of the common `getLocation` from @webmcp-agents/client/tools, which asks the
  * browser (the browser asks the user once; the tool says it's waiting on them, so the agent's time limit doesn't fire)
  * and names the place with `lookup`. What is Skyline's own: the airports it flies from, near that place.
  *
@@ -9,7 +9,7 @@
  * guess: ask the user. The answer is text for the model and `structuredContent.location` / `.airports` for code.
  */
 import { defineWebTool, WebToolError } from "@webmcp-agents/core";
-import { getLocation as browserLocation, type Place } from "@webmcp-agents/tools";
+import { getLocation as browserLocation, type Place } from "@webmcp-agents/client/tools";
 import { AIRPORTS, type Airport } from "../../data/flights";
 import { airportsInTimeZone, nearestAirports } from "../../data/location";
 

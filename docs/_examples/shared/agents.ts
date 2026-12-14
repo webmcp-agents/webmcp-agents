@@ -1,8 +1,8 @@
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 
 import { tools } from "./tools";
 
-// Plain data: no DOM, no secrets. The page and your /api/chat route
+// Plain data: no DOM, no secrets. The page and your agent server
 // both import this file.
 
 export const orders = defineWebAgent({
@@ -39,6 +39,6 @@ export const shopper = defineWebAgent({
   agents: [orders],
 });
 
-// What your /api/chat route serves: the top-level agents. A
+// What your agent server serves: the top-level agents. A
 // sub-agent is found through its parent.
 export const agents = [shopper];

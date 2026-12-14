@@ -18,6 +18,9 @@
  *      in its reference page's Options or Props table, for the pages on the template.
  *   7. docs/_examples: lines fit the page (72 columns), and a Next.js copy of a shared component is the shared file
  *      with `"use client"` on top.
+ *   8. Every deprecation warning's anchor has its section on the migration page.
+ *   9. Every anchor scripts/migration/map.json links has its section on the migration page.
+ *  10. No page or example names a 0.8 package (`@webmcp-agents/react`, `chat`, `voice`, …) except the migration page.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -72,12 +75,12 @@ const RETIRED = [
 const RETIRED_ALLOWED_PAGES = new Set([
   "more/declarative-forms.mdx",
   "more/polyfill.mdx",
-  "reference/react/jsx-attributes.md",
-  "reference/react/use-tool-answer.md",
+  "reference/client/react/jsx-attributes.md",
+  "reference/client/react/use-tool-answer.md",
   "reference/react/use-enable-tools.md",
   "reference/react/use-enabled-tools.md",
-  "reference/chat/call-model-context-tool.md",
-  "reference/polyfill/polyfill-model-context.md",
+  "reference/client/call-model-context-tool.md",
+  "reference/core/polyfill/polyfill-model-context.md",
 ]);
 /** A line that names the earlier form itself ("declarative", "earlier", "legacy") is about it, not teaching it. */
 const RETIRED_SELF_DESCRIBING = /declarative|earlier|legacy|deprecated/i;
@@ -89,189 +92,170 @@ const RETIRED_SELF_DESCRIBING = /declarative|earlier|legacy|deprecated/i;
 const OPTION_TYPES = [
   { type: "WebToolConfig", file: "packages/core/src/web-tool.ts", page: "reference/core/define-web-tool.md" },
   { type: "ToModelContextToolOptions", file: "packages/core/src/web-tool.ts", page: "reference/core/to-model-context-tool.md" },
-  { type: "RedactOptions", file: "packages/core/src/redact/redactor.ts", page: "reference/core/create-redactor.md" },
-  { type: "ToolCallView", file: "packages/chat/src/redact.ts", page: "reference/chat/redact-tool-call.md" },
+  { type: "RedactOptions", file: "packages/core/src/redact/redactor.ts", page: "reference/core/redact/create-redactor.md" },
+  { type: "ToolCallView", file: "packages/client/src/chat/redact.ts", page: "reference/client/redact-tool-call.md" },
   { type: "WebAgentsOptions", file: "packages/core/src/web-agents.ts", page: "reference/core/create-web-agents.md" },
   { type: "AgentVisualsOptions", file: "packages/core/src/visuals.ts", page: "reference/core/install-agent-visuals.md" },
   { type: "ToolLocator", file: "packages/core/src/locate.ts", page: "reference/core/locate.md" },
-  { type: "UseWebToolOptions", file: "packages/react/src/use-web-tool.ts", page: "reference/react/use-web-tool.md" },
-  { type: "WebAgentsProviderProps", file: "packages/react/src/provider.tsx", page: "reference/react/web-agents-provider.md" },
-  { type: "WebAgentConfig", file: "packages/chat/src/agent.ts", page: "reference/chat/define-web-agent.md" },
-  { type: "WebAgentInvokeOptions", file: "packages/chat/src/agent.ts", page: "reference/chat/define-web-agent.md" },
-  { type: "AgentChatProps", file: "packages/chat/src/components/AgentChat.tsx", page: "reference/chat/agent-chat.md" },
-  { type: "DgaThemeOptions", file: "packages/chat/src/themes/dga.ts", page: "reference/chat/dga.md" },
-  { type: "TextSelectionOptions", file: "packages/chat/src/selection/types.ts", page: "reference/chat/agent-chat.md" },
-  { type: "ChatComponentConfig", file: "packages/chat/src/ui/types.ts", page: "reference/chat/define-chat-component.md" },
+  { type: "UseWebToolOptions", file: "packages/client/src/react/use-web-tool.ts", page: "reference/client/react/use-web-tool.md" },
+  { type: "WebAgentsProviderProps", file: "packages/client/src/react/provider.tsx", page: "reference/client/react/web-agents-provider.md" },
+  { type: "WebAgentConfig", file: "packages/core/src/agent/web-agent.ts", page: "reference/core/agent/define-web-agent.md" },
+  { type: "WebAgentInvokeOptions", file: "packages/core/src/agent/web-agent.ts", page: "reference/core/agent/define-web-agent.md" },
+  { type: "AgentChatProps", file: "packages/client/src/chat/components/AgentChat.tsx", page: "reference/client/chat/agent-chat.md" },
+  { type: "DgaThemeOptions", file: "packages/client/src/chat/themes/dga.ts", page: "reference/client/chat/dga.md" },
+  { type: "TextSelectionOptions", file: "packages/client/src/chat/selection/types.ts", page: "reference/client/chat/agent-chat.md" },
+  { type: "ChatComponentConfig", file: "packages/client/src/chat/ui/types.ts", page: "reference/client/ui/define-chat-component.md" },
   {
     type: "AgentServerOptions",
-    file: "packages/chat/src/server/agent-server.ts",
-    page: "reference/chat/create-web-mcp-agent-server.md",
+    file: "packages/server/src/agent-server.ts",
+    page: "reference/server/create-web-mcp-agent-server.md",
   },
   {
     type: "AgentServerVoiceOptions",
-    file: "packages/chat/src/server/agent-server.ts",
-    page: "reference/chat/create-web-mcp-agent-server.md",
+    file: "packages/server/src/agent-server.ts",
+    page: "reference/server/create-web-mcp-agent-server.md",
   },
   {
     type: "AgentServerSessionOptions",
-    file: "packages/chat/src/server/challenge.ts",
-    page: "reference/chat/create-web-mcp-agent-server.md",
+    file: "packages/server/src/challenge.ts",
+    page: "reference/server/create-web-mcp-agent-server.md",
   },
-  { type: "AgentServerLimits", file: "packages/chat/src/server/limits.ts", page: "reference/chat/create-web-mcp-agent-server.md" },
-  { type: "LimitStore", file: "packages/chat/src/server/limits.ts", page: "reference/chat/limit-store.md" },
-  { type: "ServerToolConfig", file: "packages/chat/src/server/server-tools.ts", page: "reference/chat/define-server-tool.md" },
-  { type: "ServerToolContext", file: "packages/chat/src/server/server-tools.ts", page: "reference/chat/define-server-tool.md" },
-  { type: "WebMCPAgentsOptions", file: "packages/chat/src/vite/index.ts", page: "reference/chat/web-mcp-agents.md" },
-  { type: "CloudAdapterOptions", file: "packages/chat/src/adapter/cloud.ts", page: "reference/chat/create-cloud-adapter.md" },
-  { type: "UseWebAgentOptions", file: "packages/chat/src/session/use-web-agent.ts", page: "reference/chat/use-web-agent.md" },
-  { type: "LocalAdapterOptions", file: "packages/local-agent/src/index.ts", page: "reference/local-agent/create-local-adapter.md" },
-  { type: "LocalLLMOptions", file: "packages/local-agent/src/index.ts", page: "reference/local-agent/create-local-llm.md" },
-  { type: "OpenMicrophoneOptions", file: "packages/voice/src/audio/capture.ts", page: "reference/voice/open-microphone.md" },
-  { type: "PlaybackOptions", file: "packages/voice/src/audio/playback.ts", page: "reference/voice/create-playback.md" },
-  { type: "VoiceDetectorOptions", file: "packages/voice/src/vad/detector.ts", page: "reference/voice/voice-detector.md" },
+  { type: "AgentServerLimits", file: "packages/server/src/limits.ts", page: "reference/server/create-web-mcp-agent-server.md" },
+  { type: "LimitStore", file: "packages/server/src/limits.ts", page: "reference/server/limit-store.md" },
+  { type: "ServerToolConfig", file: "packages/server/src/server-tools.ts", page: "reference/server/define-server-tool.md" },
+  { type: "ServerToolContext", file: "packages/server/src/server-tools.ts", page: "reference/server/define-server-tool.md" },
+  { type: "WebMCPAgentsOptions", file: "packages/server/src/vite/index.ts", page: "reference/server/web-mcp-agents.md" },
+  { type: "UseWebAgentOptions", file: "packages/client/src/chat/session/use-web-agent.ts", page: "reference/client/chat/use-web-agent.md" },
+  { type: "LocalLLMOptions", file: "packages/client/src/local/index.ts", page: "reference/client/local/create-local-llm.md" },
+  { type: "OpenMicrophoneOptions", file: "packages/client/src/voice/audio/capture.ts", page: "reference/client/voice/open-microphone.md" },
+  { type: "PlaybackOptions", file: "packages/client/src/voice/audio/playback.ts", page: "reference/client/voice/create-playback.md" },
+  { type: "VoiceDetectorOptions", file: "packages/client/src/voice/vad/detector.ts", page: "reference/client/voice/voice-detector.md" },
   {
     type: "LocalTranscriberOptions",
-    file: "packages/voice/src/local/transcriber/transcriber.ts",
-    page: "reference/voice/create-local-transcriber.md",
+    file: "packages/client/src/voice/local/transcriber/transcriber.ts",
+    page: "reference/client/voice/create-local-transcriber.md",
   },
   {
     type: "BrowserTranscriberOptions",
-    file: "packages/voice/src/browser/transcriber.ts",
-    page: "reference/voice/create-browser-transcriber.md",
+    file: "packages/client/src/voice/browser/transcriber.ts",
+    page: "reference/client/voice/create-browser-transcriber.md",
   },
   {
-    type: "CloudTranscriberOptions",
-    file: "packages/voice/src/cloud/transcriber/transcriber.ts",
-    page: "reference/voice/create-cloud-transcriber.md",
-  },
-  {
-    type: "TranscriptionHandlerOptions",
-    file: "packages/chat/src/server/transcription-handler.ts",
-    page: "reference/chat/create-transcription-handler.md",
+    type: "ServerTranscriberOptions",
+    file: "packages/client/src/voice/server/transcriber/transcriber.ts",
+    page: "reference/client/voice/create-server-transcriber.md",
   },
   {
     type: "LocalSpeakerOptions",
-    file: "packages/voice/src/local/speaker/local-speaker.ts",
-    page: "reference/voice/create-local-speaker.md",
+    file: "packages/client/src/voice/local/speaker/local-speaker.ts",
+    page: "reference/client/voice/create-local-speaker.md",
   },
   {
-    type: "CloudSpeakerOptions",
-    file: "packages/voice/src/cloud/speaker/cloud-speaker.ts",
-    page: "reference/voice/create-cloud-speaker.md",
-  },
-  { type: "SpeechHandlerOptions", file: "packages/chat/src/server/speech-handler.ts", page: "reference/chat/create-speech-handler.md" },
-  {
-    type: "RealtimeHandlerOptions",
-    file: "packages/chat/src/server/realtime-handler.ts",
-    page: "reference/chat/create-realtime-handler.md",
-  },
-  { type: "RealtimeVoiceOptions", file: "packages/voice/src/realtime/realtime-voice.ts", page: "reference/voice/create-realtime-voice.md" },
-  {
-    type: "ElevenLabsHandlerOptions",
-    file: "packages/chat/src/server/elevenlabs-handler.ts",
-    page: "reference/chat/create-eleven-labs-handler.md",
+    type: "ServerSpeakerOptions",
+    file: "packages/client/src/voice/server/speaker/server-speaker.ts",
+    page: "reference/client/voice/create-server-speaker.md",
   },
   {
-    type: "ElevenLabsSetupOptions",
-    file: "packages/chat/src/server/elevenlabs-setup.ts",
-    page: "reference/chat/setup-eleven-labs-agent.md",
+    type: "CascadeVoiceOptions",
+    file: "packages/client/src/voice/cascade/cascade.ts",
+    page: "reference/client/voice/create-cascade-voice.md",
   },
-  {
-    type: "ElevenLabsVoiceOptions",
-    file: "packages/voice/src/elevenlabs/elevenlabs-voice.ts",
-    page: "reference/voice/create-eleven-labs-voice.md",
-  },
-  { type: "CascadeVoiceOptions", file: "packages/voice/src/cascade/cascade.ts", page: "reference/voice/create-cascade-voice.md" },
-  { type: "WebAgentsDevtoolsProps", file: "packages/devtools/src/react.tsx", page: "reference/devtools/web-agents-devtools.md" },
-  { type: "GetTimeOptions", file: "packages/tools/src/get-time.ts", page: "reference/tools/get-time.md" },
-  { type: "GetLocationOptions", file: "packages/tools/src/get-location.ts", page: "reference/tools/get-location.md" },
-  { type: "GetPageOptions", file: "packages/tools/src/get-page.ts", page: "reference/tools/get-page.md" },
-  { type: "GoToOptions", file: "packages/tools/src/go-to.ts", page: "reference/tools/go-to.md" },
-  { type: "GoBackOptions", file: "packages/tools/src/go-back.ts", page: "reference/tools/go-back.md" },
-  { type: "ScrollToOptions", file: "packages/tools/src/scroll-to.ts", page: "reference/tools/scroll-to.md" },
-  { type: "SetThemeOptions", file: "packages/tools/src/set-theme.ts", page: "reference/tools/set-theme.md" },
+  { type: "GetTimeOptions", file: "packages/client/src/tools/get-time.ts", page: "reference/client/tools/get-time.md" },
+  { type: "GetLocationOptions", file: "packages/client/src/tools/get-location.ts", page: "reference/client/tools/get-location.md" },
+  { type: "GetPageOptions", file: "packages/client/src/tools/get-page.ts", page: "reference/client/tools/get-page.md" },
+  { type: "GoToOptions", file: "packages/client/src/tools/go-to.ts", page: "reference/client/tools/go-to.md" },
+  { type: "GoBackOptions", file: "packages/client/src/tools/go-back.ts", page: "reference/client/tools/go-back.md" },
+  { type: "ScrollToOptions", file: "packages/client/src/tools/scroll-to.ts", page: "reference/client/tools/scroll-to.md" },
+  { type: "SetThemeOptions", file: "packages/client/src/tools/set-theme.ts", page: "reference/client/tools/set-theme.md" },
   { type: "ToolRegistryOptions", file: "packages/core/src/registry.ts", page: "reference/core/create-tool-registry.md" },
   { type: "DeferReleaseOptions", file: "packages/core/src/deferred.ts", page: "reference/core/defer-release.md" },
   { type: "ExecuteToolOptions", file: "packages/core/src/execute.ts", page: "reference/core/execute-tool.md" },
   { type: "SpotlightOptions", file: "packages/core/src/cursor.ts", page: "reference/core/install-agent-visuals.md" },
   { type: "YieldOptions", file: "packages/core/src/user-yield.ts", page: "reference/core/install-agent-visuals.md" },
-  { type: "DevtoolsOptions", file: "packages/devtools/src/host.ts", page: "reference/devtools/install-web-agents-devtools.md" },
-  { type: "DevtoolsStoreOptions", file: "packages/devtools/src/store.ts", page: "reference/devtools/create-devtools-store.md" },
-  { type: "SchemaFormProps", file: "packages/devtools/src/schema-form/schema-form.tsx", page: "reference/devtools/schema-form.md" },
-  { type: "SchemaNode", file: "packages/devtools/src/schema.ts", page: "reference/devtools/parse-schema.md" },
-  { type: "AgentConsoleOptions", file: "packages/devtools/src/index.ts", page: "reference/devtools/install-agent-console.md" },
-  { type: "CallToolOptions", file: "packages/chat/src/tools.ts", page: "reference/chat/call-model-context-tool.md" },
-  { type: "ChatHandlerOptions", file: "packages/chat/src/server/handler.ts", page: "reference/chat/create-chat-handler.md" },
-  { type: "WebAgentsChatDevOptions", file: "packages/chat/src/vite/index.ts", page: "reference/chat/web-agents-chat-dev.md" },
-  { type: "ToToolLoopAgentOptions", file: "packages/chat/src/server/web-agent.ts", page: "reference/chat/to-tool-loop-agent.md" },
-  { type: "SkillDefinition", file: "packages/chat/src/server/skills/skill.ts", page: "reference/chat/define-skill.md" },
-  { type: "SkillsFromOptions", file: "packages/chat/src/server/skills/from-dir.ts", page: "reference/chat/skills-from.md" },
-  { type: "RemoteSkillOptions", file: "packages/chat/src/server/skills/remote.ts", page: "reference/chat/remote-skill.md" },
-  { type: "RemoteSkillsOptions", file: "packages/chat/src/server/skills/remote.ts", page: "reference/chat/remote-skills.md" },
-  { type: "UseAgentChatOptions", file: "packages/chat/src/session/use-agent-chat.ts", page: "reference/chat/use-agent-chat.md" },
-  { type: "ChatCustomization", file: "packages/chat/src/customize/types.ts", page: "reference/chat/agent-chat.md" },
-  { type: "ChatTheme", file: "packages/chat/src/customize/types.ts", page: "reference/chat/chat-theme.md" },
-  { type: "ChatComponents", file: "packages/chat/src/customize/types.ts", page: "reference/chat/chat-components.md" },
-  { type: "RenderChatOptions", file: "packages/testing/src/chat/render-chat.ts", page: "reference/testing/render-chat.md" },
+  {
+    type: "DevtoolsStoreOptions",
+    file: "packages/client/src/devtools/store.ts",
+    page: "reference/client/devtools/create-devtools-store.md",
+  },
+  {
+    type: "SchemaFormProps",
+    file: "packages/client/src/devtools/schema-form/schema-form.tsx",
+    page: "reference/client/devtools/schema-form.md",
+  },
+  { type: "CallToolOptions", file: "packages/client/src/chat/tools.ts", page: "reference/client/call-model-context-tool.md" },
+  { type: "SkillDefinition", file: "packages/server/src/skills/skill.ts", page: "reference/server/define-skill.md" },
+  { type: "SkillsFromOptions", file: "packages/server/src/skills/from-dir.ts", page: "reference/server/skills-from.md" },
+  { type: "RemoteSkillsOptions", file: "packages/server/src/skills/remote.ts", page: "reference/server/remote-skills.md" },
+  {
+    type: "UseAgentChatOptions",
+    file: "packages/client/src/chat/session/use-agent-chat.ts",
+    page: "reference/client/chat/use-agent-chat.md",
+  },
+  { type: "ChatCustomization", file: "packages/client/src/chat/customize/types.ts", page: "reference/client/chat/agent-chat.md" },
+  { type: "ChatTheme", file: "packages/client/src/chat/customize/types.ts", page: "reference/client/chat/chat-theme.md" },
+  { type: "ChatComponents", file: "packages/client/src/chat/customize/types.ts", page: "reference/client/chat/chat-components.md" },
+  { type: "RenderChatOptions", file: "packages/client/src/testing/render-chat.ts", page: "reference/client/testing/render-chat.md" },
   {
     type: "NoHardcodedTextOptions",
-    file: "packages/testing/src/matchers/to-have-no-hardcoded-text.ts",
-    page: "reference/testing/to-have-no-hardcoded-text.md",
+    file: "packages/core/src/testing/matchers/to-have-no-hardcoded-text.ts",
+    page: "reference/core/testing/to-have-no-hardcoded-text.md",
   },
-  { type: "UseAgentSessionOptions", file: "packages/chat/src/session/use-agent-session.ts", page: "reference/chat/use-agent-session.md" },
-  { type: "AgentAdapter", file: "packages/chat/src/types.ts", page: "reference/chat/adapter-types.md" },
-  { type: "ModelChoice", file: "packages/chat/src/types.ts", page: "reference/chat/adapter-types.md" },
-  { type: "AgentRunRequest", file: "packages/chat/src/types.ts", page: "reference/chat/adapter-types.md" },
-  { type: "OnAgentRunOptions", file: "packages/chat/src/session/run-events.ts", page: "reference/chat/on-agent-run.md" },
-  { type: "RunRef", file: "packages/chat/src/session/run-events.ts", page: "reference/chat/on-agent-run.md" },
-  { type: "ChatTelemetryOptions", file: "packages/chat/src/server/telemetry.ts", page: "reference/chat/create-chat-handler.md" },
-  { type: "ChatObservability", file: "packages/chat/src/server/telemetry.ts", page: "reference/chat/create-chat-handler.md" },
-  { type: "RunLog", file: "packages/testing/src/run-record.ts", page: "reference/testing/runs.md" },
-  { type: "MockAdapterOptions", file: "packages/testing/src/chat/mock-adapter.ts", page: "reference/testing/mock-adapter.md" },
-  { type: "ToolDescriptor", file: "packages/chat/src/types.ts", page: "reference/chat/adapter-types.md" },
-  { type: "GoToInput", file: "packages/tools/src/go-to.ts", page: "reference/tools/go-to.md" },
-  { type: "ScrollToInput", file: "packages/tools/src/scroll-to.ts", page: "reference/tools/scroll-to.md" },
-  { type: "SetThemeInput", file: "packages/tools/src/set-theme.ts", page: "reference/tools/set-theme.md" },
-  { type: "WeekInfo", file: "packages/tools/src/calendar.ts", page: "reference/tools/calendar.md" },
-  { type: "RecordedSpan", file: "packages/testing/src/telemetry/index.ts", page: "reference/testing/telemetry.md" },
-  { type: "WebAgentsProjectOptions", file: "packages/testing/src/vitest.ts", page: "reference/testing/web-agents-project.md" },
-  { type: "ToolsFixture", file: "packages/testing/src/test.ts", page: "reference/testing/tools.md" },
-  { type: "EventLog", file: "packages/testing/src/helpers/events.ts", page: "reference/testing/events.md" },
-  { type: "FakeUser", file: "packages/testing/src/fake-user.ts", page: "reference/testing/user.md" },
-  { type: "CallToolOptions", file: "packages/testing/src/helpers/tools.ts", page: "reference/testing/call-tool.md" },
-  { type: "MockToolDefinition", file: "packages/testing/src/helpers/tools.ts", page: "reference/testing/mock-tool.md" },
-  { type: "ToolFormOptions", file: "packages/testing/src/helpers/forms.ts", page: "reference/testing/helpers.md" },
-  { type: "EchoFormOptions", file: "packages/testing/src/helpers/forms.ts", page: "reference/testing/helpers.md" },
-  { type: "UntilOptions", file: "packages/testing/src/helpers/wait.ts", page: "reference/testing/helpers.md" },
-  { type: "MockChatServerOptions", file: "packages/testing/src/chat/mock-chat-server.ts", page: "reference/testing/mock-chat-server.md" },
-  { type: "ChatRequestOptions", file: "packages/testing/src/server/request.ts", page: "reference/testing/server-requests.md" },
-  { type: "OpenAppOptions", file: "packages/testing/src/playwright/index.ts", page: "reference/testing/playwright.md" },
+  { type: "AgentAdapter", file: "packages/core/src/internal/types.ts", page: "reference/client/adapter-types.md" },
+  { type: "ModelChoice", file: "packages/core/src/internal/types.ts", page: "reference/client/adapter-types.md" },
+  { type: "AgentRunRequest", file: "packages/core/src/internal/types.ts", page: "reference/client/adapter-types.md" },
+  { type: "OnAgentRunOptions", file: "packages/client/src/chat/session/run-events.ts", page: "reference/client/on-agent-run.md" },
+  { type: "RunRef", file: "packages/core/src/internal/run-types.ts", page: "reference/client/on-agent-run.md" },
+  { type: "RunLog", file: "packages/core/src/testing/run-record.ts", page: "reference/client/testing/runs.md" },
+  { type: "MockAdapterOptions", file: "packages/client/src/testing/mock-adapter.ts", page: "reference/client/testing/mock-adapter.md" },
+  { type: "ToolDescriptor", file: "packages/core/src/internal/types.ts", page: "reference/client/adapter-types.md" },
+  { type: "GoToInput", file: "packages/client/src/tools/go-to.ts", page: "reference/client/tools/go-to.md" },
+  { type: "ScrollToInput", file: "packages/client/src/tools/scroll-to.ts", page: "reference/client/tools/scroll-to.md" },
+  { type: "SetThemeInput", file: "packages/client/src/tools/set-theme.ts", page: "reference/client/tools/set-theme.md" },
+  { type: "WeekInfo", file: "packages/client/src/tools/calendar.ts", page: "reference/client/tools/calendar.md" },
+  { type: "RecordedSpan", file: "packages/core/src/testing/telemetry/index.ts", page: "reference/core/testing/telemetry.md" },
+  { type: "WebAgentsProjectOptions", file: "packages/core/src/testing/vitest.ts", page: "reference/core/testing/web-agents-project.md" },
+  { type: "ToolsFixture", file: "packages/core/src/testing/test.ts", page: "reference/core/testing/tools.md" },
+  { type: "EventLog", file: "packages/core/src/testing/helpers/events.ts", page: "reference/core/testing/events.md" },
+  { type: "FakeUser", file: "packages/core/src/testing/fake-user.ts", page: "reference/core/testing/user.md" },
+  { type: "CallToolOptions", file: "packages/core/src/testing/helpers/tools.ts", page: "reference/core/testing/call-tool.md" },
+  { type: "MockToolDefinition", file: "packages/core/src/testing/helpers/tools.ts", page: "reference/core/testing/mock-tool.md" },
+  { type: "ToolFormOptions", file: "packages/core/src/testing/helpers/forms.ts", page: "reference/core/testing/helpers.md" },
+  { type: "EchoFormOptions", file: "packages/core/src/testing/helpers/forms.ts", page: "reference/core/testing/helpers.md" },
+  { type: "UntilOptions", file: "packages/core/src/testing/helpers/wait.ts", page: "reference/core/testing/helpers.md" },
   {
-    type: "TransformersProviderOptions",
-    file: "packages/local-agent/src/providers/transformers/provider.ts",
-    page: "reference/local-agent/create-transformers-provider.md",
+    type: "MockChatServerOptions",
+    file: "packages/server/src/testing/mock-chat-server.ts",
+    page: "reference/server/testing/mock-chat-server.md",
   },
+  { type: "ChatRequestOptions", file: "packages/server/src/testing/request.ts", page: "reference/server/testing/server-requests.md" },
+  { type: "OpenAppOptions", file: "packages/core/src/testing/playwright/index.ts", page: "reference/core/testing/playwright.md" },
+  { type: "LocalProvider", file: "packages/client/src/local/types.ts", page: "reference/client/local/provider-types.md" },
+  { type: "GenerateRequest", file: "packages/client/src/local/types.ts", page: "reference/client/local/provider-types.md" },
+  { type: "GenerateResult", file: "packages/client/src/local/types.ts", page: "reference/client/local/provider-types.md" },
+  { type: "ChatTurn", file: "packages/client/src/local/types.ts", page: "reference/client/local/provider-types.md" },
+  { type: "CompactTool", file: "packages/client/src/local/types.ts", page: "reference/client/local/provider-types.md" },
+  { type: "UseDictationOptions", file: "packages/client/src/chat/voice/use-dictation.ts", page: "reference/client/chat/use-dictation.md" },
+  { type: "MicButtonProps", file: "packages/client/src/chat/hooks/use-mic-button.ts", page: "reference/client/chat/mic-button.md" },
   {
-    type: "ModelInfo",
-    file: "packages/local-agent/src/providers/transformers/provider.ts",
-    page: "reference/local-agent/create-transformers-provider.md",
+    type: "UseReadAloudOptions",
+    file: "packages/client/src/chat/voice/read-aloud/use-read-aloud.ts",
+    page: "reference/client/chat/use-read-aloud.md",
   },
-  { type: "LocalLoopOptions", file: "packages/local-agent/src/loop.ts", page: "reference/local-agent/run-local-agent.md" },
-  { type: "LocalProvider", file: "packages/local-agent/src/types.ts", page: "reference/local-agent/provider-types.md" },
-  { type: "GenerateRequest", file: "packages/local-agent/src/types.ts", page: "reference/local-agent/provider-types.md" },
-  { type: "GenerateResult", file: "packages/local-agent/src/types.ts", page: "reference/local-agent/provider-types.md" },
-  { type: "ChatTurn", file: "packages/local-agent/src/types.ts", page: "reference/local-agent/provider-types.md" },
-  { type: "CompactTool", file: "packages/local-agent/src/types.ts", page: "reference/local-agent/provider-types.md" },
-  { type: "UseDictationOptions", file: "packages/chat/src/voice/use-dictation.ts", page: "reference/chat/use-dictation.md" },
-  { type: "MicButtonProps", file: "packages/chat/src/hooks/use-mic-button.ts", page: "reference/chat/mic-button.md" },
-  { type: "UseReadAloudOptions", file: "packages/chat/src/voice/read-aloud/use-read-aloud.ts", page: "reference/chat/use-read-aloud.md" },
-  { type: "ReadAloudProps", file: "packages/chat/src/hooks/use-read-aloud.ts", page: "reference/chat/read-aloud.md" },
-  { type: "UseVoiceModeOptions", file: "packages/chat/src/voice/voice-mode/use-voice-mode.ts", page: "reference/chat/use-voice-mode.md" },
-  { type: "OpenVoiceOptions", file: "packages/chat/src/session/voice-bridge.ts", page: "reference/chat/use-voice-mode.md" },
-  { type: "VoiceControlProps", file: "packages/chat/src/hooks/use-voice-control.ts", page: "reference/chat/voice-control.md" },
-  { type: "QuoteButtonProps", file: "packages/chat/src/components/QuoteButton.tsx", page: "reference/chat/quote-button.md" },
-  { type: "QuoteChipProps", file: "packages/chat/src/hooks/use-quote-chip.ts", page: "reference/chat/quote-chip.md" },
-  { type: "QuoteChipsProps", file: "packages/chat/src/components/QuoteChip.tsx", page: "reference/chat/quote-chip.md" },
+  { type: "ReadAloudProps", file: "packages/client/src/chat/hooks/use-read-aloud.ts", page: "reference/client/chat/read-aloud.md" },
+  {
+    type: "UseVoiceModeOptions",
+    file: "packages/client/src/chat/voice/voice-mode/use-voice-mode.ts",
+    page: "reference/client/chat/use-voice-mode.md",
+  },
+  { type: "OpenVoiceOptions", file: "packages/client/src/chat/session/voice-bridge.ts", page: "reference/client/chat/use-voice-mode.md" },
+  {
+    type: "VoiceControlProps",
+    file: "packages/client/src/chat/hooks/use-voice-control.ts",
+    page: "reference/client/chat/voice-control.md",
+  },
+  { type: "QuoteButtonProps", file: "packages/client/src/chat/components/QuoteButton.tsx", page: "reference/client/chat/quote-button.md" },
+  { type: "QuoteChipProps", file: "packages/client/src/chat/hooks/use-quote-chip.ts", page: "reference/client/chat/quote-chip.md" },
+  { type: "QuoteChipsProps", file: "packages/client/src/chat/components/QuoteChip.tsx", page: "reference/client/chat/quote-chip.md" },
 ];
 
 /** docs/_examples: the widest line a docs code block shows without a sideways scroll on a desktop viewport. */
@@ -607,6 +591,41 @@ const MIGRATION = "more/migration.mdx";
     for (const m of readFileSync(path, "utf8").matchAll(/\banchor:\s*"([\w-]+)"/g))
       if (!pinned.has(m[1])) fail(MIGRATION, `${relative(repo, path)} warns with anchor "${m[1]}": add a heading ending in [#${m[1]}]`);
   }
+}
+
+// ---------- 9. every migration anchor the map links has its section ----------
+
+// scripts/migration/map.json (D23): a removed row's `docs` is an anchor of the migration page; the generated table
+// links it, and so does the codemod's list of what needs a hand.
+{
+  const page = pages.find((p) => p.rel === MIGRATION);
+  const pinned = new Set(page ? [...page.text.matchAll(/^#{2,4} .*\[#([\w-]+)\]\s*$/gm)].map((m) => m[1]) : []);
+  const map = JSON.parse(readFileSync(join(repo, "scripts/migration/map.json"), "utf8"));
+  const anchors = new Set(map.rows.filter((row) => row.docs).map((row) => row.docs));
+  for (const anchor of anchors)
+    if (!pinned.has(anchor)) fail(MIGRATION, `scripts/migration/map.json links #${anchor}: add a heading ending in [#${anchor}]`);
+}
+
+// ---------- 10. no page names a 0.8 package ----------
+
+/** The packages 0.9.0 replaced with core, client and server. */
+const OLD_PACKAGE = /@webmcp-agents\/(react|chat|voice|local-agent|telemetry|devtools|tools|testing|polyfill|vercel-api)(?![\w-])/;
+/** Where a 0.8 package may be named: the migration page (the table is its partial, under _partials). */
+const OLD_PACKAGE_PAGES = new Set([MIGRATION]);
+for (const page of pages) {
+  if (OLD_PACKAGE_PAGES.has(page.rel)) continue;
+  page.text.split("\n").forEach((line, i) => {
+    // the telemetry scope names are values the spans carry, not packages to install
+    if (OLD_PACKAGE.test(line) && !/SCOPE_NAME/.test(line))
+      fail(page.rel, `line ${i + 1}: names ${line.match(OLD_PACKAGE)[0]}, a 0.8 package; name its 0.9 entry (see more/migration)`);
+  });
+}
+for (const path of exampleFiles) {
+  readFileSync(path, "utf8")
+    .split("\n")
+    .forEach((line, i) => {
+      if (OLD_PACKAGE.test(line)) fail(relative(docs, path), `line ${i + 1}: imports or names a 0.8 package`);
+    });
 }
 
 // ---------- report ----------

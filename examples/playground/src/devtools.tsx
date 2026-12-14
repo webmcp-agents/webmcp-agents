@@ -4,7 +4,7 @@
  * drives the provider's cursor all the same.
  */
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import { webAgentsDevtoolsPlugin } from "@webmcp-agents/devtools/react";
+import { webAgentsDevtoolsPlugin } from "@webmcp-agents/client/devtools";
 
 export default function Devtools() {
   return <TanStackDevtools plugins={[webAgentsDevtoolsPlugin()]} />;

@@ -4,7 +4,7 @@ description: "Who may use the agent server: a session cookie on by default, an o
 related:
   - /server
   - /security
-  - /reference/chat/limit-store
+  - /reference/server/limit-store
 ---
 
 The agent server spends model tokens on your keys, at a public URL. Three options decide who may use it: `session`
@@ -77,7 +77,7 @@ four or five steps is five or six: leave room for it in `perMinute`. The telemet
 ## Count across instances: `LimitStore`
 
 By default the counts live in the server's memory, one set per instance. A serverless host runs many instances, and a
-restart resets them, so a real limit needs a shared store. A [`LimitStore`](/reference/chat/limit-store) is one method
+restart resets them, so a real limit needs a shared store. A [`LimitStore`](/reference/server/limit-store) is one method
 over your own database or key-value store:
 
 <include meta='title="limit-store.ts"'>/_examples/server/access/limit-store.ts</include>

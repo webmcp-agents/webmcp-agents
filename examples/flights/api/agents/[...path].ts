@@ -5,8 +5,7 @@
  * the features (dictation and read-aloud run on the device: no voice route). Keys come from the server env; the page sends only the
  * agent's id, and each agent's `tools` list is what the model may call.
  */
-import { createWebMCPAgentServer, skillsFrom, type ServerModelSpec } from "@webmcp-agents/chat/server";
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import { createWebMCPAgentServer, skillsFrom, type ServerModelSpec } from "@webmcp-agents/server";
 import { agents } from "../../src/webmcp-agents/agents.ts";
 
 const env = process.env;
@@ -53,7 +52,7 @@ const server = createWebMCPAgentServer({
     daily: num(env.RATE_LIMIT_GLOBAL_DAILY, 3000),
   },
   // off unless OTEL_* is set; serves the page's spans at /api/agents/telemetry too
-  telemetry: defineObservability({ serviceName: "skyline" }),
+  telemetry: { serviceName: "skyline" },
 });
 
 export default server;

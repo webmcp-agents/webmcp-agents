@@ -1,4 +1,4 @@
-import { defineChatTheme } from "@webmcp-agents/chat";
+import { defineChatTheme } from "@webmcp-agents/client/chat";
 
 /** The assistant in the shop's colors, one set per scheme (see docs: Theme the chat). Declared once, outside the render. */
 export const chatTheme = defineChatTheme({

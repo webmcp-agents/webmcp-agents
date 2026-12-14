@@ -96,6 +96,15 @@ Bundle budgets (min+gz, `pnpm --filter @webmcp-agents/core size`): the visuals a
 `onAgentEvent`) 10.55 KB (measured 10.49 KB); the whole package 18.6 KB (measured 18.58 KB); the redact entry 2.9 KB
 (measured 2.88 KB). The polyfill chunk (2.45 KB) is loaded on demand and not counted.
 
+## Other entries
+
+| Entry | What it gives you |
+| --- | --- |
+| `@webmcp-agents/core/agent` | `defineWebAgent` and the model id types, shared by the page and the server |
+| `@webmcp-agents/core/redact` | The page's redactor |
+| `@webmcp-agents/core/polyfill` | The `document.modelContext` polyfill (`/polyfill/auto` installs it) |
+| `@webmcp-agents/core/testing` | The Vitest kit: `test` with fixtures, `callTool`, `mockTool`, `fixture`, the matchers (`/vitest`, `/setup`, `/matchers`, `/playwright`, `/telemetry`) |
+
 ## Docs
 
 - [How it works](https://github.com/webmcp-agents/webmcp-agents/blob/main/docs/concepts/how-it-works.mdx): why tools never know the cursor exists

@@ -8,7 +8,7 @@
  * instead of vanishing under the agent's pending call: what a tool's `execute` gets for free.
  */
 import { errorText } from "@webmcp-agents/core";
-import { useToolAnswer } from "@webmcp-agents/react";
+import { useToolAnswer } from "@webmcp-agents/client/react";
 import { type FormEvent, useState } from "react";
 import { useCart } from "../../hooks/use-cart";
 import { cart } from "../../store/cart";

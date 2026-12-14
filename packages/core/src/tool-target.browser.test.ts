@@ -7,7 +7,7 @@ import type {} from "@vitest/browser-playwright";
 import { cdp, userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { cleanupFixtures, fixture, modelContext, recordEvents, resultText, uniqueName, until } from "@webmcp-agents/testing";
+import { cleanupFixtures, fixture, modelContext, recordEvents, resultText, uniqueName, until } from "./testing";
 import { toolErrorCode, WebToolError } from "./result";
 import { type AgentVisuals, installAgentVisuals } from "./visuals";
 import { defineWebTool, OPEN_TARGET_MS, registerWebTool, type WebTool, type WebToolConfig } from "./web-tool";

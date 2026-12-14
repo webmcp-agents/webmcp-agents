@@ -50,6 +50,11 @@ function indexCatalog(catalog: readonly WebTool[]): Map<string, WebTool> {
   return byId;
 }
 
+/**
+ * Keep a catalog of tools registered while each one is on (`match`, `enabled`); `createWebAgents` builds one.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function createToolRegistry(catalog: readonly WebTool[], { beforeRegister, context }: ToolRegistryOptions = {}): ToolRegistry {
   let byId = indexCatalog(catalog);
   const entries = new Map<string, Entry>();

@@ -15,7 +15,7 @@ import type { ExecuteToolOptions } from "@webmcp-agents/core";
 
 ## Example
 
-A tool runner with a Cancel button, like the one in `@webmcp-agents/devtools`:
+A tool runner with a Cancel button, like the one in `@webmcp-agents/client/devtools`:
 
 <include meta='title="run-a-tool.ts"'>/_examples/shared/reference/core/execute-tool.ts</include>
 

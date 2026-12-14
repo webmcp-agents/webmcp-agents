@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/testing/playwright";
+import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/core/testing/playwright";
 // `window.agent`'s type: the devtools the provider installs in development declare it
-import type {} from "@webmcp-agents/react";
+import type {} from "@webmcp-agents/client/react";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

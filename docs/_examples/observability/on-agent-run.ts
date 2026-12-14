@@ -1,4 +1,4 @@
-import { onAgentRun } from "@webmcp-agents/chat";
+import { onAgentRun } from "@webmcp-agents/client";
 
 // A stand-in for your analytics client.
 declare const analytics: {

@@ -121,6 +121,8 @@ export interface Redactor {
 /**
  * Field names redacted by default. Short entries (four letters or fewer) match whole trailing words only, see
  * {@link RedactOptions.keys}.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export const DEFAULT_SENSITIVE_KEYS: readonly string[] = Object.freeze(
   "password passwd passphrase secret token apikey accesskey privatekey credential credentials authorization cookie setcookie session sessionid jwt ssn cvv cvc cardnumber pan iban passport pin otp".split(
@@ -365,6 +367,8 @@ export function createRedactor(options: RedactOptions = {}): Redactor {
 /**
  * The page's redactor (in a browser) or the process's (on a server). Every library sink calls this at the moment it
  * writes, so a later {@link configureRedaction} applies to the next value. Default: `createRedactor()`.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function getRedactor(): Redactor {
   const slot = globalThis as Slot;

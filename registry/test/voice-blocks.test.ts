@@ -7,8 +7,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createTranslator, type DictationControls, READY, type VoiceModeControls, type VoicePrepare } from "@webmcp-agents/chat";
-import { mockTranscriber, mockVoice } from "@webmcp-agents/testing/chat";
+import { createTranslator, type DictationControls, type VoiceModeControls, type VoicePrepare } from "@webmcp-agents/client/chat";
+import { mockTranscriber, mockVoice } from "@webmcp-agents/client/testing";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -40,7 +40,7 @@ const source = (block: string): string => readFileSync(join(here, "..", "default
 const t = createTranslator();
 
 const noPrepare: VoicePrepare = {
-  status: READY,
+  status: { state: "ready" },
   card: null,
   bytes: undefined,
   ensure: () => "ready",

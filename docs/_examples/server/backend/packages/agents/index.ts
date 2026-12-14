@@ -1,4 +1,4 @@
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 
 // The agents, in a package the web app and the backend both import:
 // plain data, so the page and the server read the same list.

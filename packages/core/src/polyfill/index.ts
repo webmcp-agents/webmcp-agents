@@ -49,6 +49,11 @@ const RESPONSE_GRACE_MS = 500;
 /** A paused form left the page before the user confirmed: Chrome cancels such a call, so the polyfill does too. */
 class FormGoneError extends Error {}
 
+/**
+ * The `document.modelContext` the polyfill installs where the browser has none.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export class PolyfillModelContext extends EventTarget implements ModelContext {
   // biome-ignore lint/suspicious/noExplicitAny: a tool may declare any argument type; registration must accept them all
   #tools = new Map<string, ModelContextTool<any>>();

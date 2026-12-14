@@ -1,4 +1,4 @@
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 
 // Server tools go in `tools` by id, beside the page's tools. The
 // browser never sees their code: only these names.

@@ -6,6 +6,8 @@ description: "The attribute name that marks the host element of a library UI, su
 
 The attribute name that marks the host element of a library UI, such as the devtools panel or the chat. Put it on a panel of your own that drives the agent: input inside it never makes the agent cursor yield, and the cursor never aims at its controls.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts

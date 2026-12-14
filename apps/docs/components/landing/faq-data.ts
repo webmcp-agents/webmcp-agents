@@ -36,7 +36,7 @@ export const FAQ = [
     id: "secrets",
     question: "Where does my API key live?",
     answer:
-      "On the server, read by createChatHandler. The browser gets the widget, the page's tool descriptors and the conversation: no SDK, no key. The Vite plugin refuses to start if a VITE_ variable looks like a secret, and the Next.js example taints the key.",
+      "On the server, read by createWebMCPAgentServer. The browser gets the widget, the page's tool descriptors and the conversation: no SDK, no key. The Vite plugin refuses to start if a VITE_ variable looks like a secret, and the Next.js example taints the key.",
     action: { href: `${DOCS}/installation/nextjs`, label: "Install in Next.js" },
   },
 ] as const;

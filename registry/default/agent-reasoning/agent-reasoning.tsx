@@ -1,6 +1,6 @@
 "use client";
 /** The model's reasoning as shadcn/ui's Reasoning pattern: "Thinking" while it streams, "Thought" after, text inside. */
-import { createTranslator, type Translate } from "@webmcp-agents/chat";
+import { createTranslator, type Translate } from "@webmcp-agents/client/chat";
 import type { UIMessage } from "ai";
 import { Streamdown } from "streamdown";
 import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceLine, TraceTitle } from "@/components/ui/trace";

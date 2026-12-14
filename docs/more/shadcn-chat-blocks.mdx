@@ -6,7 +6,7 @@ sidebar:
 related:
   - /build/add-the-chat
   - /examples/nextjs
-  - /reference/chat/use-agent-chat
+  - /reference/client/chat/use-agent-chat
   - /more/voice-input
   - /more/voice-mode
 ---
@@ -20,7 +20,7 @@ The split is the one AI Elements itself uses:
 
 | Part | Where it lives | What it is |
 |---|---|---|
-| **`useAgentChat()`** | `@webmcp-agents/chat` | The headless core: the conversation as AI SDK `UIMessage`s, a `useChat`-shaped API (`sendMessage`, `stop`, `regenerate`, `status`), the model switcher, the local models, the suggestions, and `toolPhase(part)` for what WebMCP Agents adds to a plain tool call. Fixes reach you through the package. |
+| **`useAgentChat()`** | `@webmcp-agents/client/chat` | The headless core: the conversation as AI SDK `UIMessage`s, a `useChat`-shaped API (`sendMessage`, `stop`, `regenerate`, `status`), the model switcher, the local models, the suggestions, and `toolPhase(part)` for what WebMCP Agents adds to a plain tool call. Fixes reach you through the package. |
 | **The blocks** | the `@webmcp-agents` registry | Source files composed of shadcn primitives. They are yours to restyle or rearrange. |
 
 ## Install
@@ -37,7 +37,7 @@ npx shadcn@latest add @webmcp-agents/agent-chat
 ```
 
 ```package-install
-npm install @webmcp-agents/chat @webmcp-agents/react ai streamdown
+npm install @webmcp-agents/client ai streamdown
 ```
 
 Or add the block from its URL directly, without registering the registry:
@@ -100,7 +100,7 @@ npx shadcn@latest add @webmcp-agents/agent-live-waveform @webmcp-agents/agent-wa
 ```
 
 ```package-install
-npm install @webmcp-agents/voice cn
+npm install cn
 ```
 
 The chat block offers what the agent server's manifest turns on, with no prop: dictation (the speech input and the
@@ -109,7 +109,7 @@ when it has `voice.realtime`. `voiceLanguage` sets their language (default: the 
 wins over the server's, the same props `<AgentChat>` takes:
 
 ```tsx
-import { createBrowserTranscriber } from "@webmcp-agents/voice";
+import { createBrowserTranscriber } from "@webmcp-agents/client/voice";
 
 const transcriber = createBrowserTranscriber(); // the browser's own
 
@@ -138,7 +138,7 @@ confirmations happen on the page. **Context** (tokens used) waits for usage data
 ## Build your own with `useAgentChat`
 
 `useAgentChat({ agent, model, llm })` returns what a `useChat` consumer expects, plus what a plain `UIMessage` cannot say.
-[Its reference page](/reference/chat/use-agent-chat) has a complete component; this is the shape.
+[Its reference page](/reference/client/chat/use-agent-chat) has a complete component; this is the shape.
 
 | You get | What it is |
 |---|---|
@@ -162,4 +162,4 @@ If your project has the old `components/ai-elements/*` files, they keep working;
 
 ## Reference
 
-[`useAgentChat`](/reference/chat/use-agent-chat), [`<AgentChat>`](/reference/chat/agent-chat) (the built-in widget).
+[`useAgentChat`](/reference/client/chat/use-agent-chat), [`<AgentChat>`](/reference/client/chat/agent-chat) (the built-in widget).

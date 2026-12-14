@@ -1,4 +1,4 @@
-import { toNodeHandler } from "@webmcp-agents/chat/server";
+import { toNodeHandler } from "@webmcp-agents/server";
 import Fastify from "fastify";
 
 import { server } from "../lib/agent-server";

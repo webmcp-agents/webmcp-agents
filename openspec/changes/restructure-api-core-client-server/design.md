@@ -203,6 +203,12 @@ Chrome's native WebMCP registers a declarative form itself, so nothing in the li
 phase 2). `useToolAnswer` therefore stays, working and without a warning, as a Reference export for native Chrome;
 only its old name `useAnswerGrace` warns in phase 2 and is hidden in phase 3.
 
+### D21b. The devtools' event client is a dependency, not a peer (found in phase 3)
+
+`@tanstack/devtools-event-client` (about 70 KB unminified, only in `client/devtools`) stays a regular dependency of
+`client`. The provider loads the devtools in development by default, so as an optional peer every app would have to
+install it or lose the panel. R-PKG-6 says so.
+
 ### D22. Export tiers are enforced by the entries themselves
 
 Main and Reference are what an entry's `index.ts` exports; Reference exports carry `@remarks Reference` in TSDoc and

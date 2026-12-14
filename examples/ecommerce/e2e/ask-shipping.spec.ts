@@ -5,7 +5,7 @@
  * answering: the question is dismissed and the agent reads that the person did not answer.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { openApp } from "@webmcp-agents/testing/playwright";
+import { openApp } from "@webmcp-agents/core/testing/playwright";
 
 const SHIPPING = {
   question: "Which shipping do you want?",

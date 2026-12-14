@@ -179,6 +179,12 @@ const cancelError = (): DOMException => new DOMException("Tool execution cancell
 
 const NOOP: AgentVisuals = { setSpotlight() {}, setYieldToUser() {}, destroy() {} };
 
+/**
+ * Install the cursor and the visual layer on this page (ref-counted: `destroy()` on the last handle removes it all).
+ * `createWebAgents` does it for you.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function installAgentVisuals(options: AgentVisualsOptions = {}): AgentVisuals {
   if (typeof document === "undefined") return NOOP; // server render: nothing to show
   if (active) {

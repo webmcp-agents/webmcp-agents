@@ -1,10 +1,11 @@
-import { expect, test } from "@webmcp-agents/testing";
+import { expect } from "@webmcp-agents/core/testing";
+import { test } from "@webmcp-agents/client/testing";
 import {
   mockAdapter,
   text,
   toolCall,
-} from "@webmcp-agents/testing/chat";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+} from "@webmcp-agents/client/testing";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 
 import { Store, storeAgent } from "./app/store";
 
@@ -20,7 +21,7 @@ test("one run is one trace", async ({ tools, spans, mount }) => {
     toolCall("add_to_cart", { id: "mug-01", qty: 2 }),
     text("Added."),
   ]);
-  await storeAgent.invoke("Two mugs.", { adapter });
+  await storeAgent.invoke("Two mugs.", { llm: adapter });
   await spans.flush();
 
   expect(spans).toHaveSpan("invoke_agent store");

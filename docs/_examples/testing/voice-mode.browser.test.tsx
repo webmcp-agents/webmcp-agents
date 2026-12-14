@@ -1,12 +1,12 @@
-import { expect, test } from "@webmcp-agents/testing";
+import { expect, test } from "@webmcp-agents/core/testing";
 import {
   mockAdapter,
   mockSpeaker,
   mockTranscriber,
   renderChat,
   text,
-} from "@webmcp-agents/testing/chat";
-import { createCascadeVoice } from "@webmcp-agents/voice";
+} from "@webmcp-agents/client/testing";
+import { createCascadeVoice } from "@webmcp-agents/client/voice";
 import { userEvent } from "vitest/browser";
 
 test("answers out loud", async () => {

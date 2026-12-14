@@ -8,7 +8,11 @@
  * then for the browser to deliver the answer.
  */
 
-/** Time for the browser to deliver a settled response before a tool may change, in ms. */
+/**
+ * Time for the browser to deliver a settled response before a tool may change, in ms.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const RESPONSE_GRACE_MS = 500;
 
 /** Minimum busy re-check interval, in ms. */
@@ -24,6 +28,8 @@ export interface DeferReleaseOptions {
 /**
  * Run `release` on a later macrotask unless `cancel()` is called first. While
  * `isBusy()` is true, re-check every `graceMs`. `release` runs at most once.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function deferRelease(release: () => void, { isBusy = () => false, graceMs = 0 }: DeferReleaseOptions = {}): { cancel(): void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -54,6 +60,11 @@ export interface CallTracker {
   busy(): boolean;
 }
 
+/**
+ * Track a tool's in-flight calls, so a deferred release waits until they have answered.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function createCallTracker(): CallTracker {
   let running = 0;
   let settledAt = Number.NEGATIVE_INFINITY;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useWebAgent } from "@webmcp-agents/chat";
+import { useWebAgent } from "@webmcp-agents/client/chat";
 
 import { shopper } from "@/agents";
 import { Button } from "@/components/ui/button";

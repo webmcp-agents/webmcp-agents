@@ -4,7 +4,7 @@
  * checkbox: the cursor writes native controls.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { type BaseSyntheticEvent, useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { z } from "zod";

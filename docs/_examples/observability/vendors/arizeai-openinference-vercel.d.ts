@@ -6,7 +6,7 @@
 import type {
   SpanExporter,
   SpanProcessor,
-} from "@webmcp-agents/telemetry/server";
+} from "@webmcp-agents/server";
 export declare class OpenInferenceBatchSpanProcessor
   implements SpanProcessor
 {

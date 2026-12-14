@@ -6,15 +6,14 @@ description: "Installs the visual layer: a ghost cursor, a focus ring, an option
 
 Installs the visual layer: a ghost cursor, a focus ring, an optional spotlight and a yield-to-user watcher, all driven by WebMCP lifecycle events. Call it once, before tools register, so the page shows what the agent does without the tools knowing. [`createWebAgents`](./create-web-agents.md) and `<WebAgentsProvider>` call it for you; use it directly when you register tools yourself.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts
 import { installAgentVisuals } from "@webmcp-agents/core";
 import type {
-  AgentVisuals,
-  AgentVisualsOptions,
-  SpotlightOptions,
-  YieldOptions,
+  AgentVisuals, AgentVisualsOptions, SpotlightOptions, YieldOptions,
 } from "@webmcp-agents/core";
 ```
 

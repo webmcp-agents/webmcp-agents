@@ -1,6 +1,6 @@
 /**
  * The agent server's manifest as the browser reads it (`GET` at the server's base path). The server builds it
- * (`@webmcp-agents/chat/server`); the provider reads it once and every client piece derives its URL from the same base.
+ * (`@webmcp-agents/server`); the provider reads it once and every client piece derives its URL from the same base.
  */
 
 /** The request header a page sends a session challenge's token in, on its manifest `GET`. Named for the library, never a vendor. */

@@ -1,5 +1,5 @@
-import { AgentChat } from "@webmcp-agents/chat";
-import { catalog, defineChatComponent } from "@webmcp-agents/chat/ui";
+import { AgentChat } from "@webmcp-agents/client/chat";
+import { catalog, defineChatComponent } from "@webmcp-agents/client/ui";
 
 const STARS = [1, 2, 3, 4, 5];
 

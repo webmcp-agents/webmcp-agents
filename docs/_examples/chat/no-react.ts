@@ -1,4 +1,4 @@
-import { themeToCssVars } from "@webmcp-agents/chat";
+import { themeToCssVars } from "@webmcp-agents/client/chat";
 
 // A page without React, or a server render that should not flash:
 // the theme as CSS variables, on any element above the chat.

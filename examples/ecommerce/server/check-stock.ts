@@ -3,7 +3,7 @@
  * out of src/ so no browser bundle can import it. It reads the catalogue (src/data) where the page cannot change it,
  * and the chat shows only its `display` line.
  */
-import { defineServerTool } from "@webmcp-agents/chat/server";
+import { defineServerTool } from "@webmcp-agents/server";
 import { z } from "zod";
 import { findProduct } from "../src/data/catalog.ts";
 

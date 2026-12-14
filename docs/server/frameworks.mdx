@@ -6,14 +6,14 @@ sidebar:
 related:
   - /server
   - /server/existing-backend
-  - /reference/chat/to-node-handler
+  - /reference/server/to-node-handler
 ---
 
 `createWebMCPAgentServer` returns `{ fetch, GET, POST, OPTIONS }`, all bound to one router. That covers three shapes:
 
 - **A route file** (Next.js, RelKit) exports the methods.
 - **A fetch runtime** (Bun, Deno, Hono, Cloudflare Workers, React Router) calls `fetch` with the web `Request`.
-- **A Node framework** (Express, Fastify, NestJS) mounts [`toNodeHandler(server)`](/reference/chat/to-node-handler),
+- **A Node framework** (Express, Fastify, NestJS) mounts [`toNodeHandler(server)`](/reference/server/to-node-handler),
   which turns Node's `(req, res)` into a `Request` and streams the `Response` back.
 
 Mount it so the base path and every path under it reach the server: `/api/agents` (the manifest) and

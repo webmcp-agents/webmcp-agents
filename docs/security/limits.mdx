@@ -8,63 +8,66 @@ related:
   - /more/deploy
 ---
 
-Sessions, the allowlist and Turnstile make abuse expensive. Limits make it bounded: whatever gets through, it can only
+Sessions, the agents' tool lists and Turnstile make abuse expensive. Limits make it bounded: whatever gets through, it can only
 cost so much per visitor, per session and per day, and your provider stops the key at a fixed amount.
 
 ## Where each limit goes
 
-The route has two hooks:
+The agent server has one option for the usual limits and two hooks for your own:
 
-- **`guard`** runs first, before anything is read. Per-IP limits go here: they refuse floods at once.
-- **`beforeModel`** runs after the request is validated, right before the model call, with the agent and the session
-  id. Per-session limits and the daily budget go here, so malformed requests never use them up.
+- **`limits`** counts requests per visitor, per session and for the whole site, and refuses another `Origin`. It runs
+  before the request body is read, so a flood costs nothing.
+- **`guard`** runs on every request, after the origin check and before the session check: any rule of yours (a
+  blocked network, a sign-in check).
+- **`before`** runs right before each paid provider call (a model step, a transcription, speech, a realtime
+  credential), with the feature and the session id: a budget of your own, which malformed requests never use up.
 
 ```ts
-const handler = createChatHandler({
-  session: true,
-  guard: (req) => perIp(req), // a Response refuses
-  beforeModel: (req, { session }) => perSession(session) ?? dailyBudget(),
+const server = createWebMCPAgentServer({
+  agents,
+  limits: { origin: "same", perMinute: 30, perDay: 300, perSession: 150, daily: 3000, store },
+  guard: (req) => blockedNetwork(req), // a Response refuses
+  before: (req, { feature, session }) => myBudget(feature, session),
 });
 ```
 
-Keep the counts in a shared store (Redis, Upstash, your database). In memory, every server instance counts on its own,
-and a serverless host runs many.
+Keep the counts in a shared store: a [`LimitStore`](/reference/server/limit-store) is one method over Redis, Upstash
+or your database ([Access](/server/access#count-across-instances-limitstore)). In memory, the default, every server
+instance counts on its own, and a serverless host runs many.
 
 ## What to limit
 
-| Limit | Suggested | Why |
-|---|---|---|
-| Requests per IP per minute | 30 | Each tool step is one request: a 6-step answer is 7. Leave room for a few in a row. |
-| Requests per IP per day | 300 | Bounds one visitor. |
-| Requests per session per day | 150 | Bounds one session; with [Turnstile](/security/turnstile), each new session costs a challenge. |
-| Model calls per day, all visitors | 3000 | Bounds the day. Fail **closed**: if the store is down, refuse. |
-| Output tokens per step (`maxOutputTokens`) | 4096 | Bounds each answer; thinking counts against it. |
-| Tool steps per message (`maxSteps`) | 6 | Bounds each turn (counted from the conversation the page sends, so the budget is what really bounds it). |
+| Limit | Where | Suggested | Why |
+|---|---|---|---|
+| Requests per visitor per minute | `limits.perMinute` | 30 | Each tool step is one request: a 6-step answer is 7. Leave room for a few in a row. |
+| Requests per visitor per day | `limits.perDay` | 300 | Bounds one visitor. |
+| Requests per session | `limits.perSession` | 150 | Bounds one session; with [Turnstile](/security/turnstile), each new session costs a challenge. |
+| Requests per day, all visitors | `limits.daily` | 3000 | Bounds the day. |
+| Output tokens per step | `maxOutputTokens` on a model in `models` | 4096 | Bounds each answer; thinking counts against it. |
+| Tool steps per message | `maxSteps` on the agent (`defineWebAgent`) | 6 (default 8) | Bounds each turn (counted from the conversation the page sends, so the budget is what really bounds it). |
 
-Every request is also capped before it reaches a model ([`chatRequestSchema`](/reference/chat/chat-request-schema#limits)):
+The visitor is the first `X-Forwarded-For` address, else `X-Real-IP`. A refusal is `429 rate_limited` with
+`Retry-After`.
+
+Every request is also capped before it reaches a model:
 160 messages of at most 40 parts, 8000 characters per text, 48 tools, at most 8 quoted passages per message of at most
 2000 characters each, and 8192 characters of structured data per tool result. A request over any cap is refused (400)
 without a model call.
 
-Per-IP and per-session limits may fail **open** (a store outage shouldn't take the chat down); the daily budget must
-fail closed (an outage shouldn't become an unbounded bill).
-
-[The agent server](/server/access#limits), which the example apps use, has these as one option: `limits: { origin,
-perMinute, perDay, perSession, daily, store }`, with a [`LimitStore`](/reference/chat/limit-store) over your own
-database to count across instances.
+A store that throws lets requests through, logged once: an outage of the store never takes the chat down. That holds
+for `daily` too, so if an outage must never become an unbounded bill, count the day's budget yourself in `before` and
+refuse when your store doesn't answer (fail **closed**), and keep the spend limit at your provider below.
 
 ## Hosted realtime voice
 
-`/api/realtime` ([`createRealtimeHandler`](/reference/chat/create-realtime-handler)) mints a credential, and the
-browser then talks with the provider directly: once minted, a session is out of your server's hands. Only two bounds
-run on the server:
+With `voice: { realtime: true }`, `/api/agents/realtime` mints a credential, and the browser then talks with the
+provider directly: once minted, a session is out of your server's hands. Only two bounds run on the server:
 
-- **`guard`**: origin and per-IP limits. Count requests: a session is a `GET` (the page asks whether voice is on) and
-  a `POST`.
-- **`beforeProvider`**: the daily budget of minted credentials. It runs after the request passed every check, right
-  before the provider mints, so a malformed request, an unknown agent or a missing key never spends it.
+- **`limits`** (and `guard`): origin and per-visitor limits. Each session is one `POST` to `/realtime`.
+- **`before`** with `feature: "realtime"`: a budget of minted credentials. It runs after the request passed every
+  check, right before the provider mints, so a malformed request, an unknown agent or a missing key never spends it.
 
-`maxDurationMs` and `idleMs` (default 10 minutes and 1 minute) are enforced by the page: they end an honest client's
+`voice.realtime`'s `maxDurationMs` and `idleMs` (default 10 minutes and 1 minute) are enforced by the page: they end an honest client's
 session, and the page can only ask for less. A script that mints a credential and opens the socket itself is held only
 by the provider's own limits:
 
@@ -79,27 +82,24 @@ limit at the provider (below).
 
 The request is capped like a chat request (its tools by the same rules: 48 at most) and refused without a provider
 call when it is over a cap (413, 400), names an agent the server does not have (400), or the key is missing (503).
-On [the agent server](/server), `voice.realtime` takes these bounds, and its `limits` and `before` apply to
-`/realtime` like every feature.
 
 ## ElevenLabs voice
 
-`/api/elevenlabs` ([`createElevenLabsHandler`](/reference/chat/create-eleven-labs-handler)) answers a conversation
-token, and the browser then talks with ElevenLabs directly. As with hosted realtime, two bounds run on the server:
-`guard` (origin and per-IP limits; a session is a `GET` and a `POST`) and `beforeProvider` (the daily budget of tokens,
-spent only by a request that passed every check). `maxDurationMs` and `idleMs` are enforced by the page. What holds a
-script that gets a token and connects itself is the agent's own settings on ElevenLabs: set its maximum conversation
-duration there, and give the key a spend limit. ElevenLabs' docs do not state the token's lifetime.
-
-The bridge tools run in the page, so the allowlist is kept by the page too: `call_page_tool` refuses a tool the
-server did not allow. Give the route a `guard` and a `beforeProvider` budget of your own.
+The [Next.js example](/examples/nextjs#elevenlabs-voice)'s ElevenLabs route (app code, beside the agent server)
+answers a conversation token, and the
+browser then talks with ElevenLabs directly. The route refuses another site and limits tokens per address; the page
+enforces the session's length. What holds a script that gets a token and connects itself is the agent's own settings
+on ElevenLabs: set its maximum conversation duration there, and give the key a spend limit. ElevenLabs' docs do not
+state the token's lifetime. The bridge tools run in the page, so the allowlist is kept by the page too:
+`call_page_tool` refuses a tool the route did not allow.
 
 ## The telemetry relay
 
-With [observability](/observability), the page posts its spans to `/api/telemetry`, and everything that route accepts
-is forwarded to your tracing backend, which bills by volume too. `observability.relay()` refuses other origins and
-requests with no `Origin`; give it a per-IP limit through its `guard` as well (about 60 requests a minute: the page
-sends roughly one batch per run). See [`observability.relay`](/observability/relay).
+With the server's [`telemetry`](/observability/telemetry-option) option on, the page posts its spans to
+`/api/agents/telemetry`, and everything that route accepts is forwarded to your tracing backend, which bills by volume
+too. The relay refuses other origins and requests with no `Origin`, and the server's `limits` do not count it: give it
+a per-IP limit through the server's `guard` (about 60 requests a minute: the page sends roughly one batch per run).
+See [The relay](/observability/relay).
 
 ## A spend limit at your provider
 
@@ -116,7 +116,7 @@ rotate.
 
 ## Watch it
 
-- Log refusals (`401`, `429`, the budget's `503`) with the session id, not the person's messages.
+- Log refusals (`401`, `429`, your budget's own answer) with the session id, not the person's messages.
 - A session that hits its limit every day, or many sessions from one IP, is a script: block the IP at your host's
   firewall.
 - When the daily budget trips before the evening, raise it or tighten the per-session limit; the chat tells visitors

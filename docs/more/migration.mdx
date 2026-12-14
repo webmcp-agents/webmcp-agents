@@ -1,24 +1,57 @@
 ---
-title: Migrating to the agent server
-description: Every API the agent server replaced, what to write instead, before and after. Each still works and warns once in development with a link to its section here.
+title: Upgrading to 0.9.0
+description: "0.9.0 ships three packages, core, client and server. Run the codemod, then follow the section for each API it lists; the table says where every 0.8 export lives now."
 sidebar:
   label: Migration
 related:
   - /server
+  - /reference
   - /build/add-the-chat
-  - /build/devtools
 ---
 
-The page now learns everything from one agent server (`createWebMCPAgentServer`, at the provider's `endpoint`): the
-chat's models, dictation, read-aloud and voice mode. The APIs below are what came before. Each still works, and the
-first use on a page prints one warning in development, like this one:
+0.9.0 replaces the nine `@webmcp-agents/*` packages of 0.8 with three, picked by one question: where does the code
+run? `@webmcp-agents/client` is everything in the browser (the provider, the chat, voice, the devtools),
+`@webmcp-agents/server` is the agent server, and `@webmcp-agents/core` holds what both share (tools, agents, the
+cursor, the polyfill, the test kit). The APIs the agent server replaced are removed. This page is the way across:
+the codemod first, then one section per API it cannot rewrite, then the table of every 0.8 export.
 
-```txt
-[webmcp-agents] useOptionalWebAgents is deprecated: use useWebAgents({ optional: true }). See /docs/more/migration#use-optional-web-agents
+## Upgrading to 0.9.0 [#upgrading]
+
+Run the codemod at the root of your app. It comes with `@webmcp-agents/core` (0.9.0 or later), so `-p` fetches it while
+your app still has 0.8, and it needs the `typescript` package your project already has. Without `--write` it is a dry
+run: it prints the diff and changes nothing.
+
+```bash
+npx -p @webmcp-agents/core@^0.9 webmcp-agents-migrate
 ```
 
-The link in the warning opens the section below that shows the change. Production builds and test runs print
-nothing.
+Read the diff, then write it. A path limits it to a folder or file (`… webmcp-agents-migrate --write src`), and
+`--quiet` prints only the summary.
+
+```bash
+npx -p @webmcp-agents/core@^0.9 webmcp-agents-migrate --write
+```
+
+What it changes, from [the same map as the table below](#every-export):
+
+- **Import paths.** `@webmcp-agents/react` becomes `@webmcp-agents/client/react`, `@webmcp-agents/chat/server`
+  becomes `@webmcp-agents/server`, and so on for every entry, in imports, re-exports, `import()` and `vi.mock`.
+  An import whose names now live in two entries is split in two.
+- **Renamed exports.** `useAnswerGrace` becomes `useToolAnswer`, `createCloudTranscriber` becomes
+  `createServerTranscriber`, `createCloudSpeaker` becomes `createServerSpeaker`.
+- **package.json.** Each 0.8 package in `dependencies` or `devDependencies` becomes the new packages your code now
+  imports, in the same field.
+
+What it lists for a hand, with the section of this page for each: every removed API it finds (a handler the agent
+server replaced, a helper that is internal now), every name it does not know, and every entry with no replacement.
+Nothing it lists is rewritten. Then install, and run your type-check:
+
+```package-install
+npm install @webmcp-agents/client @webmcp-agents/server
+```
+
+`@webmcp-agents/core` comes with both. A page that only needs tools (no React, no chat) installs `core` alone; a server
+with no page code installs `server` alone.
 
 ## The provider
 
@@ -87,7 +120,7 @@ The provider installs the panel in development. Its options go on the provider's
 />
 ```
 
-A TanStack Devtools tab is still `webAgentsDevtoolsPlugin()` from `@webmcp-agents/devtools/react`.
+A TanStack Devtools tab is `webAgentsDevtoolsPlugin()` from `@webmcp-agents/client/devtools`.
 
 ### `installAgentConsole` [#install-agent-console]
 
@@ -110,7 +143,7 @@ options replace `adapter` / `adapters` on `useAgentChat` and `useWebAgent`.
 
 ```tsx
 // Before
-const adapters = [createCloudAdapter(), createLocalAdapter()];
+const adapters = [createServerAdapter(), createLocalAdapter()];
 <AgentChat agent={shopper} adapters={adapters} />;
 // After
 const local = createLocalLLM();
@@ -178,15 +211,15 @@ Every engine derives its URL from the provider's `endpoint`, set once. Without a
 
 ```tsx
 // Before
-const transcriber = createCloudTranscriber({
+const transcriber = createServerTranscriber({
   endpoint: "/agents/transcribe",
 });
 // After
 <WebAgentsProvider tools={tools} endpoint="/agents" />;
-const transcriber = createCloudTranscriber();
+const transcriber = createServerTranscriber();
 ```
 
-The same holds for `createCloudSpeaker` and voice mode's `endpoint`. With the server's `voice` on, the chat needs no
+The same holds for `createServerSpeaker` and voice mode's `endpoint`. With the server's `voice` on, the chat needs no
 engine: see [Voice input](/more/voice-input).
 
 ### `createRealtimeVoice` [#create-realtime-voice]
@@ -277,3 +310,137 @@ A sent message's quotes are `QuoteChips` with `sent`: no remove buttons, nothing
 // After
 <QuoteChips quotes={message.quotes} sent />
 ```
+
+## The agent server
+
+### `createChatHandler` and the voice handlers [#create-chat-handler]
+
+`createWebMCPAgentServer` from `@webmcp-agents/server` serves the chat, dictation, read-aloud, realtime voice and the
+telemetry relay from one route, `/api/agents`, with sessions on by default. The handlers' options become its
+options: `agents`, `tools`, `skills`, the models by name in `models`, voice under `voice`. The provider finds the
+server itself; the chat posts to `/api/agents/chat`. The `@webmcp-agents/vercel-api` route helpers are the same
+server, exported as the route's handler.
+
+```ts
+// Before: one route per feature, in api/chat.ts
+const handler = createChatHandler({ agents, model: "openai/gpt-5.5" });
+// After: one server for every feature, in api/agents/[...path].ts
+const server = createWebMCPAgentServer({
+  agents,
+  models: { fast: { provider: "openai", model: "gpt-5.5" } },
+  voice: { transcription: true, speech: true },
+});
+```
+
+See [The agent server](/server) for each framework's route file.
+
+### `webAgentsChatDev` [#web-agents-chat-dev]
+
+`webMCPAgents` from `@webmcp-agents/server/vite` serves your production server file in `vite dev`, on the dev
+server's origin, and reloads it on every edit. It keeps the secret guard: it refuses to start when a `VITE_` variable
+is named like a secret.
+
+```ts
+// Before
+plugins: [react(), webAgentsChatDev({ agents, skills })],
+// After
+plugins: [react(), webMCPAgents({ entry: "./api/agents/[...path].ts" })],
+```
+
+### Turnstile helpers [#turnstile]
+
+`turnstileHeaders`, `turnstileVerify` and their constants are removed: no vendor is built in. The server's
+`session.challenge` verifies a token with your own bot-check provider, and the provider's `challenge` prop gets one
+on the page. [Turnstile](/security/turnstile) shows both with Cloudflare's.
+
+```ts
+// Before
+session: { turnstile: true },
+// After: on the server
+session: {
+  challenge: {
+    public: { siteKey: process.env.TURNSTILE_SITE_KEY },
+    verify: (token, req) => verifyTurnstile(token, req, secret),
+  },
+},
+```
+
+### Guards and limiters [#limits]
+
+The server's `limits` option replaces `originGuard`, `rateLimitGuard`, `sessionGuard`, `budgetGuard`,
+`composeGuards`, `createLimiter` and `memoryStore`: an origin check, per-minute and per-day counts per visitor, a
+per-session count and a daily budget, for every feature. Counts are kept in memory per instance; for counts shared across instances, pass a
+[`LimitStore`](/reference/server/limit-store) as `limits.store`. Your own checks go in `guard` or `before`.
+
+```ts
+// Before
+guard: composeGuards(originGuard(), rateLimitGuard({ perMinute: 30 })),
+// After
+limits: { origin: "same", perMinute: 30, daily: 3000 },
+```
+
+See [Limits and budgets](/security/limits).
+
+### Model helpers [#model-helpers]
+
+`resolveModel`, `parseModelId`, `checkModel`, `PROVIDERS`, `DEFAULT_MODEL` and the other model helpers are internal.
+Name models once, in the server's `models` option; the server resolves the provider package, checks the id against
+the provider's list in development, and refuses to start when an agent names a model it does not define.
+`listModels` from `@webmcp-agents/server` still reads a provider's list. The default model, without `models`, is
+`WEB_AGENTS_MODEL`, else `anthropic/claude-opus-5-5`.
+
+```ts
+// Before
+const model = resolveModel(process.env.WEB_AGENTS_MODEL ?? DEFAULT_MODEL);
+// After: on the server
+models: { smart: { provider: "anthropic", model: "claude-opus-5-5" } },
+```
+
+### `defineObservability` and `otlp` [#define-observability]
+
+The server builds the telemetry layer from its `telemetry` option: `true` for the `OTEL_*` environment, or the
+layer's settings. An OTLP target is a plain object in `exporters`. The relay is served at `<endpoint>/telemetry`, so
+the separate `/api/telemetry` route goes away. Custom server spans have no replacement: use `@opentelemetry/api` with
+your own registered provider.
+
+```ts
+// Before
+const observability = defineObservability({
+  exporters: [otlp({ endpoint: "https://otel.example.com" })],
+});
+// After: in createWebMCPAgentServer
+telemetry: { exporters: [{ endpoint: "https://otel.example.com" }] },
+```
+
+See [The `telemetry` option](/observability/telemetry-option).
+
+### ElevenLabs [#elevenlabs]
+
+`createElevenLabsVoice`, `createElevenLabsHandler`, `setupElevenLabsAgent` and their constants are removed: no vendor
+is built into the packages. An ElevenLabs agent is app code against the voice-engine interface (`VoiceEngine` from
+`@webmcp-agents/client`), passed to the chat as `voice`, with its token route beside the agent server.
+`examples/nextjs` has one (`webmcp-agents/voice/`, `scripts/setup-elevenlabs.ts`): copy it.
+
+```tsx
+// Before
+const voice = createElevenLabsVoice({ agentId });
+// After: your engine, from your own module
+<AgentChat agent={shopper} voice={elevenLabsVoice} />;
+```
+
+## Internals [#internals]
+
+These were exported in 0.8 but were the library's own plumbing: session reducers and snapshots, model and provider
+tables, the delegate-tool helpers, the audio helpers under the voice engines (encoders, resamplers, VAD kits), the
+devtools' event client and copy-as-code helpers, the local model's tool-call parser, and the deprecation warnings.
+None has a replacement to import. Use the API they served: `useAgentChat` for a session, the server's `models` for
+models, `defineWebAgent`'s `agents` for helpers, the voice engines and their Reference building blocks
+(`openMicrophone`, `createVoiceDetector`, `createPlayback`, `speakSentences`, `splitSentences`) for audio, and
+`createDevtoolsStore` for the panel's state. The table lists each one.
+
+## Every export [#every-export]
+
+Every 0.8 export, by package: the entry it lives in now (an entry's line first: where each old entry went), or what
+replaces it, with the section above. Generated from `scripts/migration/map.json`, the file the codemod reads.
+
+<include>/_partials/migration-table.mdx</include>

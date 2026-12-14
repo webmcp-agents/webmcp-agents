@@ -1,6 +1,6 @@
 import * as openinference from "@arizeai/openinference-vercel";
 import * as proto from "@opentelemetry/exporter-trace-otlp-proto";
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import type { ObservabilityConfig } from "@webmcp-agents/server";
 
 // Arize AX. For Phoenix: url "http://localhost:6006/v1/traces"
 // and an `authorization: Bearer <PHOENIX_API_KEY>` header.
@@ -12,7 +12,7 @@ const exporter = new proto.OTLPTraceExporter({
   },
 });
 
-export const observability = defineObservability({
+export const telemetry: ObservabilityConfig = {
   spanProcessors: [
     new openinference.OpenInferenceBatchSpanProcessor({
       exporter,
@@ -21,4 +21,4 @@ export const observability = defineObservability({
   // Arize files traces under this project.
   resourceAttributes: { "openinference.project.name": "field-store" },
   metadataMapping: { "webmcp.conversation.id": "session.id" },
-});
+};

@@ -1,4 +1,4 @@
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 
 import { orders } from "./orders";
 

@@ -48,11 +48,14 @@ sequenceDiagram
 
 ## The server
 
-On the agent server, Turnstile is a `session.challenge` written in your code: `public` goes to the page in the
-manifest, and `verify` asks Cloudflare about the token. It is on only when the secret is set, so the same file works
-before you set Turnstile up:
+Turnstile is a `session.challenge` written in your code: `public` goes to the page in the manifest, and `verify` asks
+Cloudflare about the token. It is on only when the secret is set, so the same file works before you set Turnstile up:
 
 <include meta='title="agent-server.ts"'>/_examples/security/turnstile-server.ts</include>
+
+The check itself posts the token to Cloudflare with your secret key:
+
+<include meta='title="lib/verify-turnstile.ts"'>/_examples/shared/lib/verify-turnstile.ts</include>
 
 See [Access](/server/access#a-bot-check-for-new-sessions) for every challenge option.
 
@@ -69,14 +72,8 @@ because the site key comes from the server:
 
 The chat, dictation, read-aloud and voice mode all ride on that session: none of them needs anything else.
 
-### Earlier form: the `/api/chat` route [#chat-route]
-
-A [`createChatHandler`](/reference/chat/create-chat-handler) route takes `session: { turnstile: true }` (the secret from
-`TURNSTILE_SECRET_KEY`; see [Turnstile options](/reference/chat/create-chat-handler#turnstile)), and the page gives the
-chat a cloud adapter with `sessionHeaders: turnstileHeaders({ siteKey })`
-([`createCloudAdapter`](/reference/chat/create-cloud-adapter#turnstile)). Passing that adapter to the chat warns in
-development ([Migration](/more/migration#chat-adapter)): move the route to the agent server and the token to the
-provider's `challenge`.
+Coming from 0.8, where the chat route verified Turnstile itself and the page sent the token in a header: see
+[Migration](/more/migration#turnstile).
 
 ## Test it
 

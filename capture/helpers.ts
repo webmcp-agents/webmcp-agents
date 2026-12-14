@@ -2,7 +2,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
-import type {} from "@webmcp-agents/devtools";
+import type {} from "@webmcp-agents/client/devtools";
 
 export const OUT = join(import.meta.dirname, "out");
 

@@ -1,6 +1,6 @@
 ---
 title: observeAgents
-description: "The page's side of a trace: observeAgents() and <ObserveAgents> turn each run and tool call into spans and post them to your relay."
+description: "The page's side of a trace: observeAgents() and <ObserveAgents> turn each run and tool call into spans and post them to the agent server's relay."
 sidebar:
   label: "observeAgents"
 related:
@@ -12,19 +12,23 @@ related:
 The run and its tool calls happen in the browser: the cursor moving, the person confirming, a call cancelled because
 they scrolled away. Only the page can time those, so the page records them. `<ObserveAgents>` (or `observeAgents()`
 without React) subscribes to the run events, turns each run into an `invoke_agent` span and each tool call into an
-`execute_tool` span, and posts them to your [relay](/observability/relay). Render it once, next to the chat.
+`execute_tool` span, and posts them to the agent server's [relay](/observability/relay), `<endpoint>/telemetry`.
+Render it once, next to the chat.
 
 ## Import
 
 ```ts
-import { consoleExporter, observeAgents } from "@webmcp-agents/telemetry";
+import {
+  consoleExporter,
+  ObserveAgents,
+  observeAgents,
+} from "@webmcp-agents/client/telemetry";
 import type {
   BrowserSpanExporter,
   ObserveAgentsOptions,
   SpanRecord,
   StopObserving,
-} from "@webmcp-agents/telemetry";
-import { ObserveAgents } from "@webmcp-agents/telemetry/react";
+} from "@webmcp-agents/client/telemetry";
 ```
 
 ## Example
@@ -64,7 +68,7 @@ starts; it returns a function that stops observing:
 
 `<ObserveAgents>` takes the same options as props.
 
-<AutoTypeTable path="../../packages/telemetry/src/browser/types.ts" name="ObserveAgentsOptions" />
+<AutoTypeTable path="../../packages/client/src/telemetry/browser/types.ts" name="ObserveAgentsOptions" />
 
 `<ObserveAgents>` takes the same options as props (`ObserveAgentsProps` is `ObserveAgentsOptions`). `enabled` is read
 at each run's start from the latest props, so an inline function is fine; the others are read once, when it mounts.
@@ -73,7 +77,7 @@ at each run's start from the latest props, so an inline function is fine; the ot
 
 What a `spanFilter` and an exporter receive, already redacted.
 
-<AutoTypeTable path="../../packages/telemetry/src/browser/types.ts" name="SpanRecord" />
+<AutoTypeTable path="../../packages/client/src/telemetry/browser/types.ts" name="SpanRecord" />
 
 ## Returns
 
@@ -125,8 +129,10 @@ website monitoring (EUM) is separate and can run beside it.
 
     <include meta='title="observe.ts"'>/_examples/observability/console.ts</include>
   </AccordionItem>
-  <AccordionItem title="No relay">
-    A relay that answers `404` or `405` is taken as absent: nothing more is sent.
+  <AccordionItem title="Where it posts">
+    To the agent server the provider talks to: `<endpoint>/telemetry`, once its manifest says telemetry is on (off:
+    nothing is sent). Without an agent server at that endpoint, it falls back to `/api/telemetry`, an older relay
+    route. A relay that answers `404` or `405` is taken as absent: nothing more is sent.
   </AccordionItem>
   <AccordionItem title="The sampled flag">
     A run this page records (consent given, kept by `sampling`) is marked at its start (`ref.sampled`,

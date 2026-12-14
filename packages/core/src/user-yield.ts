@@ -26,7 +26,11 @@ export interface YieldOptions {
 
 export type YieldReason = "pointer" | "keyboard" | "wheel" | "touch";
 
-/** Marks the host element of library UIs (devtools, chat). Input inside never makes the cursor yield. */
+/**
+ * Marks the host element of library UIs (devtools, chat). Input inside never makes the cursor yield.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const UI_HOST_ATTR = "data-web-agents-ui";
 
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock", "Fn"]);

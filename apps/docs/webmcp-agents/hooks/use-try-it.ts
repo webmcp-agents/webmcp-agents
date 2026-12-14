@@ -1,5 +1,5 @@
 import { type AgentEvent, onAgentEvent } from "@webmcp-agents/core";
-import type { WebTool } from "@webmcp-agents/react";
+import type { WebTool } from "@webmcp-agents/client/react";
 import { useEffect, useRef, useState } from "react";
 import { homeTools, openDocs, openGithub } from "../tools";
 import { invokeWhenReady } from "./use-tools-ready";

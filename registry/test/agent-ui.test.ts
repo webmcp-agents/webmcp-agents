@@ -3,8 +3,8 @@
  * picked id (ids in the order shown for `multiple`), nothing at all while nothing is picked, and an `ask_form` with its
  * values typed by field. The block's answers are plain functions over `call.answer`, so a Node test reaches them.
  */
-import type { ChatUICall } from "@webmcp-agents/chat";
-import { askChoice, type ChatComponent, showDetails, showList } from "@webmcp-agents/chat/ui";
+import type { ChatUICall } from "@webmcp-agents/client/chat";
+import { askChoice, type ChatComponent, showDetails, showList } from "@webmcp-agents/client/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";

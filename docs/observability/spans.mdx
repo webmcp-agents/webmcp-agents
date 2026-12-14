@@ -1,6 +1,6 @@
 ---
 title: Span names and types
-description: "Every span and attribute name the telemetry layer writes, as constants you import, and the OpenTelemetry types its options take."
+description: "Every span and attribute name the telemetry writes, as constants you import, and the OpenTelemetry types its options take."
 sidebar:
   label: "Span names and types"
 related:
@@ -9,7 +9,8 @@ related:
   - /testing/privacy-and-telemetry
 ---
 
-Every name the layer writes is a constant exported from both entries, so a `spanFilter`, a `metadataMapping` or a test
+Every name the telemetry writes is a constant exported from `@webmcp-agents/client/telemetry/semconv` (the same
+names on the page and the server), so a `spanFilter`, a `metadataMapping` or a test
 never retypes a string. The GenAI names follow the OpenTelemetry GenAI semantic conventions as they stood in November
 2026; those conventions are still in Development, so a name may change in a minor release when they do. The
 `webmcp.*` names are this library's own. The option types are structural, so any exporter, processor or provider from
@@ -18,16 +19,10 @@ the OpenTelemetry SDK, or from a vendor's package built on it, fits them as is.
 ## Import
 
 ```ts
-import { ATTR_CONVERSATION_ID, SPAN_EXECUTE_TOOL } from "@webmcp-agents/telemetry";
-import { ATTR_CONVERSATION_ID, SCOPE_NAME } from "@webmcp-agents/telemetry/server";
-import type {
-  OtlpTarget,
-  ReadableSpanLike,
-  Sampling,
-  SpanExporter,
-  SpanProcessor,
-  TracerProvider,
-} from "@webmcp-agents/telemetry/server";
+import { ATTR_CONVERSATION_ID } from "@webmcp-agents/client/telemetry/semconv";
+import { SCOPE_NAME, SPAN_EXECUTE_TOOL } from "@webmcp-agents/client/telemetry/semconv";
+import type { OtlpTarget, ReadableSpanLike, Sampling } from "@webmcp-agents/server";
+import type { SpanExporter, SpanProcessor, TracerProvider } from "@webmcp-agents/server";
 ```
 
 ## Example
@@ -35,8 +30,11 @@ import type {
 Group conversations in a backend that groups by `session.id`, without retyping the name:
 
 ```ts
-defineObservability({
-  metadataMapping: { [ATTR_CONVERSATION_ID]: "session.id" },
+createWebMCPAgentServer({
+  agents,
+  telemetry: {
+    metadataMapping: { [ATTR_CONVERSATION_ID]: "session.id" },
+  },
 });
 ```
 
@@ -134,7 +132,7 @@ never needs a change here: pass a vendor's processor or exporter as it comes.
   `parentSpanContext?`, `startTime`, `endTime`, `status`, `attributes`, `events`, `instrumentationScope`,
   `resource`). A real `ReadableSpan` has these fields and more.
 - `Sampling`: `always`, `never`, `ratio` or `custom` ([Sampling](/observability/sampling)).
-- `OtlpTarget`: an OTLP destination ([`otlp`](/observability/otlp)).
+- `OtlpTarget`: an OTLP destination ([OTLP targets](/observability/where-spans-go#otlp-targets)).
 - `Attributes`, `AttributeValue`: span attributes, a record of strings, numbers, booleans and arrays of them.
 
 ## Next

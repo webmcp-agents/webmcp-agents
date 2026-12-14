@@ -15,4 +15,3 @@ export {
   provideAgentServer,
 } from "./client";
 export { type AgentServerFeature, type AgentServerManifest, CHALLENGE_HEADER } from "./manifest";
-export { type Deprecation, DEPRECATIONS_ON, deprecationText, MIGRATION_DOCS, resetDeprecations, warnDeprecated } from "./deprecation";

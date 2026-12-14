@@ -4,7 +4,7 @@
  * (R-CUSTOM-6), and the tool goes once it has.
  */
 import { expect, test } from "@playwright/test";
-import { listTools, openApp, runTool } from "@webmcp-agents/testing/playwright";
+import { listTools, openApp, runTool } from "@webmcp-agents/core/testing/playwright";
 
 test("apply_promo answers the agent although its form hides on submit", async ({ page }) => {
   await openApp(page, "/");

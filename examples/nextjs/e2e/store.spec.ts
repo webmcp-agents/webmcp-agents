@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/testing/playwright";
+import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/core/testing/playwright";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

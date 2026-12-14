@@ -27,7 +27,7 @@
  * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
  * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-import { prefersReducedMotion } from "@webmcp-agents/chat";
+import { prefersReducedMotion } from "@webmcp-agents/client/chat";
 import { cn } from "cn";
 import { type HTMLAttributes, useEffect, useRef } from "react";
 

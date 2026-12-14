@@ -17,6 +17,8 @@ export const polyfillLoading = (): boolean => !!loading && !document.modelContex
  * Call `listener` once the page has `document.modelContext`: right away when it has, else when the polyfill
  * installs it (loaded by `createWebAgents`, `<WebAgentsProvider>` or `loadWebMCPPolyfill`). Returns how to stop
  * waiting. On the server it never calls. For UI that reads the tools (devtools, chat) and may start first.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function whenModelContext(listener: (mc: ModelContext) => void): () => void {
   if (typeof document === "undefined") return () => {};
@@ -29,6 +31,8 @@ export function whenModelContext(listener: (mc: ModelContext) => void): () => vo
  * Give the page `document.modelContext`: nothing to do where the browser has WebMCP; elsewhere load the polyfill (its
  * own chunk, fetched only then) and install it. Once per page; `createWebAgents` calls it unless `polyfill: false`.
  * Resolves to the ModelContext (undefined on the server); rejects when the chunk failed to load.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function loadWebMCPPolyfill(): Promise<ModelContext | undefined> {
   const mc = typeof document === "undefined" ? undefined : document.modelContext;

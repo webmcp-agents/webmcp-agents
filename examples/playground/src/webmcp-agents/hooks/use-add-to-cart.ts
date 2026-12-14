@@ -7,7 +7,7 @@
  * same name (`aria-label`), and that is how the cursor finds the right one.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import type { FormEvent } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { z } from "zod";

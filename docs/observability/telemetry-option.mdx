@@ -1,0 +1,213 @@
+---
+title: The `telemetry` option
+description: "The agent server's telemetry: one option, and every model step, voice request and page span goes to your backend."
+sidebar:
+  label: "The telemetry option"
+related:
+  - /observability/where-spans-go
+  - /observability/relay
+  - /observability/spans
+---
+
+`createWebMCPAgentServer({ telemetry })` turns the agent server's telemetry on. Every model step becomes a `chat` span,
+every transcription and speech request a span of its own, and the server serves the relay the page posts its runs and
+tool calls to, at `<endpoint>/telemetry`, so they join the same trace. Write the configuration once, in
+`lib/observability.ts`. With no options (`telemetry: true`, or `{ serviceName }` alone), the standard `OTEL_*`
+environment (or a provider your app registered) decides where spans go, so most apps never touch it again.
+
+## Import
+
+The option is a plain object. Its type, for the file that holds it:
+
+```ts
+import type { ObservabilityConfig } from "@webmcp-agents/server";
+```
+
+## Example
+
+The configuration, and the agent server that takes it. The highlighted lines are the ones telemetry adds.
+
+<include meta='title="lib/observability.ts"'>/_examples/shared/lib/observability.ts</include>
+
+<View title="Vite">
+
+<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/[...path].observed.ts</include>
+
+</View>
+
+<View title="Next.js">
+
+<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/[[...path]]/route.observed.ts</include>
+
+</View>
+
+<View title="TanStack Start">
+
+<include meta='title="src/routes/api/agents/$.ts" {5,9}'>/_examples/tanstack-start/src/routes/api/agents/$.observed.ts</include>
+
+</View>
+
+<View title="Astro">
+
+<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/[...path].observed.ts</include>
+
+</View>
+
+Nothing loads until the first request: the three OpenTelemetry packages are imported then, on the server only.
+
+## Options
+
+`telemetry` takes `true` (every default) or an `ObservabilityConfig`. Every option is optional. Open a row for its
+description and default.
+
+<AutoTypeTable path="../../packages/server/src/observability/types.ts" name="ObservabilityConfig" />
+
+`exporters` takes OTLP targets as plain objects (`{ endpoint, protocol, headers }`): see
+[Where spans go](/observability/where-spans-go#otlp-targets). Four options have a page of their own:
+[`relayThrough`](/observability/relay-through), [`appIntegrations`](/observability/app-integrations),
+[`sampling`](/observability/sampling) and [`metadataMapping`](/observability/metadata-mapping). `recordInputs`,
+`recordOutputs` and `redact` are on [Privacy and redaction](/observability/privacy).
+
+## What the server does with it
+
+- Exports each chat step's spans (a server tool's `execute_tool` span under its step), and one span per
+  transcription or speech request.
+- Serves [the relay](/observability/relay) at `POST <endpoint>/telemetry`. Without the option that route answers
+  `404`.
+- Says `telemetry: { enabled: true }` in its manifest, so the page's observer posts to the relay; `false` when the
+  configuration resolves to off, and then the page sends nothing.
+- Hands the export to the host's `waitUntil` when it finds one, so the answer never waits for it.
+
+## Your backend
+
+<RememberBackend />
+
+<Tabs dropdown param="backend" syncKey="backend">
+<Tab title="Any other backend" id="other">
+
+The shared `lib/observability.ts` above is all it needs: where spans go comes from the environment.
+
+</Tab>
+<Tab title="Arize" id="arize">
+
+`spanProcessors` takes OpenInference's span processor around a protobuf exporter, and `resourceAttributes` names the
+project (`openinference.project.name`). The file is on [its installation page](/observability/installation/arize).
+
+</Tab>
+<Tab title="Braintrust" id="braintrust">
+
+`spanProcessors` takes `BraintrustSpanProcessor` with its `parent` (`project_name:<name>`, `project_id:<id>` or
+`experiment_id:<id>`); without the package, the environment is enough.
+
+</Tab>
+<Tab title="Helicone" id="helicone">
+
+Helicone is the agent server's model, not a telemetry option: telemetry, if you use it, is set up like for any other
+backend.
+
+</Tab>
+<Tab title="IBM Instana" id="instana">
+
+Written out, `exporters` takes one OTLP target with `protocol: "http/protobuf"` and the `x-instana-key` header, and
+`resourceAttributes` sets an identity (`faas.id`, `host.id` or `device.id`) and `INSTANA_PLUGIN: "genai"`.
+
+</Tab>
+<Tab title="Langfuse" id="langfuse">
+
+`spanProcessors` takes `LangfuseSpanProcessor`, which reads its keys and `LANGFUSE_BASE_URL` from the environment.
+
+</Tab>
+<Tab title="LangWatch" id="langwatch">
+
+`exporters` takes `LangWatchExporter`, and `conventions: "legacy"` sends the AI SDK's `ai.*` spans that LangWatch's AI
+SDK integration is built on.
+
+</Tab>
+<Tab title="PostHog" id="posthog">
+
+With its package, `exporters` takes `PostHogTraceExporter` (`projectToken`, `host`); without it, the environment is
+enough.
+
+</Tab>
+<Tab title="Sentry" id="sentry">
+
+No exporter: Sentry's provider is found and used once `Sentry.init` has `enableOpenTelemetrySetup: true`.
+
+</Tab>
+<Tab title="Vercel" id="vercel">
+
+No options: the provider `registerOTel` from `@vercel/otel` registers is found and used.
+
+</Tab>
+<Tab title="W&B Weave" id="weave">
+
+`resourceAttributes` files the traces: `wandb.entity` and `wandb.project`.
+
+</Tab>
+</Tabs>
+
+## Notes
+
+<Accordion>
+  <AccordionItem title="Decided once, never global">
+    Where spans go is decided on the first request, first match wins ([Where spans go](/observability/where-spans-go)).
+    The server never registers anything globally and never shuts down a provider it did not build.
+  </AccordionItem>
+  <AccordionItem title="When something fails">
+    A missing package, bad env, both endpoint forms on a target, an unknown protocol, a throwing or hanging exporter,
+    an unreachable backend: each is logged once (redacted), turns off only what it affects, and never changes a chat
+    request's answer or timing.
+  </AccordionItem>
+  <AccordionItem title="Options in detail">
+    Giving `exporters` builds a private provider. `spanProcessors` run first, before `metadataMapping`, redaction and
+    `spanFilter`. `tracerProvider: "global"` is off, with one error, when the app registered none. `spanFilter` runs
+    last on a provider this package builds; through an app's provider, when the span starts (name and attributes
+    only). To drop your own [custom spans](/observability/custom-events), filter on `webmcp.custom`.
+  </AccordionItem>
+  <AccordionItem title="Through an app's provider">
+    This package cannot own the app's pipeline, so it redacts every attribute it sets before the span exists. What
+    the app's own processors add is theirs to handle.
+  </AccordionItem>
+  <AccordionItem title="The span tree">
+    When the request carries the page's `traceparent` with its sampled flag set (the page records its run span), the
+    AI SDK's own `invoke_agent` and `step` wrapper spans are left out, so each `chat` span is a direct child of the
+    browser's run span. Without it, or with the flag unset (a page without `observeAgents`, a run without consent or
+    sampled out by the page, a 0.4.0 page), the AI SDK's tree is exported as is, in a trace of its own. The flag
+    decides only the parent: whether the step is exported is the server's sampling.
+  </AccordionItem>
+  <AccordionItem title="The app's own AI SDK integrations">
+    Integrations the app registered with `registerTelemetry` are passed along with this package's for each call
+    (`ai@7` replaces registered ones with per-call ones otherwise), never recording content: they cannot redact. The
+    one exception is the app's own `@ai-sdk/otel` integration when it would record the same steps into the same
+    provider ([`appIntegrations`](/observability/app-integrations)).
+  </AccordionItem>
+  <AccordionItem title="Serverless">
+    The server hands each export to the host's `waitUntil` when it finds one (Vercel, Workers); a Vercel app keeps
+    one telemetry pipeline per function instance.
+  </AccordionItem>
+  <AccordionItem title="One pipeline for every route">
+    The server builds it once from the option, and the chat, the voice routes and the relay share it: one provider,
+    one sampler and one redactor. There is no `shutdown()` to call: spans are sent after each answer, through the
+    host's `waitUntil` where there is one, else by a timer or with the next request.
+  </AccordionItem>
+  <AccordionItem title="`conventions`: the model spans' attribute style">
+    `"genai"` (the default) emits the OpenTelemetry GenAI conventions, `gen_ai.*`. `"legacy"` emits the AI SDK's older
+    `ai.*` spans, which some tools were built on. `"both"` emits each set from its own tracer, so model steps appear
+    twice: use it only to compare.
+  </AccordionItem>
+</Accordion>
+
+:::warning[`redact: false` is for local debugging only]
+Every value the server exports passes through the redactor. Turning it off sends prompts, tool data and ids as they are.
+:::
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Where spans go" href="/observability/where-spans-go" icon="route">
+    The five rules that pick a destination, and the environment.
+  </Card>
+  <Card title="Span names and types" href="/observability/spans" icon="tags">
+    Every span and attribute name as a constant, and the OpenTelemetry types the options take.
+  </Card>
+</CardGroup>

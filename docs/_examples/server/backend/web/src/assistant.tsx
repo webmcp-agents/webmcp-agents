@@ -1,5 +1,5 @@
-import { AgentChat } from "@webmcp-agents/chat";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { AgentChat } from "@webmcp-agents/client/chat";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 
 import { shopper } from "../../packages/agents";
 

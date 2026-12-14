@@ -1,18 +1,24 @@
 ---
 title: Test what you build
-description: "Test tools, confirmations, agents, the chat and /api/chat with Vitest and @webmcp-agents/testing: no model, no key, no hand-written setup."
+description: "Test tools, confirmations, agents, the chat and the agent server with Vitest and the kit inside the packages: no model, no key, no hand-written setup."
 sidebar:
   label: Overview
 related:
   - /testing/test-a-tool
   - /testing/end-to-end
-  - /reference/testing
+  - /reference/core
 ---
 
-`@webmcp-agents/testing` is a Vitest kit for everything this library builds. It runs a tool in Node, runs it on a real
-page with the cursor and a confirmation, runs an agent with a scripted stand-in for the model, and calls your
-`/api/chat` route with no provider key. Its matchers say what happened in words, and its setup cleans up after every
-test.
+A Vitest kit for everything this library builds ships inside the three packages. It runs a tool in Node, runs it on a
+real page with the cursor and a confirmation, runs an agent with a scripted stand-in for the model, and calls your
+[agent server](/server) with no provider key. Its matchers say what happened in words, and its setup cleans up after
+every test.
+
+| Import from | What it gives you |
+|---|---|
+| `@webmcp-agents/core/testing` | `test` with the fixtures (`tools`, `events`, `user`, `mount`, `redactor`), `expect` with the matchers, `callTool`, `mockTool` and the page helpers; `/vitest`, `/setup`, `/matchers`, `/playwright` and `/telemetry` beside it |
+| `@webmcp-agents/client/testing` | A `test` that adds `runs` and `spans`, `renderChat`, `mockAdapter` and the voice mocks |
+| `@webmcp-agents/server/testing` | `mockModel`, `chatRequest`, `readChatStream`, `withSession`, the skill helpers, `mockChatServer` and `mockSpeechServer` |
 
 ## Which test answers which question
 
@@ -23,16 +29,16 @@ test.
 | Does it wait for the person, and stop when they move on? | A confirmation | Chromium | [Confirmations and yielding](/testing/confirmations) |
 | Does the agent call the right tools, in order? | The agent, with a scripted model | Chromium | [Test an agent](/testing/test-an-agent) |
 | Does the chat show my words, my theme, in Arabic? | The chat UI | Chromium | [Test the chat UI](/testing/test-the-chat) |
-| Is `/api/chat` locked down? | The route handler | Node | [Test /api/chat](/testing/test-the-endpoint) |
+| Is the agent server locked down? | The server's `fetch` | Node | [Test the agent server](/testing/test-the-endpoint) |
 | Does a secret stay out of logs, events and traces? | Every sink at once | Chromium | [Test privacy and telemetry](/testing/privacy-and-telemetry) |
 | Does the real app work, end to end? | The running app | Playwright | [End to end](/testing/end-to-end) |
 
-Start with the first row and add the others as your app grows. Most apps need the first three and the endpoint.
+Start with the first row and add the others as your app grows. Most apps need the first three and the server.
 
 ## Install
 
 ```package-install
-npm i -D @webmcp-agents/testing vitest @vitest/browser-playwright
+npm i -D vitest @vitest/browser-playwright
 ```
 
 ## Configure
@@ -52,7 +58,8 @@ tool registered, fails with the tool's name: that is usually a missing `await`.
 ## Write a test
 
 Import `test` and `expect` from the kit, not from Vitest. `test` brings the fixtures (`tools`, `events`, `user`,
-`mount`, `runs`, `spans`), which you take by destructuring, and `expect` knows the matchers:
+`mount`, `redactor`), which you take by destructuring, and `expect` knows the matchers. A test of agent runs or spans
+takes `test` from `@webmcp-agents/client/testing` instead, which adds `runs` and `spans`:
 
 <include meta='title="tool.test.ts"'>/_examples/testing/tool.test.ts</include>
 

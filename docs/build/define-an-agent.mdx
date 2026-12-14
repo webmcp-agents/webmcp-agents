@@ -7,8 +7,8 @@ sidebar:
 
 Your tools say what *can* be done on the page. An **agent** says how: the order the tools go in, what to ask the
 person, what to avoid, and which tools are its own. `defineWebAgent` is the one place you write that, the way
-`defineWebTool` is the one place you write a tool. It is plain data, so the chat in the browser and your `/api/chat`
-route read the same file.
+`defineWebTool` is the one place you write a tool. It is plain data, so the chat in the browser and your agent
+server read the same file.
 
 ## A complete example
 
@@ -38,12 +38,8 @@ Two agents: `shopper` on every page, and `orders`, a helper it hands questions a
 
 </View>
 
-Import `defineWebAgent` from `@webmcp-agents/chat/agent`: that entry has no React and no DOM, so a server file can
-import it. Install the package if you have not yet:
-
-```package-install
-npm install @webmcp-agents/chat
-```
+Import `defineWebAgent` from `@webmcp-agents/core/agent`: that entry has no React and no DOM, so a server file can
+import it. It comes with `@webmcp-agents/core`, which you installed with the provider.
 
 ## Instructions
 
@@ -66,7 +62,7 @@ to any other. Listing a catalog tool by reference makes this file import your ca
 `defineWebTool` from `@webmcp-agents/core` and import no React.
 
 Keep it a list: the server reads it to refuse calls to any other tool. A function over the page's tool descriptors,
-the earlier form, still works and warns in development ([Migration](/more/migration#agent-tools)).
+the earlier form, is refused ([Migration](/more/migration#agent-tools)).
 
 ## Sub-agents
 
@@ -95,8 +91,8 @@ when the name is not one of them:
 model: "fast",
 ```
 
-Without it, the agent uses the chat's model (`WEB_AGENTS_MODEL` on the `/api/chat` route of the next page). A
-`"<provider>/<model>"` id still works and warns in development: [Migration](/more/migration#agent-model).
+Without it, the agent uses the chat's model (`WEB_AGENTS_MODEL` on the agent server of the next page). A
+`"<provider>/<model>"` id, the earlier form, is refused: [Migration](/more/migration#agent-model).
 
 ## Use it
 
@@ -132,7 +128,7 @@ const { text } = await shopper.invoke("Where is my last order?");
 
 ## Try it
 
-An agent needs a model to run, and the next page adds one: the chat and its `/api/chat` route. Then ask the chat
+An agent needs a model to run, and the next page adds one: the chat and its agent server. Then ask the chat
 "Where is my last order?". `shopper` calls `delegate_to_orders`, and the card for it shows the helper going to
 `/orders`, calling `list_orders` and then `track_order`.
 
@@ -150,5 +146,5 @@ To check which tools an agent calls without a model, see [Test an agent](/testin
 | `model` | One of the agent server's `models` by name (`"fast"`). Default: the chat's. |
 | `maxSteps` | Model steps per message for this agent. |
 
-Every option: [`defineWebAgent`](/reference/chat/define-web-agent) and
-[`useWebAgent`](/reference/chat/use-web-agent).
+Every option: [`defineWebAgent`](/reference/core/agent/define-web-agent) and
+[`useWebAgent`](/reference/client/chat/use-web-agent).

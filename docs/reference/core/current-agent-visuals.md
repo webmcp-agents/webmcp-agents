@@ -4,7 +4,9 @@ description: "Returns the cursor controls of the most recently started createWeb
 
 # `currentAgentVisuals`
 
-Returns the cursor controls (`setSpotlight`, `setYieldToUser`) of the most recently started [`createWebAgents`](./create-web-agents.md), so of [`<WebAgentsProvider>`](../react/web-agents-provider.md), that has a cursor, or `null`. For UI that sits beside the provider without a handle on it: the devtools' Settings switches find the cursor this way, which is why `@webmcp-agents/devtools` needs nothing from `@webmcp-agents/react`.
+Returns the cursor controls (`setSpotlight`, `setYieldToUser`) of the most recently started [`createWebAgents`](./create-web-agents.md), so of [`<WebAgentsProvider>`](../client/react/web-agents-provider.md), that has a cursor, or `null`. For UI that sits beside the provider without a handle on it: the devtools' Settings switches find the cursor this way, which is why `@webmcp-agents/client/devtools` needs nothing from `@webmcp-agents/client/react`.
+
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
 
 ## Import
 
@@ -36,5 +38,5 @@ None: `currentAgentVisuals()` takes no arguments.
 ## See also
 
 - [`createWebAgents`](./create-web-agents.md), whose `visuals` this returns
-- [`installWebAgentsDevtools`](../devtools/install-web-agents-devtools.md), whose `visuals` defaults to it
+- [`installWebAgentsDevtools`](../client/devtools/install-web-agents-devtools.md), whose `visuals` defaults to it
 - [`installAgentVisuals`](./install-agent-visuals.md), the cursor and its options

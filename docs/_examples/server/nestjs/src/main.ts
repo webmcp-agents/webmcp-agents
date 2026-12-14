@@ -1,5 +1,5 @@
 import { NestFactory } from "@nestjs/core";
-import { toNodeHandler } from "@webmcp-agents/chat/server";
+import { toNodeHandler } from "@webmcp-agents/server";
 
 import { server } from "../../lib/agent-server";
 import { AppModule } from "./app.module";

@@ -4,7 +4,7 @@
  * before the person agrees: nothing is fetched and the microphone is not asked for until they do (R-VOICE-1, R-VOICE-12).
  */
 import { expect, type Page, test } from "@playwright/test";
-import { openApp } from "@webmcp-agents/testing/playwright";
+import { openApp } from "@webmcp-agents/core/testing/playwright";
 
 /** Count `getUserMedia` calls and model downloads (Hugging Face) from the first script on; the chat is configured. */
 async function watch(page: Page): Promise<{ microphone: () => Promise<number>; models: string[] }> {

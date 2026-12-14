@@ -1,5 +1,5 @@
 import { whenModelContext } from "@webmcp-agents/core";
-import type { WebTool } from "@webmcp-agents/react";
+import type { WebTool } from "@webmcp-agents/client/react";
 import { useEffect, useState } from "react";
 
 /** Resolve once the page has `document.modelContext`: native, or the polyfill the provider loads. */

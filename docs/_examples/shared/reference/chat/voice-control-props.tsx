@@ -2,7 +2,7 @@ import {
   type AgentChatState,
   type VoiceModeControls,
   voiceControlProps,
-} from "@webmcp-agents/chat";
+} from "@webmcp-agents/client/chat";
 
 import { Button } from "@/components/ui/button";
 

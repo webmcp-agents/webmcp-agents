@@ -6,6 +6,8 @@ description: "The attribute names that let a button inside library UI confirm or
 
 The attribute names that let a button inside library UI confirm or decline a waiting confirm-gated tool, on the person's own click. The chat's card uses them; a panel of your own can too. There is no function that confirms: core itself listens for the click.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts

@@ -2,7 +2,7 @@
  * remove_promo: on while the applied code (and its Remove button) is shown, because the button's component calls this
  * hook. The cursor finds the button by its name, "Remove promo 123", which starts with the tool's title.
  */
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { cart } from "../../store/cart";
 
 /** Registers remove_promo for as long as the caller is mounted; returns `remove` for the button. */

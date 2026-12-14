@@ -1,4 +1,4 @@
-import { toNodeHandler } from "@webmcp-agents/chat/server";
+import { toNodeHandler } from "@webmcp-agents/server";
 import express from "express";
 
 import { server } from "../lib/agent-server";

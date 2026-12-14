@@ -1,6 +1,6 @@
 ---
 title: The relay
-description: "observability.relay: the /api/telemetry endpoint the page posts its spans to, what it checks, and the guard that limits it."
+description: "The agent server's <endpoint>/telemetry route: where the page posts its spans, what it checks, and how to limit it."
 sidebar:
   label: "The relay"
 related:
@@ -9,69 +9,43 @@ related:
   - /observability/spans
 ---
 
-`observability.relay()` builds the `POST` handler the page's spans arrive at. A backend's API key must never reach the
-page, so the page posts its runs and tool calls to your own endpoint, `/api/telemetry`, and the server forwards them
-through the same layer as its own spans: the same exporters, or the app's own provider. Mount it once, next to the
-chat route.
-
-## Import
-
-The relay is a method of the layer, so it comes with it:
-
-```ts
-import { defineObservability } from "@webmcp-agents/telemetry/server";
-import type { TelemetryRelayOptions } from "@webmcp-agents/telemetry/server";
-```
+A backend's API key must never reach the page, so the page posts its runs and tool calls to your own server, and the
+server forwards them through the same pipeline as its own spans: the same exporters, or the app's own provider. The
+agent server serves that route itself, at `POST <endpoint>/telemetry`, as soon as it has a
+[`telemetry` option](/observability/telemetry-option). There is no route to add and nothing to import; the page's
+[observer](/observability/observe-agents) finds it through the server's manifest.
 
 ## Example
 
-Everything the relay accepts reaches your backend, so give it a per-IP limit through `guard`, as for the chat:
+The relay sits behind the agent server's own checks: the same origin rule as the chat, and the visitor's session
+when sessions are on (the default), so only a page that loaded the manifest can post. It never spends the chat's
+`limits`. For a per-visitor limit, give the server a `guard` that counts the relay's requests:
 
-<View title="Vite">
+<include meta='title="lib/relay-limit.ts"'>/_examples/observability/relay-limit.ts</include>
 
-<include meta='title="api/telemetry.ts"'>/_examples/vite/api/telemetry.ts</include>
-
-</View>
-
-<View title="Next.js">
-
-<include meta='title="app/api/telemetry/route.ts"'>/_examples/nextjs/app/api/telemetry/route.ts</include>
-
-</View>
-
-<View title="TanStack Start">
-
-<include meta='title="src/routes/api/telemetry.ts"'>/_examples/tanstack-start/src/routes/api/telemetry.ts</include>
-
-</View>
-
-<View title="Astro">
-
-<include meta='title="src/pages/api/telemetry.ts"'>/_examples/astro/src/pages/api/telemetry.ts</include>
-
-</View>
-
-The counts here live in memory, per instance. In production keep them in a shared store, as for the chat
-([Limits and budgets](/security/limits)). On [the agent server](/server), the relay is `POST /api/agents/telemetry`,
-behind the same origin and session checks as the chat.
+Then pass it with the rest: `createWebMCPAgentServer({ agents, telemetry, guard: relayLimit })`. The `guard` runs on
+every route, after the origin check and before the session check ([Limits and budgets](/security/limits)).
 
 ## Options
 
-<AutoTypeTable path="../../packages/telemetry/src/server/types.ts" name="TelemetryRelayOptions" />
+The route has none of its own: it follows the `telemetry` option (where spans go, sampling, redaction,
+[`relayThrough`](/observability/relay-through)) and the server's `guard`, `session` and `limits.origin`. The body is
+capped at 256 KB.
 
-## Returns
+## Answers
 
-`observability.relay(options?)` returns `(req: Request, ...host) => Promise<Response>`. Every answer has no body:
+Every answer from the relay itself has no body; the server's own refusals carry its usual JSON error.
 
 | Status | When |
 |---|---|
 | `202` | Accepted (or dropped quietly) |
 | `400` | Not this library's OTLP JSON |
+| `401` | No session, with sessions on |
 | `403` | Cross-site, or no `Origin` |
+| `404` | The server has no `telemetry` option |
 | `405` | Not a `POST` |
-| `413` | Over `maxBytes` |
+| `413` | Over 256 KB |
 | `415` | Not `application/json` |
-| `500` | The `guard` threw |
 
 ## Notes
 
@@ -80,14 +54,15 @@ behind the same origin and session checks as the chat.
     It does not trust the page. It refuses cross-site requests and requests with no `Origin` (a script, not a page),
     caps the body at 256 KB, accepts only OTLP JSON from this library's instrumentation scope, redacts every attribute
     again, replaces the page's resource with the server's, and lets the server's sampling decide. The cross-site rule
-    is the chat's own ([`isCrossSite`](/reference/chat/chat-request-schema)).
+    is the chat's own.
   </AccordionItem>
   <AccordionItem title="A `202` reveals nothing">
     The relay also answers `202` when telemetry is off (`OTEL_SDK_DISABLED`), when the server's sampling said no, or
     when the backend failed. Nothing about an upstream error reaches the page.
   </AccordionItem>
   <AccordionItem title="A `404` stops the page">
-    A page whose relay answers `404` stops sending, so a page without a relay costs one request.
+    A page whose relay answers `404` stops sending, so a server without telemetry costs the page one request at most.
+    A manifest that says telemetry is off costs none.
   </AccordionItem>
   <AccordionItem title="Serverless hosts">
     An argument after the request with `waitUntil` (a Worker's `ctx`), or Vercel's request context, keeps the function
@@ -96,8 +71,8 @@ behind the same origin and session checks as the chat.
 </Accordion>
 
 :::warning[The `Origin` check is not a limit]
-It stops other sites and bare scripts, not a script that sends a matching `Origin`. Keep the `guard`, with its counts
-in a shared store. Set `allowMissingOrigin` only behind a proxy that strips `Origin`, and keep the `guard` then too.
+It stops other sites and bare scripts, not a script that sends a matching `Origin`. Keep sessions on, and a `guard`
+with its counts in a shared store.
 :::
 
 ## Next

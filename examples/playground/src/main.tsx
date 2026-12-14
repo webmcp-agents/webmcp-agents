@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./app";
 import "./styles/app.css";
 import "@webmcp-agents/core/cursor.css";
-import "@webmcp-agents/chat/chat.css";
+import "@webmcp-agents/client/chat.css";
 
 // The app: <WebAgentsProvider> (app.tsx) loads the WebMCP polyfill where the browser has none, installs the agent
 // cursor before its first tool registers, and (dev only) renders the devtools panel.

@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { CHAT_PARTS } from "../../packages/chat/src/customize/parts";
+import { CHAT_PARTS } from "../../packages/client/src/chat/customize/parts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const BLOCKS = [

@@ -1,18 +1,15 @@
-import {
-  defineObservability,
-  otlp,
-} from "@webmcp-agents/telemetry/server";
+import type { ObservabilityConfig } from "@webmcp-agents/server";
 
 // Instana agentless, written out. REGION is your tenant's region.
 const region = process.env.INSTANA_REGION ?? "blue";
 
-export const observability = defineObservability({
+export const telemetry: ObservabilityConfig = {
   exporters: [
-    otlp({
+    {
       endpoint: `https://otlp-http-${region}-saas.instana.io:443`,
       protocol: "http/protobuf",
       headers: { "x-instana-key": process.env.INSTANA_AGENT_KEY ?? "" },
-    }),
+    },
   ],
   resourceAttributes: {
     // An identity Instana ties the data to (here: the function).
@@ -20,4 +17,4 @@ export const observability = defineObservability({
     // Shows the traces in Instana's GenAI views.
     INSTANA_PLUGIN: "genai",
   },
-});
+};

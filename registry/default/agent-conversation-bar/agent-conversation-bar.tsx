@@ -3,8 +3,8 @@
  * Voice mode on shadcn/ui: one bar with the live level, the state in words (connecting, listening, thinking,
  * speaking, muted), mute, and the button that starts and ends the conversation; why the last one ended, with the same
  * button to start again; and the one download offer for every model the engine needs. Driven by the chat's
- * `useVoiceMode` over the agent server's realtime voice or any `VoiceEngine` (`createCascadeVoice`,
- * `createElevenLabsVoice` from `@webmcp-agents/voice`), so the chat's rules hold: the microphone and audio are asked for only in the press, every
+ * `useVoiceMode` over the agent server's realtime voice or any `VoiceEngine` (`createCascadeVoice` from
+ * `@webmcp-agents/client/voice`, or one the app builds), so the chat's rules hold: the microphone and audio are asked for only in the press, every
  * way out (the button, Escape in the chat, closing, unmounting) releases the microphone and stops playback, the
  * conversation stays in the thread, and nothing confirm-gated is confirmed by voice. This block has no microphone or
  * audio code of its own. Typing goes through the chat's own composer, so the upstream keyboard drawer is not ported.
@@ -43,7 +43,7 @@ import {
   type Translate,
   type VoiceModeControls,
   voiceControlProps,
-} from "@webmcp-agents/chat";
+} from "@webmcp-agents/client/chat";
 import { cn } from "cn";
 import { AudioLinesIcon, MicIcon, MicOffIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";

@@ -9,7 +9,7 @@
  * box, add_to_cart, checkout's apply_promo and checkout) by its id, and so is `check_stock`, the tool that runs on the
  * server (server/check-stock.ts). Each list is the server's allowlist: a tool not listed never reaches the model.
  */
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 import { closeCart } from "./tools/close-cart.ts";
 import { tools } from "./tools/index.ts";
 import { removeFromCart } from "./tools/remove-from-cart.ts";

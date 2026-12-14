@@ -49,6 +49,8 @@ type SchemaNode = { properties?: Record<string, SchemaNode>; items?: SchemaNode;
  * @example
  * toolSensitivity(defineWebTool({ id: "pay", sensitive: { output: ["ref"], hideFromModel: true }, … }));
  * // { input: [], output: ["ref"], hideFromModel: true }
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function toolSensitivity(tool: SensitiveSource | null | undefined): ToolSensitivity {
   const s = tool?.sensitive;

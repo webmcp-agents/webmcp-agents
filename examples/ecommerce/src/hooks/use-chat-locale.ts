@@ -1,5 +1,5 @@
-import type { ChatMessages } from "@webmcp-agents/chat";
-import { ar } from "@webmcp-agents/chat/locales/ar";
+import type { ChatMessages } from "@webmcp-agents/client/chat";
+import { ar } from "@webmcp-agents/client/chat";
 import { useSyncExternalStore } from "react";
 import { type ChatLocale, chatLocaleSnapshot, subscribeChatLocale } from "../store/chat-locale";
 

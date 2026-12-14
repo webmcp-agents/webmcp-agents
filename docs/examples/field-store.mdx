@@ -76,7 +76,7 @@ with the folder shipped by `includeFiles` in `vercel.json`). Ask "can I return a
 - **Themed.** `src/lib/chat-theme.ts` is a `defineChatTheme({ light, dark })` in the shop's green, passed as `theme` to `<AgentChat>`
   ([Theme the chat](/more/chat-theming)).
 - **Arabic, right to left.** The footer's **العربية** button switches the assistant to `locale="ar"` with
-  `messages={ar}` from `@webmcp-agents/chat/locales/ar`: the panel gets `dir="rtl"` and the launcher, header and composer
+  `messages={ar}` from `@webmcp-agents/client/chat`: the panel gets `dir="rtl"` and the launcher, header and composer
   speak Arabic, while the shop stays as it is. The choice is a small store (`src/store/chat-locale.ts`) read by
   `useChatLocale()` ([Localize the chat](/more/chat-localization)).
 - **A secret field.** The checkout form has an optional card number, and `checkout` declares `sensitive: ["cardNumber"]`.
@@ -121,11 +121,11 @@ voice button says voice isn't set up ([Voice mode](/more/voice-mode)).
   the agent has its answer, so there is no grace period to write ([Tool lifecycle](/concepts/tool-lifecycle)).
 - **A non-modal drawer.** The cart drawer is a `role="dialog"` panel with the page behind it `inert`, not `showModal()`: the
   top layer would hide the cursor. `useCartDrawerTools` also listens to agent events and closes it when a tool that is not
-  about the cart starts ([`useAgentEvents`](/reference/react/use-agent-events)).
+  about the cart starts ([`useAgentEvents`](/reference/client/react/use-agent-events)).
 - **Typechecked twice.** `tsconfig.json` covers `src/` (with `vite/client` types), `tsconfig.node.json` covers `api/`,
   `vite.config.ts` and the e2e tests (with `node` types). `src/webmcp-agents/agents.ts` is in both, which is fine: it imports nothing
   environment-specific.
 - **Descriptions that chain.** Each tool says what it needs first and what comes next; read `src/webmcp-agents/tools` next to
   [Writing tool descriptions](/concepts/tool-descriptions).
-- **`go_to_page` stays the store's own tool** rather than `goTo` from [`@webmcp-agents/tools`](/build/common-tools): checkout
+- **`go_to_page` stays the store's own tool** rather than `goTo` from [`@webmcp-agents/client/tools`](/build/common-tools): checkout
   has no link to click and needs a cart with something in it.

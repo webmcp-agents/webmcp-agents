@@ -1,35 +1,38 @@
 ---
-title: Test /api/chat
-description: "Call your chat route handler in Node with a scripted model: sessions, the tool allowlist, cross-site requests and guards, with no provider key."
+title: Test the agent server
+description: "Call your agent server's fetch in Node with a scripted model: sessions, the tool allowlist, cross-site requests and limits, with no provider key."
 sidebar:
-  label: Test /api/chat
+  label: Test the agent server
 related:
-  - /build/add-the-chat
+  - /server
   - /security
 ---
 
-`createChatHandler` returns a plain `(Request) => Promise<Response>` function, so you can call it in a Node test like
-any function. `mockModel` stands in for the model, so no key is needed and nothing leaves the machine. Test the
-locks you turned on: they are what keep your key from being used as a free model.
+`createWebMCPAgentServer` returns a server whose `fetch` is a plain `(Request) => Promise<Response>` function, so you
+can call it in a Node test like any function. `mockModel` stands in for a model in the server's `models`, so no key is
+needed and nothing leaves the machine. Test the locks you turned on: they are what keep your key from being used as a
+free model.
 
 ## A complete example
 
-<include meta='title="chat.test.ts"'>/_examples/testing/endpoint.test.ts</include>
+<include meta='title="agent-server.test.ts"'>/_examples/testing/endpoint.test.ts</include>
 
-`chatRequest(body, options?)` builds a request the way the page sends it (same origin by default; pass `origin` to
-play another site). `withSession(handler)` gets a chat session first and adds it to every request it sends.
-`readChatStream` reads the streamed answer into parts. `model.calls` records what the model was sent, here the tools
-left after the allowlist; a refused request leaves it empty (the model was never called).
+`chatRequest(body, options?)` builds a request the way the page sends it to `/api/agents/chat` (same origin by
+default; pass `origin` to play another site). `withSession(server.fetch)` gets a session from the manifest first and
+adds its cookie to every request it sends. `readChatStream` reads the streamed answer into parts. `model.calls` records
+what the model was sent, here the tools left after the agent's allowlist; a refused request leaves it empty (the model
+was never called).
 
 ## What to cover
 
 - **Sessions**: a request without one is `401` ([Sessions](/security/sessions)).
-- **Cross-site requests**: `403` ([Secure the chat](/security)).
-- **The tool allowlist**: a tool the page did not register is never offered
+- **Cross-site requests**: `403` ([Secure the agent server](/security)).
+- **The tool allowlist**: a tool the agent does not list is never offered
   ([Tool allowlist](/security/tool-allowlist)).
-- **Guards and limits**: your `guard` answers its own `Response` ([Limits](/security/limits)).
+- **Limits and your hooks**: past a limit, `429`; your `guard` and `before` answer their own `Response`
+  ([Limits](/security/limits)).
 
 ## See also
 
-- [`mockModel`](/reference/testing/mock-model), [`chatRequest`, `readChatStream`, `withSession`](/reference/testing/server-requests)
-- [`createChatHandler`](/reference/chat/create-chat-handler)
+- [`mockModel`](/reference/server/testing/mock-model), [`chatRequest`, `readChatStream`, `withSession`](/reference/server/testing/server-requests)
+- [`createWebMCPAgentServer`](/reference/server/create-web-mcp-agent-server), [Access](/server/access)

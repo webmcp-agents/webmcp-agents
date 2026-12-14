@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { openApp } from "@webmcp-agents/testing/playwright";
+import { openApp } from "@webmcp-agents/core/testing/playwright";
 
 const envFile = join(import.meta.dirname, "..", ".env.local");
 const hasKey = existsSync(envFile) && /^[A-Z_]*_API_KEY=\S+/m.test(readFileSync(envFile, "utf8"));

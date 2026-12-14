@@ -15,9 +15,8 @@
   "dependencies": {
     "@hugeicons/core-free-icons": "4.3.5",
     "@hugeicons/react": "1.1.10",
+    "@webmcp-agents/client": "workspace:*",
     "@webmcp-agents/core": "workspace:*",
-    "@webmcp-agents/react": "workspace:*",
-    "@webmcp-agents/tools": "workspace:*",
     "blume": "^2.2.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "2.1.1",

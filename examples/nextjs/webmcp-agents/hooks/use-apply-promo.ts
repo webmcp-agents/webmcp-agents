@@ -5,7 +5,7 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { errorText } from "@webmcp-agents/core";
-import { useWebTool, WebToolError } from "@webmcp-agents/react";
+import { useWebTool, WebToolError } from "@webmcp-agents/client/react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { z } from "zod";
 import { cart } from "@/lib/cart-store";

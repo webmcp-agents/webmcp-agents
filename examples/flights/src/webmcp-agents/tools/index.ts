@@ -7,7 +7,7 @@
  *
  * | Tool                  | Where                                                       | On                         |
  * |-----------------------|-------------------------------------------------------------|----------------------------|
- * | get_time              | @webmcp-agents/tools `getTime` (this catalog)               | everywhere                 |
+ * | get_time              | @webmcp-agents/client/tools `getTime` (this catalog)               | everywhere                 |
  * | get_location          | tools/get-location.ts (this catalog)                        | everywhere                 |
  * | get_booking           | tools/get-booking.ts (this catalog)                         | everywhere                 |
  * | filter_results        | tools/filter-results.ts (this catalog, `match`)             | a results page             |
@@ -21,7 +21,7 @@
  * The three form tools' hooks are called by the forms that render their fields (src/components/search-flights-form.tsx,
  * traveler-details-form.tsx, book-flight-form.tsx).
  */
-import { getTime } from "@webmcp-agents/tools";
+import { getTime } from "@webmcp-agents/client/tools";
 import { filterResults } from "./filter-results";
 import { getBooking } from "./get-booking";
 import { getLocation } from "./get-location";

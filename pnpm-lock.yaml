@@ -35,12 +35,12 @@ importers:
       '@vitest/browser-playwright':
         specifier: ^5.1.0
         version: 5.1.0(playwright@1.65.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.0)
-      '@webmcp-agents/devtools':
+      '@webmcp-agents/client':
         specifier: workspace:*
-        version: link:packages/devtools
-      '@webmcp-agents/testing':
-        specifier: workspace:*
-        version: link:packages/testing
+        version: link:packages/client
+      ai:
+        specifier: ^7.0.163
+        version: 7.0.163(zod@4.6.7)
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -77,15 +77,12 @@ importers:
       '@hugeicons/react':
         specifier: 1.1.10
         version: 1.1.10(react@19.3.1)
+      '@webmcp-agents/client':
+        specifier: workspace:*
+        version: link:../../packages/client
       '@webmcp-agents/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@webmcp-agents/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@webmcp-agents/tools':
-        specifier: workspace:*
-        version: link:../../packages/tools
       blume:
         specifier: ^2.2.7
         version: 2.2.7(@ai-sdk/anthropic@4.0.97(zod@4.6.7))(@ai-sdk/google@4.0.113(zod@4.6.7))(@ai-sdk/openai-compatible@3.0.86(zod@4.6.7))(@ai-sdk/openai@4.0.110(zod@4.6.7))(@ai-sdk/xai@5.0.39(zod@4.6.7))(@emnapi/runtime@2.0.0-beta.2)(@openrouter/ai-sdk-provider@3.1.0(ai@7.0.163(zod@4.6.7))(zod@4.6.7))(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(next@16.4.5(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.0)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(prettier@3.9.10)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.22.1)(yaml@2.9.1)
@@ -162,33 +159,15 @@ importers:
       '@vitest/browser-playwright':
         specifier: ^5.1.0
         version: 5.1.0(playwright@1.65.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.0)
-      '@webmcp-agents/chat':
+      '@webmcp-agents/client':
         specifier: workspace:*
-        version: link:../../packages/chat
+        version: link:../../packages/client
       '@webmcp-agents/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@webmcp-agents/devtools':
+      '@webmcp-agents/server':
         specifier: workspace:*
-        version: link:../../packages/devtools
-      '@webmcp-agents/local-agent':
-        specifier: workspace:*
-        version: link:../../packages/local-agent
-      '@webmcp-agents/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@webmcp-agents/telemetry':
-        specifier: workspace:*
-        version: link:../../packages/telemetry
-      '@webmcp-agents/testing':
-        specifier: workspace:*
-        version: link:../../packages/testing
-      '@webmcp-agents/tools':
-        specifier: workspace:*
-        version: link:../../packages/tools
-      '@webmcp-agents/voice':
-        specifier: workspace:*
-        version: link:../../packages/voice
+        version: link:../../packages/server
       ai:
         specifier: ^7.0.163
         version: 7.0.163(zod@4.6.7)
@@ -228,27 +207,18 @@ importers:
       '@hookform/resolvers':
         specifier: ^7.0.3
         version: 7.0.3(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.91.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
-      '@webmcp-agents/chat':
+      '@webmcp-agents/client':
         specifier: workspace:*
-        version: link:../../packages/chat
+        version: link:../../packages/client
       '@webmcp-agents/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@webmcp-agents/examples-ui':
         specifier: workspace:*
         version: link:../ui
-      '@webmcp-agents/local-agent':
+      '@webmcp-agents/server':
         specifier: workspace:*
-        version: link:../../packages/local-agent
-      '@webmcp-agents/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@webmcp-agents/telemetry':
-        specifier: workspace:*
-        version: link:../../packages/telemetry
-      '@webmcp-agents/voice':
-        specifier: workspace:*
-        version: link:../../packages/voice
+        version: link:../../packages/server
       lucide-react:
         specifier: ^1.70.0
         version: 1.70.0(@types/react@19.3.0)(react@19.3.1)
@@ -286,9 +256,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.2.1
         version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@webmcp-agents/testing':
-        specifier: workspace:*
-        version: link:../../packages/testing
       tailwindcss:
         specifier: ^4
         version: 4.3.5
@@ -310,30 +277,18 @@ importers:
       '@tanstack/react-form':
         specifier: ^1.33.5
         version: 1.33.5(@tanstack/react-start@1.169.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@webmcp-agents/chat':
+      '@webmcp-agents/client':
         specifier: workspace:*
-        version: link:../../packages/chat
+        version: link:../../packages/client
       '@webmcp-agents/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@webmcp-agents/examples-ui':
         specifier: workspace:*
         version: link:../ui
-      '@webmcp-agents/local-agent':
+      '@webmcp-agents/server':
         specifier: workspace:*
-        version: link:../../packages/local-agent
-      '@webmcp-agents/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@webmcp-agents/telemetry':
-        specifier: workspace:*
-        version: link:../../packages/telemetry
-      '@webmcp-agents/tools':
-        specifier: workspace:*
-        version: link:../../packages/tools
-      '@webmcp-agents/voice':
-        specifier: workspace:*
-        version: link:../../packages/voice
+        version: link:../../packages/server
       lucide-react:
         specifier: ^1.70.0
         version: 1.70.0(@types/react@19.3.0)(react@19.3.1)
@@ -371,9 +326,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.2.1
         version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@webmcp-agents/testing':
-        specifier: workspace:*
-        version: link:../../packages/testing
       tailwindcss:
         specifier: ^4
         version: 4.3.5
@@ -389,27 +341,24 @@ importers:
       '@ai-sdk/openai':
         specifier: ^4.0.110
         version: 4.0.110(zod@4.6.7)
+      '@elevenlabs/client':
+        specifier: ^1.38.0
+        version: 1.40.0(@types/dom-mediacapture-record@1.0.22)
       '@hookform/resolvers':
         specifier: ^7.0.3
         version: 7.0.3(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.91.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
-      '@webmcp-agents/chat':
+      '@webmcp-agents/client':
         specifier: workspace:*
-        version: link:../../packages/chat
+        version: link:../../packages/client
       '@webmcp-agents/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@webmcp-agents/examples-ui':
         specifier: workspace:*
         version: link:../ui
-      '@webmcp-agents/react':
+      '@webmcp-agents/server':
         specifier: workspace:*
-        version: link:../../packages/react
-      '@webmcp-agents/telemetry':
-        specifier: workspace:*
-        version: link:../../packages/telemetry
-      '@webmcp-agents/voice':
-        specifier: workspace:*
-        version: link:../../packages/voice
+        version: link:../../packages/server
       ai:
         specifier: ^7.0.163
         version: 7.0.163(zod@4.6.7)
@@ -453,9 +402,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.0)
-      '@webmcp-agents/testing':
-        specifier: workspace:*
-        version: link:../../packages/testing
       tailwindcss:
         specifier: ^4
         version: 4.3.5
@@ -468,27 +414,18 @@ importers:
       '@hookform/resolvers':
         specifier: ^7.0.3
         version: 7.0.3(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.91.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
-      '@webmcp-agents/chat':
+      '@webmcp-agents/client':
         specifier: workspace:*
-        version: link:../../packages/chat
+        version: link:../../packages/client
       '@webmcp-agents/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@webmcp-agents/examples-ui':
         specifier: workspace:*
         version: link:../ui
-      '@webmcp-agents/local-agent':
+      '@webmcp-agents/server':
         specifier: workspace:*
-        version: link:../../packages/local-agent
-      '@webmcp-agents/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@webmcp-agents/telemetry':
-        specifier: workspace:*
-        version: link:../../packages/telemetry
-      '@webmcp-agents/voice':
-        specifier: workspace:*
-        version: link:../../packages/voice
+        version: link:../../packages/server
       lucide-react:
         specifier: ^1.70.0
         version: 1.70.0(@types/react@19.3.0)(react@19.3.1)
@@ -529,12 +466,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.2.1
         version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@webmcp-agents/devtools':
-        specifier: workspace:*
-        version: link:../../packages/devtools
-      '@webmcp-agents/testing':
-        specifier: workspace:*
-        version: link:../../packages/testing
       tailwindcss:
         specifier: ^4
         version: 4.3.5
@@ -597,17 +528,169 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
-  packages/chat:
+  packages/client:
+    dependencies:
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      '@tanstack/devtools-event-client':
+        specifier: ^0.5.1
+        version: 0.5.1
+      '@webmcp-agents/core':
+        specifier: workspace:^
+        version: link:../core
+      ai:
+        specifier: ^7.0.163
+        version: 7.0.163(zod@4.6.7)
+    devDependencies:
+      '@ai-sdk/google':
+        specifier: ^4.0.113
+        version: 4.0.113(zod@4.6.7)
+      '@ai-sdk/openai':
+        specifier: ^4.0.110
+        version: 4.0.110(zod@4.6.7)
+      '@hookform/resolvers':
+        specifier: ^7.0.3
+        version: 7.0.3(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.91.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
+      '@huggingface/transformers':
+        specifier: ^4.3.2
+        version: 4.3.2(@types/node@24.19.2)
+      '@opentelemetry/api':
+        specifier: 1.10.0
+        version: 1.10.0
+      '@opentelemetry/sdk-trace':
+        specifier: 3.1.1
+        version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@tailwindcss/node':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@tailwindcss/oxide':
+        specifier: ^4.3.5
+        version: 4.3.5
+      '@tanstack/react-devtools':
+        specifier: ^0.10.14
+        version: 0.10.14(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
+      '@tanstack/react-form':
+        specifier: ^1.33.5
+        version: 1.33.5(@tanstack/react-start@1.169.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react':
+        specifier: ^6.2.1
+        version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@vitest/browser-playwright':
+        specifier: ^5.1.0
+        version: 5.1.0(playwright@1.65.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.0)
+      '@webmcp-agents/server':
+        specifier: workspace:^
+        version: link:../server
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      onnxruntime-web:
+        specifier: ^1.31.1
+        version: 1.31.1
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-aria:
+        specifier: 3.53.1
+        version: 3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-aria-components:
+        specifier: ^1.22.1
+        version: 1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      react-hook-form:
+        specifier: ^7.91.0
+        version: 7.91.0(@types/react@19.3.0)(react@19.3.1)
+      tailwind-merge:
+        specifier: ^3.7.3
+        version: 3.7.3
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)
+      vite:
+        specifier: ^8.3.6
+        version: 8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
+      vitest-browser-react:
+        specifier: ^2.3.0
+        version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/core:
+    dependencies:
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
+      vitest-browser-react:
+        specifier: '>=1'
+        version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
+    devDependencies:
+      '@playwright/test':
+        specifier: ^1.65.0
+        version: 1.65.0
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react':
+        specifier: ^6.2.1
+        version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@vitest/browser-playwright':
+        specifier: ^5.1.0
+        version: 5.1.0(playwright@1.65.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.0)
+      ai:
+        specifier: ^7.0.163
+        version: 7.0.163(zod@4.6.7)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      tsdown:
+        specifier: ^0.23.7
+        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.3.6
+        version: 8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/server:
     dependencies:
       '@webmcp-agents/core':
         specifier: workspace:^
         version: link:../core
-      '@webmcp-agents/react':
-        specifier: workspace:^
-        version: link:../react
-      '@webmcp-agents/voice':
-        specifier: workspace:^
-        version: link:../voice
       ai:
         specifier: ^7.0.163
         version: 7.0.163(zod@4.6.7)
@@ -645,210 +728,18 @@ importers:
       '@ai-sdk/openai-compatible':
         specifier: ^3.0.86
         version: 3.0.86(zod@4.6.7)
+      '@ai-sdk/otel':
+        specifier: 1.0.163
+        version: 1.0.163(zod@4.6.7)
+      '@ai-sdk/provider':
+        specifier: ^4.0.36
+        version: 4.0.36
       '@ai-sdk/xai':
         specifier: ^5.0.39
         version: 5.0.39(zod@4.6.7)
       '@openrouter/ai-sdk-provider':
         specifier: ^3.1.0
         version: 3.1.0(ai@7.0.163(zod@4.6.7))(zod@4.6.7)
-      '@tailwindcss/node':
-        specifier: ^4.3.5
-        version: 4.3.5
-      '@tailwindcss/oxide':
-        specifier: ^4.3.5
-        version: 4.3.5
-      '@types/express':
-        specifier: ^5.0.6
-        version: 5.0.6
-      '@types/node':
-        specifier: ^24.19.2
-        version: 24.19.2
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      '@vitejs/plugin-react':
-        specifier: ^6.2.1
-        version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      express:
-        specifier: ^5.3.0
-        version: 5.3.0
-      fastify:
-        specifier: ^5.12.9
-        version: 5.12.9
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-aria:
-        specifier: 3.53.1
-        version: 3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-aria-components:
-        specifier: ^1.22.1
-        version: 1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      tailwind-merge:
-        specifier: ^3.7.3
-        version: 3.7.3
-      tailwindcss:
-        specifier: ^4.3.5
-        version: 4.3.5
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)
-      vite:
-        specifier: ^8.3.6
-        version: 8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)
-      vitest-browser-react:
-        specifier: ^2.3.0
-        version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
-
-  packages/core:
-    dependencies:
-      '@standard-schema/spec':
-        specifier: ^1.1.0
-        version: 1.1.0
-    devDependencies:
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3)
-      vite:
-        specifier: ^8.3.6
-        version: 8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/devtools:
-    dependencies:
-      '@tanstack/devtools-event-client':
-        specifier: ^0.5.1
-        version: 0.5.1
-      '@webmcp-agents/core':
-        specifier: workspace:^
-        version: link:../core
-    devDependencies:
-      '@tanstack/react-devtools':
-        specifier: ^0.10.14
-        version: 0.10.14(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      '@vitejs/plugin-react':
-        specifier: ^6.2.1
-        version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3)
-      vitest-browser-react:
-        specifier: ^2.3.0
-        version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
-
-  packages/local-agent:
-    dependencies:
-      '@huggingface/transformers':
-        specifier: ^4.3.2
-        version: 4.3.2(@types/node@24.19.2)
-    devDependencies:
-      '@types/node':
-        specifier: ^24.19.2
-        version: 24.19.2
-      '@webmcp-agents/chat':
-        specifier: workspace:*
-        version: link:../chat
-      '@webmcp-agents/core':
-        specifier: workspace:^
-        version: link:../core
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3)
-
-  packages/polyfill:
-    dependencies:
-      '@webmcp-agents/core':
-        specifier: workspace:^
-        version: link:../core
-    devDependencies:
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3)
-      vite:
-        specifier: ^8.3.6
-        version: 8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)
-
-  packages/react:
-    dependencies:
-      '@standard-schema/spec':
-        specifier: ^1.1.0
-        version: 1.1.0
-      '@webmcp-agents/core':
-        specifier: workspace:^
-        version: link:../core
-      '@webmcp-agents/devtools':
-        specifier: workspace:^
-        version: link:../devtools
-    devDependencies:
-      '@hookform/resolvers':
-        specifier: ^7.0.3
-        version: 7.0.3(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.91.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
-      '@tanstack/react-form':
-        specifier: ^1.33.5
-        version: 1.33.5(@tanstack/react-start@1.169.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      '@vitejs/plugin-react':
-        specifier: ^6.2.1
-        version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      react-hook-form:
-        specifier: ^7.91.0
-        version: 7.91.0(@types/react@19.3.0)(react@19.3.1)
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3)
-      vitest-browser-react:
-        specifier: ^2.3.0
-        version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/telemetry:
-    dependencies:
-      '@webmcp-agents/chat':
-        specifier: workspace:^
-        version: link:../chat
-      '@webmcp-agents/core':
-        specifier: workspace:^
-        version: link:../core
-    devDependencies:
-      '@ai-sdk/otel':
-        specifier: 1.0.163
-        version: 1.0.163(zod@4.6.7)
       '@opentelemetry/api':
         specifier: 1.10.0
         version: 1.10.0
@@ -861,85 +752,18 @@ importers:
       '@opentelemetry/sdk-trace':
         specifier: 3.1.1
         version: 3.1.1(@opentelemetry/api@1.10.0)
+      '@types/express':
+        specifier: ^5.0.6
+        version: 5.0.6
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      '@vitejs/plugin-react':
-        specifier: ^6.2.1
-        version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@webmcp-agents/devtools':
-        specifier: workspace:^
-        version: link:../devtools
-      ai:
-        specifier: ^7.0.163
-        version: 7.0.163(zod@4.6.7)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)
-      vite:
-        specifier: ^8.3.6
-        version: 8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1)
-      vitest-browser-react:
-        specifier: ^2.3.0
-        version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/testing:
-    dependencies:
-      '@webmcp-agents/core':
-        specifier: workspace:^
-        version: link:../core
-      vitest-browser-react:
-        specifier: '>=1'
-        version: 2.3.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.0)
-    devDependencies:
-      '@ai-sdk/provider':
-        specifier: ^4.0.36
-        version: 4.0.36
-      '@playwright/test':
-        specifier: ^1.65.0
-        version: 1.65.0
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
-      '@vitejs/plugin-react':
-        specifier: ^6.2.1
-        version: 6.2.1(oxc-transform-react@0.145.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@vitest/browser-playwright':
-        specifier: ^5.1.0
-        version: 5.1.0(playwright@1.65.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.0)
-      '@webmcp-agents/chat':
-        specifier: workspace:^
-        version: link:../chat
-      '@webmcp-agents/telemetry':
-        specifier: workspace:^
-        version: link:../telemetry
-      ai:
-        specifier: ^7.0.163
-        version: 7.0.163(zod@4.6.7)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
+      express:
+        specifier: ^5.3.0
+        version: 5.3.0
+      fastify:
+        specifier: ^5.12.9
+        version: 5.12.9
       tsdown:
         specifier: ^0.23.7
         version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)
@@ -949,47 +773,6 @@ importers:
       vitest:
         specifier: ^5.1.0
         version: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(yaml@2.9.1))
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/tools:
-    dependencies:
-      '@webmcp-agents/core':
-        specifier: workspace:^
-        version: link:../core
-    devDependencies:
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3)
-
-  packages/voice:
-    dependencies:
-      '@webmcp-agents/core':
-        specifier: workspace:^
-        version: link:../core
-      ai:
-        specifier: ^7.0.163
-        version: 7.0.163(zod@4.6.7)
-    devDependencies:
-      '@elevenlabs/client':
-        specifier: ^1.38.0
-        version: 1.40.0(@types/dom-mediacapture-record@1.0.22)
-      '@huggingface/transformers':
-        specifier: ^4.3.2
-        version: 4.3.2(@types/node@24.19.2)
-      '@types/node':
-        specifier: ^24.19.2
-        version: 24.19.2
-      '@webmcp-agents/chat':
-        specifier: workspace:*
-        version: link:../chat
-      onnxruntime-web:
-        specifier: ^1.31.1
-        version: 1.31.1
-      tsdown:
-        specifier: ^0.23.7
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@7.0.2)
 
 packages:
 
@@ -14029,7 +13812,7 @@ snapshots:
 
   robust-predicates@3.0.3: {}
 
-  rolldown-plugin-dts@0.30.0(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(rolldown@1.3.0)(typescript@6.0.3):
+  rolldown-plugin-dts@0.30.0(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.24.2)(rolldown@1.3.0)(typescript@6.0.3):
     dependencies:
       dts-resolver: 3.0.0(oxc-resolver@11.24.2)
       get-tsconfig: 5.0.0-beta.6
@@ -14037,7 +13820,7 @@ snapshots:
       rolldown: 1.3.0
       yuku: 0.27.0
     optionalDependencies:
-      '@volar/typescript': 2.4.31(typescript@7.0.2)
+      '@volar/typescript': 2.4.31(typescript@6.0.3)
       typescript: 6.0.3
     transitivePeerDependencies:
       - '@yuku-toolchain/wasm'
@@ -14655,7 +14438,7 @@ snapshots:
       minimist: 1.2.8
       strip-bom: 3.0.0
 
-  tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3):
+  tsdown@0.23.7(@arethetypeswrong/core@0.18.5)(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.24.2)(publint@0.3.25)(typescript@6.0.3):
     dependencies:
       cac: 7.1.0
       defu: 6.1.7
@@ -14665,7 +14448,7 @@ snapshots:
       obug: 3.0.0
       picomatch: 4.0.7
       rolldown: 1.3.0
-      rolldown-plugin-dts: 0.30.0(@volar/typescript@2.4.31(typescript@7.0.2))(oxc-resolver@11.24.2)(rolldown@1.3.0)(typescript@6.0.3)
+      rolldown-plugin-dts: 0.30.0(@volar/typescript@2.4.31(typescript@6.0.3))(oxc-resolver@11.24.2)(rolldown@1.3.0)(typescript@6.0.3)
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
       tinyps: 0.5.1

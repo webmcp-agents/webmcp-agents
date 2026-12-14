@@ -10,7 +10,7 @@ import {
   waitForConfirmation,
 } from "./confirm";
 import { waitingForUser } from "./events";
-import { cleanupFixtures, fixture, recordEvents } from "@webmcp-agents/testing";
+import { cleanupFixtures, fixture, recordEvents } from "./testing";
 import { UI_HOST_ATTR } from "./user-yield";
 
 const timeout = (ms: number) => new Promise<"timeout">((r) => setTimeout(() => r("timeout"), ms));

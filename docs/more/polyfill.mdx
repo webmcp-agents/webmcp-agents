@@ -78,7 +78,7 @@ that reads native WebMCP only does not see tools a polyfill registered. A site t
 A page that registers tools some other way (declarative forms only, or `registerTool` by hand) loads it itself,
 before its tools: `await loadWebMCPPolyfill()` from `@webmcp-agents/core` loads it only where it is needed, and
 `import "@webmcp-agents/core/polyfill/auto"` installs it from your main bundle. See
-[`loadWebMCPPolyfill`](/reference/core/load-webmcp-polyfill) and [the polyfill reference](/reference/polyfill).
+[`loadWebMCPPolyfill`](/reference/core/load-webmcp-polyfill) and [the polyfill reference](/reference/core).
 
-`@webmcp-agents/polyfill`, the package that used to hold it, is deprecated: it re-exports these entries, so existing
-imports keep working. Uninstall it and delete the `import()` and the "ready" state that waited for it.
+The separate polyfill package of 0.8 is gone ([Migration](/more/migration)): import these entries from `@webmcp-agents/core`,
+and delete the `import()` and the "ready" state that waited for it.

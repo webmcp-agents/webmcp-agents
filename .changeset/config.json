@@ -7,20 +7,7 @@
     }
   ],
   "commit": false,
-  "fixed": [
-    [
-      "@webmcp-agents/core",
-      "@webmcp-agents/polyfill",
-      "@webmcp-agents/react",
-      "@webmcp-agents/devtools",
-      "@webmcp-agents/chat",
-      "@webmcp-agents/local-agent",
-      "@webmcp-agents/tools",
-      "@webmcp-agents/testing",
-      "@webmcp-agents/telemetry",
-      "@webmcp-agents/voice"
-    ]
-  ],
+  "fixed": [["@webmcp-agents/core", "@webmcp-agents/client", "@webmcp-agents/server"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",

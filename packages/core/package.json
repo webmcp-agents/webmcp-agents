@@ -2,22 +2,42 @@
   "name": "@webmcp-agents/core",
   "version": "0.8.0",
   "type": "module",
-  "description": "Show users what a WebMCP agent is doing: ghost cursor, field replay, confirmation parking.",
+  "description": "WebMCP agents' shared core: the visible cursor, tools, agent definitions, redaction, the polyfill and the test kit.",
   "license": "MIT",
   "sideEffects": [
     "**/*.css",
     "./src/polyfill/auto.ts",
-    "./dist/polyfill/auto.js"
+    "./dist/polyfill/auto.js",
+    "./src/testing/index.ts",
+    "./src/testing/matchers.ts",
+    "./src/testing/setup.ts",
+    "./dist/testing/index.js",
+    "./dist/testing/matchers.js",
+    "./dist/testing/setup.js",
+    "./dist/matchers-*.js"
   ],
   "files": [
     "dist",
     "README.md"
   ],
+  "bin": {
+    "webmcp-agents-migrate": "./dist/migrate/index.js"
+  },
   "exports": {
     ".": {
       "@webmcp-agents/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./agent": {
+      "@webmcp-agents/source": "./src/agent/index.ts",
+      "types": "./dist/agent/index.d.ts",
+      "import": "./dist/agent/index.js"
+    },
+    "./internal": {
+      "@webmcp-agents/source": "./src/internal/index.ts",
+      "types": "./dist/internal/index.d.ts",
+      "import": "./dist/internal/index.js"
     },
     "./polyfill": {
       "@webmcp-agents/source": "./src/polyfill/index.ts",
@@ -39,6 +59,41 @@
       "types": "./dist/agent-server/index.d.ts",
       "import": "./dist/agent-server/index.js"
     },
+    "./testing": {
+      "@webmcp-agents/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    },
+    "./testing/internal": {
+      "@webmcp-agents/source": "./src/testing/internal.ts",
+      "types": "./dist/testing/internal.d.ts",
+      "import": "./dist/testing/internal.js"
+    },
+    "./testing/matchers": {
+      "@webmcp-agents/source": "./src/testing/matchers.ts",
+      "types": "./dist/testing/matchers.d.ts",
+      "import": "./dist/testing/matchers.js"
+    },
+    "./testing/setup": {
+      "@webmcp-agents/source": "./src/testing/setup.ts",
+      "types": "./dist/testing/setup.d.ts",
+      "import": "./dist/testing/setup.js"
+    },
+    "./testing/vitest": {
+      "@webmcp-agents/source": "./src/testing/vitest.ts",
+      "types": "./dist/testing/vitest.d.ts",
+      "import": "./dist/testing/vitest.js"
+    },
+    "./testing/playwright": {
+      "@webmcp-agents/source": "./src/testing/playwright/index.ts",
+      "types": "./dist/testing/playwright.d.ts",
+      "import": "./dist/testing/playwright.js"
+    },
+    "./testing/telemetry": {
+      "@webmcp-agents/source": "./src/testing/telemetry/index.ts",
+      "types": "./dist/testing/telemetry.d.ts",
+      "import": "./dist/testing/telemetry.js"
+    },
     "./cursor.css": {
       "@webmcp-agents/source": "./src/cursor.css",
       "default": "./dist/cursor.css"
@@ -55,15 +110,62 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "size": "node scripts/size.mjs",
-    "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./cursor.css ./cursor-native.css"
-  },
-  "devDependencies": {
-    "tsdown": "^0.23.7",
-    "zod": "^4.6.7",
-    "vite": "^8.3.6"
+    "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./cursor.css ./cursor-native.css && node ../../scripts/check-names.mjs"
   },
   "dependencies": {
     "@standard-schema/spec": "^1.1.0"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.50",
+    "@vitest/browser-playwright": ">=4",
+    "ai": ">=7",
+    "react": ">=18",
+    "react-dom": ">=18",
+    "typescript": ">=5",
+    "vitest": ">=4",
+    "vitest-browser-react": ">=1"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    },
+    "@vitest/browser-playwright": {
+      "optional": true
+    },
+    "ai": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    },
+    "vitest-browser-react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.2.1",
+    "@vitest/browser-playwright": "^5.1.0",
+    "ai": "^7.0.163",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.7",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.6",
+    "vitest": "^5.1.0",
+    "zod": "^4.6.7"
   },
   "repository": {
     "type": "git",

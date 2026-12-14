@@ -4,9 +4,9 @@ description: A speaker button on each reply of the chat, with a hosted voice thr
 sidebar:
   label: Read aloud
 related:
-  - /reference/voice/create-local-speaker
-  - /reference/voice/create-cloud-speaker
-  - /reference/chat/create-speech-handler
+  - /reference/client/voice/create-local-speaker
+  - /reference/client/voice/create-server-speaker
+  - /reference/server/create-web-mcp-agent-server
 ---
 
 Turn read-aloud on and each finished reply in the chat gets a speaker button. Read-aloud never starts on its own: the
@@ -29,24 +29,20 @@ const server = createWebMCPAgentServer({
 });
 ```
 
-```package-install
-npm install @webmcp-agents/voice
-```
-
-The chat loads the speaker from `@webmcp-agents/voice` once the manifest turns speech on; without the package the
-console says to install it and the buttons stay hidden. Without the provider's key speech is off: the chat shows no
+The chat loads the speaker from `@webmcp-agents/client/voice` (part of the package you have) once the manifest turns
+speech on. Without the provider's key speech is off: the chat shows no
 speaker buttons, and only the server log names the missing variable. A `speaker` you pass wins over the server's.
 
 ## On the device
 
 ```package-install
-npm install @webmcp-agents/voice onnxruntime-web
+npm install onnxruntime-web
 ```
 
 A speaker you pass as `speaker` wins over the server's:
 
 ```tsx
-import { createLocalSpeaker } from "@webmcp-agents/voice/local";
+import { createLocalSpeaker } from "@webmcp-agents/client/voice/local";
 
 const speaker = createLocalSpeaker(); // once per page, outside any component
 
@@ -61,7 +57,7 @@ than reading the reply in the wrong voice.
 The first press asks before downloading: the model and one voice are 398.6 MB, kept in the browser's cache afterwards.
 Nothing is downloaded until the person agrees. The model runs in a Web Worker on WebGPU, or on the CPU where there is
 no GPU. Vite apps keep the worker unbundled, as for the [on-device agent](/more/on-device-agent):
-`optimizeDeps: { exclude: ["@webmcp-agents/voice", "onnxruntime-web"] }` and `worker: { format: "es" }`.
+`optimizeDeps: { exclude: ["@webmcp-agents/client", "onnxruntime-web"] }` and `worker: { format: "es" }`.
 
 ### The model's license
 
@@ -72,14 +68,14 @@ real person or pass the speech off as a human's. Read the license on the [model'
 before you ship it.
 
 Supertone's own repository for the runtime code ([supertone-inc/supertonic](https://github.com/supertone-inc/supertonic),
-MIT) is archived: it gets no fixes. `@webmcp-agents/voice` carries its own port of the pipeline on onnxruntime-web and
+MIT) is archived: it gets no fixes. `@webmcp-agents/client/voice` carries its own port of the pipeline on onnxruntime-web and
 loads the weights from Hugging Face, so the archive does not break it, but no upstream update will come.
 
 Kokoro is not offered: its only browser phonemizer is a build of eSpeak NG under GPL-3.0, and it speaks English only.
 
 ## Hosted
 
-The server's `voice.speech` takes [`createSpeechHandler`](/reference/chat/create-speech-handler)'s options, the model
+The server's `voice.speech` takes the speech feature's options ([`createWebMCPAgentServer`](/reference/server/create-web-mcp-agent-server)), the model
 and the voice among them (`speech: { model: "openai/gpt-4o-mini-tts", voice: "alloy" }`).
 
 The speaker posts one sentence at a time and asks for the next only as the current one nears its end, so a reply the
@@ -89,10 +85,10 @@ the model, never the text or the audio.
 
 Hosted voices: OpenAI (`openai/gpt-4o-mini-tts`), ElevenLabs (`elevenlabs/eleven_flash_v2_5`), Deepgram
 (`deepgram/aura-2`), Mistral (`mistral/voxtral-mini-tts-latest`) and Google. A voice that speaks only some languages
-says so with `createCloudSpeaker({ languages: ["en", "es"] })`, passed as the chat's `speaker`.
+says so with `createServerSpeaker({ languages: ["en", "es"] })`, passed as the chat's `speaker`.
 
 ## Your own chat
 
-In a chat of your own, [`useReadAloud({ chat })`](/reference/chat/use-read-aloud) gives the same controls from the same
-server, and [`<ReadAloud read={read} message={message} />`](/reference/chat/read-aloud) renders a reply's button with
+In a chat of your own, [`useReadAloud({ chat })`](/reference/client/chat/use-read-aloud) gives the same controls from the same
+server, and [`<ReadAloud read={read} message={message} />`](/reference/client/chat/read-aloud) renders a reply's button with
 the voice's download card under it.

@@ -42,7 +42,7 @@ The `client` root, `client/react`, `client/chat` and `client/ui` SHALL export ex
 #### Scenario: The list
 
 - **WHEN** the entries' exports are listed
-- **THEN** `client` exports `onAgentRun`. `client/react` exports `WebAgentsProvider`, `useWebAgents`, `useWebTool`, `useAgentEvents`, `usePathname`. `client/chat` exports `AgentChat`, `useAgentChat`, `useWebAgent`, `defineChatTheme`, `defineChatMessages`, `en` and every locale, `MicButton`, `ReadAloud`, `VoiceControl`, `QuoteButton`, `QuoteChips`. `client/ui` exports `catalog`, `createChatCatalog`, `defineChatComponent`, `askChoice`, `askConfirmation`, `askForm`, `showCard`, `showDetails`, `showList`, `showNotice`, `showTable`.
+- **THEN** `client` exports `onAgentRun`. `client/react` exports `WebAgentsProvider`, `useWebAgents`, `useWebTool`, `useAgentEvents`, `usePathname`. `client/chat` exports `AgentChat`, `useAgentChat`, `useWebAgent`, `defineChatTheme`, `extendChatTheme`, `defineChatMessages`, `en` and every locale, `MicButton`, `ReadAloud`, `VoiceControl`, `QuoteButton`, `QuoteChips`, and the custom-chat hooks `useDictation`, `useReadAloud`, `useVoiceMode`, `useTextSelection`. `client/ui` exports `catalog`, `createChatCatalog`, `defineChatComponent`, `askChoice`, `askConfirmation`, `askForm`, `showCard`, `showDetails`, `showList`, `showNotice`, `showTable`.
 
 #### Scenario: A React app's chat
 
@@ -209,8 +209,9 @@ These SHALL be removed with no replacement export: `turnstileHeaders`, `turnstil
 
 ### Requirement: R-PKG-6 Heavy or vendor-specific code is an optional peer
 
-`client` SHALL list React, Transformers.js, `onnxruntime-web`, the realtime provider packages (R1) and the devtools'
-dependencies as optional peers, loaded only by the entry or engine that needs them. A missing optional peer SHALL be
+`client` SHALL list React, Transformers.js, `onnxruntime-web` and the realtime provider packages (R1) as optional
+peers, loaded only by the entry or engine that needs them. The devtools' event client stays a regular dependency: it
+is small and the provider loads the devtools in development by default. A missing optional peer SHALL be
 reported in one sentence naming the package to install.
 
 #### Scenario: A server-model chat

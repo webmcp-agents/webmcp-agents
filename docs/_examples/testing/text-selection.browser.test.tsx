@@ -1,9 +1,9 @@
-import { expect, test } from "@webmcp-agents/testing";
+import { expect, test } from "@webmcp-agents/core/testing";
 import {
   mockAdapter,
   renderChat,
   text,
-} from "@webmcp-agents/testing/chat";
+} from "@webmcp-agents/client/testing";
 import { userEvent } from "vitest/browser";
 
 test("the person quotes a description and asks about it", async ({

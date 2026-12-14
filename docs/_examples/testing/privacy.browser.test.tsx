@@ -1,11 +1,12 @@
-import { expect, test, vi } from "@webmcp-agents/testing";
+import { expect, vi } from "@webmcp-agents/core/testing";
+import { test } from "@webmcp-agents/client/testing";
 import {
   mockAdapter,
   text,
   toolCall,
-} from "@webmcp-agents/testing/chat";
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+} from "@webmcp-agents/client/testing";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 
 import { TravelerForm } from "./app/traveler-form";
 
@@ -36,7 +37,7 @@ test("a passport number leaves the page nowhere", async ({
     text("Done."),
   ]);
   await traveler.invoke(`Book for Sara, passport ${passport}`, {
-    adapter,
+    llm: adapter,
   });
   await spans.flush();
 

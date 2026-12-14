@@ -1,16 +1,6 @@
 import { userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  cleanupFixtures,
-  cursorVisible,
-  fixture,
-  modelContext,
-  recordEvents,
-  resultText,
-  toolForm,
-  uniqueName,
-  until,
-} from "@webmcp-agents/testing";
+import { cleanupFixtures, cursorVisible, fixture, modelContext, recordEvents, resultText, toolForm, uniqueName, until } from "./testing";
 import { onAgentEvent } from "./events";
 import { type AgentVisuals, installAgentVisuals } from "./visuals";
 import { CONFIRM, CONFIRM_ATTR, DECLINE_ATTR, TARGET } from "./confirm";

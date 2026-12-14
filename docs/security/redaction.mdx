@@ -21,7 +21,7 @@ Every place the library writes data about a call passes it through the redactor.
 | The cursor: its `fill` event, its live region and what it reads aloud | A sensitive field's value is `"••••"`, and its previous value is withheld, so a chat restore leaves that field alone. The field itself gets the real value. |
 | The devtools: the call log, the fields typed, results, "copy as code" | Everything, when it is recorded. "Reveal values" shows the originals, in development builds only. |
 | The chat's tool card, and the registry's `agent-tool` block | The call's input, output and error. |
-| [`onAgentRun`](/reference/chat/on-agent-run) listeners | Tool inputs, outputs and a parked call's prompt, unless the listener asks for `raw`. |
+| [`onAgentRun`](/reference/client/on-agent-run) listeners | Tool inputs, outputs and a parked call's prompt, unless the listener asks for `raw`. |
 | Telemetry spans, in the browser, on the server and in the relay | Every attribute, always, as the last step, even with `recordInputs` or `recordOutputs` on. |
 | URLs that leave the page | Logs and telemetry: every query value. The model: only values that look secret (see [two strengths](#two-strengths)). |
 | Console lines that print an error | The error's message only, redacted. |
@@ -60,12 +60,12 @@ Without React, call `configureRedaction` once, before tools run:
 
 <include meta='title="redaction.ts"'>/_examples/security/page-rules.ts</include>
 
-The server keeps its own rules, for what the chat handler logs and reports:
+The agent server keeps its own rules, for what it logs and reports on every route:
 
-<include meta='title="api/chat.ts"'>/_examples/security/server-rules.ts</include>
+<include meta='title="agent-server.ts"'>/_examples/security/server-rules.ts</include>
 
 Every option (`keys`, `allowKeys`, `patterns`, `paths`, `allowQuery`, `style`, `custom`…) is on
-[`createRedactor`](/reference/core/create-redactor). `style: "indexed"` replaces each distinct value with a stable
+[`createRedactor`](/reference/core/redact/create-redactor). `style: "indexed"` replaces each distinct value with a stable
 token (`[EMAIL_1]`, `[CARD_1]`) per run, so a trace stays readable without the values.
 
 ## Two strengths
@@ -104,7 +104,7 @@ The page and the person get the code. The model, and the conversation the chat s
 With [`textSelection`](/more/text-selection) the person can quote page text into a message. What they may quote
 is narrower than what they may select:
 
-- **Never quotable**: a password field or any control [`isSensitiveControl`](/reference/core/is-sensitive-control) marks (the same
+- **Never quotable**: a password field or any control [`isSensitiveControl`](/reference/core/redact/is-sensitive-control) marks (the same
   test the cursor uses to mask what it types), the chat's own UI and the devtools (anything inside
   `[data-web-agents-ui]`), and anything inside `[data-agent-no-quote]`. A selection that touches one offers no button,
   and the shortcut does nothing.

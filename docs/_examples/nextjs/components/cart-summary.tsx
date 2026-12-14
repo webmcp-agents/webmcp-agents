@@ -1,6 +1,6 @@
 "use client";
 
-import { WebToolError } from "@webmcp-agents/react";
+import { WebToolError } from "@webmcp-agents/client/react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";

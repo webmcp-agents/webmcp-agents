@@ -1,22 +1,9 @@
-import { createWebMCPAgentServer } from "@webmcp-agents/chat/server";
+import { createWebMCPAgentServer } from "@webmcp-agents/server";
 
+import { verifyTurnstile } from "../shared/lib/verify-turnstile";
 import { agents } from "../shared/agents";
 
-const VERIFY_URL =
-  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const secret = process.env.TURNSTILE_SECRET_KEY;
-
-// Cloudflare checks the token the page sent with the secret key.
-async function verifyTurnstile(token: string, req: Request) {
-  const body = new FormData();
-  body.set("secret", secret ?? "");
-  body.set("response", token);
-  const ip = req.headers.get("cf-connecting-ip");
-  if (ip) body.set("remoteip", ip);
-  const res = await fetch(VERIFY_URL, { method: "POST", body });
-  const answer = (await res.json()) as { success?: boolean };
-  return res.ok && answer.success === true;
-}
 
 export const server = createWebMCPAgentServer({
   agents,
@@ -26,7 +13,7 @@ export const server = createWebMCPAgentServer({
     ? {
         challenge: {
           public: { siteKey: process.env.TURNSTILE_SITE_KEY },
-          verify: verifyTurnstile,
+          verify: (token, req) => verifyTurnstile(token, req, secret),
         },
       }
     : undefined,

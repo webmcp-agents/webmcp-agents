@@ -2,11 +2,11 @@
  * The layout every page renders in: the WebMCP provider, header and cart drawer. The provider follows the URL
  * itself, so it needs nothing from React Router, and installs the devtools panel in development.
  */
-import { AgentChat } from "@webmcp-agents/chat";
-import { askChoice, showCard } from "@webmcp-agents/chat/ui";
+import { AgentChat } from "@webmcp-agents/client/chat";
+import { askChoice, showCard } from "@webmcp-agents/client/ui";
 import { turnstileChallenge } from "@webmcp-agents/examples-ui/lib/turnstile";
-import { createLocalLLM, DEFAULT_MODEL } from "@webmcp-agents/local-agent";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { createLocalLLM } from "@webmcp-agents/client/local";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import { Outlet, ScrollRestoration } from "react-router";
 import { CartDrawer } from "./components/cart-drawer";
 import { Footer } from "./components/footer";
@@ -24,7 +24,7 @@ import { tools } from "./webmcp-agents/tools";
 // once per page; the on-device one downloads only after the person's click. Both follow the `shopper` agent
 // (src/webmcp-agents/agents.ts): the server reads it from its own list, the on-device model here. Two on-device models
 // to pick from: the default, and a larger one for machines with the memory.
-const local = createLocalLLM({ models: [DEFAULT_MODEL, "onnx-community/Qwen3-1.7B-ONNX"] });
+const local = createLocalLLM({ models: ["onnx-community/Qwen3-0.6B-ONNX", "onnx-community/Qwen3-1.7B-ONNX"] });
 // What the assistant may show in the thread besides text: a question with options (a size, a shipping speed) and a
 // product card. Only these two, so the model has two more tools to choose from, not eight.
 const CHAT_UI = [askChoice, showCard];

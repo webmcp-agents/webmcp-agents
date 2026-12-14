@@ -2,7 +2,7 @@ import {
   type AgentChatState,
   type DictationControls,
   micButtonProps,
-} from "@webmcp-agents/chat";
+} from "@webmcp-agents/client/chat";
 import { MicIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";

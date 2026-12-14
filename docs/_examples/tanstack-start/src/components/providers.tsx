@@ -1,4 +1,4 @@
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import type { ReactNode } from "react";
 
 export function Providers({ children }: { children: ReactNode }) {

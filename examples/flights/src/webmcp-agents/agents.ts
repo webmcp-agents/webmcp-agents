@@ -4,7 +4,7 @@
  * catalog's tools are listed by reference (tools/index.ts has no React, so the server can import it); the forms' own
  * tools (`useWebTool` in a hook, webmcp-agents/hooks/) by their ids.
  */
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 import { tools } from "./tools";
 
 export const concierge = defineWebAgent({

@@ -5,7 +5,7 @@ description: "@webmcp-agents/core shows the person on the page what a WebMCP age
 
 # `@webmcp-agents/core`
 
-`@webmcp-agents/core` shows the person using a page what a WebMCP agent is doing: a ghost cursor that glides to the tool, types the agent's values, clicks, and parks on a submit button while the browser waits for confirmation. The visual layer is driven only by WebMCP lifecycle events, so tools don't know it exists, and it gets out of the way the moment the user moves. The package also holds the tool model shared by the other `@webmcp-agents/*` packages: `defineWebTool` (a tool is `execute`, plus an optional `target`), `createWebAgents` (the framework-free entry that follows the URL), a locator that finds controls by role and name, a ref-counted tool registry, deferred release helpers, error codes for tool results, a cross-browser `executeTool`, and the WebMCP types.
+`@webmcp-agents/core` shows the person using a page what a WebMCP agent is doing: a ghost cursor that glides to the tool, types the agent's values, clicks, and parks on a submit button while the browser waits for confirmation. The visual layer is driven only by WebMCP lifecycle events, so tools don't know it exists, and it gets out of the way the moment the user moves. It is the package `@webmcp-agents/client` and `@webmcp-agents/server` both build on, and holds what the page and the server share: `defineWebTool` (a tool is `execute`, plus an optional `target`), `createWebAgents` (the framework-free entry that follows the URL), a locator that finds controls by role and name, a ref-counted tool registry, deferred release helpers, error codes for tool results, a cross-browser `executeTool`, and the WebMCP types.
 
 ```sh
 pnpm add @webmcp-agents/core
@@ -79,16 +79,76 @@ Usually done for you by `createWebAgents`, the registry or the React hooks; reac
 
 ## Redaction
 
-`@webmcp-agents/core/redact`, its own entry: it keeps secrets out of what the library shows, logs or exports about a tool call. It is on by default. See [the entry's page](./redact.md) for where it applies, and what it does not do.
+`@webmcp-agents/core/redact`, its own entry: it keeps secrets out of what the library shows, logs or exports about a tool call. It is on by default. See [the entry's page](./redact/redact.md) for where it applies, and what it does not do.
 
 | API | Description |
 |---|---|
-| [`@webmcp-agents/core/redact`](./redact.md) | The entry: what is redacted where, and what is left as it is on purpose. |
-| [`createRedactor`](./create-redactor.md) | Build a redactor. Includes `Redactor`, `RedactOptions`, `PatternRule`, `RedactContext`, `RedactKind`, `RedactUrlOptions`, `BuiltInPattern`, `DEFAULT_SENSITIVE_KEYS`. |
-| [`getRedactor`](./get-redactor.md) | The page's (or the process's) redactor, which every library sink uses. |
-| [`configureRedaction`](./configure-redaction.md) | Set the page's (or the process's) rules. |
-| [`mask`](./mask.md) | Mask one value already known to be secret. Includes `RedactionStyle`. |
-| [`isSensitiveControl`](./is-sensitive-control.md) | Whether a control's value must never be shown: passwords, payment fields, `data-agent-sensitive`. |
-| [`toolSensitivity`](./tool-sensitivity.md) | The fields a tool marks as sensitive. Includes `ToolSensitivity`, `SensitiveSource`, `SensitiveOption`. |
+| [`@webmcp-agents/core/redact`](./redact/redact.md) | The entry: what is redacted where, and what is left as it is on purpose. |
+| [`createRedactor`](./redact/create-redactor.md) | Build a redactor. Includes `Redactor`, `RedactOptions`, `PatternRule`, `RedactContext`, `RedactKind`, `RedactUrlOptions`, `BuiltInPattern`, `DEFAULT_SENSITIVE_KEYS`. |
+| [`getRedactor`](./redact/get-redactor.md) | The page's (or the process's) redactor, which every library sink uses. |
+| [`configureRedaction`](./redact/configure-redaction.md) | Set the page's (or the process's) rules. |
+| [`mask`](./redact/mask.md) | Mask one value already known to be secret. Includes `RedactionStyle`. |
+| [`isSensitiveControl`](./redact/is-sensitive-control.md) | Whether a control's value must never be shown: passwords, payment fields, `data-agent-sensitive`. |
+| [`toolSensitivity`](./redact/tool-sensitivity.md) | The fields a tool marks as sensitive. Includes `ToolSensitivity`, `SensitiveSource`, `SensitiveOption`. |
+
+## `core/agent`
+
+Agents are plain data, so the page and the server import the same file. The entry has no React and no DOM.
+
+| API | Description |
+|---|---|
+| [`defineWebAgent`](./agent/define-web-agent.md) | Defines an agent once for the browser and the server: what the assistant knows about the site, which of the page's tools it may use, its sub-agents and its model. |
+
+## `core/polyfill`
+
+`document.modelContext` where the browser has none. The provider and `createWebAgents` load it themselves
+([`loadWebMCPPolyfill`](./load-webmcp-polyfill.md)); import it only for a page without either.
+
+| API | Description |
+|---|---|
+| [`@webmcp-agents/core/polyfill/auto`](./polyfill/auto.md) | A side-effect entry: importing it calls installWebMCPPolyfill(), which installs the polyfill if the browser has no WebMCP. |
+| [`installWebMCPPolyfill`](./polyfill/install-webmcp-polyfill.md) | Installs a document.modelContext polyfill unless the browser already has one, and returns whichever ModelContext is active. |
+| [`PolyfillModelContext`](./polyfill/polyfill-model-context.md) | The document.modelContext the polyfill installs: enough of the WebMCP surface to register, list, run and cancel tools, plus declarative <form toolname> tools, in a browser without native support. Reference tier. |
+
+## `core/testing`
+
+The Vitest kit the repo's own tests use: `test` with fixtures, the helpers and the matchers. Its entries are
+`core/testing`, `/matchers`, `/setup`, `/vitest`, `/playwright` and `/telemetry`; the chat's and the server's
+helpers are in `@webmcp-agents/client/testing` and `@webmcp-agents/server/testing`. [Testing](../../testing/index.mdx)
+teaches them in order.
+
+| API | Description |
+|---|---|
+| [`callTool`](./testing/call-tool.md) | Call a tool the way an agent would and get the result it would read. |
+| [`events`](./testing/events.md) | Every AgentEvent from the start of the test, with helpers. |
+| [`Page helpers`](./testing/helpers.md) | fixture, until, recordEvents, uniqueName, toolForm and the other small helpers. |
+| [`mockTool`](./testing/mock-tool.md) | Register a page tool backed by a vi.fn spy. |
+| [`mount`](./testing/mount.md) | Mount HTML or a React element into the page; removed after the test. |
+| [`openApp, runTool, listTools, parkedOn, confirm`](./testing/playwright.md) | Drive a page's WebMCP tools from Playwright, the way an agent would. |
+| [`redactor`](./testing/redactor.md) | A fresh page redactor per test, reset after it. |
+| [`@webmcp-agents/core/testing/setup`](./testing/setup.md) | The browser setup file: polyfill, reduced motion, deterministic ids, cleanup and leak checks. |
+| [`memoryExporter, spanTree`](./testing/telemetry.md) | An in-memory span exporter for both sides of a trace, and spans as trees. |
+| [`test`](./testing/test.md) | Vitest's test, extended with the kit's fixtures. |
+| [`toBeOneTrace`](./testing/to-be-one-trace.md) | Every span belongs to one trace, with one root. |
+| [`toBeToolError`](./testing/to-be-tool-error.md) | The tool result failed, with the expected error code when one is given. |
+| [`toBeToolResult`](./testing/to-be-tool-result.md) | The tool result succeeded, and its text matches when an expected text is given. |
+| [`toContainSensitive`](./testing/to-contain-sensitive.md) | One of the given values is somewhere in this sink; used negated to prove a secret leaks nowhere. |
+| [`toHaveAnswered`](./testing/to-have-answered.md) | The run's answer contains or matches the expected text. |
+| [`toHaveBeenOfferedTools`](./testing/to-have-been-offered-tools.md) | Every model step of the mock adapter was offered these tools. |
+| [`toHaveCalledTool`](./testing/to-have-called-tool.md) | The run called the tool, with an input containing the given keys when given. |
+| [`toHaveCalledTools`](./testing/to-have-called-tools.md) | The run called exactly these tools, in this order. |
+| [`toHaveEventOrder`](./testing/to-have-event-order.md) | These event types happened in this order, others allowed between them. |
+| [`toHaveFilled`](./testing/to-have-filled.md) | The agent's value went into a field, with the expected value when one is given. |
+| [`toHaveFinishedWith`](./testing/to-have-finished-with.md) | The run ended this way, with this error code when given. |
+| [`toHaveNoHardcodedText`](./testing/to-have-no-hardcoded-text.md) | The rendered chat shows no text that bypassed its messages catalog: only sentinel markers, punctuation, digits and the text you allow. |
+| [`toHaveParked`](./testing/to-have-parked.md) | A tool waited for the person, with the expected prompt when one is given. |
+| [`toHaveQuote`](./testing/to-have-quote.md) | A message, a conversation's last user message, or the rendered chat carries a quoted passage. |
+| [`toHaveSpan`](./testing/to-have-span.md) | The spans include one with this name (or matching it) and these attributes. |
+| [`toHaveStarted`](./testing/to-have-started.md) | A tool run started, for the named tool when one is given. |
+| [`toHaveStructuredContent`](./testing/to-have-structured-content.md) | The tool result's structuredContent has these keys with these values. |
+| [`toHaveYielded`](./testing/to-have-yielded.md) | The cursor got out of the person's way, for the given reason when one is given. |
+| [`tools`](./testing/tools.md) | The page's tools as an agent reaches them: call, list, mock, settled. |
+| [`user`](./testing/user.md) | Trusted input in a browser-mode test: confirm on the page or in the chat, decline, moveOn, scroll, click, type. |
+| [`webAgentsProject`](./testing/web-agents-project.md) | The two Vitest projects a WebMCP app needs, so a config is two lines. |
 
 The Build pages teach the same APIs in order: [Define a tool](../../build/define-a-tool.mdx) is the first.

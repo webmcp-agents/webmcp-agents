@@ -10,7 +10,7 @@ createWebAgents({ tools });
 // since the devtools are built on this package.
 if (import.meta.env.DEV) {
   const { installWebAgentsDevtools } = await import(
-    "@webmcp-agents/devtools"
+    "@webmcp-agents/client/devtools"
   );
   installWebAgentsDevtools();
 }

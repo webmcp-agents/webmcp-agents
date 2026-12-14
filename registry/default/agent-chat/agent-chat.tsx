@@ -4,7 +4,7 @@
  * Bubble), the assistant's parts (text through Streamdown, Reasoning, Tool, Subagent), Suggestion chips, a Prompt Input
  * with the Model Selector in its footer. State comes from `useAgentChat`; every tool call still runs on the live page
  * under the agent cursor, and anything confirm-gated waits for the person's click there. With `ui` (a catalog from
- * `@webmcp-agents/chat/ui`) the model can also ask and show things in the thread, rendered by the agent-ui block.
+ * `@webmcp-agents/client/ui`) the model can also ask and show things in the thread, rendered by the agent-ui block.
  * When the agent server offers them (or with `transcriber` / `voice`) the composer gets dictation (the
  * agent-speech-input block) and a voice-mode bar (the agent-conversation-bar block); one microphone at a time: starting voice mode stops dictation and hides it until
  * voice mode ends. Both run on the chat's hooks (`useDictation`, `useVoiceMode`), never on microphone code of their own;
@@ -24,18 +24,16 @@ import {
   placeQuoteButton,
   QUOTE_HIGHLIGHT,
   type QuoteOffer,
-  type QuotePart,
   quoteExcerpt,
   type TextSelectionControls,
   type TextSelectionOptions,
-  type Transcriber,
   type UseAgentChatOptions,
   useAgentChat,
   useDictation,
   useTextSelection,
   useVoiceMode,
-  type VoiceEngine,
-} from "@webmcp-agents/chat";
+} from "@webmcp-agents/client/chat";
+import { type QuotePart, type Transcriber, type VoiceEngine } from "@webmcp-agents/client";
 import { CheckIcon, MessageSquareIcon, PlusIcon, QuoteIcon, SendIcon, SquareIcon, Undo2Icon, XIcon } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Streamdown } from "streamdown";
@@ -66,7 +64,7 @@ import { AgentUI } from "@/components/web-agents/agent-ui";
  * model; with `messages` and `locale`: every string comes from the chat's catalog, as in `<AgentChat>`), plus
  * `classNames` per part (the same part names as `<AgentChat>`'s `data-wa-part`).
  */
-export interface AgentChatBlockProps extends Partial<Omit<UseAgentChatOptions, "adapter" | "adapters">> {
+export interface AgentChatBlockProps extends Partial<UseAgentChatOptions> {
   /** The panel's heading. Default: the catalog's `title` ("Assistant"). */
   title?: string;
   defaultOpen?: boolean;
@@ -77,13 +75,13 @@ export interface AgentChatBlockProps extends Partial<Omit<UseAgentChatOptions, "
   /**
    * Dictation into the message box, winning over the agent server's: `createLocalTranscriber` (on the device,
    * downloaded once after the person agrees) or `createBrowserTranscriber` (the browser's own recognition) from
-   * `@webmcp-agents/voice`. The microphone is asked for only when the person presses the button. Default: the server's
+   * `@webmcp-agents/client/voice`. The microphone is asked for only when the person presses the button. Default: the server's
    * transcription when its manifest enables it, else none.
    */
   transcriber?: Transcriber;
   /**
-   * Voice mode: a conversation by speech in the same thread, winning over the agent server's: `createCascadeVoice` or
-   * `createElevenLabsVoice` from `@webmcp-agents/voice`. Default: the server's realtime voice when its manifest enables
+   * Voice mode: a conversation by speech in the same thread, winning over the agent server's: `createCascadeVoice` from
+   * `@webmcp-agents/client/voice`, or any `VoiceEngine` the app builds. Default: the server's realtime voice when its manifest enables
    * it, else none.
    */
   voice?: VoiceEngine;

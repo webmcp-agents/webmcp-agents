@@ -5,7 +5,7 @@ related:
   - /more/ask-the-person
   - /security/redaction
   - /more/chat-theming
-  - /reference/chat/agent-chat
+  - /reference/client/chat/agent-chat
 ---
 
 People ask about what they are reading: "is this dishwasher safe?" next to the care instructions, "what does this
@@ -45,7 +45,7 @@ API, quoting works the same, without the mark. If the passage leaves the page, t
 
 Sent messages show their quotes above the person's words, and keep them when the conversation is restored after a
 reload. Adding or removing a quote is announced once to screen readers, and each remove button is named for the quote
-it removes. Every string is in the [message catalog](/reference/chat/chat-messages) under `quote.*`, in English,
+it removes. Every string is in the [message catalog](/reference/client/chat/chat-messages) under `quote.*`, in English,
 Arabic and Spanish.
 
 ## What is never quotable
@@ -108,12 +108,12 @@ system's `Mark` colour is used.
 
 ## In a chat of your own
 
-[`useTextSelection({ chat, inputRef })`](/reference/chat/use-text-selection) runs the same watcher for a chat built on
-[`useAgentChat`](/reference/chat/use-agent-chat): with `chat` it is on. Hand its result to
-[`<QuoteButton>`](/reference/chat/quote-button) and [`<QuoteChips>`](/reference/chat/quote-chip) as one object, and
+[`useTextSelection({ chat, inputRef })`](/reference/client/chat/use-text-selection) runs the same watcher for a chat built on
+[`useAgentChat`](/reference/client/chat/use-agent-chat): with `chat` it is on. Hand its result to
+[`<QuoteButton>`](/reference/client/chat/quote-button) and [`<QuoteChips>`](/reference/client/chat/quote-chip) as one object, and
 show a sent message's quotes with `<QuoteChips quotes={…} sent />`:
 
-<include meta='title="components/my-quoting-chat.tsx" {19,29-39,47}'>/_examples/shared/reference/chat/use-text-selection.tsx</include>
+<include meta='title="components/my-quoting-chat.tsx" {19,29-39,47}'>/_examples/shared/reference/client/chat/use-text-selection.tsx</include>
 
 ## Test it
 

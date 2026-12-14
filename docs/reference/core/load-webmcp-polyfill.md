@@ -4,7 +4,9 @@ description: "Gives the page document.modelContext: nothing to do where the brow
 
 # `loadWebMCPPolyfill`
 
-Gives the page `document.modelContext`: nothing to do where the browser has WebMCP, elsewhere it loads the polyfill and installs it. [`createWebAgents`](./create-web-agents.md) and [`<WebAgentsProvider>`](../react/web-agents-provider.md) call it for you (their `polyfill` option, default `"auto"`); call it yourself only on a page that registers tools without them.
+Gives the page `document.modelContext`: nothing to do where the browser has WebMCP, elsewhere it loads the polyfill and installs it. [`createWebAgents`](./create-web-agents.md) and [`<WebAgentsProvider>`](../client/react/web-agents-provider.md) call it for you (their `polyfill` option, default `"auto"`); call it yourself only on a page that registers tools without them.
+
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
 
 ## Import
 
@@ -32,7 +34,7 @@ None: `loadWebMCPPolyfill()` takes no arguments.
 `Promise<ModelContext | undefined>`:
 
 - Where the browser has `document.modelContext`, it resolves at once to it. Nothing is downloaded.
-- Elsewhere it loads the polyfill (a dynamic `import()` of `@webmcp-agents/core/polyfill`, a chunk of its own), installs it with [`installWebMCPPolyfill`](../polyfill/install-webmcp-polyfill.md), registers the tools that waited for it, and resolves to the new [`PolyfillModelContext`](../polyfill/polyfill-model-context.md).
+- Elsewhere it loads the polyfill (a dynamic `import()` of `@webmcp-agents/core/polyfill`, a chunk of its own), installs it with [`installWebMCPPolyfill`](./polyfill/install-webmcp-polyfill.md), registers the tools that waited for it, and resolves to the new [`PolyfillModelContext`](./polyfill/polyfill-model-context.md).
 - `undefined` on the server.
 - It rejects when the chunk fails to load (offline, a stale deployment); the next call tries again.
 
@@ -43,12 +45,12 @@ None: `loadWebMCPPolyfill()` takes no arguments.
 - **Browsers with WebMCP never download it.** The polyfill is reached only through this dynamic import, so bundlers (Vite, Turbopack, webpack) put it in its own chunk. About 2.5 KB min+gz.
 - **In production too.** `createWebAgents` and the provider load it for every visitor whose browser has no WebMCP, so the cursor, the tools and the chat work in Firefox and Safari. A site that wants native WebMCP only passes `polyfill: false` (`polyfill={false}`).
 - The installed polyfill steps aside if the browser gained `document.modelContext` meanwhile.
-- `@webmcp-agents/core/polyfill` (`installWebMCPPolyfill`, `PolyfillModelContext`) and the side-effect `@webmcp-agents/core/polyfill/auto` import it directly, without the wait; see [the polyfill reference](../polyfill/README.md).
+- `@webmcp-agents/core/polyfill` (`installWebMCPPolyfill`, `PolyfillModelContext`) and the side-effect `@webmcp-agents/core/polyfill/auto` import it directly, without the wait; see [the polyfill reference](./README.md).
 
 ## See also
 
 - [Browsers without WebMCP](../../more/polyfill.mdx), the guide
-- [`createWebAgents`](./create-web-agents.md) and [`<WebAgentsProvider>`](../react/web-agents-provider.md), which call it
+- [`createWebAgents`](./create-web-agents.md) and [`<WebAgentsProvider>`](../client/react/web-agents-provider.md), which call it
 - [`whenModelContext`](./when-model-context.md)
-- [`installWebMCPPolyfill`](../polyfill/install-webmcp-polyfill.md)
+- [`installWebMCPPolyfill`](./polyfill/install-webmcp-polyfill.md)
 - [Tool lifecycle](../../concepts/tool-lifecycle.mdx)

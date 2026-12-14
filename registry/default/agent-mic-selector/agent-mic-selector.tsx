@@ -29,7 +29,7 @@
  * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
  * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-import { createTranslator, type Translate } from "@webmcp-agents/chat";
+import { createTranslator, type Translate } from "@webmcp-agents/client/chat";
 import { cn } from "cn";
 import { ChevronsUpDownIcon, MicIcon, MicOffIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";

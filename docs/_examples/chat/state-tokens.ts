@@ -1,4 +1,4 @@
-import { extendChatTheme } from "@webmcp-agents/chat";
+import { extendChatTheme } from "@webmcp-agents/client/chat";
 
 import { theme } from "./theme";
 

@@ -20,12 +20,12 @@ there for what a template cannot say:
 
 Pass it to the chat as `messages={messages}`. `defineChatMessages` only adds types, so your editor completes every
 key; plain JSON works as well (see [Theme the chat](/more/chat-theming#level-2-a-theme-object-or-json)). The full list
-of keys, with the English text, is on [`ChatMessages`](/reference/chat/chat-messages#every-key).
+of keys, with the English text, is on [`ChatMessages`](/reference/client/chat/chat-messages#every-key).
 
 ## Ship a language
 
-Two catalogs ship with the package, each in its own entry so a page loads only the one it uses:
-`@webmcp-agents/chat/locales/ar` (Arabic) and `@webmcp-agents/chat/locales/es` (Spanish).
+Two catalogs ship with the chat, as named exports of `@webmcp-agents/client/chat`: `ar` (Arabic) and `es` (Spanish).
+A bundler keeps only the one a page imports.
 
 <include meta='title="chat.tsx"'>/_examples/chat/arabic.tsx</include>
 
@@ -34,7 +34,7 @@ Two catalogs ship with the package, each in its own entry so a page loads only t
 no catalog formats numbers in that locale and keeps the English words. Without `locale`, the chat reads
 `<html lang>`, then falls back to English.
 
-For another language, copy the English catalog from [`ChatMessages`](/reference/chat/chat-messages#every-key),
+For another language, copy the English catalog from [`ChatMessages`](/reference/client/chat/chat-messages#every-key),
 translate it, and keep every `{placeholder}`. Write it with `satisfies ChatMessages`: a key the chat adds in a later
 version is then a type error until you translate it.
 
@@ -53,15 +53,15 @@ your rule will point the wrong way in a right-to-left chat.
 Most failures reach the page as codes (`rate_limited`, `network`, `session`…), and the chat shows the catalog's text
 for each, under `errors`. So an old server and a new page still show the person's language.
 
-A translation covers every [error code](/reference/chat/chat-error-codes), the four for a failed model call included:
+A translation covers every [error code](/reference/client/chat/chat-error-codes), the four for a failed model call included:
 `provider_auth` (the provider rejected the server's key), `model_unavailable` (it does not offer the configured
 model), `provider_limit` (the account's usage limit or credits) and `request_too_large` (the conversation is over the
 provider's limits). A catalog that leaves one out shows English for it. In development the server's own line (the
 provider's status and message) appears under the translated text as is: it is for you, not translated.
 
-The handler also writes a few sentences the model reads (a tool budget note, "this tool is not on the page"). Pass
-`messages` to [`createChatHandler`](/reference/chat/create-chat-handler) to translate those; it takes the same
-string-or-function values.
+The [agent server](/server) also writes a few sentences the model reads (a tool budget note, "this tool is not on the
+page"). They are in English, and only the model reads them: the chat words every failure from your catalog, by
+its code.
 
 ## Test it
 

@@ -72,12 +72,12 @@ Every tool call is something you can see, and nothing the agent does gets in the
 ## Quick start
 
 ```bash
-npm install @webmcp-agents/core @webmcp-agents/react
+npm install @webmcp-agents/core @webmcp-agents/client
 ```
 
 ```tsx
 import "@webmcp-agents/core/cursor.css";
-import { WebAgentsProvider, useWebTool } from "@webmcp-agents/react";
+import { WebAgentsProvider, useWebTool } from "@webmcp-agents/client/react";
 
 function ClearCart() {
   const cart = useCart();
@@ -140,12 +140,8 @@ landing page at `/`, whose own actions are WebMCP tools you can try from the pag
 | Package | |
 |---|---|
 | [`@webmcp-agents/core`](packages/core) | The visual layer (ghost cursor, spotlight, typing into fields, confirmation parking, yield-to-user, `onAgentEvent`), `defineWebTool` (`target`, `fields`, `fill`, `match`, flags, `invoke`), `locate`, `createWebAgents` (the framework-free entry that follows the URL itself) and the tool registry; the `document.modelContext` polyfill it loads where the browser has none (`@webmcp-agents/core/polyfill`). |
-| [`@webmcp-agents/react`](packages/react) | `<WebAgentsProvider tools availableTools>` (the same line in every framework; it loads the polyfill where needed and the devtools in development), `useWebTool({ … })` returning `invoke`, `usePathname`, `useEnableTools`; `useToolAnswer` and JSX types for declarative forms. |
-| [`@webmcp-agents/tools`](packages/tools) | Common tools, ready-made: `getTime`, `getLocation`, `getPage`, `goTo`, `goBack`, `scrollTo`, `setTheme`. |
-| [`@webmcp-agents/polyfill`](packages/polyfill) | Deprecated: re-exports `@webmcp-agents/core/polyfill`, which the provider now loads itself. |
-| [`@webmcp-agents/chat`](packages/chat) | `<AgentChat agent>`: a chat widget whose agent (any frontier model on your server through the AI SDK: Claude, OpenAI, Gemini, DeepSeek, Grok, Mistral, OpenRouter, Groq, HUMAIN Node or the AI Gateway; or a custom `AgentAdapter`) works the live page through its WebMCP tools; `defineWebAgent` for instructions, tool subsets and sub-agents, with `agent.invoke(…)` and `useWebAgent` to run one without a chat; `/api/chat` handler and a Vite dev plugin. |
-| [`@webmcp-agents/local-agent`](packages/local-agent) | An on-device `AgentAdapter`: Chrome's built-in model, or a small Qwen3 model in a Web Worker (transformers.js, WebGPU/WASM). Opt-in download; nothing leaves the browser. |
-| [`@webmcp-agents/devtools`](packages/devtools) | Devtools panel: the page's tools with a generated form per schema, a timeline of every call (yours or an agent's), cursor settings. Each tool shows the control it finds, the fields it types into, its `match` and its flags. Installed by the provider in development; or by hand: `installWebAgentsDevtools()`, `<WebAgentsDevtools />` or a TanStack Devtools tab. `window.agent.invoke` (`run` is an alias). |
+| [`@webmcp-agents/client`](packages/client) | Everything in the browser, one entry each: `<WebAgentsProvider>` and `useWebTool` (`/react`), the chat widget `<AgentChat>` (`/chat`, `/ui`), common tools (`/tools`), voice (`/voice`), an on-device model (`/local`), telemetry (`/telemetry`), the devtools panel (`/devtools`). |
+| [`@webmcp-agents/server`](packages/server) | The agent server: `createWebMCPAgentServer` serves the chat, voice, skills, server tools and telemetry from one route with sessions and limits (any frontier model through the AI SDK); `webMCPAgents` (`/vite`) serves it in `vite dev`. |
 
 | App | |
 |---|---|
@@ -306,7 +302,6 @@ examples/playground/src/
   devtools.tsx        ← dev only, lazy, with ?tanstack: the devtools as a TanStack tab (devtools={false} on the provider)
 packages/core         ← OUR LOGIC. Event-driven, installed once, never imports a tool. Holds the polyfill (src/polyfill/).
 packages/react        ← provider + hooks: which tools are on, registered without churn; loads the devtools in dev
-packages/polyfill     ← deprecated: re-exports core's polyfill (document.modelContext + declarative forms + events)
 packages/devtools     ← dev only: the panel that plays the agent and records every call (react depends on it, not back)
 ```
 

@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { useState } from "react";
 import { z } from "zod";
 

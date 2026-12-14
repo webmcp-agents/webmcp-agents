@@ -20,10 +20,10 @@ picker above the code picks your routes; the backend stays picked for the pages 
 
 ## Install the packages
 
-The telemetry layer and its OpenTelemetry packages, plus Vercel's. `@opentelemetry/sdk-trace` is not needed when the app registers a tracer provider, as `@vercel/otel` does.
+The OpenTelemetry packages the agent server's `telemetry` option loads (optional peers of `@webmcp-agents/server`), plus Vercel's. `@opentelemetry/sdk-trace` is not needed when the app registers a tracer provider, as `@vercel/otel` does.
 
 ```package-install
-npm install @webmcp-agents/telemetry @opentelemetry/api @opentelemetry/sdk-trace @ai-sdk/otel @vercel/otel
+npm install @opentelemetry/api @opentelemetry/sdk-trace @ai-sdk/otel @vercel/otel
 ```
 
 ## Set the environment
@@ -62,63 +62,43 @@ The layer needs no options.
 
 </View>
 
-The chat route passes the layer to the handler:
+The agent server takes it as its `telemetry` option:
 
 <View title="Vite">
 
-<include meta='title="api/chat.ts" {3,6}'>/_examples/vite/api/chat.observed.ts</include>
+<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/[...path].observed.ts</include>
 
 </View>
 
 <View title="Next.js">
 
-<include meta='title="app/api/chat/route.ts" {4,6}'>/_examples/nextjs/app/api/chat/route.observed.ts</include>
+<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/[[...path]]/route.observed.ts</include>
 
 </View>
 
 <View title="TanStack Start">
 
-<include meta='title="src/routes/api/chat.ts" {5,7}'>/_examples/tanstack-start/src/routes/api/chat.observed.ts</include>
+<include meta='title="src/routes/api/agents/$.ts" {5,9}'>/_examples/tanstack-start/src/routes/api/agents/$.observed.ts</include>
 
 </View>
 
 <View title="Astro">
 
-<include meta='title="src/pages/api/chat.ts" {6,12}'>/_examples/astro/src/pages/api/chat.observed.ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/[...path].observed.ts</include>
 
 </View>
 
 ## Add the relay route
 
-The page's spans come to your own endpoint, so the backend's key never reaches the browser. The relay refuses other origins and requests with no `Origin` (a script, not a page); the `guard` is the per-IP limit for the rest. Keep its counts in a shared store in production, as for the chat ([Limits and budgets](/security/limits)).
-
-<View title="Vite">
-
-<include meta='title="api/telemetry.ts"'>/_examples/vite/api/telemetry.ts</include>
-
-</View>
-
-<View title="Next.js">
-
-<include meta='title="app/api/telemetry/route.ts"'>/_examples/nextjs/app/api/telemetry/route.ts</include>
-
-</View>
-
-<View title="TanStack Start">
-
-<include meta='title="src/routes/api/telemetry.ts"'>/_examples/tanstack-start/src/routes/api/telemetry.ts</include>
-
-</View>
-
-<View title="Astro">
-
-<include meta='title="src/pages/api/telemetry.ts"'>/_examples/astro/src/pages/api/telemetry.ts</include>
-
-</View>
+Nothing to add: the agent server serves the relay itself, at `<endpoint>/telemetry` (the path the server is mounted
+at, then `/telemetry`), as soon as it has a `telemetry` option, and the page's observer finds it there. The page's
+spans come to your own server, so the backend's key never reaches the browser. The relay refuses other origins and
+requests with no `Origin` (a script, not a page), needs the visitor's session like every other route, never spends the
+chat's `limits`, and runs the server's `guard` ([The relay](/observability/relay)).
 
 ## Observe the page
 
-One component turns each run and tool call on the page into spans and posts them to the relay. Render it once, inside `<WebAgentsProvider>`, next to the chat. Without React, call [`observeAgents()`](/observability/observe-agents) once instead.
+One component turns each run and tool call on the page into spans and posts them to the agent server's relay. Render it once, inside `<WebAgentsProvider>`, next to the chat. Without React, call [`observeAgents()`](/observability/observe-agents) once instead.
 
 <View title="Vite">
 

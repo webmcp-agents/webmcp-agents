@@ -123,45 +123,45 @@ opened when phase 3 is complete, or as a draft at the start of phase 3 if CI mus
 
 ## 3. Phase 3: three packages (the breaking release)
 
-- [ ] 3.1 Open the draft pull request now if CI must run before the last steps (D24). Create `packages/core`
+- [x] 3.1 Open the draft pull request now if CI must run before the last steps (D24). Create `packages/core`
   (existing, gains `agent`, `redact`, `polyfill`, `testing` entries), `packages/client`, `packages/server` with
   package.json `exports` (source condition first), tsdown, vitest and tsconfig (R-PKG-1). Verify: `pnpm konsistent`
   and an empty build of each.
-- [ ] 3.2 Move the code: react, chat (UI, headless root, `ui`, locales), tools, voice, local-agent, telemetry,
+- [x] 3.2 Move the code: react, chat (UI, headless root, `ui`, locales), tools, voice, local-agent, telemetry,
   devtools into `client`; chat/server, chat/vite and server telemetry into `server`; agent definitions and model id
   types into `core/agent` (R-PKG-13 to R-PKG-16, R-AGENT-1). Verify: every package's tests pass from their new
   homes.
-- [ ] 3.3 Renames: `createServerTranscriber`, `createServerSpeaker`, `Server*` types; no vendor, platform or "cloud"
+- [x] 3.3 Renames: `createServerTranscriber`, `createServerSpeaker`, `Server*` types; no vendor, platform or "cloud"
   in any package, entry, export or option name (R-PKG-3, R-PKG-4). Verify: a script listing every export and option
   key from the built `.d.ts` files finds none of the banned words.
-- [ ] 3.4 Tiers: entries export Main and Reference only, Reference tagged `@remarks Reference`; the voice roots lose
+- [x] 3.4 Tiers: entries export Main and Reference only, Reference tagged `@remarks Reference`; the voice roots lose
   their `export *`; semconv only in `client/telemetry/semconv` (D22, R-PKG-5, R-PKG-17 to R-PKG-21, R-EXP-8). Verify:
   `pnpm knip` and a test comparing each entry's export list to the tables.
-- [ ] 3.5 Remove what phases 1 and 2 replaced: the four handlers and `webAgentsChatDev`, guard functions,
+- [x] 3.5 Remove what phases 1 and 2 replaced: the four handlers and `webAgentsChatDev`, guard functions,
   `defineObservability`, model and key helpers, `createCloudAdapter`, `createRealtimeVoice`, `adapter` / `adapters`,
   per-engine `endpoint`, `tools` functions, provider ids as agent models, Turnstile code, the warning shims, the
   `@webmcp-agents/polyfill` package (R-PKG-18 to R-PKG-22, R-CMODEL-6). Verify: `pnpm typecheck` and `pnpm test`.
-- [ ] 3.6 ElevenLabs out of the packages: the engine, handler and setup move into the Next.js example as app code
+- [x] 3.6 ElevenLabs out of the packages: the engine, handler and setup move into the Next.js example as app code
   against the voice-engine interface (REMOVED R-VOICE-10, R-PKG-22). Verify: the Next.js example's ElevenLabs voice
   mode works live with `ELEVENLABS_AGENT_ID` set, and is absent without it.
-- [ ] 3.7 Testing kit split into `core/testing`, `client/testing`, `server/testing`; repo tests import them
+- [x] 3.7 Testing kit split into `core/testing`, `client/testing`, `server/testing`; repo tests import them
   (R-TEST-1, R-TEST-7, R-TEST-11). Verify: `pnpm turbo run test` from a clean checkout with nothing built.
-- [ ] 3.8 Lint: `client` ↔ `server` rule, existing `noRestrictedImports` re-pointed (OpenTelemetry only in
+- [x] 3.8 Lint: `client` ↔ `server` rule, existing `noRestrictedImports` re-pointed (OpenTelemetry only in
   `client/telemetry` and `server`, provider SDKs only in `server`, no runtime import of a testing entry) (R-PKG-2,
   R-TEST-7). Verify: a deliberate bad import in each direction fails `pnpm lint`, then is reverted.
-- [ ] 3.9 Tooling: `knip.json` (drop phase 2's `ignoreDependencies: ["@webmcp-agents/voice"]` on chat: the voice peer
+- [x] 3.9 Tooling: `knip.json` (drop phase 2's `ignoreDependencies: ["@webmcp-agents/voice"]` on chat: the voice peer
   becomes part of `client`), `konsistent.json` (locale path, three packages), `biome.json`, `turbo.json`,
   `scripts/release.mjs` (three packages), size budgets per entry, optional peers (R-PKG-6, R-TOOL-1), `check-exports`,
   CLAUDE.md. Verify: `pnpm knip`, `pnpm konsistent`, `pnpm turbo run check-exports`, the size scripts.
-- [ ] 3.10 Examples, registry blocks and their Next.js copies, `apps/docs`, `docs/_examples`, `capture` on the new
+- [x] 3.10 Examples, registry blocks and their Next.js copies, `apps/docs`, `docs/_examples`, `capture` on the new
   imports (by running the codemod from 3.11 first, then fixing what it lists). Verify: `pnpm typecheck`,
   `registry:test`, `pnpm e2e`, and the four apps live in agent-browser.
-- [ ] 3.11 The codemod and `scripts/migration/map.json` (D23, R-PKG-9), shipped as a `bin` of `@webmcp-agents/core`.
+- [x] 3.11 The codemod and `scripts/migration/map.json` (D23, R-PKG-9), shipped as a `bin` of `@webmcp-agents/core`.
   Verify: fixture tests of every row of the map, and a run on the repository's own examples (3.10).
-- [ ] 3.12 Docs for phase 3: the generated migration table, every reference page moved to its new entry, the
+- [x] 3.12 Docs for phase 3: the generated migration table, every reference page moved to its new entry, the
   package overview, installation pages per framework. Verify: `generate-partials.mjs --check`, `check-docs.mjs`,
   docs build.
-- [ ] 3.13 Changesets for `core`, `client`, `server` with the version chosen for V1, and the release notes linking
+- [x] 3.13 Changesets for `core`, `client`, `server` with the version chosen for V1, and the release notes linking
   the codemod and the migration table. Verify: `pnpm release:status` shows three packages at that version.
 - [ ] 3.14 Phase 3 gate: `pnpm check`, then `pnpm e2e`, then a live check of the four apps (cursor, chat, a server
   tool with confirm, voice). Open the pull request, or mark the draft ready. Verify: CI green on the pull request.

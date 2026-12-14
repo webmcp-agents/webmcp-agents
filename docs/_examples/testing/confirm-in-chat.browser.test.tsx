@@ -1,11 +1,11 @@
-import { expect, test } from "@webmcp-agents/testing";
+import { expect, test } from "@webmcp-agents/core/testing";
 import {
   mockAdapter,
   renderChat,
   text,
   toolCall,
-} from "@webmcp-agents/testing/chat";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+} from "@webmcp-agents/client/testing";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import { userEvent } from "vitest/browser";
 
 import { Checkout } from "./app/checkout";

@@ -5,11 +5,11 @@ sidebar:
   label: "onAgentRun"
 related:
   - /observability/observe-agents
-  - /reference/chat/on-agent-run
+  - /reference/client/on-agent-run
 ---
 
 Not every question needs a tracing backend. How many runs end in an error? Which tool fails most? How long do people
-take to confirm? `onAgentRun` from `@webmcp-agents/chat` gives you each run's events as plain objects, and you send
+take to confirm? `onAgentRun` from `@webmcp-agents/client` gives you each run's events as plain objects, and you send
 what you need to the analytics you already have. It is what `observeAgents` builds its spans from, and it needs no
 telemetry package.
 
@@ -27,7 +27,7 @@ Call it once, when the page starts. It returns a function that stops listening.
 
 `onAgentRun(listener, options?)`:
 
-<AutoTypeTable path="../../packages/chat/src/session/run-events.ts" name="OnAgentRunOptions" />
+<AutoTypeTable path="../../packages/client/src/chat/session/run-events.ts" name="OnAgentRunOptions" />
 
 ## The events
 
@@ -49,7 +49,7 @@ A run is a sequence, in this order:
   </Step>
 </Steps>
 
-The full list, with every field, is on [`onAgentRun`](/reference/chat/on-agent-run#the-events).
+The full list, with every field, is on [`onAgentRun`](/reference/client/on-agent-run#the-events).
 
 ## Notes
 
@@ -74,7 +74,7 @@ page.
   <Card title="Custom events" href="/observability/custom-events" icon="sparkles">
     Your own events and spans in the same trace, from the page and the server.
   </Card>
-  <Card title="Reference: onAgentRun" href="/reference/chat/on-agent-run" icon="book-open">
+  <Card title="Reference: onAgentRun" href="/reference/client/on-agent-run" icon="book-open">
     Every event and its fields.
   </Card>
 </CardGroup>

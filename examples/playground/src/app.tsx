@@ -1,9 +1,9 @@
-import { AgentChat } from "@webmcp-agents/chat";
+import { AgentChat } from "@webmcp-agents/client/chat";
 import { turnstileChallenge } from "@webmcp-agents/examples-ui/lib/turnstile";
-import { createLocalLLM, DEFAULT_MODEL } from "@webmcp-agents/local-agent";
-import { createCascadeVoice } from "@webmcp-agents/voice";
-import { createLocalSpeaker, createLocalTranscriber } from "@webmcp-agents/voice/local";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { createLocalLLM } from "@webmcp-agents/client/local";
+import { createCascadeVoice } from "@webmcp-agents/client/voice";
+import { createLocalSpeaker, createLocalTranscriber } from "@webmcp-agents/client/voice/local";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import { lazy, Suspense } from "react";
 import { CartPanel } from "./components/cart-panel";
 import { SiteNav } from "./components/site-nav";
@@ -22,7 +22,7 @@ const Devtools = TANSTACK ? lazy(() => import("./devtools")) : () => null;
 // The chat's switcher: the agent server's `default` model (api/agents/[...path].ts `models`) and an on-device model,
 // once per page; the on-device one downloads only after the person's click. Two on-device models to pick from: the
 // default, and a larger one for machines with the memory for it.
-const local = createLocalLLM({ models: [DEFAULT_MODEL, "onnx-community/Qwen3-1.7B-ONNX"] });
+const local = createLocalLLM({ models: ["onnx-community/Qwen3-0.6B-ONNX", "onnx-community/Qwen3-1.7B-ONNX"] });
 
 // Voice mode: the chat's voice button. The person's words are heard and the replies spoken on the device (Whisper base
 // and Supertonic 3, downloaded only after the person agrees); the agent is whichever model the chat runs, the server's

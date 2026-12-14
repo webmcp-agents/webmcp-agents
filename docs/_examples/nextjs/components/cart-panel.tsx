@@ -1,6 +1,6 @@
 "use client";
 
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 
 import { Button } from "@/components/ui/button";
 import { cart } from "@/lib/cart";

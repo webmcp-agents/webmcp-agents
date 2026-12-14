@@ -5,14 +5,14 @@ sidebar:
   label: 11. Devtools
 ---
 
-`@webmcp-agents/devtools` is a panel for your page in development. It lists every tool that is on and what the cursor
+`@webmcp-agents/client/devtools` is a panel for your page in development. It lists every tool that is on and what the cursor
 will do for it, lets you play the agent with a form made from each tool's schema, and records every call, yours or a
 real agent's. Open it with the button in the bottom-right corner, or **Alt+Shift+A**.
 
 ## A complete example
 
 There is nothing to add: the highlighted provider installs the panel whenever the app runs in development (`vite dev`,
-`next dev`, `astro dev`), wired to its cursor. It comes with `@webmcp-agents/react`, and a production build has no
+`next dev`, `astro dev`), wired to its cursor. It comes with `@webmcp-agents/client/react`, and a production build has no
 devtools code at all: the provider's `import()` of it sits behind `process.env.NODE_ENV === "development"`, which your
 bundler replaces.
 
@@ -89,7 +89,7 @@ from. It stays a development-only panel:
 >
 ```
 
-With TanStack Devtools, `webAgentsDevtoolsPlugin()` from `@webmcp-agents/devtools/react` adds the panel as a "Web
+With TanStack Devtools, `webAgentsDevtoolsPlugin()` from `@webmcp-agents/client/devtools` adds the panel as a "Web
 Agents" tab; its Settings drive the provider's cursor. `<WebAgentsDevtools />`, placing the panel yourself, is the
 earlier form and warns ([Migration](/more/migration#web-agents-devtools)).
 
@@ -138,8 +138,8 @@ The provider's `devtools` prop: `false` turns the panel off, an object configure
 | `initialSettings` | Settings to start from, below what the person saved: `{ dock: "right" }`, `{ size: 420 }`. |
 | `eventClient` | Post to TanStack Devtools' event bus. Default `true`. |
 
-Every option: [`<WebAgentsProvider devtools>`](/reference/react/web-agents-provider) and
-[`installWebAgentsDevtools`](/reference/devtools/install-web-agents-devtools).
+Every option: [`<WebAgentsProvider devtools>`](/reference/client/react/web-agents-provider) and
+[`installWebAgentsDevtools`](/reference/client/devtools/install-web-agents-devtools).
 
 ## Next
 
@@ -147,7 +147,7 @@ That is the whole path. Before it goes online, lock the chat's endpoint, test wh
 
 <CardGroup cols={3}>
   <Card title="Security" href="/security" icon="shield">
-    Sessions, a tool allowlist, a bot check and limits, so `/api/chat` serves only your page.
+    Sessions, a tool allowlist, a bot check and limits, so the agent server serves only your page.
   </Card>
   <Card title="Testing" href="/testing" icon="flask-conical">
     Tools, confirmations, agents, the chat and the endpoint, with no model and no key.

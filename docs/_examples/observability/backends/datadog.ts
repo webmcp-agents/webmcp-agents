@@ -1,9 +1,9 @@
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import type { ObservabilityConfig } from "@webmcp-agents/server";
 
 // The endpoint and key come from the environment.
-export const observability = defineObservability({
+export const telemetry: ObservabilityConfig = {
   // LLM Observability builds sessions from this key.
   metadataMapping: {
     "webmcp.conversation.id": "gen_ai.conversation.id",
   },
-});
+};

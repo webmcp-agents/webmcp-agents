@@ -1,5 +1,5 @@
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
-import { useWebTool } from "@webmcp-agents/react";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
+import { useWebTool } from "@webmcp-agents/client/react";
 
 import { addToCart } from "./add-to-cart";
 

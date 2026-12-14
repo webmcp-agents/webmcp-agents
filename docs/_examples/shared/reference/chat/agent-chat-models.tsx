@@ -1,5 +1,5 @@
-import { AgentChat } from "@webmcp-agents/chat";
-import { createLocalLLM } from "@webmcp-agents/local-agent";
+import { AgentChat } from "@webmcp-agents/client/chat";
+import { createLocalLLM } from "@webmcp-agents/client/local";
 
 import { shopper } from "@/agents";
 

@@ -6,7 +6,7 @@
  * may call. The store's skills (skills/<name>/SKILL.md) are read once, when the route loads; next.config.ts traces the
  * folder into the function, so a deployment has the files too.
  */
-import { createWebMCPAgentServer, skillsFrom, type ServerModelSpec } from "@webmcp-agents/chat/server";
+import { createWebMCPAgentServer, skillsFrom, type ServerModelSpec } from "@webmcp-agents/server";
 import { experimental_taintUniqueValue as taintUniqueValue } from "react";
 import { observability } from "@/lib/observability";
 import { shopper } from "@/webmcp-agents/agents";

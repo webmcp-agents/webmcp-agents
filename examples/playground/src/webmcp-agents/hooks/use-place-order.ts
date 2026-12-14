@@ -4,7 +4,7 @@
  * "Place order · $…" (found by the tool's title, which the button's text starts with) and the order is placed only
  * by the person's own click. On only while the cart has items: with an empty cart there is nothing to order.
  */
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { useCart } from "../../hooks/use-cart";
 import { cart } from "../../store/cart";
 

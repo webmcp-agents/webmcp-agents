@@ -1,4 +1,4 @@
-import { defineServerTool } from "@webmcp-agents/chat/server";
+import { defineServerTool } from "@webmcp-agents/server";
 import { getRelkit } from "relkit";
 import { z } from "zod";
 

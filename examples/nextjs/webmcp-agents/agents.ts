@@ -4,7 +4,7 @@
  * are listed by reference (tools/index.ts has no React, so the route can import it); the checkout page's own tools
  * (`useWebTool` in webmcp-agents/hooks/) by their ids.
  */
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 import { tools } from "@/webmcp-agents/tools";
 
 export const checkout = defineWebAgent({

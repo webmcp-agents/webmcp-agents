@@ -1,4 +1,4 @@
-import { createWebMCPAgentServer } from "@webmcp-agents/chat/server";
+import { createWebMCPAgentServer } from "@webmcp-agents/server";
 
 import { agents } from "@/agents";
 

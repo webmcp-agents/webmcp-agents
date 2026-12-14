@@ -121,6 +121,6 @@ export const shopper = defineWebAgent({
 });
 
 // on the server, with WEB_AGENTS_MODEL=anthropic/claude-opus-5-5
-export default createChatHandler({ agents: [shopper] });`,
+export default createWebMCPAgentServer({ agents: [shopper] });`,
   },
 ];

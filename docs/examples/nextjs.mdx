@@ -20,8 +20,8 @@ Turbopack) with **shadcn/ui** (Tailwind v4). It exists to show five things the V
 - **A skill on the server.** `skills/returns-policy/SKILL.md` holds the returns policy; `app/api/agents/[[...path]]/route.ts` reads
   the folder with `skillsFrom` and `next.config.ts` traces it into the function
   ([Agent skills](/more/agent-skills)).
-- **Observability that is off until you point it somewhere.** `lib/observability.ts` is one `defineObservability()`;
-  the agent server exports each model step through it and relays the page's spans at `/api/agents/telemetry`
+- **Observability that is off until you point it somewhere.** `lib/observability.ts` is the agent server's `telemetry`
+  setting; the server exports each model step and relays the page's spans at `/api/agents/telemetry`
   (`<ObserveAgents>` in `providers.tsx`) through the same layer. With no `OTEL_*` variable nothing is exported and the app
   behaves as it did without it ([Observability](/observability)).
 - **Voice in the shadcn chat.** The block chat has dictation in the composer (the `agent-speech-input` block, a cloud
@@ -55,13 +55,16 @@ devtools panel is on **Alt+Shift+A**, and `window.agent.invoke("open_product", {
     - page.tsx (home, a Server Component; `?q=` is what `search_products` navigates to)
     - product/[slug]/page.tsx (Server Component + the client `add_to_cart` form)
     - cart/, checkout/ (client views; checkout holds `apply_promo` and the confirm-gated `checkout`)
+    - api/elevenlabs/route.ts (the ElevenLabs conversation token; 404 unless `ELEVENLABS_AGENT_ID` is set)
     - api/agents/[[...path]]/route.ts (`createWebMCPAgentServer`: the manifest, the chat, dictation, speech, voice mode and the telemetry relay, with sessions, limits and Turnstile)
   - webmcp-agents/
     - agents.ts (`shopper` with the `checkout` sub-agent: shared by the client and the route)
     - tools/ (index.ts: the catalog, plain modules, one file per tool)
     - hooks/ (the forms' tools: `useWebTool` with shadcn's `Form` and React Hook Form; the forms' UI is in components/)
     - voice/index.ts (the chat's `transcriber` and `voice`: no key, no microphone until a press)
-  - lib/observability.ts (`defineObservability()`, the agent server's `telemetry`)
+    - voice/elevenlabs.ts (`createElevenLabsVoice`: an ElevenLabs agent as the chat's voice, app code)
+  - scripts/setup-elevenlabs.ts (registers the two bridge tools on your ElevenLabs agent, once)
+  - lib/observability.ts (the agent server's `telemetry` option)
   - lib/catalog.ts, lib/cart-store.ts (the cart, no React), hooks/use-cart.ts (`useCart()`), lib/navigate.ts
   - components/web-agents/ (the installed registry blocks: agent-chat, agent-tool, agent-subagent, agent-reasoning, agent-model-selector, agent-ui, agent-speech-input, agent-conversation-bar, agent-live-waveform)
 </FileTree>
@@ -112,6 +115,23 @@ call arrive as a trace.
   </Step>
 </Steps>
 
+## ElevenLabs voice
+
+The example can run voice mode on an ElevenLabs agent instead of the agent server's realtime voice. It is app code, not
+a package API: `webmcp-agents/voice/elevenlabs.ts` is a `VoiceEngine` over `@elevenlabs/client` (the example's own
+dependency, loaded only when voice mode starts), `app/api/elevenlabs/route.ts` answers a conversation token so the API
+key stays on the server, and `scripts/setup-elevenlabs.ts` registers the two
+[bridge tools](/reference/client/voice/bridge-tools) on the agent. The chat offers it only when `ELEVENLABS_AGENT_ID` is set:
+
+```bash
+# in examples/nextjs, once (and again after upgrading; a second run changes nothing)
+ELEVENLABS_API_KEY=… ELEVENLABS_AGENT_ID=… node scripts/setup-elevenlabs.ts
+# then put both in examples/nextjs/.env.local
+```
+
+See [Voice mode](/more/voice-mode#elevenlabs-agents) for what applies to an ElevenLabs agent, and
+[Limits](/security/limits#elevenlabs-voice) for its bounds.
+
 ## Patterns worth copying
 
 - **`next.config.ts` turns the taint APIs on** (`experimental: { taint: true }`): React's taint APIs exist only behind that flag.
@@ -120,7 +140,7 @@ call arrive as a trace.
   server's session and limits ([Access](/server/access)). `e2e/voice.spec.ts` drives both buttons with Chromium's fake
   microphone and stubbed endpoints.
 - **Taint every key** with the agent server's `onSecret` (`taintUniqueValue(…, process, value)`): it is called once
-  for each key value the server reads, the session secret included ([`createWebMCPAgentServer`](/reference/chat/create-web-mcp-agent-server)).
+  for each key value the server reads, the session secret included ([`createWebMCPAgentServer`](/reference/server/create-web-mcp-agent-server)).
 - **A locked-down route** (`app/api/agents/[[...path]]/route.ts`): sessions, each agent's tool list, limits, and a
   Turnstile `session.challenge` when `TURNSTILE_SECRET_KEY` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` are set
   ([Access](/server/access)).
@@ -144,4 +164,4 @@ call arrive as a trace.
 
 [Install in a Next.js app](/installation/nextjs) is the same setup for your own project. [Use your shadcn
 components](/more/shadcn-chat-blocks) covers the chat blocks, [Define an agent](/build/define-an-agent) the `shopper` and its
-`checkout` sub-agent, and [`useAgentChat`](/reference/chat/use-agent-chat) the hook underneath.
+`checkout` sub-agent, and [`useAgentChat`](/reference/client/chat/use-agent-chat) the hook underneath.

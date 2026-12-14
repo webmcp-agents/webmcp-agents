@@ -1,4 +1,4 @@
-import { defineChatTheme } from "@webmcp-agents/chat";
+import { defineChatTheme } from "@webmcp-agents/client/chat";
 
 // Level 2: the same variables as data. One theme for both schemes,
 // or one per scheme, as here.

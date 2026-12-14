@@ -32,6 +32,8 @@ const SECRET = "[data-agent-sensitive],[type=password],[autocomplete*=password],
  *
  * @example
  * isSensitiveControl(document.querySelector('input[autocomplete="cc-number"]')!); // true
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function isSensitiveControl(el: Element): boolean {
   return !!el?.closest?.(SECRET);

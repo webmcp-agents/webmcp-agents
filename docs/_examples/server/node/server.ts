@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { toNodeHandler } from "@webmcp-agents/chat/server";
+import { toNodeHandler } from "@webmcp-agents/server";
 
 import { server } from "../lib/agent-server.ts";
 

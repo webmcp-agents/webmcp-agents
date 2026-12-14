@@ -6,21 +6,24 @@ sidebar:
 related:
   - /build/add-the-chat
   - /build/define-an-agent
-  - /reference/local-agent/create-local-llm
+  - /reference/client/local/create-local-llm
 ---
 
-`createLocalLLM` from `@webmcp-agents/local-agent` is a model for [`<AgentChat>`](/build/add-the-chat) that runs in the
+`createLocalLLM` from `@webmcp-agents/client/local` is a model for [`<AgentChat>`](/build/add-the-chat) that runs in the
 visitor's browser: the chat's `llm`. There is no server and no API key, and nothing the person types leaves the device.
 It sits next to the cloud assistant: beside `model`, the chat shows a switcher, the server's model and *On-device*.
 
 ## Add it to the chat
 
-You already have the chat from [Add the chat](/build/add-the-chat). Install the package, create the model once per page
+You already have the chat from [Add the chat](/build/add-the-chat). Create the model once per page
 (outside any component), and hand it to `<AgentChat>` as `llm`. `model` names one of the
 [agent server's](/server#models-by-name) models (here `smart`); without it, the chat runs on the device only.
 
+`createLocalLLM` comes with `@webmcp-agents/client` (its `/local` entry); transformers.js is an optional peer,
+installed beside it:
+
 ```package-install
-npm install @webmcp-agents/local-agent
+npm install @huggingface/transformers
 ```
 
 The model runs in a module Web Worker that the package creates with `new Worker(new URL(…, import.meta.url))`, so the
@@ -29,7 +32,7 @@ bundler must see it unbundled. How you say so depends on the framework.
 <View title="Vite">
 
 ```tsx src/main.tsx
-import { createLocalLLM } from "@webmcp-agents/local-agent"; // [!code highlight]
+import { createLocalLLM } from "@webmcp-agents/client/local"; // [!code highlight]
 
 const local = createLocalLLM(); // [!code highlight]
 
@@ -42,7 +45,7 @@ Keep the worker out of Vite's dependency pre-bundling, and bundle it as an ES mo
 ```ts vite.config.ts
 export default defineConfig({
   // …
-  optimizeDeps: { exclude: ["@webmcp-agents/local-agent", "@huggingface/transformers"] }, // [!code highlight]
+  optimizeDeps: { exclude: ["@webmcp-agents/client", "@huggingface/transformers"] }, // [!code highlight]
   worker: { format: "es" }, // [!code highlight]
 });
 ```
@@ -56,7 +59,7 @@ This is the setup the playground, Field Store and Skyline apps run.
 ```tsx app/providers.tsx
 "use client";
 
-import { createLocalLLM } from "@webmcp-agents/local-agent"; // [!code highlight]
+import { createLocalLLM } from "@webmcp-agents/client/local"; // [!code highlight]
 
 const local = createLocalLLM(); // [!code highlight]
 
@@ -73,7 +76,7 @@ runs the on-device model on Next.js yet: if the model never loads, hand it a wor
 <View title="TanStack Start">
 
 ```tsx src/components/providers.tsx
-import { createLocalLLM } from "@webmcp-agents/local-agent"; // [!code highlight]
+import { createLocalLLM } from "@webmcp-agents/client/local"; // [!code highlight]
 
 const local = createLocalLLM(); // [!code highlight]
 
@@ -86,7 +89,7 @@ TanStack Start runs on Vite, so it needs the same two settings:
 ```ts vite.config.ts
 export default defineConfig({
   // …
-  optimizeDeps: { exclude: ["@webmcp-agents/local-agent", "@huggingface/transformers"] }, // [!code highlight]
+  optimizeDeps: { exclude: ["@webmcp-agents/client", "@huggingface/transformers"] }, // [!code highlight]
   worker: { format: "es" }, // [!code highlight]
 });
 ```
@@ -99,7 +102,7 @@ has exercised there.
 <View title="Astro">
 
 ```tsx src/components/providers.tsx
-import { createLocalLLM } from "@webmcp-agents/local-agent"; // [!code highlight]
+import { createLocalLLM } from "@webmcp-agents/client/local"; // [!code highlight]
 
 const local = createLocalLLM(); // [!code highlight]
 
@@ -113,7 +116,7 @@ Astro runs on Vite, and hands it options under `vite`:
 export default defineConfig({
   // …
   vite: {
-    optimizeDeps: { exclude: ["@webmcp-agents/local-agent", "@huggingface/transformers"] }, // [!code highlight]
+    optimizeDeps: { exclude: ["@webmcp-agents/client", "@huggingface/transformers"] }, // [!code highlight]
     worker: { format: "es" }, // [!code highlight]
   },
 });
@@ -127,7 +130,7 @@ exercised there.
 If your bundler cannot follow the worker URL, pass the worker yourself. With Vite's `?worker` import:
 
 ```ts
-import LocalWorker from "@webmcp-agents/local-agent/worker?worker";
+import LocalWorker from "@webmcp-agents/client/local/worker?worker";
 
 createLocalLLM({ worker: () => new LocalWorker() });
 ```
@@ -207,5 +210,5 @@ loads **one model per browser** (a Web Lock shared by every tab), frees it when 
 ## Limits
 
 Models this size handle one explicit action well ("add 2 mugs to the cart") and multi-step plans poorly. Offer the cloud
-assistant next to it for anything bigger. Full reference: [`createLocalLLM`](/reference/local-agent/create-local-llm). `createLocalAdapter`, the earlier form passed
-in `adapters`, still works and warns ([Migration](/more/migration#create-local-adapter)).
+assistant next to it for anything bigger. Full reference: [`createLocalLLM`](/reference/client/local/create-local-llm). `createLocalAdapter`, the earlier form, is
+gone ([Migration](/more/migration#create-local-adapter)).

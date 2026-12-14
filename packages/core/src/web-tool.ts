@@ -193,7 +193,11 @@ export interface WebTool<I = unknown, O = unknown> extends Readonly<Omit<WebTool
   invoke(...args: InvokeArgs<I>): Promise<O>;
 }
 
-/** The input failed the tool's schema. The message names each bad field, for the agent to fix its call. */
+/**
+ * The input failed the tool's schema. The message names each bad field, for the agent to fix its call.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export class WebToolInputError extends Error {
   override name = "WebToolInputError";
   constructor(
@@ -314,7 +318,11 @@ export function defineWebTool<I, O>(config: WebToolConfig<I, O>): WebTool<I, O> 
   return Object.freeze(tool);
 }
 
-/** What WebMCP sees of a tool. When it changes, the tool must re-register; when it doesn't, it mustn't (Chrome cancels its calls). */
+/**
+ * What WebMCP sees of a tool. When it changes, the tool must re-register; when it doesn't, it mustn't (Chrome cancels its calls).
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const webToolSignature = (t: WebTool): string =>
   JSON.stringify([t.id, t.title, t.description, t.jsonSchema, annotationsOf(t) ?? null, !!t.requireConfirmation, t.target ?? null]);
 
@@ -338,7 +346,11 @@ export type TargetFn<I> = {
   pick(input: I): ToolTarget | Element | null | undefined | PromiseLike<ToolTarget | Element | null | undefined>;
 }["pick"];
 
-/** How long a call waits for an async `target` (the UI it opens) before it goes on without one. */
+/**
+ * How long a call waits for an async `target` (the UI it opens) before it goes on without one.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const OPEN_TARGET_MS = 3000;
 
 const isThenable = (value: unknown): value is PromiseLike<unknown> => !!value && typeof (value as { then?: unknown }).then === "function";
@@ -346,7 +358,11 @@ const isThenable = (value: unknown): value is PromiseLike<unknown> => !!value &&
 /** Chrome 150 passed the arguments as a JSON string. */
 const fromJson = (args: unknown): unknown => (typeof args === "string" ? JSON.parse(args || "{}") : args);
 
-/** Adapt a WebTool to the shape `document.modelContext.registerTool` takes. Failures become `isError` results; cancellation rejects. */
+/**
+ * Adapt a WebTool to the shape `document.modelContext.registerTool` takes. Failures become `isError` results; cancellation rejects.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function toModelContextTool(tool: WebTool, { context, calls }: ToModelContextToolOptions = {}): ModelContextTool {
   // Ids are [a-zA-Z0-9_.-]: safe inside a quoted attribute selector without CSS.escape (absent in Node).
   const fallback = `[toolname="${tool.id}"]`;
@@ -551,7 +567,11 @@ let warnedUnavailable = false;
 /** The live registration per tool id, so a stale unregister can't remove a newer registration of the same id. */
 const owners = new Map<string, () => void>();
 
-/** True when the page has `document.modelContext` (native WebMCP or the polyfill). */
+/**
+ * True when the page has `document.modelContext` (native WebMCP or the polyfill).
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const isWebMCPAvailable = (): boolean => typeof document !== "undefined" && !!document.modelContext;
 
 /**

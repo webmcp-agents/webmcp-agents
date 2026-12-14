@@ -34,12 +34,14 @@
     },
     "typecheck": {},
     "test": {
-      "outputs": ["coverage/**"]
+      "outputs": ["coverage/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/export-tiers.ts"]
     },
     "size": {},
     "check-exports": {
       "dependsOn": ["build"],
-      "outputs": []
+      "outputs": [],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/check-names.mjs"]
     },
     "e2e": {
       "dependsOn": ["^build"],

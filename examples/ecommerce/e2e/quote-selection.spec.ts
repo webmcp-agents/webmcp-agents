@@ -4,9 +4,9 @@
  * with the product page as its source. The selection is the person's own: a triple click on the description.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { openApp } from "@webmcp-agents/testing/playwright";
+import { openApp } from "@webmcp-agents/core/testing/playwright";
 // `window.agent`'s type: the devtools the provider installs in development declare it
-import type {} from "@webmcp-agents/react";
+import type {} from "@webmcp-agents/client/react";
 
 const DESCRIPTION = "Waxed canvas with an inside pocket, big enough for a laptop and lunch.";
 

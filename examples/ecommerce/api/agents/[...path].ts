@@ -5,8 +5,7 @@
  * `/speech`, `/realtime` and `/telemetry` are the features. Keys come from the server env; the page sends only the
  * agent's id, and each agent's `tools` list is what the model may call.
  */
-import { createWebMCPAgentServer, skillsFrom, type ServerModelSpec } from "@webmcp-agents/chat/server";
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import { createWebMCPAgentServer, skillsFrom, type ServerModelSpec } from "@webmcp-agents/server";
 import { shopper } from "../../src/webmcp-agents/agents.ts";
 import { checkStock } from "../../server/check-stock.ts";
 
@@ -57,7 +56,7 @@ const server = createWebMCPAgentServer({
     daily: num(env.RATE_LIMIT_GLOBAL_DAILY, 3000),
   },
   // off unless OTEL_* is set; serves the page's spans at /api/agents/telemetry too
-  telemetry: defineObservability({ serviceName: "field-store" }),
+  telemetry: { serviceName: "field-store" },
 });
 
 export default server;

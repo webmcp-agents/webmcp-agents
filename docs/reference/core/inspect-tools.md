@@ -6,6 +6,8 @@ description: "Lists every WebTool on the page with the control each would act on
 
 Lists every WebTool on the page with the control each would act on and the field each parameter would be typed into, found the way the cursor finds them. It is what the devtools' Tools tab reads; use it for your own checks ("does my tool find its button?").
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts

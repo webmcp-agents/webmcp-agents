@@ -1,0 +1,195 @@
+{
+  "name": "@webmcp-agents/client",
+  "version": "0.8.0",
+  "type": "module",
+  "description": "The browser side of WebMCP agents: React provider and hooks, the chat widget, voice, on-device agents, tools, telemetry and devtools.",
+  "license": "MIT",
+  "sideEffects": [
+    "**/*.css",
+    "./src/chat/session/agent-runner.ts",
+    "./src/testing/index.ts",
+    "./dist/agent-runner*.js",
+    "./dist/testing.js"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "@webmcp-agents/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "@webmcp-agents/source": "./src/react/index.ts",
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./chat": {
+      "@webmcp-agents/source": "./src/chat/index.ts",
+      "types": "./dist/chat.d.ts",
+      "import": "./dist/chat.js"
+    },
+    "./ui": {
+      "@webmcp-agents/source": "./src/chat/ui/index.ts",
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.js"
+    },
+    "./themes/dga": {
+      "@webmcp-agents/source": "./src/chat/themes/dga.ts",
+      "types": "./dist/themes/dga.d.ts",
+      "import": "./dist/themes/dga.js"
+    },
+    "./tools": {
+      "@webmcp-agents/source": "./src/tools/index.ts",
+      "types": "./dist/tools.d.ts",
+      "import": "./dist/tools.js"
+    },
+    "./voice": {
+      "@webmcp-agents/source": "./src/voice/index.ts",
+      "types": "./dist/voice.d.ts",
+      "import": "./dist/voice.js"
+    },
+    "./voice/local": {
+      "@webmcp-agents/source": "./src/voice/entries/local.ts",
+      "types": "./dist/voice/local.d.ts",
+      "import": "./dist/voice/local.js"
+    },
+    "./voice/realtime": {
+      "@webmcp-agents/source": "./src/voice/entries/realtime.ts",
+      "types": "./dist/voice/realtime.d.ts",
+      "import": "./dist/voice/realtime.js"
+    },
+    "./local": {
+      "@webmcp-agents/source": "./src/local/index.ts",
+      "types": "./dist/local.d.ts",
+      "import": "./dist/local.js"
+    },
+    "./local/worker": {
+      "@webmcp-agents/source": "./src/local/providers/transformers/local-llm.worker.ts",
+      "types": "./dist/local-llm.worker.d.ts",
+      "import": "./dist/local-llm.worker.js"
+    },
+    "./telemetry": {
+      "@webmcp-agents/source": "./src/telemetry/index.ts",
+      "types": "./dist/telemetry.d.ts",
+      "import": "./dist/telemetry.js"
+    },
+    "./telemetry/semconv": {
+      "@webmcp-agents/source": "./src/telemetry/semconv.ts",
+      "types": "./dist/telemetry/semconv.d.ts",
+      "import": "./dist/telemetry/semconv.js"
+    },
+    "./devtools": {
+      "@webmcp-agents/source": "./src/devtools/index.ts",
+      "types": "./dist/devtools.d.ts",
+      "import": "./dist/devtools.js"
+    },
+    "./testing": {
+      "@webmcp-agents/source": "./src/testing/index.ts",
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
+    "./chat.css": {
+      "@webmcp-agents/source": "./src/chat/styles/chat.css",
+      "default": "./dist/chat.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "node scripts/build-css.mjs --watch & tsdown --watch",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/chat/types/registered/tsconfig.json",
+    "test": "vitest run",
+    "size": "node scripts/size.mjs && node scripts/size-telemetry.mjs",
+    "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./chat.css && node scripts/check-build.mjs && node ../../scripts/check-names.mjs"
+  },
+  "dependencies": {
+    "@standard-schema/spec": "^1.1.0",
+    "@tanstack/devtools-event-client": "^0.5.1",
+    "@webmcp-agents/core": "workspace:^",
+    "ai": "^7.0.163"
+  },
+  "peerDependencies": {
+    "@ai-sdk/google": ">=3",
+    "@ai-sdk/openai": ">=3",
+    "@huggingface/transformers": "^4.3.2",
+    "@opentelemetry/api": ">=1.9.0 <2",
+    "@tanstack/react-devtools": ">=0.10",
+    "onnxruntime-web": ">=1.30",
+    "react": ">=18",
+    "react-dom": ">=18",
+    "vitest": ">=4"
+  },
+  "devDependencies": {
+    "@ai-sdk/google": "^4.0.113",
+    "@ai-sdk/openai": "^4.0.110",
+    "@hookform/resolvers": "^7.0.3",
+    "@huggingface/transformers": "^4.3.2",
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/sdk-trace": "3.1.1",
+    "@tailwindcss/node": "^4.3.5",
+    "@tailwindcss/oxide": "^4.3.5",
+    "@tanstack/react-devtools": "^0.10.14",
+    "@tanstack/react-form": "^1.33.5",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.2.1",
+    "@vitest/browser-playwright": "^5.1.0",
+    "@webmcp-agents/server": "workspace:^",
+    "class-variance-authority": "^0.7.1",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.3.1",
+    "react-aria": "3.53.1",
+    "react-aria-components": "^1.22.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.91.0",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
+    "tsdown": "^0.23.7",
+    "vite": "^8.3.6",
+    "vitest": "^5.1.0",
+    "vitest-browser-react": "^2.3.0",
+    "zod": "^4.6.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/webmcp-agents/webmcp-agents.git",
+    "directory": "packages/client"
+  },
+  "homepage": "https://webmcp-agents.dev",
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependenciesMeta": {
+    "@ai-sdk/google": {
+      "optional": true
+    },
+    "@ai-sdk/openai": {
+      "optional": true
+    },
+    "@huggingface/transformers": {
+      "optional": true
+    },
+    "@opentelemetry/api": {
+      "optional": true
+    },
+    "@tanstack/react-devtools": {
+      "optional": true
+    },
+    "onnxruntime-web": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
+  }
+}

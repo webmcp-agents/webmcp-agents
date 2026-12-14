@@ -1,4 +1,4 @@
-import { useToolAnswer } from "@webmcp-agents/react";
+import { useToolAnswer } from "@webmcp-agents/client/react";
 import { type FormEvent, useState } from "react";
 
 import { Button } from "@/components/ui/button";

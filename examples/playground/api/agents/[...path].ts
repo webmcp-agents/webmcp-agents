@@ -4,8 +4,7 @@
  * `POST /api/agents/chat` and `/telemetry` are the features. The playground registers no agent, so the model may use
  * every tool the page offers (voice runs on the device: no voice route).
  */
-import { createWebMCPAgentServer, skillsFrom, type ServerModelSpec } from "@webmcp-agents/chat/server";
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import { createWebMCPAgentServer, skillsFrom, type ServerModelSpec } from "@webmcp-agents/server";
 
 const env = process.env;
 const num = (value: string | undefined, fallback: number): number => {
@@ -52,7 +51,7 @@ const server = createWebMCPAgentServer({
     daily: num(env.RATE_LIMIT_GLOBAL_DAILY, 3000),
   },
   // off unless OTEL_* is set; serves the page's spans at /api/agents/telemetry too
-  telemetry: defineObservability({ serviceName: "playground" }),
+  telemetry: { serviceName: "playground" },
 });
 
 export default server;

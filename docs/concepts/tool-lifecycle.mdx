@@ -120,7 +120,7 @@ when it stops fitting. Two facts follow from how the URL is followed:
 
 When a tool navigates, the new page's tools register a moment later. An agent that asks for the tool list too early sees
 the old page. The chat handles this by waiting until `toolchange` has been quiet for about 150 ms after each tool call,
-before its next model request. If you write your own [agent adapter](/reference/chat/adapter-types), do the same.
+before its next model request. If you write your own [agent adapter](/reference/client/adapter-types), do the same.
 
 ## Forms that hide or navigate
 

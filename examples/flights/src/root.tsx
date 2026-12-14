@@ -2,10 +2,10 @@
  * The layout every page renders in: the WebMCP provider, header and footer. The provider follows the URL itself,
  * so the results tools' `match` needs nothing from React Router, and installs the devtools panel in development.
  */
-import { AgentChat } from "@webmcp-agents/chat";
+import { AgentChat } from "@webmcp-agents/client/chat";
 import { turnstileChallenge } from "@webmcp-agents/examples-ui/lib/turnstile";
-import { createLocalLLM, DEFAULT_MODEL } from "@webmcp-agents/local-agent";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { createLocalLLM } from "@webmcp-agents/client/local";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import { Outlet, ScrollRestoration } from "react-router";
 import { Footer } from "./components/footer";
 import { Header } from "./components/header";
@@ -19,7 +19,7 @@ import { speaker, transcriber } from "./webmcp-agents/voice";
 // once per page; the on-device one downloads only after the person's click. Both follow the `concierge` agent
 // (src/webmcp-agents/agents.ts): the server reads it from its own list, the on-device model here. Two on-device models
 // to pick from: the default, and a larger one for machines with the memory for it.
-const local = createLocalLLM({ models: [DEFAULT_MODEL, "onnx-community/Qwen3-1.7B-ONNX"] });
+const local = createLocalLLM({ models: ["onnx-community/Qwen3-0.6B-ONNX", "onnx-community/Qwen3-1.7B-ONNX"] });
 
 export function Root() {
   return (

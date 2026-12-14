@@ -3,7 +3,7 @@
  * shadcn/ui's Model Selector pattern for web-agents: menu 1 picks which assistant answers (cloud, on-device), menu 2
  * which local model runs (size, "on this device"). Both read from `useAgentChat()`.
  */
-import { type AgentChatState, adapterLabel, createTranslator } from "@webmcp-agents/chat";
+import { type AgentChatState, adapterLabel, createTranslator } from "@webmcp-agents/client/chat";
 import { ChevronDownIcon } from "lucide-react";
 import {
   DropdownMenu,

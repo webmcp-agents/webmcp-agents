@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getSecret } from "astro:env/server";
-import { createWebMCPAgentServer } from "@webmcp-agents/chat/server";
+import { createWebMCPAgentServer } from "@webmcp-agents/server";
 
 import { agents } from "@/agents";
 

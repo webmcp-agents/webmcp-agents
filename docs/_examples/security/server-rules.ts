@@ -1,5 +1,5 @@
-import { createChatHandler } from "@webmcp-agents/chat/server";
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { createWebMCPAgentServer } from "@webmcp-agents/server";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 
 const shopper = defineWebAgent({
   id: "shopper",
@@ -7,7 +7,7 @@ const shopper = defineWebAgent({
 });
 
 // The server's own rules: its logs, model errors and refusals.
-export const POST = createChatHandler({
+export const { GET, POST, OPTIONS } = createWebMCPAgentServer({
   agents: [shopper],
   redact: { keys: (defaults) => [...defaults, "tenantSecret"] },
 });

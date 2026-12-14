@@ -3,7 +3,7 @@
  * Dictation for a message box on shadcn/ui: a record button (microphone, then stop), the live level and the state in
  * words while listening, a discard button, the failure said in the page's language, and the transcriber's download
  * offer. Driven by the chat's `useDictation` over the agent server's transcription or any `Transcriber`
- * (`createLocalTranscriber`, `createBrowserTranscriber` from `@webmcp-agents/voice`), so the chat's rules hold here too:
+ * (`createLocalTranscriber`, `createBrowserTranscriber` from `@webmcp-agents/client/voice`), so the chat's rules hold here too:
  * the microphone is asked for only in the press and released every way out (stop, Escape, the chat closing,
  * unmounting), nothing is downloaded without the person's click, and a language the transcriber lacks disables the
  * button with the reason. This block has no microphone code of its own.
@@ -44,7 +44,7 @@ import {
   micButtonProps,
   type Translate,
   type VoicePrepare,
-} from "@webmcp-agents/chat";
+} from "@webmcp-agents/client/chat";
 import { cn } from "cn";
 import { MicIcon, SquareIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";

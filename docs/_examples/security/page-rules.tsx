@@ -1,4 +1,4 @@
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import type { ReactNode } from "react";
 
 // The page's rules, in place before any tool registers.

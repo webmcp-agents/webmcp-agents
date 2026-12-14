@@ -119,6 +119,8 @@ function startWatching(): () => void {
  * Call `listener` whenever the page's URL changes without a page load: `history.pushState` / `replaceState`
  * (so every client-side router), back and forward, and hash changes. Returns an unsubscribe function. Nothing is
  * listened to or patched while no one watches; on the server it does nothing.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function watchPathname(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
@@ -144,6 +146,8 @@ const started = new Map<() => readonly WebTool[], WebAgents["visuals"] | null>()
 /**
  * The cursor controls of the most recently started `createWebAgents` (so of `<WebAgentsProvider>`) that has a cursor,
  * or null. For tools that sit beside it without a handle on it, like the devtools' Settings switches.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function currentAgentVisuals(): WebAgents["visuals"] | null {
   let last: WebAgents["visuals"] | null = null;
@@ -173,6 +177,8 @@ function pageWebTools(): Map<string, WebTool> {
 /**
  * The live `WebTool` for `id` on this page (registered, else a started catalog), or `undefined`. Used by chat
  * restore to call optional `revert`. Empty on the server.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function getRegisteredWebTool(id: string): WebTool | undefined {
   return pageWebTools().get(id);
@@ -182,6 +188,8 @@ export function getRegisteredWebTool(id: string): WebTool | undefined {
  * Every WebTool on this page: the registered ones and the catalog tools of each started `createWebAgents` (on or
  * off here), with the control each would act on and the field each parameter would be typed into, found the way the
  * cursor finds them. For devtools; elements are live, so read it when you show it. Empty on the server.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function inspectTools(): ToolInspection[] {
   // nothing is registered or started on the server, so the browser globals below are read only in a browser

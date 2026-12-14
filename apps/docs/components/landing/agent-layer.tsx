@@ -10,7 +10,7 @@
  * On the home page it also plays the first-visit introduction (webmcp-agents/hooks/use-intro.ts), a real `show_tools`
  * call.
  */
-import { type WebToolCatalog, WebAgentsProvider } from "@webmcp-agents/react";
+import { type WebToolCatalog, WebAgentsProvider } from "@webmcp-agents/client/react";
 import { useAgentLayer } from "@/webmcp-agents/hooks/use-agent-layer";
 import { useHeaderTools } from "@/webmcp-agents/hooks/use-header-tools";
 

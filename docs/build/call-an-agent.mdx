@@ -130,8 +130,8 @@ const { text, steps } = await shopper.invoke("Where is my last order?", {
 
 </View>
 
-Both need the `/api/chat` route from [Add the chat](/build/add-the-chat) (or the [agent server](/server)), but not
-the widget: by default an agent runs on the same model as the chat, through that route. Both run in the browser, on a page inside your provider, so
+Both need the [agent server](/server) from [Add the chat](/build/add-the-chat), but not the widget: by default an
+agent runs on the same model as the chat, through that server. Both run in the browser, on a page inside your provider, so
 the agent sees the page's tools.
 
 ## What `useWebAgent` gives you
@@ -154,7 +154,7 @@ Each `invoke` is a fresh conversation: the agent remembers nothing from the last
 `agent.invoke(text, { adapter?, signal?, onStep? })` is the same run with no component around it. It resolves to `{ text, steps, messages }`: the answer, every tool call it made, and the whole conversation. Unlike the
 hook, it **rejects**: with the adapter's message and `code` when the run fails, with an `AbortError` when its `signal`
 aborts, for an empty message, and on the server. `invoke` runs in the browser, because the agent's tools are the
-page's; on the server, register the agent with `createChatHandler({ agents })` instead.
+page's; on the server, register the agent with `createWebMCPAgentServer({ agents })` instead.
 
 The agent file stays plain data that a server can import: `invoke` loads the browser loop on its first call.
 
@@ -179,9 +179,9 @@ To run an agent in a test with a scripted model, see [Test an agent](/testing/te
 | Option | Where | What it is for |
 |---|---|---|
 | `model`, `llm` | `useWebAgent` | A server model by name, or an on-device model. Default: the server's default model. |
-| `adapter` | `agent.invoke` | What runs the model, such as an on-device `createLocalLLM()`. Default: one shared adapter that talks to `/api/chat`. |
+| `adapter` | `agent.invoke` | What runs the model, such as an on-device `createLocalLLM()`. Default: one shared adapter that talks to the agent server. |
 | `signal` | `agent.invoke` | Stop the run: the model, the tool in flight, any sub-agent. |
 | `onStep(step)` | `agent.invoke` | Called when a tool call starts, parks on the person's confirmation, or ends. |
 
-Reference: [`useWebAgent`](/reference/chat/use-web-agent) and [`defineWebAgent`](/reference/chat/define-web-agent)
+Reference: [`useWebAgent`](/reference/client/chat/use-web-agent) and [`defineWebAgent`](/reference/core/agent/define-web-agent)
 (the agent's `invoke`).

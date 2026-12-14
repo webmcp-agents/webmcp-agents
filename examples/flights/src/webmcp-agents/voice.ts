@@ -4,8 +4,8 @@
  * with an on-device voice (Supertonic 3, downloaded once after the person agrees in the chat). Neither touches the
  * microphone or the speakers until the person presses a voice button in the chat.
  */
-import { createBrowserTranscriber } from "@webmcp-agents/voice";
-import { createLocalSpeaker } from "@webmcp-agents/voice/local";
+import { createBrowserTranscriber } from "@webmcp-agents/client/voice";
+import { createLocalSpeaker } from "@webmcp-agents/client/voice/local";
 
 /** Dictation in the chat's composer. */
 export const transcriber = createBrowserTranscriber();

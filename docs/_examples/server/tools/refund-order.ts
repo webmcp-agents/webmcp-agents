@@ -1,4 +1,4 @@
-import { defineServerTool } from "@webmcp-agents/chat/server";
+import { defineServerTool } from "@webmcp-agents/server";
 import { z } from "zod";
 
 import { refunds, requireUser } from "./backend";

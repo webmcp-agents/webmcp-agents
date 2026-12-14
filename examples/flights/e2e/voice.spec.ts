@@ -5,9 +5,9 @@
  * chat still opens it for the level meter), and /api/agents/chat is the kit's mock server, so no key or model is needed.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { mockChatServer } from "@webmcp-agents/testing/chat";
-import { text } from "@webmcp-agents/testing/server";
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { mockChatServer } from "@webmcp-agents/server/testing";
+import { text } from "@webmcp-agents/server/testing";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 
 test.use({
   launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
@@ -56,11 +56,11 @@ test.beforeEach(async ({ page }) => {
 const concierge = defineWebAgent({ id: "concierge", instructions: "Help the person find and book a flight." });
 
 /**
- * /api/agents/chat answered in the test process by the real handler on a scripted model, and the agent server's
+ * /api/agents/chat answered in the test process by the real agent server on a scripted model, and the agent server's
  * manifest saying chat is on (as with a key set), so the chat lets the person send.
  */
 async function mockChat(page: Page, reply: string): Promise<void> {
-  const server = mockChatServer({ steps: [text(reply)], handler: { agents: [concierge] } });
+  const server = mockChatServer({ steps: [text(reply)], server: { agents: [concierge] } });
   await page.route(
     (url) => url.pathname === "/api/agents",
     async (route) => {

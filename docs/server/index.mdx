@@ -14,9 +14,9 @@ chat, dictation, read-aloud, realtime voice and the telemetry relay from one rou
 your limits applied to every feature. The page sends an agent's id and a model's name; the server holds the
 instructions, the tool allowlist, the keys and the models.
 
-It replaces the separate `/api/chat`, `/api/transcribe`, `/api/speech` and `/api/realtime` routes. Those
-([`createChatHandler`](/reference/chat/create-chat-handler) and the voice handlers, served in `vite dev` by
-`webAgentsChatDev`) still work; new apps start here.
+It replaces the separate `/api/chat`, `/api/transcribe`, `/api/speech` and `/api/realtime` routes of 0.8 and earlier
+(`createChatHandler` and the voice handlers, served in `vite dev` by `webAgentsChatDev`): see
+[Migration](/more/migration#create-chat-handler).
 
 ## A complete example
 
@@ -33,7 +33,7 @@ On Vercel, a catch-all function in `api/` is the server in production:
 In development the plugin serves that same file from the dev server, and reloads it on every edit:
 
 ```ts vite.config.ts
-import { webMCPAgents } from "@webmcp-agents/chat/vite"; // [!code highlight]
+import { webMCPAgents } from "@webmcp-agents/server/vite"; // [!code highlight]
 
 // In defineConfig({ … }):
 plugins: [
@@ -90,8 +90,7 @@ dictation to `/transcribe`, read-aloud to `/speech`, voice mode to `/realtime` a
 ```
 
 `model` names one of the server's `models` (below); leave it out for the default. Where nothing answers at
-`/api/agents`, the chat keeps posting to `/api/chat`, so an app on [`createChatHandler`](/reference/chat/create-chat-handler)
-works unchanged; `endpoint={false}` turns the server off.
+`/api/agents`, the chat posts to `/api/chat`, a route of your own; `endpoint={false}` turns the server off.
 
 ## The routes
 
@@ -148,7 +147,7 @@ per step (default 8192): a public demo keeps its cost down there. Without `model
 
 ## Options
 
-The ones you'll use most; every option is on [`createWebMCPAgentServer`](/reference/chat/create-web-mcp-agent-server).
+The ones you'll use most; every option is on [`createWebMCPAgentServer`](/reference/server/create-web-mcp-agent-server).
 
 | Option | What it is for |
 |---|---|
@@ -159,7 +158,7 @@ The ones you'll use most; every option is on [`createWebMCPAgentServer`](/refere
 | `voice` | `{ transcription, speech, realtime }`: `true` for the defaults, or each feature's options |
 | `session` | On by default; `{ secret, ttl, maxAge, challenge }`, or `false` ([Access](/server/access)) |
 | `limits` | `{ origin, perMinute, perDay, perSession, daily, store }` ([Access](/server/access)) |
-| `telemetry` | A layer from [`defineObservability`](/observability/define-observability): spans for every route, and the relay |
+| `telemetry` | `true` or the layer's settings ([the `telemetry` option](/observability/telemetry-option)): spans for every route, and the relay |
 | `guard`, `before` | Your own refusals: before the session check, and before each provider call |
 
 ## Next

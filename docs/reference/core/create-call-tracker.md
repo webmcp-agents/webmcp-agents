@@ -6,6 +6,8 @@ description: "Creates a counter for a tool's calls, so its unregistration can wa
 
 Creates a counter for a tool's calls, so its unregistration can wait for them. Pair it with [`deferRelease`](./defer-release.md) and pass it as `calls` to [`registerWebTool`](./register-web-tool.md); the registry and `useWebTool` already do, so you reach for it only when you register tools yourself.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts

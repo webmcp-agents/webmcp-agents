@@ -94,7 +94,11 @@ export const stages = new Map<string, Stage>();
 /** What the page shows (and the `park` event carries) while a tool waits for the user. */
 export const confirmPrompt = (el: Element | null, fallback: string): string => `Click "${el?.textContent?.trim() || fallback}" to confirm`;
 
-/** The user can't confirm: nothing to click on. The agent gets the message as an error result. */
+/**
+ * The user can't confirm: nothing to click on. The agent gets the message as an error result.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export class ConfirmationUnavailableError extends Error {
   override name = "ConfirmationUnavailableError";
 }
@@ -120,10 +124,16 @@ export const CONFIRM_SHOWN_TIMEOUT_MS = 120_000;
  * On a button inside library UI (`[data-web-agents-ui]`): the id of the waiting tool it confirms. The person's
  * trusted click on it continues the call as a click on the page control does; a script's click, a dispatched event,
  * the marker outside library UI or naming another tool do nothing.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export const CONFIRM_ATTR = "data-web-agents-confirm";
 
-/** On a button inside library UI: the id of the waiting tool it declines (`Error [cancelled]`). Same rules as `CONFIRM_ATTR`. */
+/**
+ * On a button inside library UI: the id of the waiting tool it declines (`Error [cancelled]`). Same rules as `CONFIRM_ATTR`.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const DECLINE_ATTR = "data-web-agents-decline";
 
 /** A call that starts this soon after a trusted click was started by the person (a button, a chip, the devtools), in ms. */
