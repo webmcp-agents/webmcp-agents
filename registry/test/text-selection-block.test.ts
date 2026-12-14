@@ -20,7 +20,7 @@ const code = readFileSync(join(here, "..", "default", "agent-chat", "agent-chat.
 /** The open block's markup, with or without `textSelection`. */
 const markup = (textSelection?: boolean) =>
   renderToStaticMarkup(
-    createElement(AgentChatBlock, { adapter: mockAdapter([text("ok")]), defaultOpen: true, storageKey: false, textSelection }),
+    createElement(AgentChatBlock, { llm: mockAdapter([text("ok")]), defaultOpen: true, storageKey: false, textSelection }),
   );
 
 describe("agent-chat block: textSelection", () => {

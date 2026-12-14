@@ -150,7 +150,7 @@ Every API listed in the scenario below exists only because a newer API replaced 
 #### Scenario: The list
 
 - **WHEN** the entries' exports are listed
-- **THEN** no entry exports any of: `createChatHandler`, `createTranscriptionHandler`, `createSpeechHandler`, `createRealtimeHandler`, `webAgentsChatDev`, `originGuard`, `rateLimitGuard`, `sessionGuard`, `budgetGuard`, `composeGuards`, `memoryStore`, `defineObservability`, `modelAvailability`, `voiceModelAvailability`, `checkModel`, `providersFor`, `createCloudAdapter`, `createServerAdapter`, `createRealtimeVoice`, `useOptionalWebAgents`, `useEnabledTools`, `useEnableTools`, `EnableTools`, `useToolAnswer`, `useAnswerGrace`, `useAgentSession`.
+- **THEN** no entry exports any of: `createChatHandler`, `createTranscriptionHandler`, `createSpeechHandler`, `createRealtimeHandler`, `webAgentsChatDev`, `originGuard`, `rateLimitGuard`, `sessionGuard`, `budgetGuard`, `composeGuards`, `memoryStore`, `defineObservability`, `modelAvailability`, `voiceModelAvailability`, `checkModel`, `providersFor`, `createCloudAdapter`, `createServerAdapter`, `createRealtimeVoice`, `useOptionalWebAgents`, `useEnabledTools`, `useEnableTools`, `EnableTools`, `useAnswerGrace`, `useAgentSession`.
 
 #### Scenario: A replaced handler
 

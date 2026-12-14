@@ -32,18 +32,18 @@ export default defineConfig({
 });
 ```
 
-A bundler that cannot follow the worker URL hands the adapter a worker of its own:
+A bundler that cannot follow the worker URL hands the model a worker of its own:
 
-```ts local-adapter.ts
-import { createLocalAdapter } from "@webmcp-agents/local-agent";
+```ts local-llm.ts
+import { createLocalLLM } from "@webmcp-agents/local-agent";
 import LocalWorker from "@webmcp-agents/local-agent/worker?worker";
 
-const local = createLocalAdapter({ worker: () => new LocalWorker() });
+const local = createLocalLLM({ worker: () => new LocalWorker() });
 ```
 
 ## Options
 
-The worker takes none. Pass it to [`createLocalAdapter`](./create-local-adapter.md) or [`createTransformersProvider`](./create-transformers-provider.md) as `worker`:
+The worker takes none. Pass it to [`createLocalLLM`](./create-local-llm.md) or [`createTransformersProvider`](./create-transformers-provider.md) as `worker`:
 
 | Name | Type | Default | Description |
 |---|---|---|---|
@@ -61,4 +61,4 @@ The worker takes none. Pass it to [`createLocalAdapter`](./create-local-adapter.
 
 - [On-device agent](../../more/on-device-agent.mdx), the page that teaches it
 - [`createTransformersProvider`](./create-transformers-provider.md)
-- [`createLocalAdapter`](./create-local-adapter.md)
+- [`createLocalLLM`](./create-local-llm.md)

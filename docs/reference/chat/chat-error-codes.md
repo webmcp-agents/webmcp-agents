@@ -61,8 +61,9 @@ The codes, and where each comes from:
 | `voice_language_unsupported` | the transcriber does not recognise the dictation's language | "Dictation doesn't support this language here." |
 | `voice_needs_webgpu` | the speech model needs WebGPU (Voxtral Realtime) and the browser has none | "This speech model needs WebGPU, which this browser doesn't have." |
 | `voice_unavailable` | the browser cannot run the voice engine at all | "Speech recognition isn't available in this browser." |
+| `voice_mode_unavailable` | the server offers voice mode and the page cannot load its realtime provider's package | "Voice mode isn't available on this page." |
 | `voice_limit` | a phrase was over the endpoint's limit (413) | "That was too long to transcribe at once. Pause between sentences." |
-| `voice_failed` | any other voice failure (the provider, the model) | "Dictation failed. Try again." |
+| `voice_failed` | any other voice failure (the provider, the model) | "Voice failed. Try again." |
 | `speech_language` | no voice of the speaker speaks the reply's language (read-aloud) | "No voice here can read this language aloud." |
 | `speech_too_long` | the speech endpoint refused a text over its limit (413) | "That passage is too long to read aloud at once." |
 | `speech_failed` | read-aloud's synthesis failed (the voice would not load, no audio, audio that would not decode) | "The reply couldn't be read aloud. Try again." |

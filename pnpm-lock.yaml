@@ -602,6 +602,12 @@ importers:
       '@webmcp-agents/core':
         specifier: workspace:^
         version: link:../core
+      '@webmcp-agents/react':
+        specifier: workspace:^
+        version: link:../react
+      '@webmcp-agents/voice':
+        specifier: workspace:^
+        version: link:../voice
       ai:
         specifier: ^7.0.163
         version: 7.0.163(zod@4.6.7)
@@ -766,7 +772,7 @@ importers:
         specifier: workspace:*
         version: link:../chat
       '@webmcp-agents/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
       tsdown:
         specifier: ^0.23.7
@@ -959,6 +965,9 @@ importers:
 
   packages/voice:
     dependencies:
+      '@webmcp-agents/core':
+        specifier: workspace:^
+        version: link:../core
       ai:
         specifier: ^7.0.163
         version: 7.0.163(zod@4.6.7)
@@ -975,9 +984,6 @@ importers:
       '@webmcp-agents/chat':
         specifier: workspace:*
         version: link:../chat
-      '@webmcp-agents/core':
-        specifier: workspace:*
-        version: link:../core
       onnxruntime-web:
         specifier: ^1.31.1
         version: 1.31.1

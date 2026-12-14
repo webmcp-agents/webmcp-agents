@@ -29,6 +29,13 @@ import {
   type RegisteredContext,
   type WebToolCatalog,
 } from "@webmcp-agents/core";
+import {
+  type AgentServerChallenge,
+  type AgentServerClient,
+  createAgentServerClient,
+  DEFAULT_AGENT_ENDPOINT,
+  provideAgentServer,
+} from "@webmcp-agents/core/agent-server";
 import { configureRedaction, createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import type { DevtoolsOptions } from "@webmcp-agents/devtools";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -102,8 +109,8 @@ export interface WebAgentsProviderProps {
    * its Settings switches work. Only in development (`process.env.NODE_ENV === "development"`, as `vite dev`, `next
    * dev` and webpack's development mode set it): the provider loads `@webmcp-agents/devtools` with a dynamic
    * `import()` that bundlers drop from a production build, and tests (NODE_ENV "test") get no panel either. `false`
-   * turns it off, e.g. to render `<WebAgentsDevtools />` yourself; an object turns it on with panel options
-   * (`initialOpen`, `hotkey`, `initialSettings` such as `dock`), still in development only. Read once, on mount.
+   * turns it off; an object turns it on with the panel's options (`{ initialOpen: true, hotkey: "Alt+Shift+D" }`,
+   * `initialSettings` such as `dock`, `eventClient`), still in development only. Read once, on mount.
    * Default `true`.
    */
   devtools?: boolean | ProviderDevtoolsOptions;
@@ -118,6 +125,23 @@ export interface WebAgentsProviderProps {
    * <WebAgentsProvider tools={tools} redact={{ keys: (d) => [...d, "loyaltyId"], style: "indexed" }}>
    */
   redact?: RedactOptions | Redactor;
+  /**
+   * Where the agent server is (`createWebMCPAgentServer`), the one place the page learns it: the chat posts to
+   * `{endpoint}/chat`, dictation to `/transcribe`, read-aloud to `/speech`, voice mode to `/realtime` and the telemetry
+   * relay to `/telemetry`. The provider reads its manifest once per mount (`useWebAgents().manifest`), which starts the
+   * session, and again when a request answers `401 session_required`. `false`: no agent server, no request. Read once,
+   * on mount. Default `"/api/agents"` (where nothing answers, server features are simply off).
+   */
+  endpoint?: string | false;
+  /**
+   * Answers the server's session challenge (`session.challenge` on the server): receives the public part the manifest
+   * carries (a site key) and returns a token, e.g. from your bot-check widget. Runs before the manifest's `GET` once
+   * this tab has seen the server ask for one, else right after it. Default: none.
+   *
+   * @example
+   * <WebAgentsProvider challenge={({ siteKey }) => getToken(String(siteKey))}>
+   */
+  challenge?: AgentServerChallenge;
   children?: ReactNode;
 }
 
@@ -132,6 +156,8 @@ export function WebAgentsProvider({
   polyfill = "auto",
   devtools = true,
   redact,
+  endpoint,
+  challenge,
   children,
 }: WebAgentsProviderProps) {
   // ---------- 0. redaction: the page's rules, in place before any tool registers or logs ----------
@@ -188,7 +214,29 @@ export function WebAgentsProvider({
     agents.setPathname(pathname);
   }, [agents, pathname]);
 
-  // ---------- 3. the cursor's runtime options ----------
+  // ---------- 3. the agent server: one manifest GET per mount, the page's current server while mounted ----------
+  // In the browser it is the page's current server from the first render: engines the children create during render
+  // (and check at once) find it before this provider's effects run. The layout effect then holds it while mounted.
+  const early = useRef<(() => void) | undefined>(undefined);
+  const [server] = useState<AgentServerClient | null>(() => {
+    if (endpoint === false) return null;
+    const client = createAgentServerClient({ endpoint: endpoint ?? DEFAULT_AGENT_ENDPOINT, challenge, explicit: endpoint !== undefined });
+    if (typeof window !== "undefined") early.current = provideAgentServer(client);
+    return client;
+  });
+  const [endpointSet] = useState(() => endpoint !== undefined);
+  server?.setChallenge(challenge);
+  // `load` is once per client: StrictMode's second mount reuses the first request
+  useIsomorphicLayoutEffect(() => {
+    if (!server) return;
+    const release = provideAgentServer(server);
+    early.current?.();
+    early.current = undefined;
+    void server.load();
+    return release;
+  }, [server]);
+
+  // ---------- 4. the cursor's runtime options ----------
   const spotlight = visuals === false ? undefined : visuals.spotlight;
   const yieldToUser = visuals === false ? undefined : visuals.yieldToUser;
   const spotlightKey = JSON.stringify(spotlight);
@@ -202,7 +250,7 @@ export function WebAgentsProvider({
     if (yieldToUser !== undefined) agents.visuals.setYieldToUser(yieldToUser);
   }, [yieldKey]);
 
-  // ---------- 4. the devtools, in development only ----------
+  // ---------- 5. the devtools, in development only ----------
   const visualsOff = visuals === false;
   const [devtoolsOptions] = useState(() => (typeof devtools === "object" ? devtools : {}));
   const devtoolsOn = devtools !== false;
@@ -243,7 +291,7 @@ export function WebAgentsProvider({
     }
   }, [agents, devtoolsOn]);
 
-  // ---------- 5. the earlier form: global ∪ matching routes, by id ----------
+  // ---------- 6. the earlier form: global ∪ matching routes, by id ----------
   const browserPathname = usePathname();
   const current = pathname ?? browserPathname;
   const scoped = new Set(global);
@@ -258,8 +306,10 @@ export function WebAgentsProvider({
       pathname: current,
       getContext,
       ensureVisuals: agents.start,
+      server,
+      endpointSet,
     }),
-    [agents, visualsOff, current, getContext],
+    [agents, visualsOff, current, getContext, server, endpointSet],
   );
   return <WebAgentsContext.Provider value={value}>{children}</WebAgentsContext.Provider>;
 }

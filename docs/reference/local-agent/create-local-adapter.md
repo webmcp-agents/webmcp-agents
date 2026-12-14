@@ -1,8 +1,10 @@
 ---
-description: "An AgentAdapter for @webmcp-agents/chat that runs a model in the visitor's browser: Chrome's built-in model (Prompt API) or a small model run by transformers.js in a Web Worker."
+description: "Deprecated: an AgentAdapter for @webmcp-agents/chat that runs a model in the visitor's browser: Chrome's built-in model (Prompt API) or a small model run by transformers.js in a Web Worker."
 ---
 
 # `createLocalAdapter`
+
+> Deprecated: use [`createLocalLLM`](./create-local-llm.md) and pass it as the chat's `llm`. It still works and warns once in development; see [Migration](../../more/migration.mdx#create-local-adapter).
 
 An `AgentAdapter` for `@webmcp-agents/chat` that runs a model in the visitor's browser: Chrome's built-in model (Prompt API) or a small model run by transformers.js in a Web Worker. Reach for it to offer an assistant that needs no server and no API key, and where nothing the user types leaves the device.
 

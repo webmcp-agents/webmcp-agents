@@ -1,31 +1,28 @@
 ---
-description: "A reply's speaker button and the on-device voice's download card, and readAloudProps for a button of your own."
+description: "A reply's speaker button with its own download card for the on-device voice, and readAloudProps for a button of your own."
 ---
 
 # `ReadAloud`
 
 The chat's speaker button on one finished reply, for one [`useReadAloud`](./use-read-aloud.md): one accessible name
 ("Read aloud") with `aria-pressed` while it reads, the tooltip says what a press does and that the voice is generated, and a failure shows in
-the page's language with the button left usable.
+the page's language with the button left usable. When this reply's press offers the voice's download, its card shows
+under the button.
 
 ## Import
 
 ```ts
-import { ReadAloud, ReadAloudDownload, readAloudProps, useReadAloud } from "@webmcp-agents/chat";
+import { ReadAloud, readAloudProps, useReadAloud } from "@webmcp-agents/chat";
 import type { ReadAloudProps } from "@webmcp-agents/chat";
 ```
 
 ## Example
 
-```tsx
-const read = useReadAloud({ speaker, language: "en", open });
+One button per reply that can be read ([`useReadAloud`](./use-read-aloud.md)'s example):
 
-<ReadAloud read={read} message={message} language="en" />;
-<ReadAloudDownload read={read} />;
+<include meta='title="components/my-thread.tsx" {27-29}'>/_examples/shared/reference/chat/use-read-aloud.tsx</include>
 
-// a button of your own, worded by the chat's catalog (t from useAgentChat()):
-const props = readAloudProps(read, message, t, t.locale, "en");
-```
+A button of your own takes its words from `readAloudProps(read, { message, t: chat.t })`.
 
 ## Props
 
@@ -33,9 +30,10 @@ const props = readAloudProps(read, message, t, t.locale, "en");
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `read` | `ReadAloudControls` | — | Required. What `useReadAloud` returns. |
-| `message` | `AgentMessage` | — | Required. The reply this button reads. Render it only where `canReadAloud(message)`. |
-| `language` | `string` | — | Required. The language read in (BCP 47), named in the message when the speaker lacks it. |
+| `read` | `ReadAloudControls` | required | What `useReadAloud` returns: the state and the language come from it. |
+| `message` | `AgentMessage` | required | The reply this button reads. Render it only where `canReadAloud(message)`. |
+| `language` | `string` | `read.language` | The language read in (BCP 47), named in the message when the speaker lacks it. |
+| `downloadCard` | `boolean` | `true` | Show the voice's download card under the button when this reply's press offered it (`read.offeredFor`). `false` where the card is placed elsewhere (`<AgentChat>` shows one under the conversation). |
 
 ### `ReadAloudProps`
 
@@ -51,19 +49,33 @@ What the built-in button renders from, and what `components.ReadAloud` gets (wit
 | `unavailable` | `boolean` | — | The speaker cannot read here (a language it lacks, an endpoint not set up): render `aria-disabled`. |
 | `failure` | `string \| null` | — | Why the last press on this message failed, or `null`. Show it with `role="alert"`. |
 
-### `ReadAloudDownload`
+### `readAloudProps` options
+
+`readAloudProps(read, options)`:
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `read` | `ReadAloudControls` | — | Required. Its `download` drives the card. |
+| `message` | `AgentMessage` | required | The reply the button reads. |
+| `t` | `Translate` | required | The chat's translate function (`useAgentChat().t`). |
+| `locale` | `string` | `t.locale` | The page's language, for naming another one ("Arabic"). |
+| `language` | `string` | `read.language` | The spoken language, for "No voice can read Arabic aloud here". |
+
+The positional form `readAloudProps(read, message, t, locale, language)` still works. Deprecated: it warns once in
+development; pass one options object ([Migration](../../more/migration.mdx#voice-props-helpers)).
+
+### `ReadAloudDownload`
+
+Deprecated: `ReadAloud` shows its own download card. `<ReadAloudDownload read />` still renders the card and warns once
+in development ([Migration](../../more/migration.mdx#voice-download-cards)).
 
 ## Returns
 
 `<ReadAloud>` renders the button (named `t("voice.read.start")` in every state, `aria-pressed` while it prepares or
-plays, `hint` as its tooltip; 32 px, 44 px under a coarse pointer) and its failure message. `<ReadAloudDownload>` renders the chat's download card while
-`read.download.card` is set (the voice's size, Download, Cancel, Retry after a failure), else nothing.
+plays, `hint` as its tooltip; 32 px, 44 px under a coarse pointer) and its failure message, then, with `downloadCard`
+and when this reply's press offered it, the chat's download card (the voice's size, Download, Cancel, Retry after a
+failure).
 
-`readAloudProps(read, message, t, locale, language)` returns a `ReadAloudProps`, every string worded with `t`.
+`readAloudProps(read, options)` returns a `ReadAloudProps`, every string worded with `t`.
 
 ## Notes
 

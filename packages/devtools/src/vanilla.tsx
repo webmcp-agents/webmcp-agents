@@ -12,7 +12,8 @@ export type { DevtoolsOptions };
 let installed: (() => void) | null = null;
 
 /**
- * Mount the floating devtools panel (launcher bottom-right, Alt+Shift+A).
+ * Mount the floating devtools panel (launcher bottom-right, Alt+Shift+A) and
+ * `window.agent` (the console helper `installAgentConsole` used to install).
  * Returns a disposer. Installing twice returns the first disposer.
  * `<WebAgentsProvider>` calls this itself in development; call it for a page
  * built on `createWebAgents`, or with the provider's `devtools={false}`.

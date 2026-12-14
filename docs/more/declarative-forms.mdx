@@ -100,10 +100,18 @@ reversible actions. A tool written with `useWebTool` gets the same pause from
 ## A form that hides itself: `useToolAnswer`
 
 A declarative form answers the agent by calling `event.respondWith(…)` synchronously in its submit handler, and it must
-stay rendered until the answer is delivered: Chrome cancels a call whose tool disappears. If submitting removes the form (a
-promo form that vanishes once a code is applied), keep it until then with
-[`useToolAnswer`](/reference/react/use-tool-answer). It gives you `answering`, true from an agent's submit until shortly
-after the response settles, and `answer(event, result)`, which wraps `respondWith` and does nothing for a person's submit.
+stay registered until the answer is delivered: Chrome cancels a call whose tool disappears. If submitting removes the
+form (a promo form that vanishes once a code is applied):
+
+- **With the polyfill** (every browser without WebMCP), the provider keeps the form's tool registered until its call has
+  answered, so `event.respondWith(result)` is enough.
+- **Under Chrome's native WebMCP**, the browser registers a declarative form itself, so nothing can hold it: keep the
+  form rendered until the answer is delivered with [`useToolAnswer`](/reference/react/use-tool-answer). It gives you
+  `answering`, true from an agent's submit until shortly after the response settles, and `answer(event, result)`, which
+  wraps `respondWith` and does nothing for a person's submit. It is harmless under the polyfill, so a form that must
+  work in both uses it.
+
+`useAnswerGrace` is the same hook under its old name, and warns ([Migration](/more/migration#use-tool-answer)).
 
 A form that **navigates away** should answer first and navigate after the grace period; a page whose own tool empties it
 (checkout clearing the cart) keeps rendering until then. A tool written with `useWebTool` needs none of this, because

@@ -40,10 +40,23 @@ async function scriptedChat(page: Page): Promise<unknown[]> {
   return posts;
 }
 
+/** The agent server's manifest with voice mode on, as with an OpenAI key set: the composer offers it beside Send. */
+async function voiceModeOn(page: Page): Promise<void> {
+  await page.route(
+    (url) => url.pathname === "/api/agents",
+    async (route) => {
+      const response = await route.fetch();
+      const manifest = await response.json();
+      await route.fulfill({ response, json: { ...manifest, realtime: { enabled: true, provider: "openai" } } });
+    },
+  );
+}
+
 test("select a product description, quote it, and ask about it", async ({ page, isMobile }) => {
   // on a phone the open panel covers the page; the touch placement is covered by the chat's browser tests
   test.skip(isMobile, "the open chat covers the description on a phone");
   const posts = await scriptedChat(page);
+  await voiceModeOn(page);
   await openApp(page, "/product/canvas-tote");
 
   const chat = page.locator('div.wa-chat[data-wa-part="root"]');

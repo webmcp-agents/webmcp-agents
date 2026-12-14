@@ -10,6 +10,7 @@
   "exports": {
     "./components/*": "./src/components/*.tsx",
     "./lib/utils": "./src/lib/utils.ts",
+    "./lib/turnstile": "./src/lib/turnstile.ts",
     "./lib/*": "./src/lib/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
     "./styles.css": "./src/styles.css"

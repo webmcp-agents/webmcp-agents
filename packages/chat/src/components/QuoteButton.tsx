@@ -6,11 +6,13 @@
  * `components.QuoteButton` replaces it. Markup only: the logic is `hooks/use-quote-button.ts` (design D7).
  */
 import { slotProps, useChatContext, usePart } from "../customize/context";
+import { warnDeprecated } from "../dev";
 import { type HoldSelectionProps, type QuoteButtonState, useQuoteButton } from "../hooks/use-quote-button";
 import { buttonVariants } from "../primitives/button";
 import { cn } from "../primitives/cn";
 import type { PlaceRect } from "../selection/place";
 import type { QuoteOffer } from "../selection/types";
+import type { TextSelectionControls } from "../selection/use-text-selection";
 import { Icon } from "./icons";
 
 export type { HoldSelectionProps } from "../hooks/use-quote-button";
@@ -27,20 +29,43 @@ export interface QuoteButtonProps {
   holdProps: HoldSelectionProps;
 }
 
-/** The built-in quote button, or the app's `components.QuoteButton`. Renders nothing without an offer. */
-export function QuoteButton({
-  offer,
-  quote,
-  avoid,
-}: {
-  offer: QuoteOffer | null;
-  quote(): void;
+/** The quoting controls the quote button reads: what `useTextSelection()` returns fits. */
+export type QuoteButtonControls = Pick<TextSelectionControls, "offer" | "quote">;
+
+/** Props of `QuoteButton`. */
+export interface QuoteButtonComponentProps {
+  /** The quoting controls (`useTextSelection()`): where the selection is offered, and the press that quotes it. */
+  quoting?: QuoteButtonControls;
   /**
    * Boxes inside the chat's own host the button must never cover, read when it is placed: the open panel (its
    * microphone, voice control) and the launcher. Other `[data-web-agents-ui]` hosts are always avoided.
    */
   avoid?: () => readonly PlaceRect[];
-}) {
+  /**
+   * Where the selection ends.
+   *
+   * @deprecated Pass the controls as one object: `quoting={useTextSelection(…)}`.
+   */
+  offer?: QuoteOffer | null;
+  /**
+   * Quote the selection.
+   *
+   * @deprecated Pass the controls as one object: `quoting={useTextSelection(…)}`.
+   */
+  quote?: () => void;
+}
+
+/** The built-in quote button, or the app's `components.QuoteButton`. Renders nothing without an offer. */
+export function QuoteButton({ quoting, avoid, offer: offerProp, quote: quoteProp }: QuoteButtonComponentProps) {
+  if (!quoting) {
+    warnDeprecated({
+      api: "<QuoteButton offer quote>",
+      use: "pass the controls as one object, <QuoteButton quoting={useTextSelection(…)} />",
+      anchor: "quote-controls",
+    });
+  }
+  const offer = quoting ? quoting.offer : (offerProp ?? null);
+  const quote = quoting?.quote ?? quoteProp ?? noop;
   const ctx = useChatContext();
   const state = useQuoteButton({ offer, avoid });
   if (!offer) return null;
@@ -89,3 +114,5 @@ export function QuoteButtonView({ buttonRef, label, popover, style, holdProps, o
     </button>
   );
 }
+
+const noop = (): void => {};

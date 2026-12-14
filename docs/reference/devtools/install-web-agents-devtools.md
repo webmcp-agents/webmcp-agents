@@ -1,10 +1,10 @@
 ---
-description: "Mounts the floating devtools panel (launcher bottom-right, Alt+Shift+A) on a page."
+description: "Mounts the floating devtools panel (launcher bottom-right, Alt+Shift+A) and the window.agent console helper on a page."
 ---
 
 # `installWebAgentsDevtools`
 
-Mounts the floating devtools panel (launcher bottom-right, `Alt+Shift+A`) on a page. [`<WebAgentsProvider>`](../react/web-agents-provider.md) calls it for you in development, with its own cursor; reach for it on a page built on [`createWebAgents`](../core/create-web-agents.md) (no React of yours), or one line in a framework-neutral entry file. React still renders the panel, into its own root and shadow DOM.
+Mounts the floating devtools panel (launcher bottom-right, `Alt+Shift+A`) and [`window.agent`](./create-devtools-store.md#windowagent), the console helper, on a page. [`<WebAgentsProvider>`](../react/web-agents-provider.md) calls it for you in development, with its own cursor and the options of its `devtools` prop; reach for it on a page built on [`createWebAgents`](../core/create-web-agents.md) (no React of yours), or one line in a framework-neutral entry file. React still renders the panel, into its own root and shadow DOM.
 
 ## Import
 
@@ -23,7 +23,7 @@ Guard the call with your framework's development flag so a production bundle lea
 
 ## Options
 
-`installWebAgentsDevtools(options?)` takes `DevtoolsOptions`, shared by [`<WebAgentsDevtools>`](./web-agents-devtools.md) and [`webAgentsDevtoolsPlugin`](./web-agents-devtools-plugin.md).
+`installWebAgentsDevtools(options?)` takes `DevtoolsOptions`, shared by the provider's `devtools` prop (without `visuals`) and [`webAgentsDevtoolsPlugin`](./web-agents-devtools-plugin.md).
 
 | Name | Type | Default | Description |
 |---|---|---|---|
@@ -46,13 +46,13 @@ A disposer `() => void`. It unmounts the panel, removes its host, destroys the s
 - Settings the person changed are saved in `localStorage` (key `"web-agents-devtools"`) and win over `initialOpen` and `initialSettings`. Saved `spotlight` and `yieldToUser` values are applied to `visuals` on the next task after install.
 - `hotkey` matches letters and digits by physical key and is ignored while typing in the page's own fields. Pressing it on the page counts as user input, so the cursor yields for a moment.
 - Without `visuals` it takes the cursor of whatever has started by then: call it after `createWebAgents`, not before, or pass `visuals: agents.visuals`.
-- It sets `window.agent` (`invoke`, `run`, `list`); see [`createDevtoolsStore`](./create-devtools-store.md#windowagent).
+- It sets `window.agent` (`invoke`, `run`, `list`); see [`createDevtoolsStore`](./create-devtools-store.md#windowagent). `installAgentConsole`, which once set it, is a deprecated alias ([Migration](../../more/migration.mdx#install-agent-console)).
 - React and React DOM are peer dependencies even for this entry.
 
 ## See also
 
 - [Devtools](../../build/devtools.mdx), the page that teaches it
-- [`<WebAgentsDevtools>`](./web-agents-devtools.md), the React component
+- [`<WebAgentsProvider devtools>`](../react/web-agents-provider.md#props), the same options in React
 - [`webAgentsDevtoolsPlugin`](./web-agents-devtools-plugin.md), the TanStack Devtools tab
 - [`createDevtoolsStore`](./create-devtools-store.md), `DevtoolsSettings`, `DevtoolsVisuals`
 - [`webAgentsEventClient`](./event-client.md), what `eventClient` posts

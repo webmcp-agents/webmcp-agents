@@ -6,12 +6,14 @@
  */
 import type { ReactNode } from "react";
 import { SR_ONLY, slotProps, useChatContext, usePart } from "../customize/context";
+import { warnDeprecated } from "../dev";
 import type { ChatQuotesProps } from "../customize/types";
 import { type QuoteChipProps, useQuoteChip, useQuotes } from "../hooks/use-quote-chip";
 import { badgeVariants } from "../primitives/badge";
 import { Button } from "../primitives/button";
 import { cn } from "../primitives/cn";
 import { Tooltip, TooltipTrigger } from "../primitives/tooltip";
+import type { TextSelectionControls } from "../selection/use-text-selection";
 import type { QuoteInput } from "../types";
 import { Icon } from "./icons";
 
@@ -81,32 +83,77 @@ export function QuoteChipView({ quote, remove, removeLabel, shortenedLabel }: Qu
   );
 }
 
-/** What the composer's chip list takes (the `useTextSelection` controls it needs). */
+/** The quoting controls the composer's chips read: what `useTextSelection()` returns fits. */
+export type QuotingControls = Pick<TextSelectionControls, "quotes" | "remove" | "notice" | "announcement">;
+
+/** What a chip list takes: the composer's quoting controls, or a sent message's quotes with `sent`. */
 export interface QuoteChipsProps {
-  /** The pending quotes, in order. */
-  quotes: readonly (QuoteInput & { id: string })[];
-  /** Remove one by id. */
-  remove(id: string): void;
-  /** Why the last quote was not added (the limit, a duplicate), or null. Shown under the chips. */
-  notice: string | null;
-  /** The live region's text (`useTextSelection().announcement`). */
-  announcement: string;
+  /**
+   * The composer's quoting controls (`useTextSelection()`): its pending chips with their remove buttons, the refused
+   * quote's note and the live region, as in the built-in composer.
+   */
+  quoting?: QuotingControls;
+  /** A sent message's quotes (with `sent`): shown without remove buttons. */
+  quotes?: readonly (QuoteInput & { id?: string })[];
+  /** The quotes were sent with a message: no remove buttons, no note, no live region; nothing when there are none. */
+  sent?: boolean;
+  /**
+   * Remove one by id.
+   *
+   * @deprecated Pass the controls as one object: `quoting={useTextSelection(…)}`.
+   */
+  remove?: (id: string) => void;
+  /**
+   * Why the last quote was not added.
+   *
+   * @deprecated Pass the controls as one object: `quoting={useTextSelection(…)}`.
+   */
+  notice?: string | null;
+  /**
+   * The live region's text.
+   *
+   * @deprecated Pass the controls as one object: `quoting={useTextSelection(…)}`.
+   */
+  announcement?: string;
 }
 
 /**
- * The composer's quotes: a labelled list of chips (nothing when there are none), the limit note, and the live region
- * (always rendered, so its first announcement is read). `components.Quotes` replaces it.
+ * Quotes as chips: the composer's pending ones from `quoting` (a labelled list, nothing when there are none, the limit
+ * note, and the live region, always rendered so its first announcement is read), or a sent message's with `quotes`
+ * and `sent`. `components.Quotes` replaces the list.
+ *
+ * @example
+ * <QuoteChips quoting={quoting} />                        // the composer
+ * <QuoteChips quotes={message.quotes} sent />             // a sent message
  */
-export function QuoteChips({ quotes, remove, notice, announcement }: QuoteChipsProps) {
-  const list = useQuotes({ quotes, remove, notice, announcement });
+export function QuoteChips({ quoting, quotes, sent, remove, notice, announcement }: QuoteChipsProps) {
+  const legacy = !quoting && !sent;
+  if (legacy) {
+    warnDeprecated({
+      api: "<QuoteChips quotes remove notice announcement>",
+      use: "pass the controls as one object, <QuoteChips quoting={useTextSelection(…)} /> (and <QuoteChips quotes sent /> for a sent message)",
+      anchor: "quote-controls",
+    });
+  }
+  const list = useQuotes(
+    quoting
+      ? { quotes: quoting.quotes, remove: quoting.remove, notice: quoting.notice, announcement: quoting.announcement }
+      : sent
+        ? { quotes: quotes ?? [] }
+        : { quotes: quotes ?? [], remove, notice, announcement },
+  );
+  if (sent && !list.quotes.length) return null;
   return <Quotes {...list} />;
 }
 
-/** A sent message's quotes, above its text (R-SEL-5): the same chips, without remove buttons. `components.Quotes` replaces it. */
+/**
+ * A sent message's quotes.
+ *
+ * @deprecated `<QuoteChips quotes={…} sent />`.
+ */
 export function SentQuotes({ quotes }: { quotes: readonly QuoteInput[] }) {
-  const list = useQuotes({ quotes });
-  if (!quotes.length) return null;
-  return <Quotes {...list} />;
+  warnDeprecated({ api: "SentQuotes", use: "render <QuoteChips quotes={…} sent />", anchor: "sent-quotes" });
+  return <QuoteChips quotes={quotes} sent />;
 }
 
 /**

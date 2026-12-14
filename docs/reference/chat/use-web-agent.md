@@ -30,7 +30,9 @@ A button that runs the agent and lists each step it takes, including a call park
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `agent` | `WebAgent` | required | The agent, from [`defineWebAgent`](./define-web-agent.md). The latest render's value is used, so `invoke` stays one function. |
-| `adapter` | `AgentAdapter` | one shared `createCloudAdapter()` | What runs the model: the same default as [`<AgentChat>`](./agent-chat.md) and `agent.invoke`, your `/api/chat`. Create a custom adapter once, at module scope. Passed in the second argument: `useWebAgent(agent, { adapter })`. |
+| `model` | `ModelName \| readonly ModelName[]` | the server's default model | A model of the provider's [agent server](./create-web-mcp-agent-server.md) by name: `useWebAgent(agent, { model: "fast" })`. There is no switcher here, so a list uses its first name. With neither `model` nor `llm`, the same default as [`<AgentChat>`](./agent-chat.md): the server's default model, or `/api/chat` where no agent server answers. |
+| `llm` | `AgentAdapter` | not set | A model that runs on the device ([`createLocalLLM`](../local-agent/create-local-llm.md)), used when no `model` is given. Create it once, at module scope. |
+| `adapter` | `AgentAdapter` | not set | Deprecated: what runs the model. Use `model` or `llm` ([Migration](../../more/migration.mdx#chat-adapter)). |
 
 ## Returns
 

@@ -5,12 +5,15 @@
  */
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatErrorCode } from "../customize/types";
-import type { AdapterStatus, MicrophoneCapture, Transcriber } from "../types";
+import type { AdapterStatus, MicrophoneCapture, ModelChoice, Transcriber } from "../types";
+import type { VoiceChat } from "./chat";
 import { useVoicePrepare, type VoicePrepare } from "./consent";
 import { createDictationDraft, type DictationDraft, type DraftState } from "./draft";
 import { voiceErrorCode } from "./errors";
-import { supportsLanguage } from "./language";
-import { useVoiceLanguage } from "./resource";
+import { AUTO_LANGUAGE, supportsLanguage } from "./language";
+import { useLevelMeter } from "./level";
+import { useVoiceLanguage, useVoiceModels } from "./resource";
+import { useServerVoice } from "./server-voice";
 
 /** Where dictation is: `preparing` (the microphone, a model loading), `listening`, `stopping` (the last words). */
 export type DictationState = "idle" | "preparing" | "listening" | "stopping";
@@ -20,10 +23,22 @@ export type DictationAnnouncement = "started" | "stopped" | "discarded";
 
 /** Options for {@link useDictation}. */
 export interface UseDictationOptions {
-  /** The app's transcriber. Without one (or without `openMicrophone`), dictation is not offered. */
-  transcriber: Transcriber | undefined;
-  /** The language to recognise (BCP 47): the chat's locale unless the app named one. */
-  language: string;
+  /**
+   * The chat (`useAgentChat()`): its language, and the agent server whose manifest says whether the server transcribes
+   * (then dictation posts to the server's `/transcribe`, with no engine passed). Default: none.
+   */
+  chat?: VoiceChat;
+  /**
+   * The transcriber, winning over the server's (`createLocalTranscriber()` runs on the device). Default: the server's
+   * when the manifest has `transcription.enabled`. Without either (or without `openMicrophone`), dictation is not
+   * offered.
+   */
+  transcriber?: Transcriber;
+  /**
+   * The language to recognise (BCP 47), or `"auto"` for a multilingual transcriber to detect it. Default: the chat's
+   * locale (`"en"` without a chat).
+   */
+  language?: string;
   /** The message box's value. */
   value: string;
   /** Set the message box's value (the composer's controlled draft). */
@@ -59,6 +74,19 @@ export interface DictationControls {
   download: VoicePrepare;
   /** The latest announcement and a counter that changes with each one (so the same words can be said twice). */
   announcement: { kind: DictationAnnouncement; id: number } | null;
+  /** The transcriber dictation runs on: the app's, else the server's; undefined while there is none. */
+  transcriber: Transcriber | undefined;
+  /** The language it recognises (BCP 47, or `"auto"`). */
+  language: string;
+  /** The transcriber's model name (its selected model, else its label), for the button's messages and the download card. */
+  name: string | undefined;
+  /** The transcriber's models (`models()`), the same array while unchanged; empty when it has none. */
+  models: readonly ModelChoice[];
+  /**
+   * Put it on the element that shows the input level: `--wa-chat-mic-level` (0–1) is set there once per frame while
+   * dictation listens (never under reduced motion).
+   */
+  meterRef: RefObject<HTMLElement | null>;
 }
 
 /** An iterable that yields nothing and ends when `signal` aborts (for a transcriber that records by itself). */
@@ -79,20 +107,29 @@ interface Session {
  * never on mount; every way out stops it (R-STT-3).
  *
  * @example
- * const dictation = useDictation({ transcriber, language: locale, value, setValue, inputRef, open });
+ * const chat = useAgentChat({ agent: shopper });
+ * const dictation = useDictation({ chat, value, setValue, inputRef });
  * <MicButton dictation={dictation} />
  */
 export function useDictation({
-  transcriber,
-  language,
+  chat,
+  transcriber: given,
+  language: asked,
   value,
   setValue,
   inputRef,
   open = true,
   deviceId,
 }: UseDictationOptions): DictationControls {
+  const server = useServerVoice(chat?.server, "transcription", !given);
+  const transcriber = given ?? server;
+  const locale = chat?.t.locale ?? "en";
+  // "auto" only for a transcriber that detects the language itself; a fixed list hears the chat's
+  const wanted = asked ?? locale;
+  const language = wanted === AUTO_LANGUAGE && transcriber && transcriber.languages !== "any" ? locale : wanted;
   const download = useVoicePrepare(transcriber);
   useVoiceLanguage(transcriber, language);
+  const models = useVoiceModels(transcriber);
   const [state, setState] = useState<DictationState>("idle");
   const [error, setError] = useState<ChatErrorCode | null>(null);
   const [announcement, setAnnouncement] = useState<DictationControls["announcement"]>(null);
@@ -254,6 +291,8 @@ export function useDictation({
   useEffect(() => () => stop(), [transcriber]);
 
   const level = useCallback(() => session.current?.mic?.level() ?? 0, []);
+  const meterRef = useRef<HTMLElement | null>(null);
+  useLevelMeter(meterRef, level, state === "listening");
   return {
     available: !!transcriber?.openMicrophone,
     state,
@@ -266,5 +305,10 @@ export function useDictation({
     languageSupported: !transcriber || supportsLanguage(transcriber.languages, language),
     download,
     announcement,
+    transcriber,
+    language,
+    name: models.find((m) => m.selected)?.label ?? transcriber?.label,
+    models,
+    meterRef,
   };
 }

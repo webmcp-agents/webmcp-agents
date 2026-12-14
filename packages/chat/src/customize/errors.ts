@@ -12,6 +12,7 @@ export const CHAT_ERROR_CODES: readonly ChatErrorCode[] = [
   "bad_request",
   "network",
   "session",
+  "unknown_model",
   "busy",
   // a model call's failure, as the chat handler's stream names it (`Error [<code>]: …`)
   "provider_auth",
@@ -30,6 +31,7 @@ export const CHAT_ERROR_CODES: readonly ChatErrorCode[] = [
   "voice_language_unsupported",
   "voice_needs_webgpu",
   "voice_unavailable",
+  "voice_mode_unavailable",
   "voice_limit",
   "voice_failed",
   // read-aloud (`VoiceError.code` from a speaker, or the speech endpoint's refusal)
@@ -50,6 +52,7 @@ const SERVER_ONLY: Record<string, ChatErrorCode> = {
   forbidden_origin: "unknown",
   unavailable: "busy",
   session_required: "session",
+  model_not_allowed: "unknown_model",
 };
 
 /**

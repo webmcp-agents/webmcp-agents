@@ -11,7 +11,8 @@
  * handlers (`createChatHandler`'s core, the voice handlers) built once from the shared options.
  */
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
-import { flattenWebAgents, type WebAgent } from "../agent";
+import { flattenWebAgents, isProviderModelId, type WebAgent } from "../agent";
+import { warnEarlierAgentForms } from "../agent-deprecations";
 import type { SkillSources } from "./skills/registry";
 import { agentToolsFor, catalogIds } from "./allowlist";
 import { type AgentServerSessionOptions, createServerSessions } from "./challenge";
@@ -292,6 +293,14 @@ export function createWebMCPAgentServer<const M extends Readonly<Record<string, 
   const byName = new Map(models.map((m) => [m.name, m]));
   const names = models.map((m) => m.name);
   for (const m of models) if (!m.enabled) warn(`The model "${m.name}" is off: ${m.message}`);
+  // an agent's own model names one of these (R-AGENT-8); a provider id, or a `tools` function, is the earlier form
+  warnEarlierAgentForms(registry.values());
+  for (const agent of registry.values()) {
+    if (agent.model === undefined || byName.has(agent.model) || isProviderModelId(agent.model)) continue;
+    throw new TypeError(
+      `[webmcp-agents] The agent "${agent.id}" names the model ${JSON.stringify(agent.model)}, which this server does not define. Its models: ${names.join(", ")}.`,
+    );
+  }
   if (chatOn && registry.size === 0 && isDev()) info("No agents registered: the model can use every page tool.");
   const allowlist = { agents: registry, catalog: catalogIds(registry.values()) };
   // ---------- server tools: ids checked now; results sealed with the session secret (D9, D10) ----------
@@ -445,7 +454,7 @@ export function createWebMCPAgentServer<const M extends Readonly<Record<string, 
         400,
       );
     }
-    // an agent's own model, when it names one of the server's; a provider id there keeps working (phase 1)
+    // an agent's own model, when it names one of the server's; a provider id there keeps working (and warned)
     const named = agent?.model !== undefined && byName.has(agent.model) ? byName.get(agent.model) : undefined;
     const entry = named ?? (agent?.model !== undefined ? undefined : byName.get((asked as string | undefined) ?? names[0]!));
     // the missing key was named in the log at start-up, once

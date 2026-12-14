@@ -55,9 +55,20 @@ test.beforeEach(async ({ page }) => {
  */
 const concierge = defineWebAgent({ id: "concierge", instructions: "Help the person find and book a flight." });
 
-/** /api/agents/chat answered in the test process by the real handler on a scripted model. */
+/**
+ * /api/agents/chat answered in the test process by the real handler on a scripted model, and the agent server's
+ * manifest saying chat is on (as with a key set), so the chat lets the person send.
+ */
 async function mockChat(page: Page, reply: string): Promise<void> {
   const server = mockChatServer({ steps: [text(reply)], handler: { agents: [concierge] } });
+  await page.route(
+    (url) => url.pathname === "/api/agents",
+    async (route) => {
+      const response = await route.fetch();
+      const manifest = await response.json();
+      await route.fulfill({ response, json: { ...manifest, chat: { ...manifest.chat, enabled: true } } });
+    },
+  );
   await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     const res = await server.fetch(req.url(), { method: req.method(), headers: req.headers(), body: req.postData() ?? undefined });

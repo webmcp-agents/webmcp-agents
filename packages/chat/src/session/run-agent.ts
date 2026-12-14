@@ -10,7 +10,9 @@
  */
 import { onAgentEvent, UI_HOST_ATTR } from "@webmcp-agents/core";
 import { getRedactor } from "@webmcp-agents/core/redact";
+import { currentAgentServer, defaultAgentServer } from "@webmcp-agents/core/agent-server";
 import { getDefaultAdapter } from "../adapter/cloud";
+import { warnEarlierAgentForms } from "../agent-deprecations";
 import { hideFromModel } from "../redact";
 import {
   DELEGATE_PREFIX,
@@ -30,6 +32,7 @@ import type { AgentAdapter, AgentMessage, AgentPart, AgentRunRequest, AgentStrea
 import { type ChatTool, type ChatToolRegistry, offeredTools, resolveChatTool, waitForAnswer } from "./chat-tools";
 import { type SessionState, sessionReducer } from "./reducer";
 import { newRunRef, runId } from "./run-events";
+import { serverChatAdapter } from "./server-chat-adapter";
 import { RunTracker } from "./run-tracker";
 import { askServerConfirm } from "./server-confirm";
 
@@ -277,6 +280,7 @@ export async function runAgent({
   interrupt,
   conversation = runId("conversation"),
 }: RunAgentOptions): Promise<RunAgentResult> {
+  if (agent) warnEarlierAgentForms([agent]);
   /** The page's tools, as last listed. */
   let tools: ToolDescriptor[] = [];
   /** What one agent is offered: the page's tools and the chat's (`offeredTools`), through the agent's filter. */
@@ -580,6 +584,19 @@ export async function runAgent({
 }
 
 /**
+ * What `invoke` runs on without an `adapter`, as `<AgentChat>` picks: `llm`, else the named server `model`, else the
+ * provider's agent server (its manifest read first), else, where no agent server answers, the app's `/api/chat`.
+ */
+async function invokeAdapter({ model, llm }: WebAgentInvokeOptions): Promise<AgentAdapter> {
+  if (llm) return llm;
+  const server = currentAgentServer();
+  if (model) return serverChatAdapter(server ?? defaultAgentServer(), model);
+  if (!server) return getDefaultAdapter();
+  const state = await server.load();
+  return !server.explicit && state.status === "error" && state.reason === "missing" ? getDefaultAdapter() : serverChatAdapter(server);
+}
+
+/**
  * One fresh run of `agent` on `text`: what `agent.invoke` does once this module is loaded, and what `useWebAgent`
  * calls. Resolves with the answer; rejects when the run fails (an `Error` with the adapter's message) or `signal`
  * aborts (an `AbortError`).
@@ -592,7 +609,7 @@ export async function invokeAgent(agent: WebAgent, text: string, options: WebAge
   const aborted = (): unknown => signal.reason ?? new DOMException(en.errors.aborted, "AbortError");
   if (signal.aborted) throw aborted();
   const run = await runAgent({
-    adapter: options.adapter ?? getDefaultAdapter(),
+    adapter: options.adapter ?? (await invokeAdapter(options)),
     agent,
     messages: [{ id: newId("u"), role: "user", parts: [{ type: "text", text: prompt }] }],
     signal,

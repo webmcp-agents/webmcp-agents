@@ -1,10 +1,12 @@
-import { useSyncExternalStore } from "react";
 import { useWebAgents } from "./context";
+import { deprecated } from "./dev";
 
-const NONE: readonly string[] = [];
-
-/** The catalog tool ids registered with WebMCP right now (sorted). Re-renders only when that set changes. */
+/**
+ * The catalog tool ids registered with WebMCP right now (sorted). Re-renders only when that set changes.
+ *
+ * @deprecated Use `useWebAgents().enabledTools`.
+ */
 export function useEnabledTools(): readonly string[] {
-  const { registry } = useWebAgents();
-  return useSyncExternalStore(registry.subscribe, registry.enabled, () => NONE);
+  deprecated({ api: "useEnabledTools", use: "use useWebAgents().enabledTools", anchor: "use-enabled-tools" });
+  return useWebAgents().enabledTools;
 }

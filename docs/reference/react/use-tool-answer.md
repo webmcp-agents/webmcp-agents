@@ -6,6 +6,8 @@ description: "For declarative forms, the earlier form, whose own action hides th
 
 For [declarative forms](../../more/declarative-forms.mdx), the earlier form, whose own action hides them: it answers the agent's submit and keeps the form in place until the agent has its answer. Chrome cancels a tool call whose definition changes mid-flight, and unmounting or un-naming a declarative form changes it.
 
+It matters under Chrome's native WebMCP, which registers a declarative form itself: the provider cannot hold the form there, so keep it rendered while `answering`. Under the polyfill the provider keeps a self-hiding form registered until its call has answered, and `event.respondWith(result)` is enough; the hook does no harm there.
+
 A tool from [`useWebTool`](./use-web-tool.md) does not need it: its `execute` simply returns the answer, and the hook keeps the tool registered until the call is answered.
 
 ## Import
@@ -40,7 +42,7 @@ A `ToolAnswer`:
 - A rejected `result` also ends `answering` after the grace, without leaving a second unhandled rejection behind.
 - A form that navigates away after answering should navigate after the grace too (`RESPONSE_GRACE_MS`, exported by core).
 - Call `answer` synchronously in the submit handler. The polyfill reads the response when the event's dispatch returns, and answers `"Form submitted."` if none was given.
-- `useAnswerGrace` is the same function under its old name. It is deprecated.
+- `useAnswerGrace` is the same hook under its old name: deprecated, it warns once in development. See [Migration](../../more/migration.mdx#use-tool-answer).
 
 ## See also
 

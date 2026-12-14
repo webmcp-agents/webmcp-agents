@@ -10,7 +10,7 @@ Puts your app's tools on the page and installs the agent cursor (and, in develop
 
 ```ts
 import { WebAgentsProvider } from "@webmcp-agents/react";
-import type { WebAgentsProviderProps } from "@webmcp-agents/react";
+import type { AgentServerChallenge, WebAgentsProviderProps } from "@webmcp-agents/react";
 ```
 
 ## Example
@@ -19,10 +19,14 @@ A catalog (see [`defineWebTool`](../core/define-web-tool.md) and [common tools](
 
 <include meta='title="components/providers.tsx"'>/_examples/shared/reference/react/web-agents-provider.tsx</include>
 
-Without `availableTools`, every tool is available, each where its `match` fits:
+Without `availableTools`, every tool is available, each where its `match` fits. The [agent server](../../server/index.mdx) is found at `/api/agents`; another path goes in `endpoint`, and a bot check's token in `challenge`:
 
 ```tsx
-<WebAgentsProvider tools={tools}>
+<WebAgentsProvider
+  tools={tools}
+  endpoint="/assistant"
+  challenge={({ siteKey }) => getToken(String(siteKey))}
+>
   <App />
 </WebAgentsProvider>
 ```
@@ -35,8 +39,10 @@ Without `availableTools`, every tool is available, each where its `match` fits:
 | `availableTools` | `AvailableTools` | every tool of an object catalog | What an agent may use right now, decided by your own state: tools by reference (`tools.getCart`) or by their key in `tools`. A tool that leaves is released once its call in flight is answered. An inline array is fine: it is compared by the tools' ids. |
 | `visuals` | `AgentVisualsOptions \| false` | `{}` | Options for [`installAgentVisuals`](../core/install-agent-visuals.md), read when the cursor installs. `spotlight` and `yieldToUser` also apply when they change. `false` installs nothing: tools still register, without animation, and [`useWebAgents`](./use-web-agents.md) gives `visuals: null`. |
 | `polyfill` | `"auto" \| false` | `"auto"` | Where the browser has no `document.modelContext` (Firefox, Safari, Chrome without WebMCP), `"auto"` loads the [polyfill](../core/load-webmcp-polyfill.md), a chunk of its own that browsers with WebMCP never download. The children render meanwhile, and their tools register once it is there. In production too, so every visitor gets the tools and the chat. `false` never loads it: tools register only where the browser has WebMCP. Read once, on mount. |
-| `devtools` | `boolean \| ProviderDevtoolsOptions` | `true` | The [devtools](../../build/devtools.mdx) panel (launcher bottom-right, `Alt+Shift+A`, and `window.agent`), wired to this provider's cursor so its Settings switches work. Development only: installed when `process.env.NODE_ENV` is `"development"` (`vite dev`, `next dev`, webpack's development mode), never in a production build, whose bundler drops the `import()` of `@webmcp-agents/devtools`, nor under `NODE_ENV=test`. `false` turns it off (to [place it yourself](../../build/devtools.mdx#place-it-yourself)); an object turns it on with panel options: [`DevtoolsOptions`](../devtools/install-web-agents-devtools.md#options) without `visuals` (`initialOpen`, `hotkey`, `initialSettings`, `eventClient`). Read once, on mount. |
+| `devtools` | `boolean \| ProviderDevtoolsOptions` | `true` | The [devtools](../../build/devtools.mdx) panel (launcher bottom-right, `Alt+Shift+A`, and `window.agent`), wired to this provider's cursor so its Settings switches work. Development only: installed when `process.env.NODE_ENV` is `"development"` (`vite dev`, `next dev`, webpack's development mode), never in a production build, whose bundler drops the `import()` of `@webmcp-agents/devtools`, nor under `NODE_ENV=test`. `false` turns it off; an object turns it on with the panel's options (`{ initialOpen: true, hotkey: "Alt+Shift+D" }`), which once went to `<WebAgentsDevtools>` ([Migration](../../more/migration.mdx#web-agents-devtools)): [`DevtoolsOptions`](../devtools/install-web-agents-devtools.md#options) without `visuals` (`initialOpen`, `hotkey`, `initialSettings`, `eventClient`). Read once, on mount. |
 | `redact` | `RedactOptions \| Redactor` | the default rules | The page's redaction rules, set with [`configureRedaction`](../core/configure-redaction.md) before any tool registers: what the devtools log, the chat's tool card, the URLs and console lines leaving the page mask. Options extend or replace the defaults (`{ keys: (d) => [...d, "loyaltyId"], allowQuery: ["page"] }`), or pass a ready [`Redactor`](../core/create-redactor.md). While the provider is mounted its rules are the page's; unmounting puts back the ones before. Without it the default rules apply (passwords, tokens, keys, emails, card numbers). Read once, on mount. |
+| `endpoint` | `string \| false` | `"/api/agents"` | Where the [agent server](../../server/index.mdx) is, the one place the page learns it: the chat posts to `{endpoint}/chat`, dictation to `/transcribe`, read-aloud to `/speech`, voice mode to `/realtime` and the telemetry relay to `/telemetry`. The provider reads its manifest once per mount (`useWebAgents().manifest`), which starts the session, and again when a request answers `401 session_required`. Where nothing answers at the default path, the server's features are simply off (and the chat keeps posting to `/api/chat`). `false`: no agent server, no request. Read once, on mount. |
+| `challenge` | `AgentServerChallenge` | none | Answers the server's session challenge (its `session.challenge`, such as [Turnstile](../../security/turnstile.mdx)): receives the public part the manifest carries (`{ siteKey }`) and returns a token, or a promise of one. Runs before the manifest's `GET` once this tab has seen the server ask, else right after it. The server asks only when it has a challenge; without this prop the chat says its session can't start. |
 | `children` | `ReactNode` | none | The app. |
 | `global` | `readonly string[]` | `[]` | Earlier form: tool ids enabled on every page. |
 | `routes` | `Readonly<Record<string, readonly string[]>>` | `{}` | Earlier form: tool ids per route pattern (`/orders`, `/product/:slug`, `/flights/*`, `*`). Every matching pattern contributes. Today a tool says this itself, with `match`. |
@@ -74,6 +80,7 @@ A context provider. Descendants read it with [`useWebAgents`](./use-web-agents.m
 - `visuals` options other than `spotlight` and `yieldToUser` are only read at install. Inline objects are fine for those two: they are compared by value.
 - On the server it renders its children and does nothing else. In the browser it renders them at once too: there is nothing to wait for before mounting it, and no "ready" state to keep.
 - In development it loads `@webmcp-agents/devtools` (a dependency of this package: nothing to install) and calls [`installWebAgentsDevtools`](../devtools/install-web-agents-devtools.md) with its own cursor. One panel per page however many providers mount; the last to unmount removes it, a macrotask later, so StrictMode's remount keeps it and its timeline. The check is literally `process.env.NODE_ENV === "development"` around the `import()`, which Vite, Next.js (webpack and Turbopack) and Astro replace, so a production build has no devtools chunk. A page loaded without a bundler (no `process`) gets no panel.
+- One manifest `GET` per mount (StrictMode's second mount reuses it), again after a `401`. A server feature the manifest turns off, or a key the server lacks, is simply not offered: no button that fails on press.
 - Where the browser has no WebMCP it loads the polyfill when it mounts (unless `polyfill={false}`). The cursor installs and the tools register once `document.modelContext` exists, including those of [`useWebTool`](./use-web-tool.md) components that mounted meanwhile. With native WebMCP nothing is loaded.
 
 ## See also
@@ -82,6 +89,7 @@ A context provider. Descendants read it with [`useWebAgents`](./use-web-agents.m
 - [`createWebAgents`](../core/create-web-agents.md), the same without React
 - [Browsers without WebMCP](../../more/polyfill.mdx), what `polyfill` loads
 - [Devtools](../../build/devtools.mdx), what `devtools` installs
+- [The agent server](../../server/index.mdx), what `endpoint` points at, and [Turnstile](../../security/turnstile.mdx), a `challenge`
 - [`useWebTool`](./use-web-tool.md), a tool that lives in a component
 - [`useWebAgents`](./use-web-agents.md), read the provider
 - [`defineWebTool`](../core/define-web-tool.md)

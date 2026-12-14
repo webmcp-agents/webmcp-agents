@@ -8,6 +8,7 @@
  * recorded, not later), so each request repeats the last one's prefix: the
  * model's signed reasoning stays valid and the prompt cache keeps hitting.
  */
+import type { AgentServerClient } from "@webmcp-agents/core/agent-server";
 import { getRedactor } from "@webmcp-agents/core/redact";
 import { en } from "../customize/en";
 import type { ChatErrorCode } from "../customize/types";
@@ -77,6 +78,7 @@ async function sessionMissing(res: Response): Promise<boolean> {
 async function failure(res: Response): Promise<ErrorPart> {
   const body = (await res.json().catch(() => null)) as { error?: string; reason?: string } | null;
   if (res.status === 401 && body?.error === "session_required") return fail("session");
+  if (res.status === 400 && body?.error === "model_not_allowed") return fail("unknown_model");
   if (res.status === 503 && body?.reason === "daily_budget") return fail("daily_limit");
   if (res.status === 503 && body?.error !== "chat_disabled") return fail("busy");
   if (res.status === 429 && Number(res.headers.get("retry-after")) > 3600) return fail("daily_limit");
@@ -133,8 +135,66 @@ function traceFor(ref: RunRef | undefined, step: number): { conversation: string
   return { conversation: ref.conversation, run: ref.run, step, ...(ref.parent !== undefined && { parent: ref.parent }) };
 }
 
+/** What the chat adds when it talks to the provider's agent server itself (`model`, or no adapter at all). */
+interface ServerChatOptions {
+  /** The provider's agent server: status from its manifest, every request through its session. */
+  server: AgentServerClient;
+  /** The server model name each request carries. Default: none (the server's default). */
+  model?: string;
+}
+
+/** Each page check said once per page (the adapter is shared, but a second chat may make its own). */
+const told = new Set<string>();
+const tell = (key: string, say: () => void): void => {
+  if (told.has(key)) return;
+  told.add(key);
+  say();
+};
+
+/**
+ * A server chat adapter's status, from the manifest the provider read: the page checks (R-CMODEL-3, R-ACC-3,
+ * R-MAN-2) happen here, each said once in the console. Before the first message: a model name the server does not
+ * define, a challenge the page does not answer, a manifest that could not be read.
+ */
+function serverStatus(
+  server: AgentServerClient,
+  model: string | undefined,
+  unavailable: (code: ChatErrorCode) => AdapterStatus,
+): AdapterStatus {
+  const state = server.state();
+  if (state.status === "loading") return { state: "loading" };
+  if (state.status === "error") {
+    // the client logs an unreachable server itself; a missing one only matters now that a chat needs it
+    if (state.reason === "missing")
+      tell(`missing ${server.endpoint}`, () => console.warn(`[webmcp-agents] ${state.message} The chat is off.`));
+    return unavailable("network");
+  }
+  // the client named the missing prop or the failed challenge
+  if (state.session) return unavailable("session");
+  const { chat } = state.manifest;
+  if (!chat.enabled) return unavailable("chat_disabled");
+  if (model !== undefined && chat.models && !chat.models.includes(model)) {
+    tell(`model ${server.endpoint} ${model}`, () =>
+      console.error(
+        `[webmcp-agents] The server has no model named ${JSON.stringify(model)}. Its models: ${chat.models!.join(", ")}. Sending is off until model names one of them.`,
+      ),
+    );
+    return unavailable("unknown_model");
+  }
+  return { state: "ready" };
+}
+
 /** An agent backed by `/api/chat` (a frontier model on your server); tools run on the page. Create it once per page. */
 export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter {
+  return cloudAdapter(opts);
+}
+
+/** The chat adapter for the provider's agent server and one of its model names: no GET of its own, no session of its own. */
+export function createServerChatAdapter({ server, model }: ServerChatOptions): AgentAdapter {
+  return cloudAdapter({ api: server.url("chat"), id: model === undefined ? "server" : `model:${model}`, label: model }, { server, model });
+}
+
+function cloudAdapter(opts: CloudAdapterOptions, own?: ServerChatOptions): AgentAdapter {
   const api = opts.api ?? "/api/chat";
   const maxSteps = opts.maxSteps ?? 8;
   const doFetch = (...args: Parameters<typeof fetch>) => (opts.fetch ?? globalThis.fetch)(...args);
@@ -173,6 +233,11 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
     for (const l of listeners) l();
   };
   const check = (): void => {
+    if (own) {
+      void own.server.load();
+      setStatus(serverStatus(own.server, own.model, unavailable));
+      return;
+    }
     if (checking || (status.state !== "loading" && (status.state === "ready" || Date.now() - checkedAt < RECHECK_MS))) return;
     checking = true;
     get({ headers: headers() })
@@ -220,8 +285,11 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
     },
     subscribe(listener) {
       listeners.add(listener);
+      // the manifest's changes are this adapter's
+      const off = own?.server.subscribe(() => setStatus(serverStatus(own.server, own.model, unavailable)));
       return () => {
         listeners.delete(listener);
+        off?.();
       };
     },
 
@@ -250,15 +318,19 @@ export function createCloudAdapter(opts: CloudAdapterOptions = {}): AgentAdapter
             // the model reads it: credentials, hash and sensitive parameters dropped (design §8.3 row 6)
             page: typeof location === "undefined" ? undefined : { url: getRedactor().url(location.href, { for: "model" }) },
             agent: req.agent?.id, // only the id: the server holds the instructions
+            // a server model's name, never a provider or a model id (R-CMODEL-2)
+            ...(own?.model !== undefined && { model: own.model }),
             // the run's ids, for the server's telemetry: a 0.4.0 server strips the unknown field
             trace: traceFor(req.ref, step),
           });
           // the step's server span sits under this run's (W3C trace context)
           const trace: Record<string, string> = req.ref?.traceparent ? { traceparent: req.ref.traceparent } : {};
-          const post = () => doFetch(api, { method: "POST", headers: { ...headers(), ...trace }, signal, body });
-          res = await post();
+          const init: RequestInit = { method: "POST", headers: { ...headers(), ...trace }, signal, body };
+          const post = () => doFetch(api, init);
+          // the provider's server: its session, read again on a 401
+          res = own ? await own.server.fetch("chat", init) : await post();
           // no session yet (run before the first check answered) or it expired: the GET starts one, then retry once
-          if (res.status === 401 && (await sessionMissing(res))) {
+          if (!own && res.status === 401 && (await sessionMissing(res))) {
             let extra: Record<string, string> = {};
             try {
               extra = (await opts.sessionHeaders?.()) ?? {};
@@ -378,4 +450,4 @@ let shared: AgentAdapter | undefined;
  * The adapter `agent.invoke`, `useWebAgent` and `<AgentChat>` use when given none: one `createCloudAdapter()` per
  * page, created on first use, so they share its availability check.
  */
-export const getDefaultAdapter = (): AgentAdapter => (shared ??= createCloudAdapter());
+export const getDefaultAdapter = (): AgentAdapter => (shared ??= cloudAdapter({}));

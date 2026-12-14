@@ -5,6 +5,7 @@
  * themselves, which live in `voice/read-aloud`.)
  */
 import { useChatContext } from "../customize/context";
+import { warnDeprecated } from "../dev";
 import type { IconName, MessageKey, Translate } from "../customize/types";
 import type { AgentMessage } from "../types";
 import { languageName } from "../voice/language";
@@ -35,14 +36,55 @@ const LABELS: Record<ReadAloudState, MessageKey> = {
   playing: "voice.read.stop",
 };
 
-/** The props a message's read-aloud button gets from the controls, worded in the page's language. */
+/** Options of `readAloudProps`. */
+export interface ReadAloudPropsOptions {
+  /** The reply the button reads. */
+  message: AgentMessage;
+  /** The chat's translate function (`useAgentChat().t`, or the chat context's). */
+  t: Translate;
+  /** The page's language, for naming another one ("Arabic"). Default: `t.locale`. */
+  locale?: string;
+  /** The spoken language, for "No voice can read Arabic aloud here". Default: the controls' (`read.language`). */
+  language?: string;
+}
+
+/**
+ * The props a message's read-aloud button gets from the controls, worded in the page's language: the same props
+ * `ReadAloud` uses.
+ *
+ * @example
+ * const props = readAloudProps(read, { message, t: chat.t });
+ */
+export function readAloudProps(read: ReadAloudControls, options: ReadAloudPropsOptions): ReadAloudProps;
+/** @deprecated Pass one options object: `readAloudProps(read, { message, t, locale, language })`. */
 export function readAloudProps(
   read: ReadAloudControls,
   message: AgentMessage,
   t: Translate,
   locale: string,
   language: string,
+): ReadAloudProps;
+export function readAloudProps(
+  read: ReadAloudControls,
+  options: ReadAloudPropsOptions | AgentMessage,
+  ...rest: [t?: Translate, locale?: string, language?: string]
 ): ReadAloudProps {
+  if (!("message" in options && "t" in options)) {
+    warnDeprecated({
+      api: "readAloudProps(read, message, t, locale, language)",
+      use: "pass one options object, readAloudProps(read, { message, t }): the language comes from the controls",
+      anchor: "voice-props-helpers",
+    });
+    const [t, locale, language] = rest;
+    return wordReadAloud(read, { message: options as AgentMessage, t: t!, locale, language });
+  }
+  return wordReadAloud(read, options);
+}
+
+/** `readAloudProps` on its options object. */
+function wordReadAloud(read: ReadAloudControls, { message, t, ...options }: ReadAloudPropsOptions): ReadAloudProps {
+  const locale = options.locale ?? t.locale;
+  const language = options.language ?? read.language ?? locale;
   const state = read.stateOf(message.id);
   const code = read.error?.messageId === message.id ? read.error.code : null;
   const failure =
@@ -69,8 +111,8 @@ export interface UseReadAloudButtonOptions {
   read: ReadAloudControls;
   /** The reply the button reads. */
   message: AgentMessage;
-  /** The spoken language (BCP 47), for "No voice can read Arabic aloud here". */
-  language: string;
+  /** The spoken language (BCP 47), for "No voice can read Arabic aloud here". Default: the controls' (`read.language`). */
+  language?: string;
 }
 
 /** What `useReadAloudButton` returns: the slot's props and what the built-in button's markup reads. */
@@ -95,7 +137,7 @@ export interface ReadAloudButtonState {
 /** A reply's read-aloud button: its props, name and states. */
 export function useReadAloudButton({ read, message, language }: UseReadAloudButtonOptions): ReadAloudButtonState {
   const ctx = useChatContext();
-  const props = readAloudProps(read, message, ctx.t, ctx.locale, language);
+  const props = readAloudProps(read, { message, t: ctx.t, locale: ctx.locale, language });
   const pressed = props.state !== "idle";
   return {
     props,

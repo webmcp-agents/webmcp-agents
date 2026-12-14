@@ -29,7 +29,7 @@ by role and accessible name.
 | `@webmcp-agents/polyfill` | Deprecated: the polyfill is `@webmcp-agents/core/polyfill` now, loaded by the provider itself; this package re-exports it | [polyfill](./polyfill/README.md) |
 | `@webmcp-agents/devtools` | A panel to see each tool's control, fields and `match`, run and cancel tools, and a timeline of agent calls | [devtools](./devtools/README.md) |
 | `@webmcp-agents/chat` | A chat widget, `defineWebAgent` (instructions, tool subsets, sub-agents; `agent.invoke`), `useWebAgent`, the agent adapter contract, a server handler for any frontier model (AI SDK) and a Vite dev plugin | [chat](./chat/README.md) |
-| `@webmcp-agents/local-agent` | An on-device agent (Chrome's Prompt API or transformers.js) behind the same adapter contract | [local-agent](./local-agent/README.md) |
+| `@webmcp-agents/local-agent` | An on-device model (Chrome's Prompt API or transformers.js) for the chat's `llm` | [local-agent](./local-agent/README.md) |
 
 ## Where to start
 
@@ -47,8 +47,8 @@ by role and accessible name.
   you) and [`cursor.css`](./core/cursor-css.md). Control which element the cursor goes to with a
   [`target`](./core/define-web-tool.md#where-the-cursor-goes) and [`locate`](./core/locate.md).
 - **Add the chat:** [`<AgentChat agent={…} />`](./chat/agent-chat.md) (it talks to your
-  [`/api/chat`](./chat/create-chat-handler.md) by default; add
-  [`createLocalAdapter`](./local-agent/create-local-adapter.md) for an on-device model).
+  [agent server](./chat/create-web-mcp-agent-server.md), else [`/api/chat`](./chat/create-chat-handler.md); `model`
+  names a server model, and [`createLocalLLM`](./local-agent/create-local-llm.md) as `llm` adds an on-device one).
 - **When a tool fails:** every failure carries a code (`Error [timeout]: …`), see [tool error codes](./core/tool-error.md).
 - **Debug tools:** the devtools panel (Alt+Shift+A), which [`<WebAgentsProvider>`](./react/web-agents-provider.md) installs in development: each tool's control, fields and `match`. Without the provider: [`installWebAgentsDevtools`](./devtools/install-web-agents-devtools.md).
 - **Deploy the examples:** [Deploy](../more/deploy.md).

@@ -138,7 +138,14 @@
       }
     },
     {
-      "includes": ["packages/chat/src/**", "!packages/chat/src/server/**", "!packages/chat/src/vite/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "includes": [
+        "packages/chat/src/**",
+        "!packages/chat/src/server/**",
+        "!packages/chat/src/vite/**",
+        "!packages/chat/src/voice/realtime-provider.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
       "linter": {
         "rules": {
           "style": {

@@ -1,8 +1,8 @@
 /**
  * The voice blocks in the shadcn chat, with Chromium's fake microphone (a tone, no prompt): voice mode opens the
  * microphone in the press and says why it stopped when the endpoint refuses the session; dictation starts and stops
- * from the composer; starting voice mode hides dictation (one microphone at a time). The voice endpoints are stubbed
- * with `page.route`, so no key and no provider are needed.
+ * from the composer; starting voice mode hides dictation (one microphone at a time). The manifest and the voice routes
+ * are stubbed with `page.route`, so no key and no provider are needed.
  */
 import { expect, type Page, test } from "@playwright/test";
 
@@ -12,38 +12,33 @@ test.use({
 });
 
 /**
- * The voice endpoints as a configured server answers them, minus the provider: a session is refused at minting.
+ * The agent server as a configured one answers, minus the provider: its manifest offers dictation and realtime voice
+ * (the chat takes both from there, with no engine in the page), and a session is refused at minting.
  * `hold`: the session request never answers, so voice mode stays connecting until the person ends it.
  */
 async function stubVoice(page: Page, { hold = false } = {}): Promise<{ realtimePosts: () => number }> {
   let posts = 0;
-  await page.route("**/api/agents/realtime**", async (route) => {
-    if (route.request().method() === "GET") {
+  await page.route(
+    (url) => url.pathname === "/api/agents",
+    async (route) => {
+      const response = await route.fetch();
+      const manifest = await response.json();
       await route.fulfill({
+        response,
         json: {
-          enabled: true,
-          model: "gpt-realtime",
-          provider: "openai",
-          limits: { maxDurationMs: 600_000, idleMs: 60_000 },
-          allowlist: null,
-          agents: ["shopper"],
+          ...manifest,
+          transcription: { enabled: true, maxDurationMs: 60_000 },
+          realtime: { enabled: true, provider: "openai" },
         },
       });
-      return;
-    }
+    },
+  );
+  await page.route("**/api/agents/realtime**", async (route) => {
     posts += 1;
     if (hold) return; // left pending: the session stays in `connecting`
     await route.fulfill({ status: 503, json: { error: "voice_not_configured" } });
   });
-  await page.route("**/api/agents/transcribe**", async (route) => {
-    if (route.request().method() === "GET") {
-      await route.fulfill({
-        json: { enabled: true, model: "gpt-4o-mini-transcribe", provider: "openai", maxDurationMs: 60_000, maxBytes: 2_000_000 },
-      });
-      return;
-    }
-    await route.fulfill({ json: { text: "hello", durationMs: 800 } });
-  });
+  await page.route("**/api/agents/transcribe**", (route) => route.fulfill({ json: { text: "hello", durationMs: 800 } }));
   return { realtimePosts: () => posts };
 }
 

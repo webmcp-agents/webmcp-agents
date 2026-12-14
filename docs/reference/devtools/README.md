@@ -25,8 +25,8 @@ panel never makes the agent cursor yield.
 ## Install
 
 Nothing to install in a React app: [`<WebAgentsProvider>`](../react/web-agents-provider.md) depends on this package
-and installs the panel in development (its `devtools` prop turns it off or configures it). Install it yourself for a
-page without the provider, or to place the panel by hand:
+and installs the panel in development (its `devtools` prop turns it off or takes the panel's options). Install it
+yourself for a page without the provider, or for the TanStack Devtools tab:
 
 ```sh
 pnpm add -D @webmcp-agents/devtools
@@ -41,7 +41,7 @@ entry finds the provider's cursor through core's [`currentAgentVisuals()`](../co
 | Import | What it has |
 |---|---|
 | `@webmcp-agents/devtools` | `installWebAgentsDevtools`, the store, the event-client bridge, `SchemaForm`, the copy-as-code helpers and other building blocks |
-| `@webmcp-agents/devtools/react` | `<WebAgentsDevtools>`, `useDevtoolsStore`, `webAgentsDevtoolsPlugin` |
+| `@webmcp-agents/devtools/react` | `webAgentsDevtoolsPlugin`, `useDevtoolsStore`, and the deprecated `<WebAgentsDevtools>` |
 
 ```tsx
 // React: nothing. In development the provider installs the panel, wired to its cursor.
@@ -55,11 +55,8 @@ if (import.meta.env.DEV) installWebAgentsDevtools();
 ```
 
 ```tsx
-// Placing it yourself: the provider's panel off, the component inside the provider
-<WebAgentsProvider tools={tools} devtools={false}>
-  <App />
-  <WebAgentsDevtools />
-</WebAgentsProvider>
+// Its options go on the provider
+<WebAgentsProvider tools={tools} devtools={{ initialOpen: true, hotkey: "Alt+Shift+D" }}>
 ```
 
 ## The hotkey
@@ -97,8 +94,8 @@ While the devtools are installed, `window.agent` lets you play the agent from th
 
 | API | Description |
 |---|---|
-| [`installWebAgentsDevtools`](./install-web-agents-devtools.md) | Mount the floating panel on any page; the provider calls it in development. Includes `DevtoolsOptions`. |
-| [`WebAgentsDevtools`](./web-agents-devtools.md) | The panel as a React component you place yourself (with the provider's `devtools={false}`), wired to the provider's cursor. Includes `WebAgentsDevtoolsProps`, `useDevtoolsStore`. |
+| [`installWebAgentsDevtools`](./install-web-agents-devtools.md) | Mount the floating panel and `window.agent` on any page; the provider calls it in development, with its `devtools` options. Includes `DevtoolsOptions`. |
+| [`WebAgentsDevtools`](./web-agents-devtools.md) | Deprecated: the panel as a React component you place yourself; its options go on the provider's `devtools` prop. Includes `WebAgentsDevtoolsProps`, `useDevtoolsStore`. |
 | [`webAgentsDevtoolsPlugin`](./web-agents-devtools-plugin.md) | The panel as a "Web Agents" tab of TanStack Devtools. Includes `WebAgentsDevtoolsPlugin`. |
 | [`createDevtoolsStore`](./create-devtools-store.md) | The panel's state without a UI: tools, calls, settings, `runTool`, and the `window.agent` console helper. Includes `DevtoolsStore`, `DevtoolsState`, `DEFAULT_SETTINGS` and the store types. |
 | [`webAgentsEventClient`](./event-client.md) | Post the store's state and agent events to TanStack Devtools' event bus. Includes `bridgeStoreToEventClient`, `WebAgentsEvents`. |

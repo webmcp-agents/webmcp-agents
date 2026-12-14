@@ -1,0 +1,279 @@
+---
+title: Migrating to the agent server
+description: Every API the agent server replaced, what to write instead, before and after. Each still works and warns once in development with a link to its section here.
+sidebar:
+  label: Migration
+related:
+  - /server
+  - /build/add-the-chat
+  - /build/devtools
+---
+
+The page now learns everything from one agent server (`createWebMCPAgentServer`, at the provider's `endpoint`): the
+chat's models, dictation, read-aloud and voice mode. The APIs below are what came before. Each still works, and the
+first use on a page prints one warning in development, like this one:
+
+```txt
+[webmcp-agents] useOptionalWebAgents is deprecated: use useWebAgents({ optional: true }). See /docs/more/migration#use-optional-web-agents
+```
+
+The link in the warning opens the section below that shows the change. Production builds and test runs print
+nothing.
+
+## The provider
+
+### `useOptionalWebAgents` [#use-optional-web-agents]
+
+`useWebAgents` takes `optional` and returns `null` outside a provider.
+
+```tsx
+// Before
+const agents = useOptionalWebAgents();
+// After
+const agents = useWebAgents({ optional: true });
+```
+
+### `useEnabledTools` [#use-enabled-tools]
+
+The tools enabled right now are part of what `useWebAgents()` returns, beside the server's `manifest`.
+
+```tsx
+// Before
+const ids = useEnabledTools();
+// After
+const { enabledTools: ids } = useWebAgents();
+```
+
+### `useEnableTools` and `<EnableTools>` [#use-enable-tools]
+
+A tool that is on only while a component is open belongs to that component: it calls `useWebTool` with the tool and
+`enabled`, and the tool is registered while the component is mounted.
+
+```tsx
+// Before: the catalog's id, turned on from outside
+useEnableTools(["remove_promo"]);
+// After: the defined tool, in the component that owns it
+useWebTool(tools.removePromo, { enabled: hasPromo });
+```
+
+### `useAnswerGrace` [#use-tool-answer]
+
+Renamed to `useToolAnswer`, the same hook. A declarative form needs it only under Chrome's native WebMCP, which
+registers the form itself; under the polyfill the provider keeps a self-hiding form registered until its call has
+answered. See [Declarative forms](/more/declarative-forms).
+
+```tsx
+// Before
+const { answering, answer } = useAnswerGrace();
+// After
+const { answering, answer } = useToolAnswer();
+```
+
+## The devtools
+
+### `<WebAgentsDevtools>` [#web-agents-devtools]
+
+The provider installs the panel in development. Its options go on the provider's `devtools` prop.
+
+```tsx
+// Before
+<WebAgentsProvider tools={tools} devtools={false}>
+  <WebAgentsDevtools initialOpen hotkey="Alt+Shift+D" />
+</WebAgentsProvider>
+// After
+<WebAgentsProvider
+  tools={tools}
+  devtools={{ initialOpen: true, hotkey: "Alt+Shift+D" }}
+/>
+```
+
+A TanStack Devtools tab is still `webAgentsDevtoolsPlugin()` from `@webmcp-agents/devtools/react`.
+
+### `installAgentConsole` [#install-agent-console]
+
+`installWebAgentsDevtools` installs the panel and `window.agent`. In React the provider calls it for you.
+
+```ts
+// Before
+installAgentConsole();
+// After
+installWebAgentsDevtools({ initialOpen: true });
+```
+
+## The chat
+
+### `adapter` and `adapters` [#chat-adapter]
+
+The chat talks to the provider's agent server itself: `model` names one of the server's `models`, or lists several
+for a switcher. An on-device model is `llm`, from `createLocalLLM`; beside `model`, the switcher offers both. The same
+options replace `adapter` / `adapters` on `useAgentChat` and `useWebAgent`.
+
+```tsx
+// Before
+const adapters = [createCloudAdapter(), createLocalAdapter()];
+<AgentChat agent={shopper} adapters={adapters} />;
+// After
+const local = createLocalLLM();
+<AgentChat agent={shopper} model="smart" llm={local} />;
+```
+
+Without `model` or `llm`, the chat uses the server's default model. `agent.invoke(text, { adapter })` is unchanged.
+
+### `createLocalAdapter` [#create-local-adapter]
+
+`createLocalLLM` takes the same engines and model, and the instructions are the chat's agent's. Pass it as `llm`.
+
+```tsx
+// Before
+const local = createLocalAdapter({ instructions, model });
+<AgentChat adapter={local} />;
+// After
+const local = createLocalLLM({ model });
+<AgentChat agent={shopper} llm={local} />;
+```
+
+### `useAgentSession` [#use-agent-session]
+
+`useAgentChat` runs the same session, and adds the model switcher, the strings and the agent server.
+
+```tsx
+// Before
+const session = useAgentSession({ agent: shopper });
+// After
+const chat = useAgentChat({ agent: shopper });
+const session = chat.session;
+```
+
+## Agents
+
+### `tools` as a function [#agent-tools]
+
+List the tools instead, as tools or ids: the server reads the same list, and a function cannot cross to it.
+
+```ts
+// Before
+tools: (all) => all.filter((t) => t.name.endsWith("_cart")),
+// After
+tools: [tools.getCart, tools.clearCart, "add_to_cart"],
+```
+
+### `model` as a provider id [#agent-model]
+
+An agent's `model` names one of the server's `models`. The server holds the provider and the id, and refuses to start
+when an agent names a model it does not define.
+
+```ts
+// Before: in defineWebAgent
+model: "openai/gpt-5.5",
+// After: in defineWebAgent, then on the server
+model: "fast",
+models: { fast: { provider: "openai", model: "gpt-5.5" } },
+```
+
+## Voice
+
+### An engine's `endpoint` [#engine-endpoint]
+
+Every engine derives its URL from the provider's `endpoint`, set once. Without a custom path, nothing is set at all.
+
+```tsx
+// Before
+const transcriber = createCloudTranscriber({
+  endpoint: "/agents/transcribe",
+});
+// After
+<WebAgentsProvider tools={tools} endpoint="/agents" />;
+const transcriber = createCloudTranscriber();
+```
+
+The same holds for `createCloudSpeaker` and voice mode's `endpoint`. With the server's `voice` on, the chat needs no
+engine: see [Voice input](/more/voice-input).
+
+### `createRealtimeVoice` [#create-realtime-voice]
+
+Voice mode comes from the server's manifest: set `voice.realtime` there, and `<AgentChat>` offers it and loads the
+provider's AI SDK package itself. An engine passed as `voice` still wins.
+
+```tsx
+// Before
+const voice = createRealtimeVoice({
+  model: openai.experimental_realtime("gpt-realtime"),
+});
+<AgentChat agent={shopper} voice={voice} />;
+// After: on the server, then the chat with no engine
+voice: { realtime: { provider: "openai", model: "gpt-realtime" } },
+<AgentChat agent={shopper} />;
+```
+
+See [Voice mode](/more/voice-mode).
+
+### `useVoiceStatus`, `useVoiceModels`, `useVoicePrepare`, `useVoiceLanguage`, `useLevelMeter` [#voice-helper-hooks]
+
+What these returned is part of what `useDictation`, `useReadAloud` and `useVoiceMode` return. Each takes `chat`, which
+also sets the language.
+
+```tsx
+// Before
+const status = useVoiceStatus(transcriber);
+useLevelMeter(meter, dictation.level, listening);
+// After
+const dictation = useDictation({ chat, value, setValue, inputRef });
+const { status, models, download, meterRef } = dictation;
+```
+
+`meterRef` goes on the element that shows the level.
+
+### `micButtonProps`, `readAloudProps`, `voiceControlProps` [#voice-props-helpers]
+
+Each takes one options object. The language and the model's name come from the controls.
+
+```ts
+// Before
+micButtonProps(dictation, t, locale, language, name);
+readAloudProps(read, message, t, locale, language);
+voiceControlProps(voice, t);
+// After
+micButtonProps(dictation, { t });
+readAloudProps(read, { message, t });
+voiceControlProps(voice, { t });
+```
+
+### `DictationDownload`, `ReadAloudDownload`, `VoiceModeDownload` [#voice-download-cards]
+
+`MicButton`, `ReadAloud` and `VoiceControl` show their own download card when a press offers one. `downloadCard={false}`
+turns it off.
+
+```tsx
+// Before
+<MicButton dictation={dictation} language="en" name="Whisper" />
+<DictationDownload dictation={dictation} name="Whisper" />
+// After
+<MicButton dictation={dictation} />
+```
+
+## Text selection
+
+### `QuoteButton` and `QuoteChips` props [#quote-controls]
+
+Both take the quoting controls as one object: what `useTextSelection` returns.
+
+```tsx
+// Before
+<QuoteButton offer={q.offer} quote={q.quote} />
+<QuoteChips quotes={q.quotes} remove={q.remove} notice={q.notice} announcement={q.announcement} />
+// After
+const quoting = useTextSelection({ chat, inputRef });
+<QuoteButton quoting={quoting} />
+<QuoteChips quoting={quoting} />
+```
+
+### `SentQuotes` [#sent-quotes]
+
+A sent message's quotes are `QuoteChips` with `sent`: no remove buttons, nothing when there are none.
+
+```tsx
+// Before
+<SentQuotes quotes={message.quotes} />
+// After
+<QuoteChips quotes={message.quotes} sent />
+```

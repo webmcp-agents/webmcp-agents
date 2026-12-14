@@ -8,17 +8,21 @@
  * confirm-gated tool waits for the person's click (`status` "waiting"), sub-agents run nested.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getDefaultAdapter } from "../adapter/cloud";
 import type { WebAgent, WebAgentResult, WebAgentStep } from "../agent";
 import { en } from "../customize/en";
 import { newId } from "../shared";
 import type { AgentAdapter } from "../types";
 import type { SessionError } from "./reducer";
 import { runAgent } from "./run-agent";
+import { type ChatModelOptions, useChatAdapters } from "./use-chat-adapters";
 
 /** Options for `useWebAgent`. */
-export interface UseWebAgentOptions {
-  /** Runs the model. Default: one shared `createCloudAdapter()` (your `/api/chat`). */
+export interface UseWebAgentOptions extends ChatModelOptions {
+  /**
+   * Runs the model.
+   *
+   * @deprecated Name a server model with `model`, or pass an on-device model as `llm` (`createLocalLLM`).
+   */
   adapter?: AgentAdapter;
 }
 
@@ -50,13 +54,16 @@ export interface WebAgentHandle {
 const IDLE = { status: "idle" as WebAgentStatus, steps: [] as WebAgentStep[], text: "", error: undefined as SessionError | undefined };
 
 /** Run `agent` from a component: `invoke`, `stop`, and the run's live `status`, `steps` and `text`. */
-export function useWebAgent(agent: WebAgent, { adapter }: UseWebAgentOptions = {}): WebAgentHandle {
+export function useWebAgent(agent: WebAgent, { adapter, model, llm }: UseWebAgentOptions = {}): WebAgentHandle {
+  // no switcher here: the first server model named, else `llm`, else the server's default
+  const first = typeof model === "string" ? model : model?.[0];
+  const [chosen] = useChatAdapters({ adapter, model: first, llm }, "useWebAgent");
   const [state, setState] = useState(IDLE);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   // the latest render's agent and adapter, so `invoke` can stay one function
-  const latest = useRef({ agent, adapter });
-  latest.current = { agent, adapter };
+  const latest = useRef({ agent, adapter: chosen! });
+  latest.current = { agent, adapter: chosen! };
 
   const invoke = useCallback(async (text: string): Promise<WebAgentResult | undefined> => {
     const prompt = typeof text === "string" ? text.trim() : "";
@@ -68,7 +75,7 @@ export function useWebAgent(agent: WebAgent, { adapter }: UseWebAgentOptions = {
     setState({ ...IDLE, status: "running" });
     try {
       const run = await runAgent({
-        adapter: latest.current.adapter ?? getDefaultAdapter(),
+        adapter: latest.current.adapter,
         agent: latest.current.agent,
         messages: [{ id: newId("u"), role: "user", parts: [{ type: "text", text: prompt }] }],
         signal: ctrl.signal,

@@ -390,3 +390,53 @@ describe("forms are tools", () => {
     await screen.unmount();
   });
 });
+
+// ---------- a declarative form that hides itself (D21) ----------
+
+/** `apply_promo` as the playground has it: applying a code removes the form, and with it the `<form toolname>`. */
+function SelfHidingPromo({ name, answer }: { name: string; answer: Promise<string> }) {
+  const [applied, setApplied] = useState(false);
+  if (applied) return <p>Code applied</p>;
+  return (
+    <form
+      toolname={name}
+      tooldescription="Apply a promo code to the cart."
+      toolautosubmit=""
+      onSubmit={(event) => {
+        event.preventDefault();
+        setApplied(true);
+        const submit = event.nativeEvent as SubmitEvent;
+        if (submit.agentInvoked) submit.respondWith?.(answer);
+      }}
+    >
+      <label>
+        Code <input name="code" />
+      </label>
+      <button type="submit">Apply</button>
+    </form>
+  );
+}
+
+describe("a declarative form that removes itself on submit", () => {
+  beforeAll(() => modelContext());
+
+  it("stays registered until its call has answered, with no useToolAnswer, then goes", async () => {
+    const name = uniqueName("f_promo");
+    let answer!: (text: string) => void;
+    const answered = new Promise<string>((resolve) => (answer = resolve));
+    const screen = await render(inProvider(<SelfHidingPromo name={name} answer={answered} />));
+    const registered = async (): Promise<boolean> => (await modelContext().getTools()).some((t) => t.name === name);
+    await until(registered, 2000, "the form's tool");
+
+    const call = modelContext().executeTool(name, { code: "WELCOME" });
+    await expect.element(screen.getByText("Code applied")).toBeInTheDocument();
+    expect(document.querySelector(`form[toolname="${name}"]`)).toBeNull();
+    await sleep(100);
+    expect(await registered()).toBe(true); // the form is gone, its call is not answered: the tool stays
+
+    answer("WELCOME applied: 10% off.");
+    expect(resultText(await call)).toBe("WELCOME applied: 10% off.");
+    await until(async () => !(await registered()), 3000, "the tool released after the answer");
+    await screen.unmount();
+  });
+});

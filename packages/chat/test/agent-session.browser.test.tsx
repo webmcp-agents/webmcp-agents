@@ -1,9 +1,11 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { DEPRECATIONS_ON, resetDeprecations } from "@webmcp-agents/core/agent-server";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../src/styles/chat.css";
 import { defineWebAgent } from "../src/agent";
 import { AgentChat } from "../src/components/AgentChat";
+import { useAgentSession } from "../src/index";
 import { cleanupFixtures, echoForm, modelContext, uniqueName, until } from "@webmcp-agents/testing";
 import { mockAdapter } from "@webmcp-agents/testing/chat";
 
@@ -115,5 +117,40 @@ describe("<AgentChat agent>: sub-agents", () => {
     await userEvent.click(q('[aria-label="Stop"]')!);
     await until(() => qa(".wa-chat__tool").every((c) => c.dataset.status === "cancelled"), 4000, "both cancelled");
     expect(page.getByText("Working").elements()).toHaveLength(0);
+  });
+});
+
+/** A custom chat on the replaced `useAgentSession`. */
+const quiet = mockAdapter(async function* () {});
+const statuses: string[] = [];
+function Old() {
+  statuses.push(useAgentSession(quiet).status);
+  return null;
+}
+
+describe("useAgentSession, replaced by useAgentChat (R-CUSTOM-6)", () => {
+  afterEach(() => {
+    delete (globalThis as { [DEPRECATIONS_ON]?: boolean })[DEPRECATIONS_ON];
+    resetDeprecations();
+    vi.restoreAllMocks();
+    sessionStorage.clear();
+  });
+
+  it("still runs a session and warns once, naming useAgentChat", async () => {
+    (globalThis as { [DEPRECATIONS_ON]?: boolean })[DEPRECATIONS_ON] = true;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    statuses.length = 0;
+    const screen = await render(
+      <>
+        <Old />
+        <Old />
+      </>,
+    );
+    expect(statuses.length).toBeGreaterThan(0);
+    const lines = warn.mock.calls.map((c) => String(c[0])).filter((line) => line.includes("useAgentSession"));
+    expect(lines).toEqual([
+      "[webmcp-agents] useAgentSession is deprecated: use useAgentChat(), which runs the same session. See /docs/more/migration#use-agent-session",
+    ]);
+    await screen.unmount();
   });
 });

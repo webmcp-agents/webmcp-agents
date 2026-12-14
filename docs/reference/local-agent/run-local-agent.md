@@ -4,7 +4,7 @@ description: "The on-device agent loop, the same for every provider: rank the pa
 
 # `runLocalAgent`
 
-The on-device agent loop, the same for every provider: rank the page's tools, generate, parse and validate tool calls, run them on the page one at a time, feed the results back, repeat. It is the body of `createLocalAdapter`'s `run()`; reach for it to build an adapter around your own provider.
+The on-device agent loop, the same for every provider: rank the page's tools, generate, parse and validate tool calls, run them on the page one at a time, feed the results back, repeat. It is the body of `createLocalLLM`'s `run()`; reach for it to build an adapter around your own provider.
 
 ## Import
 
@@ -30,7 +30,7 @@ An adapter around a provider you made, with the loop's limits set.
 | `maxSteps` | `number` | `6` | Model steps per user message: enough to find, open and add; small models plan poorly beyond that. The page's agent (`req.agent?.maxSteps`) wins. |
 | `stepTimeoutMs` | `number` | `60000` | Time limit per generation, in ms. A timeout ends the run with a message. |
 | `maxTools` | `number` | `8` | Most tools shown to the model per step. Fewer tools and shorter lists make small models choose better. |
-| `toolsInline` | `boolean` | `false` | List the tools in the prompt text, with a JSON reply format, for providers without chat-template tools. `createLocalAdapter` passes `provider.toolsInline`. |
+| `toolsInline` | `boolean` | `false` | List the tools in the prompt text, with a JSON reply format, for providers without chat-template tools. `createLocalLLM` passes `provider.toolsInline`. |
 | `instructions` | `string` | none | What the site is and how its tools fit together ("To buy: search, open_product, then add_to_cart"). Added under "About this site". The page's agent (`req.agent?.instructions`) wins; with sub-agents a delegation note is added too. |
 
 ## Returns
@@ -62,7 +62,7 @@ An async generator of [`AgentStreamPart`](../chat/adapter-types.md#agentstreampa
 ## See also
 
 - [On-device agent](../../more/on-device-agent.mdx), the page that teaches it
-- [`createLocalAdapter`](./create-local-adapter.md)
+- [`createLocalLLM`](./create-local-llm.md)
 - [`parseToolCalls`](./tool-call-parser.md)
 - [`rankTools`, `compactSchema`, `validateArgs`](./tools.md)
 - [Provider types](./provider-types.md)

@@ -78,16 +78,20 @@ Type-checked against Astro 7, not run: no example app runs Astro.
 
 </View>
 
-The chat talks to the server's chat route. It reads the manifest beside it, which also starts the session:
+On the page, the provider finds the server at `/api/agents` by itself: it reads the manifest once per mount, which
+also starts the session, and every feature the manifest turns on is offered. The chat posts to `/api/agents/chat`,
+dictation to `/transcribe`, read-aloud to `/speech`, voice mode to `/realtime` and the telemetry relay to
+`/telemetry`, with no URL in your code. Mounted elsewhere, tell the provider once:
 
 ```tsx
-const cloud = createCloudAdapter({ api: "/api/agents/chat" });
-
-<AgentChat adapter={cloud} agent={shopper} />;
+<WebAgentsProvider tools={tools} endpoint="/assistant">
+  <AgentChat agent={shopper} model="fast" />
+</WebAgentsProvider>
 ```
 
-The voice pieces post to the routes beside it: `createCloudTranscriber({ endpoint: "/api/agents/transcribe" })`,
-`createCloudSpeaker({ endpoint: "/api/agents/speech" })`, and voice mode's `endpoint` is `"/api/agents/realtime"`.
+`model` names one of the server's `models` (below); leave it out for the default. Where nothing answers at
+`/api/agents`, the chat keeps posting to `/api/chat`, so an app on [`createChatHandler`](/reference/chat/create-chat-handler)
+works unchanged; `endpoint={false}` turns the server off.
 
 ## The routes
 
@@ -126,8 +130,10 @@ The cheapest refusal comes first, so a flood never reaches the parser, the model
 ## Models by name
 
 `models` names the models the page may ask for; the first is the default. The page sends a name (`"fast"`), never a
-provider or a model id, and a name the server does not have is `400 model_not_allowed`. The chat shows a model picker
-when there is more than one.
+provider or a model id, and a name the server does not have is `400 model_not_allowed`. The chat picks one with
+`model="fast"`, or offers a switcher with a list, `model={["smart", "fast"]}`; a name the manifest does not list turns
+sending off and says so once in the console, before the first message. An agent's own `model` is a name too, checked
+when the server starts.
 
 ```ts
 models: {

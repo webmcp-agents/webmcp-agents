@@ -1,15 +1,15 @@
 ---
 title: Turnstile
-description: Make starting a chat session cost a real browser. Cloudflare Turnstile runs an invisible check on the first message of a session; the server verifies the token before it sets the session cookie.
+description: Make starting a chat session cost a real browser. Cloudflare Turnstile runs an invisible check when a session starts; the agent server verifies the token before it sets the session cookie.
 sidebar:
   label: Turnstile
 related:
   - /security/sessions
   - /security/limits
-  - /reference/chat/create-cloud-adapter
+  - /server/access
 ---
 
-Without a check, a script can `GET` your route, keep the cookie and chat. Turnstile makes each new session cost a
+Without a check, a script can `GET` your server's manifest, keep the cookie and chat. Turnstile makes each new session cost a
 solved Cloudflare challenge: invisible for nearly everyone, a click when Cloudflare is unsure, and a wall for a script
 in a loop. It needs [sessions](/security/sessions) on.
 
@@ -18,129 +18,65 @@ in a loop. It needs [sessions](/security/sessions) on.
 ```mermaid
 sequenceDiagram
   participant Page
-  participant Route as /api/chat
+  participant Server as /api/agents
   participant CF as Cloudflare
-  Page->>Route: POST first message
-  Route-->>Page: 401 session_required
+  Page->>Server: GET the manifest
+  Server-->>Page: session.challenge { siteKey }, no session
   Page->>CF: run the Turnstile widget (invisible)
   CF-->>Page: token
-  Page->>Route: GET with x-turnstile-token
-  Route->>CF: siteverify(secret, token)
-  CF-->>Route: success
-  Route-->>Page: Set-Cookie: session
-  Page->>Route: POST first message again
+  Page->>Server: GET with x-web-agents-challenge
+  Server->>CF: siteverify(secret, token)
+  CF-->>Server: success
+  Server-->>Page: Set-Cookie: session
+  Page->>Server: POST the first message
 ```
 
-- **Nothing loads until it is needed.** A visitor who never chats never loads Cloudflare's script. The first message of
-  a session loads it, runs the widget and removes it as soon as it answers.
+- **The page asks for nothing up front.** The [agent server](/server) puts the site key in its manifest; the provider's
+  `challenge` gets it when the server asks, and only then loads Cloudflare's script, runs the widget and removes it as
+  soon as it answers. Once a tab has seen the server ask, later page loads answer before the first `GET`.
 - **One token, one session.** Tokens are single-use. Later messages ride on the session cookie; the next challenge
   comes with the next session (after 30 minutes idle, or a day).
-- **It fails closed.** No token, a rejected token, Cloudflare unreachable or slower than 5 s: no session.
+- **It fails closed.** No token, a rejected token, Cloudflare unreachable: no session, and the chat says it couldn't
+  start one.
 
 ## Set it up
 
 1. In the Cloudflare dashboard, open **Turnstile**, then **Add widget**: your domains (add `localhost` for development)
    and the mode **Managed** or **Invisible**. You get a site key and a secret key.
-2. Put the **secret** on the server as `TURNSTILE_SECRET_KEY`, never with a public prefix.
-3. Put the **site key** where the page reads it: it is public, so it does get the prefix (`VITE_`, `NEXT_PUBLIC_`,
-   `PUBLIC_`).
-
-Set both or neither: a secret without the site key on the page means no session can ever start.
+2. Put both on the server, as `TURNSTILE_SECRET_KEY` and `TURNSTILE_SITE_KEY`, never with a public prefix (`VITE_`,
+   `NEXT_PUBLIC_`, `PUBLIC_`). The site key is public, but the page reads it from the manifest, not from its bundle.
 
 ## The server
 
-One option on the route. `true` reads the secret from `TURNSTILE_SECRET_KEY`, and creating the handler throws without
-it:
+On the agent server, Turnstile is a `session.challenge` written in your code: `public` goes to the page in the
+manifest, and `verify` asks Cloudflare about the token. It is on only when the secret is set, so the same file works
+before you set Turnstile up:
 
-```ts
-const handler = createChatHandler({
-  agents,
-  session: { turnstile: true },
-});
-```
+<include meta='title="agent-server.ts"'>/_examples/security/turnstile-server.ts</include>
 
-[The complete route](/security#a-complete-example) turns it on only when the secret is set, so the same file works
-before you set Turnstile up. On [the agent server](/server/access#a-bot-check-for-new-sessions), Turnstile is one
-`session.challenge` written in your code.
-
-Pass options instead of `true` to tighten it: `hostname` (accept tokens solved on your domains only), `action` (the
-page sends `"web_agents_chat"`), `timeout`. See [Turnstile options](/reference/chat/create-chat-handler#turnstile).
+See [Access](/server/access#a-bot-check-for-new-sessions) for every challenge option.
 
 ## The page
 
-Give the chat a cloud adapter that solves the challenge when the server asks for a session. Create it once, at module
-scope, and pass it to the chat.
+One function answers the challenge, and the provider's `challenge` prop calls it. It is the same in every framework,
+because the site key comes from the server:
 
-<View title="Vite">
+<include meta='title="lib/turnstile.ts" expandable'>/_examples/security/turnstile.ts</include>
 
-```tsx src/main.tsx
-import { createCloudAdapter, turnstileHeaders } from "@webmcp-agents/chat"; // [!code highlight]
-
-const cloud = createCloudAdapter({ // [!code highlight]
-  sessionHeaders: turnstileHeaders({ // [!code highlight]
-    siteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY, // [!code highlight]
-  }), // [!code highlight]
-}); // [!code highlight]
-
-// Where the chat is:
-<AgentChat agent={shopper} adapters={[cloud]} /> // [!code highlight]
+```tsx
+<WebAgentsProvider tools={tools} challenge={turnstileChallenge}>
 ```
 
-</View>
+The chat, dictation, read-aloud and voice mode all ride on that session: none of them needs anything else.
 
-<View title="Next.js">
+### Earlier form: the `/api/chat` route [#chat-route]
 
-```tsx app/providers.tsx
-import { createCloudAdapter, turnstileHeaders } from "@webmcp-agents/chat"; // [!code highlight]
-
-const cloud = createCloudAdapter({ // [!code highlight]
-  sessionHeaders: turnstileHeaders({ // [!code highlight]
-    siteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!, // [!code highlight]
-  }), // [!code highlight]
-}); // [!code highlight]
-
-// Where the chat is:
-<AgentChat agent={shopper} adapters={[cloud]} /> // [!code highlight]
-```
-
-</View>
-
-<View title="TanStack Start">
-
-```tsx src/routes/__root.tsx
-import { createCloudAdapter, turnstileHeaders } from "@webmcp-agents/chat"; // [!code highlight]
-
-const cloud = createCloudAdapter({ // [!code highlight]
-  sessionHeaders: turnstileHeaders({ // [!code highlight]
-    siteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY, // [!code highlight]
-  }), // [!code highlight]
-}); // [!code highlight]
-
-// Where the chat is:
-<AgentChat agent={shopper} adapters={[cloud]} /> // [!code highlight]
-```
-
-</View>
-
-<View title="Astro">
-
-```tsx src/components/app.tsx
-import { createCloudAdapter, turnstileHeaders } from "@webmcp-agents/chat"; // [!code highlight]
-
-const cloud = createCloudAdapter({ // [!code highlight]
-  sessionHeaders: turnstileHeaders({ // [!code highlight]
-    siteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY, // [!code highlight]
-  }), // [!code highlight]
-}); // [!code highlight]
-
-// Where the chat is:
-<AgentChat agent={shopper} adapters={[cloud]} /> // [!code highlight]
-```
-
-</View>
-
-If the page offers an on-device model too, keep it in the list: `adapters={[cloud, local]}`. Only the cloud adapter
-talks to your route.
+A [`createChatHandler`](/reference/chat/create-chat-handler) route takes `session: { turnstile: true }` (the secret from
+`TURNSTILE_SECRET_KEY`; see [Turnstile options](/reference/chat/create-chat-handler#turnstile)), and the page gives the
+chat a cloud adapter with `sessionHeaders: turnstileHeaders({ siteKey })`
+([`createCloudAdapter`](/reference/chat/create-cloud-adapter#turnstile)). Passing that adapter to the chat warns in
+development ([Migration](/more/migration#chat-adapter)): move the route to the agent server and the token to the
+provider's `challenge`.
 
 ## Test it
 
@@ -152,8 +88,8 @@ Cloudflare's test keys work on any domain, `localhost` included, with no account
 | `2x00000000000000000000AB` | `2x0000000000000000000000000000000AA` | Always fails |
 | `3x00000000000000000000FF` | `1x0000000000000000000000000000000AA` | Forces the interactive challenge |
 
-Send a message with the first pair and look for the `web_agents_session` cookie; with the always-fail secret, the chat
-says "Couldn't start a chat session".
+Load the page with the first pair and look for the `web_agents_session` cookie; with the always-fail secret, the chat
+says it couldn't start a session.
 
 ## Edge cases
 
@@ -164,5 +100,5 @@ says "Couldn't start a chat session".
   UI, so clicking it never makes the agent cursor yield.
 - **Privacy**: Cloudflare sees the visitor's request to its challenge, as with any Turnstile page. Say so in your
   privacy policy if you list processors.
-- **Another bot check** (Vercel BotID, your own): use `session.verify` on the server and `sessionHeaders` on the
-  adapter the same way.
+- **Another bot check** (Vercel BotID, your own): the same two pieces, `session.challenge` on the server and the
+  provider's `challenge` on the page.

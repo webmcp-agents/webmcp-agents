@@ -5,6 +5,7 @@
  * markup that reads `useChatShell`'s result. (The file is named after the component, as the lint rule wants; the
  * public `useAgentChat` is `session/use-agent-chat.ts`.)
  */
+import type { ChatModelOptions } from "../session/use-chat-adapters";
 import { UI_HOST_ATTR } from "@webmcp-agents/core";
 import {
   type CSSProperties,
@@ -35,7 +36,6 @@ import { toCatalog } from "../session/chat-ui";
 import type { ChatCatalogInput } from "../ui/types";
 import { AUTO_LANGUAGE } from "../voice/language";
 import { type ReadAloudControls, useReadAloud } from "../voice/read-aloud";
-import { selectedModel } from "../voice/resource";
 import { type DictationControls, useDictation } from "../voice/use-dictation";
 import { useVoiceMode, type VoiceModeControls } from "../voice/voice-mode";
 import { adapterLabel, unavailableReason } from "./use-adapter-switcher";
@@ -44,8 +44,8 @@ import type { DownloadStatus } from "./use-download-card";
 import { messageText } from "../session/restore-journal";
 
 /** Options of `useChatShell`: `<AgentChat>`'s props. */
-export interface UseChatShellOptions extends ChatRestoreSnapshots, ChatCustomization {
-  /** What runs the model. */
+export interface UseChatShellOptions extends ChatRestoreSnapshots, ChatCustomization, ChatModelOptions {
+  /** What runs the model (deprecated: `model`, `llm`). */
   adapter?: AgentAdapter;
   /** Several agents: the panel shows a switcher. */
   adapters?: readonly AgentAdapter[];
@@ -339,6 +339,8 @@ export function replyAnnouncement(message: AgentMessage | undefined): string {
 export function useChatShell({
   adapter,
   adapters,
+  model,
+  llm,
   agent,
   title: titleProp,
   defaultOpen = false,
@@ -372,7 +374,10 @@ export function useChatShell({
   const dir = dirProp ?? (localeProp ? directionOf(locale) : (page.dir ?? (page.lang ? directionOf(locale) : "ltr")));
 
   // one state source, shared with custom UIs: the adapter choice, the session, the adapter's status and models
-  const chat = useAgentChat({ adapter, adapters, agent, storageKey, getSnapshot, applySnapshot, messages, locale, ui });
+  const chat = useAgentChat(
+    { adapter, adapters, model, llm, agent, storageKey, getSnapshot, applySnapshot, messages, locale, ui },
+    "<AgentChat>",
+  );
   const { adapters: all, adapter: current, selectAdapter: choose, session, t } = chat;
   const title = titleProp ?? t("title");
 
@@ -439,17 +444,25 @@ export function useChatShell({
   const [draft, setDraft] = useState("");
   // dictation into the draft; closing the panel stops it. A second voice control (read-aloud's speaker button on a
   // message) hooks in beside this one: its own hook from ../voice, rendered from MessageList, not the composer.
+  // the app's engines win; without one, the agent server's when its manifest offers the feature (D13)
   const auto = voiceLanguage === AUTO_LANGUAGE;
   const spokenLanguage = auto ? t.locale : (voiceLanguage ?? t.locale);
-  const dictationLanguage = auto && transcriber?.languages === "any" ? AUTO_LANGUAGE : spokenLanguage;
-  const dictation = useDictation({ transcriber, language: dictationLanguage, value: draft, setValue: setDraft, inputRef, open });
-  const transcriberName = selectedModel(transcriber)?.label ?? transcriber?.label;
+  // "auto" reaches only a transcriber that detects the language itself (the hook keeps the locale for the others)
+  const dictation = useDictation({
+    chat,
+    transcriber,
+    language: auto ? AUTO_LANGUAGE : spokenLanguage,
+    value: draft,
+    setValue: setDraft,
+    inputRef,
+    open,
+  });
   // read-aloud on finished replies: stopped by sending, a new conversation and closing (R-TTS-2)
-  const readAloud = useReadAloud({ speaker, language: spokenLanguage, open });
+  const readAloud = useReadAloud({ chat, speaker, language: spokenLanguage, open });
   // voice mode: one microphone and one speaker at a time. Starting it stops dictation (the words so far stay in the box)
   // and read-aloud, in the same press; while it runs neither is offered (their buttons are not rendered), so neither
   // can start until it ends. Escape, closing the chat and unmounting end it (the hook).
-  const voiceMode = useVoiceMode({ engine: voice, session, language: spokenLanguage, translate: t, open });
+  const voiceMode = useVoiceMode({ chat, engine: voice, language: spokenLanguage, open });
   const voiceOn = voiceMode.state !== "idle";
   const voiceControls: VoiceModeControls = {
     ...voiceMode,
@@ -463,7 +476,7 @@ export function useChatShell({
   };
   // text selection: quotes ride on the next send, whether its words were typed or dictated. Off while voice mode runs:
   // a spoken turn carries no chips, and the button must never sit over (or take focus from) the voice control
-  const quoting = useTextSelection({ textSelection, open: open && !voiceOn, inputRef, t });
+  const quoting = useTextSelection({ textSelection: textSelection ?? false, open: open && !voiceOn, inputRef, t });
   const [restoredNote, setRestoredNote] = useState(false);
   const restoredTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restoring = useRef(false);
@@ -680,7 +693,7 @@ export function useChatShell({
     errorDetail: errorCode ? session.error?.detail : undefined,
     restoredNote,
     dictation,
-    transcriberName,
+    transcriberName: dictation.name,
     readAloud,
     voice: voiceControls,
     voiceOffered: voiceMode.available && status.state !== "unavailable",

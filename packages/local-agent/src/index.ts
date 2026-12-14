@@ -8,7 +8,7 @@
  * transformers.js in a Web Worker (WebGPU, or WASM with a smaller model). A model download starts only from
  * `prepare()`, i.e. the person's click in the chat's download card.
  */
-import type { AdapterStatus, AgentAdapter, AgentRunRequest, AgentStreamPart } from "@webmcp-agents/chat";
+import { type AdapterStatus, type AgentAdapter, type AgentRunRequest, type AgentStreamPart, warnDeprecated } from "@webmcp-agents/chat";
 import { type LocalLoopOptions, runLocalAgent } from "./loop";
 import { createPromptApiProvider } from "./providers/prompt-api/provider";
 import { BUSY, createTransformersProvider, type TransformersProviderOptions } from "./providers/transformers/provider";
@@ -45,8 +45,36 @@ export async function detectLocalProviders(
   );
 }
 
-/** An AgentAdapter that runs a model in this browser. Create it once per page. */
+/** Options for `createLocalLLM`: the engines and the model. The instructions are the chat's agent's (`defineWebAgent`). */
+export type LocalLLMOptions = Omit<LocalAdapterOptions, "instructions">;
+
+/** A model that runs on the device, for a chat's `llm` (`<AgentChat llm={…}>`, `useAgentChat`, `useWebAgent`). */
+export type LocalLLM = AgentAdapter;
+
+/**
+ * A model that runs in this browser, for a chat's `llm`: Chrome's Prompt API, else transformers.js (WebGPU or WASM).
+ * It uses the instructions of the agent the chat already has. Alone, the chat runs on the device; beside `model`,
+ * the chat's switcher offers both. Create it once per page, outside a component (it holds the model).
+ *
+ * @example
+ * const local = createLocalLLM({ model: "onnx-community/Qwen3-1.7B-ONNX" });
+ * <AgentChat agent={shopper} model="fast" llm={local} />
+ */
+export function createLocalLLM(opts: LocalLLMOptions = {}): LocalLLM {
+  return localAdapter(opts);
+}
+
+/**
+ * An AgentAdapter that runs a model in this browser. Create it once per page.
+ *
+ * @deprecated Use `createLocalLLM` and pass it as the chat's `llm`.
+ */
 export function createLocalAdapter(opts: LocalAdapterOptions = {}): AgentAdapter {
+  warnDeprecated({ api: "createLocalAdapter", use: "use createLocalLLM and pass it as the chat's `llm`", anchor: "create-local-adapter" });
+  return localAdapter(opts);
+}
+
+function localAdapter(opts: LocalAdapterOptions): AgentAdapter {
   const providers = opts.providers ?? [
     createPromptApiProvider(),
     createTransformersProvider({ model: opts.model, models: opts.models, dtype: opts.dtype, worker: opts.worker }),

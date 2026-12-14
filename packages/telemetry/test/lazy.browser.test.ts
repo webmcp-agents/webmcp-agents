@@ -9,6 +9,8 @@ import { mockAdapter, text } from "@webmcp-agents/testing/chat";
 import { afterEach, describe, vi } from "vitest";
 import { observeAgents } from "../src";
 
+// Room for every module the page loads: the buffer's default (250 entries) fills before the lazy chunks arrive.
+performance.setResourceTimingBufferSize(10_000);
 const loaded = (part: string): boolean => performance.getEntriesByType("resource").some((e) => e.name.includes(part));
 const agent = defineWebAgent({ id: "lazy", instructions: "Answer." });
 

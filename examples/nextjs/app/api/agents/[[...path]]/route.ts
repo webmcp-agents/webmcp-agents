@@ -39,7 +39,7 @@ export const { GET, POST, OPTIONS } = createWebMCPAgentServer({
   skills: skillsFrom(`${process.cwd()}/skills`),
   // dictation and voice mode; each model comes from WEB_AGENTS_{TRANSCRIPTION,SPEECH,REALTIME}_MODEL
   voice: { transcription: true, speech: true, realtime: true },
-  // with a Turnstile secret, a new session needs the token the page sends (`turnstileHeaders` in app/providers.tsx)
+  // with a Turnstile secret, a new session needs the token the page sends (the provider's `challenge` in app/providers.tsx)
   session: turnstileSecret
     ? {
         challenge: {

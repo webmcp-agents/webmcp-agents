@@ -41,7 +41,7 @@ would for any caller; no backend code reaches the browser:
 
 <include meta='title="apps/api/src/routes/api/agents/[[...parts]]/route.ts"'>/_examples/server/backend/api/src/routes/api/agents/[[...parts]]/route.ts</include>
 
-**The web app** points the chat at the server's chat route:
+**The web app** needs no URL: the provider finds the server at `/api/agents`:
 
 <include meta='title="apps/web/src/assistant.tsx"'>/_examples/server/backend/web/src/assistant.tsx</include>
 

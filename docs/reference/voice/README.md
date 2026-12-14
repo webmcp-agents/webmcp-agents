@@ -10,6 +10,11 @@ or talks with the agent while it works the page. Every engine implements a contr
 ([Voice types](../chat/voice-types.md)): a `Transcriber` (speech to text), a `Speaker` (text to speech) or a
 `VoiceEngine` (a whole spoken conversation), so the chat takes any of them, yours included.
 
+With an agent server whose `voice` option turns a feature on, the chat needs no engine from you: it loads this
+package's cloud transcriber and speaker, and its realtime engine for voice mode, from the server's manifest, so
+install the package and nothing else. Create an engine yourself to run on the device (`/local`, the cascade) or to set
+its options; the one you pass wins over the server's.
+
 Experimental. This page lists what the package holds today: the audio and voice-activity building blocks every engine
 shares. The engines themselves follow in the next releases.
 
@@ -19,7 +24,8 @@ pnpm add @webmcp-agents/voice @webmcp-agents/chat
 
 `@webmcp-agents/chat` is a peer dependency. The rest are optional peers, loaded only by the entry that needs them:
 `@huggingface/transformers` and `onnxruntime-web` (on-device models, the Silero voice detector),
-`@elevenlabs/client` (`/elevenlabs`).
+`@elevenlabs/client` (`/elevenlabs`). Voice mode on the agent server's realtime model loads the provider's AI SDK
+package (`@ai-sdk/openai` or `@ai-sdk/google`) on the person's press: install the one your server names.
 
 ## Entry points
 
@@ -47,7 +53,7 @@ keys.
 | [`createCloudTranscriber`](./create-cloud-transcriber.md) | Dictation with a hosted model, phrase by phrase through your endpoint. |
 | [`createLocalSpeaker`](./create-local-speaker.md) | Read-aloud with Supertonic 3 on the device, 31 languages (`/local`). Includes `LOCAL_SPEECH_MODELS`, `localSpeechModelFor`, `SUPERTONIC_VOICES`, `SUPERTONIC_LANGUAGES`. |
 | [`createCloudSpeaker`](./create-cloud-speaker.md) | Read-aloud with a hosted voice, sentence by sentence through your endpoint. Includes `decodeWav`. |
-| [`createRealtimeVoice`](./create-realtime-voice.md) | Voice mode on a hosted speech-to-speech model (OpenAI or Google; `xai/` models are not enabled yet), with a credential from your endpoint (`/realtime`). Includes `confirmationLine`, `capLimits`, `createSessionBounds`, `DEFAULT_SESSION_LIMITS`, `MAX_DRAIN_MS`, `createSdkConnection`. |
+| [`createRealtimeVoice`](./create-realtime-voice.md) | Deprecated: the chat builds it from the agent server's manifest. Voice mode on a hosted speech-to-speech model (OpenAI or Google; `xai/` models are not enabled yet), with a credential from your endpoint (`/realtime`). Includes `confirmationLine`, `capLimits`, `createSessionBounds`, `DEFAULT_SESSION_LIMITS`, `MAX_DRAIN_MS`, `createSdkConnection`. |
 | [`createElevenLabsVoice`](./create-eleven-labs-voice.md) | Voice mode on your ElevenLabs agent over WebRTC, with a token from your endpoint; the agent's model and prompt are ElevenLabs' (`/elevenlabs`). Includes `elevenLabsConfirmationNote`, `DEFAULT_ELEVENLABS_ENDPOINT`, `ELEVENLABS_CLIENT_PACKAGE`, `ELEVENLABS_REPLY_WAIT_MS`. |
 | [`createCascadeVoice`](./create-cascade-voice.md) | Voice mode from a transcriber, the chat's own agent and a speaker: the phrase becomes the person's message, the reply is spoken as it streams, talking over it stops it. Includes `CASCADE_DEFAULTS`, `CascadeVoice`. |
 | [Bridge tools](./bridge-tools.md) | `page_tools` and `call_page_tool`, which every hosted session gets to reach the page's current tools (`/realtime`). Includes `BRIDGE_TOOLS`, `BRIDGE_INSTRUCTIONS`, `runBridgeTool`, `pageTools`, `mayCall`, `resultForModel`. |

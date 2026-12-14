@@ -6,11 +6,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatErrorCode } from "../../customize/types";
-import type { AgentMessage, AdapterStatus, Speaker, SpeechPlayback } from "../../types";
+import type { AgentMessage, AdapterStatus, ModelChoice, Speaker, SpeechPlayback } from "../../types";
+import type { VoiceChat } from "../chat";
 import { useVoicePrepare, type VoicePrepare } from "../consent";
 import { voiceErrorCode } from "../errors";
-import { supportsLanguage, textLanguage } from "../language";
-import { useVoiceLanguage } from "../resource";
+import { AUTO_LANGUAGE, supportsLanguage, textLanguage } from "../language";
+import { useVoiceLanguage, useVoiceModels } from "../resource";
+import { useServerVoice } from "../server-voice";
 import { spokenText } from "./spoken-text";
 
 /** Where the message being read is: getting the voice ready (loading, the first sentence synthesising), or sounding. */
@@ -21,10 +23,18 @@ export type ReadAloudAnnouncement = "started" | "stopped";
 
 /** Options for {@link useReadAloud}. */
 export interface UseReadAloudOptions {
-  /** The app's speaker. Without one (or without `createPlayback`), read-aloud is not offered. */
-  speaker: Speaker | undefined;
-  /** The language to read in (BCP 47): the app's `voiceLanguage`, else the chat's locale. */
-  language: string;
+  /**
+   * The chat (`useAgentChat()`): its language, and the agent server whose manifest says whether the server speaks
+   * (then reading posts to the server's `/speech`, with no speaker passed). Default: none.
+   */
+  chat?: VoiceChat;
+  /**
+   * The speaker, winning over the server's (`createLocalSpeaker()` speaks on the device). Default: the server's when
+   * the manifest has `speech.enabled`. Without either (or without `createPlayback`), read-aloud is not offered.
+   */
+  speaker?: Speaker;
+  /** The language to read in (BCP 47): the app's `voiceLanguage`. Default: the chat's locale (`"en"` without a chat). */
+  language?: string;
   /** Whether the chat is open. Turning false stops reading. Default true. */
   open?: boolean;
 }
@@ -56,6 +66,19 @@ export interface ReadAloudControls {
   download: VoicePrepare;
   /** The latest announcement and a counter that changes with each one. */
   announcement: { kind: ReadAloudAnnouncement; id: number } | null;
+  /**
+   * The message whose press offered the voice's download (the card shows beside it), or null. Kept while the card is
+   * shown, so the download's progress stays with that message.
+   */
+  offeredFor: string | null;
+  /** The speaker read-aloud runs on: the app's, else the server's; undefined while there is none. */
+  speaker: Speaker | undefined;
+  /** The language it reads in (BCP 47). */
+  language: string;
+  /** The speaker's voice name (its selected model, else its label), for the download card. */
+  name: string | undefined;
+  /** The speaker's models (`models()`), the same array while unchanged; empty when it has none. */
+  models: readonly ModelChoice[];
 }
 
 /** Whether a message gets a read-aloud control: an assistant message with words in it. */
@@ -65,12 +88,18 @@ export const canReadAloud = (message: AgentMessage): boolean => message.role ===
  * Read-aloud for the chat's messages.
  *
  * @example
- * const read = useReadAloud({ speaker, language: locale, open });
+ * const read = useReadAloud({ chat });
  * <button onClick={() => read.toggle(message)} aria-pressed={read.stateOf(message.id) !== "idle"} />
  */
-export function useReadAloud({ speaker, language, open = true }: UseReadAloudOptions): ReadAloudControls {
+export function useReadAloud({ chat, speaker: given, language: asked, open = true }: UseReadAloudOptions): ReadAloudControls {
+  const server = useServerVoice(chat?.server, "speech", !given);
+  const speaker = given ?? server;
+  const locale = chat?.t.locale ?? "en";
+  const language = !asked || asked === AUTO_LANGUAGE ? locale : asked;
   useVoiceLanguage(speaker, language);
   const download = useVoicePrepare(speaker);
+  const models = useVoiceModels(speaker);
+  const [offeredFor, setOfferedFor] = useState<string | null>(null);
   const [active, setActive] = useState<{ id: string; state: ReadAloudState } | null>(null);
   const [error, setError] = useState<ReadAloudControls["error"]>(null);
   const [announcement, setAnnouncement] = useState<ReadAloudControls["announcement"]>(null);
@@ -109,7 +138,10 @@ export function useReadAloud({ speaker, language, open = true }: UseReadAloudOpt
 
       // ---------- 1. the voice: ready, loading from the device, or offered for download (nothing fetched) ----------
       const readiness = download.ensure();
-      if (readiness === "offered") return;
+      if (readiness === "offered") {
+        setOfferedFor(message.id);
+        return;
+      }
       if (readiness === "unavailable") {
         const now = speaker.status?.();
         return fail((now?.state === "unavailable" && now.code ? now.code : "speech_language") as ChatErrorCode);
@@ -170,6 +202,11 @@ export function useReadAloud({ speaker, language, open = true }: UseReadAloudOpt
     [speaker],
   );
 
+  // the card is gone (downloaded, cancelled): no message holds it
+  useEffect(() => {
+    if (!download.card) setOfferedFor(null);
+  }, [download.card]);
+
   const stateOf = useCallback((messageId: string): ReadAloudState => (active?.id === messageId ? active.state : "idle"), [active]);
   return {
     available,
@@ -183,5 +220,10 @@ export function useReadAloud({ speaker, language, open = true }: UseReadAloudOpt
     languageSupported,
     download,
     announcement,
+    offeredFor: download.card ? offeredFor : null,
+    speaker,
+    language,
+    name: models.find((m) => m.selected)?.label ?? speaker?.label,
+    models,
   };
 }

@@ -78,8 +78,9 @@ define inline.
 
 <include meta='title="allowed-tools.ts"'>/_examples/shared/allowed-tools.ts</include>
 
-The page needs no change for sessions: the chat's first request starts one. For Turnstile it needs the widget's site
-key: see [Turnstile](/security/turnstile#the-page).
+The page needs no change for sessions: the chat's first request starts one. For Turnstile on this route, the page sends
+the widget's token with the chat's requests: see [Turnstile](/security/turnstile#chat-route). On the agent server the
+provider's `challenge` does it ([Turnstile](/security/turnstile#the-page)).
 
 ## What no setting can do
 

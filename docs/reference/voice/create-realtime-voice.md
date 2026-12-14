@@ -1,8 +1,12 @@
 ---
-description: "Voice mode on a hosted speech-to-speech model (OpenAI, Google, xAI): the person talks with the model while it runs the page's tools under the cursor, with a short-lived credential from your endpoint."
+description: "Deprecated: the agent server offers voice mode from its manifest. Voice mode on a hosted speech-to-speech model (OpenAI, Google, xAI): the person talks with the model while it runs the page's tools under the cursor, with a short-lived credential from your endpoint."
 ---
 
 # `createRealtimeVoice`
+
+> Deprecated: set `voice: { realtime: { provider, model } }` on the agent server; `<AgentChat>` offers voice mode from
+> its manifest and loads the provider's package itself (an engine you pass as `voice` still wins). It still works and
+> warns once in development; see [Migration](../../more/migration.mdx#create-realtime-voice).
 
 A `VoiceEngine` for [`<AgentChat voice>`](../chat/agent-chat.md) that talks with a hosted speech-to-speech model over
 the AI SDK's realtime session. The model hears the person and answers in speech; the page's tools run under the cursor
@@ -29,8 +33,8 @@ import { openai } from "@ai-sdk/openai";
 import { AgentChat } from "@webmcp-agents/chat";
 import { createRealtimeVoice } from "@webmcp-agents/voice/realtime";
 
-// The model object holds no key: it is safe in the browser. /api/realtime mints the credential.
-const voice = createRealtimeVoice({ model: openai.experimental_realtime("gpt-realtime"), endpoint: "/api/realtime" });
+// The model object holds no key: it is safe in the browser. The agent server's /realtime mints the credential.
+const voice = createRealtimeVoice({ model: openai.experimental_realtime("gpt-realtime") });
 
 <AgentChat agent={shopper} voice={voice} />;
 ```
@@ -42,7 +46,7 @@ const voice = createRealtimeVoice({ model: openai.experimental_realtime("gpt-rea
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `model` | `Experimental_RealtimeModel` | required | The provider's realtime model, built in app code: `openai.experimental_realtime("gpt-realtime")` or `google.experimental_realtime(…)` (xAI is kept off by the endpoint for now: its credential cannot carry the server's instructions). It must be turn-based and connect with a short-lived credential; otherwise this throws. |
-| `endpoint` | `string` | `"/api/realtime"` | Your `createRealtimeHandler` route. |
+| `endpoint` | `string` | the provider's `{endpoint}/realtime`, else `"/api/realtime"` | Deprecated: set the provider's `endpoint` once ([Migration](../../more/migration.mdx#engine-endpoint)). Your `createRealtimeHandler` route; still works and warns once in development. |
 | `maxDurationMs` | `number` | `600000` | The longest session, capped by the endpoint's own limit. |
 | `idleMs` | `number` | `60000` | Silence from both sides that ends the session, capped by the endpoint's own limit. |
 | `sessionConfig` | `Omit<Partial<Experimental_RealtimeSessionConfig>, "instructions" \| "tools" \| "voice">` | none | Browser-side settings: turn detection, audio formats. Instructions, tools and the voice are the endpoint's, and are dropped here if given; so is any setting the endpoint fixed (its GET's `fixed`). |

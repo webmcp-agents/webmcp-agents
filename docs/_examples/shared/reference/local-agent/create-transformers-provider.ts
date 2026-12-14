@@ -1,11 +1,11 @@
 import {
-  createLocalAdapter,
+  createLocalLLM,
   createPromptApiProvider,
   createTransformersProvider,
   DEFAULT_MODEL,
 } from "@webmcp-agents/local-agent";
 
-export const local = createLocalAdapter({
+export const local = createLocalLLM({
   providers: [
     createPromptApiProvider(),
     createTransformersProvider({

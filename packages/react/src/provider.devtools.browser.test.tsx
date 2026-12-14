@@ -2,6 +2,8 @@
  * The provider installs the devtools panel in development (vitest.config.ts runs this file with NODE_ENV
  * "development"), wired to its cursor. The other half is provider.devtools.off.browser.test.tsx.
  */
+import { resetDeprecations } from "@webmcp-agents/core/agent-server";
+import { installAgentConsole, installWebAgentsDevtools } from "@webmcp-agents/devtools";
 import { WebAgentsDevtools } from "@webmcp-agents/devtools/react";
 import { StrictMode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -95,7 +97,47 @@ describe("<WebAgentsProvider devtools>", () => {
     await screen.unmount();
   });
 
-  it("devtools={false} installs nothing; <WebAgentsDevtools /> inside drives the provider's cursor", async () => {
+  it("takes the panel's options on the provider: open at load, toggled on its own hotkey (R-CUSTOM-7)", async () => {
+    const press = (code: string): boolean =>
+      window.dispatchEvent(new KeyboardEvent("keydown", { code, key: code.slice(-1), altKey: true, shiftKey: true, cancelable: true }));
+    const screen = await render(<WebAgentsProvider visuals={QUIET} devtools={{ initialOpen: true, hotkey: "Alt+Shift+D" }} />);
+    await until(panelOpen, 5000, "panel open at load");
+    press("KeyA"); // the default hotkey is not this panel's any more
+    await sleep(50);
+    expect(panelOpen()).toBe(true);
+    press("KeyD");
+    await until(() => !panelOpen(), 2000, "closed by Alt+Shift+D");
+    press("KeyD");
+    await until(panelOpen, 2000, "opened again by Alt+Shift+D");
+    await screen.unmount();
+  });
+
+  it("installWebAgentsDevtools() on a page without a framework installs the panel and window.agent; installAgentConsole warns", async () => {
+    resetDeprecations();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const dispose = installWebAgentsDevtools({ eventClient: false });
+    await until(() => hosts().length === 1, 5000, "panel host");
+    expect(window.agent).toBeDefined();
+    dispose();
+    expect(hosts()).toHaveLength(0);
+    expect(window.agent).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+
+    const old = installAgentConsole();
+    await until(panelOpen, 5000, "the old console: the panel, open");
+    expect(window.agent).toBeDefined();
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([
+      expect.stringMatching(
+        /^\[webmcp-agents\] installAgentConsole is deprecated: call installWebAgentsDevtools\(\).*#install-agent-console$/,
+      ),
+    ]);
+    old();
+    warn.mockRestore();
+  });
+
+  it("devtools={false} installs nothing; <WebAgentsDevtools /> inside drives the provider's cursor, and warns", async () => {
+    resetDeprecations();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     let visuals: WebAgentsVisuals | null = null;
     const off = await render(<WebAgentsProvider visuals={QUIET} devtools={false} />);
     await sleep(300);
@@ -119,6 +161,12 @@ describe("<WebAgentsProvider devtools>", () => {
     expect(spotlight.disabled).toBe(false);
     await userEvent.click(spotlight);
     expect(setSpotlight).toHaveBeenCalledWith(true);
+    expect(warn.mock.calls.map((c) => String(c[0])).filter((line) => line.includes("deprecated"))).toEqual([
+      expect.stringMatching(
+        /^\[webmcp-agents\] <WebAgentsDevtools> is deprecated: pass its options to the provider: .*#web-agents-devtools$/,
+      ),
+    ]);
+    warn.mockRestore();
     await screen.unmount();
     await sleep(30);
     expect(hosts()).toHaveLength(0);

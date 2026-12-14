@@ -4,11 +4,17 @@ import { defineConfig } from "vitest/config";
 // `@webmcp-agents/source` condition does not apply.
 import { webAgentsProject } from "../testing/src/vitest.ts";
 
-// The chat renders here from source: its inlined libraries are pre-bundled, or Vite discovers them mid-run and
-// reloads the test ("Failed to fetch dynamically imported module").
-const chatDeps = ["react-aria-components", "react-aria", "class-variance-authority", "tailwind-merge"].map(
-  (dep) => `@webmcp-agents/chat > ${dep}`,
-);
+// The chat renders here from source: its inlined libraries (and the realtime providers it loads for the agent server's
+// voice mode) are pre-bundled, or Vite discovers them mid-run and reloads the test ("Failed to fetch dynamically
+// imported module").
+const chatDeps = [
+  "react-aria-components",
+  "react-aria",
+  "class-variance-authority",
+  "tailwind-merge",
+  "@ai-sdk/openai",
+  "@ai-sdk/google",
+].map((dep) => `@webmcp-agents/chat > ${dep}`);
 
 // No test downloads a model, opens a real microphone or calls a provider (D40): workers take an injected kit, capture
 // takes a synthetic MediaStream, endpoints are stubbed.

@@ -5,8 +5,8 @@
  * with the Model Selector in its footer. State comes from `useAgentChat`; every tool call still runs on the live page
  * under the agent cursor, and anything confirm-gated waits for the person's click there. With `ui` (a catalog from
  * `@webmcp-agents/chat/ui`) the model can also ask and show things in the thread, rendered by the agent-ui block.
- * With `transcriber` the composer gets dictation (the agent-speech-input block), with `voice` a voice-mode bar (the
- * agent-conversation-bar block); one microphone at a time: starting voice mode stops dictation and hides it until
+ * When the agent server offers them (or with `transcriber` / `voice`) the composer gets dictation (the
+ * agent-speech-input block) and a voice-mode bar (the agent-conversation-bar block); one microphone at a time: starting voice mode stops dictation and hides it until
  * voice mode ends. Both run on the chat's hooks (`useDictation`, `useVoiceMode`), never on microphone code of their own;
  * the agent-mic-selector block beside the dictation button picks the input both of them open.
  * With `textSelection` the person can quote page text into a message: a "Quote in chat" button at the end of a
@@ -18,7 +18,6 @@
 import {
   type AgentChatState,
   type ChatPart,
-  createCloudAdapter,
   directionOf,
   libraryUIRects,
   type PlaceRect,
@@ -27,7 +26,6 @@ import {
   type QuoteOffer,
   type QuotePart,
   quoteExcerpt,
-  selectedModel,
   type TextSelectionControls,
   type TextSelectionOptions,
   type Transcriber,
@@ -63,13 +61,12 @@ import { AgentSubagent } from "@/components/web-agents/agent-subagent";
 import { AgentTool } from "@/components/web-agents/agent-tool";
 import { AgentUI } from "@/components/web-agents/agent-ui";
 
-const DEFAULT_ADAPTERS = [createCloudAdapter()];
-
 /**
- * The block's props: `useAgentChat`'s (with `messages` and `locale`: every string comes from the chat's catalog, as in
- * `<AgentChat>`), plus `classNames` per part (the same part names as `<AgentChat>`'s `data-wa-part`).
+ * The block's props: `useAgentChat`'s (`model`, a server model name or several for the switcher, and `llm`, an on-device
+ * model; with `messages` and `locale`: every string comes from the chat's catalog, as in `<AgentChat>`), plus
+ * `classNames` per part (the same part names as `<AgentChat>`'s `data-wa-part`).
  */
-export interface AgentChatBlockProps extends Partial<UseAgentChatOptions> {
+export interface AgentChatBlockProps extends Partial<Omit<UseAgentChatOptions, "adapter" | "adapters">> {
   /** The panel's heading. Default: the catalog's `title` ("Assistant"). */
   title?: string;
   defaultOpen?: boolean;
@@ -78,14 +75,16 @@ export interface AgentChatBlockProps extends Partial<UseAgentChatOptions> {
   /** Extra classes per part, added after the block's own. */
   classNames?: Partial<Record<ChatPart, string>>;
   /**
-   * Dictation into the message box: `createLocalTranscriber` (on the device, downloaded once after the person agrees),
-   * `createBrowserTranscriber` (the browser's own recognition) or `createCloudTranscriber` (your `/api/transcribe`) from
-   * `@webmcp-agents/voice`. The microphone is asked for only when the person presses the button. Default: none.
+   * Dictation into the message box, winning over the agent server's: `createLocalTranscriber` (on the device,
+   * downloaded once after the person agrees) or `createBrowserTranscriber` (the browser's own recognition) from
+   * `@webmcp-agents/voice`. The microphone is asked for only when the person presses the button. Default: the server's
+   * transcription when its manifest enables it, else none.
    */
   transcriber?: Transcriber;
   /**
-   * Voice mode: a conversation by speech in the same thread, with `createCascadeVoice`, `createRealtimeVoice` (your
-   * `/api/realtime`) or `createElevenLabsVoice` from `@webmcp-agents/voice`. Default: none.
+   * Voice mode: a conversation by speech in the same thread, winning over the agent server's: `createCascadeVoice` or
+   * `createElevenLabsVoice` from `@webmcp-agents/voice`. Default: the server's realtime voice when its manifest enables
+   * it, else none.
    */
   voice?: VoiceEngine;
   /** The language dictation and voice mode use (BCP 47). Default: `locale`. */
@@ -326,8 +325,8 @@ function AdapterCard({ chat, className }: { chat: AgentChatState; className?: st
 const cn = (...classes: (string | undefined)[]): string => classes.filter(Boolean).join(" ");
 
 export function AgentChatBlock({
-  adapter,
-  adapters,
+  model,
+  llm,
   agent,
   storageKey,
   getSnapshot,
@@ -346,8 +345,8 @@ export function AgentChatBlock({
 }: AgentChatBlockProps) {
   const corner = position === "bottom-left" ? "left-4 bottom-4" : "right-4 bottom-4";
   const chat = useAgentChat({
-    adapter,
-    adapters: adapters ?? (adapter ? undefined : DEFAULT_ADAPTERS),
+    model,
+    llm,
     agent,
     storageKey,
     getSnapshot,
@@ -368,13 +367,11 @@ export function AgentChatBlock({
   const inputId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // ---------- voice: dictation into the draft, voice mode into the thread, one microphone at a time ----------
-  const language = voiceLanguage ?? t.locale;
   // the input the person picked ("" = the system's default), for dictation and voice mode alike
   const [micDevice, setMicDevice] = useState("");
   const deviceId = micDevice || undefined;
-  const dictation = useDictation({ transcriber, language, value: text, setValue: setText, inputRef, open, deviceId });
-  const transcriberName = selectedModel(transcriber)?.label ?? transcriber?.label;
-  const voiceMode = useVoiceMode({ engine: voice, session: chat.session, language, translate: t, open, deviceId });
+  const dictation = useDictation({ chat, transcriber, language: voiceLanguage, value: text, setValue: setText, inputRef, open, deviceId });
+  const voiceMode = useVoiceMode({ chat, engine: voice, language: voiceLanguage, open, deviceId });
   const canDictate = dictation.available && dictationAllowed(voiceMode);
   // ---------- quotes: off while voice mode runs (no button over its controls, no shortcut while it listens) ----------
   const panelRef = useRef<HTMLElement>(null);
@@ -695,7 +692,7 @@ export function AgentChatBlock({
         {canDictate && (
           <AgentVoiceDownload
             prepare={dictation.download}
-            title={t("voice.download.offer", { model: transcriberName ?? t("voice.download.fallbackModel") })}
+            title={t("voice.download.offer", { model: dictation.name ?? t("voice.download.fallbackModel") })}
             privacy={t("voice.download.privacy")}
             t={t}
             className={cn("mb-2", classNames.downloadCard)}
@@ -718,16 +715,7 @@ export function AgentChatBlock({
           />
           <InputGroupAddon align="block-end">
             <AgentModelSelector chat={chat} disabled={busy} />
-            {canDictate && (
-              <AgentSpeechInput
-                dictation={dictation}
-                language={language}
-                name={transcriberName}
-                t={t}
-                size="icon-xs"
-                classNames={classNames}
-              />
-            )}
+            {canDictate && <AgentSpeechInput dictation={dictation} t={t} size="icon-xs" classNames={classNames} />}
             {canDictate && (
               // a new input applies to the next start, so it is picked while nothing listens
               <AgentMicSelector value={micDevice} onValueChange={setMicDevice} disabled={dictation.state !== "idle"} t={t} />

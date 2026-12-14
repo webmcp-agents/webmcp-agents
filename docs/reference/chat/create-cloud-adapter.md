@@ -4,7 +4,7 @@ description: "Creates an AgentAdapter backed by your /api/chat endpoint: the mod
 
 # `createCloudAdapter`
 
-Creates an `AgentAdapter` backed by your `/api/chat` endpoint: the model runs on your server and every tool call runs on the page, one at a time, so the agent cursor plays. You rarely call it yourself: [`<AgentChat>`](./agent-chat.md), [`useAgentChat`](./use-agent-chat.md), [`useWebAgent`](./use-web-agent.md) and `agent.invoke` share one `createCloudAdapter()` when given no adapter. Create your own for a different endpoint, headers, step budget or label, or to offer it beside an on-device adapter.
+Creates an `AgentAdapter` backed by your `/api/chat` endpoint: the model runs on your server and every tool call runs on the page, one at a time, so the agent cursor plays. You rarely call it yourself. With an [agent server](./create-web-mcp-agent-server.md), the chat talks to it through the provider's `endpoint` and picks a model by name (`<AgentChat model="fast">`). A page without one gets a shared `createCloudAdapter()` from [`<AgentChat>`](./agent-chat.md), [`useAgentChat`](./use-agent-chat.md), [`useWebAgent`](./use-web-agent.md) and `agent.invoke`. Create your own for an `/api/chat`-style endpoint elsewhere, headers or a step budget, and pass it to `agent.invoke`; passing it to the chat as `adapter` still works and warns ([Migration](../../more/migration.mdx#chat-adapter)).
 
 ## Import
 
@@ -15,7 +15,7 @@ import type { CloudAdapterOptions, TurnstileHeadersOptions } from "@webmcp-agent
 
 ## Example
 
-An adapter for a protected endpoint, passed to the chat. Create it once, at module scope, not during render.
+An adapter for another endpoint, for an agent run. Create it once, at module scope, not during render.
 
 <include meta='title="components/assistant.tsx"'>/_examples/shared/reference/chat/create-cloud-adapter.tsx</include>
 
@@ -36,7 +36,8 @@ An adapter for a protected endpoint, passed to the chat. Create it once, at modu
 ### Turnstile
 
 `turnstileHeaders({ siteKey })` is a `sessionHeaders` that solves a Cloudflare Turnstile challenge, for a server with
-[`session: { turnstile }`](./create-chat-handler.md#turnstile):
+[`session: { turnstile }`](./create-chat-handler.md#turnstile). With the agent server, the provider's
+[`challenge`](../react/web-agents-provider.md#props) does this instead ([Turnstile](../../security/turnstile.mdx)):
 
 ```ts
 const cloud = createCloudAdapter({

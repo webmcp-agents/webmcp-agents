@@ -29,7 +29,8 @@ import { levelOf, type Microphone, type OpenMicrophoneOptions, openMicrophone } 
 import { type AllowedPageTool, PAGE_TOOLS, pageTools, resultForModel, runBridgeTool } from "../bridge";
 import { capLimits, createSessionBounds, type SessionBounds, type SessionLimits } from "./bounds";
 import { type CreateRealtimeConnection, createSdkConnection, type RealtimeConnection } from "./session";
-import { getEndpointInfo } from "../cloud/agent-server";
+import { type VoiceRoute, voiceRoute } from "../cloud/agent-server";
+import { warnDeprecated } from "@webmcp-agents/chat";
 
 /** The endpoint `createRealtimeVoice` calls when none is named. */
 export const DEFAULT_REALTIME_ENDPOINT = "/api/realtime";
@@ -107,7 +108,10 @@ export interface RealtimeVoiceOptions {
   model: Experimental_RealtimeModel;
   /**
    * The app's realtime endpoint (`createRealtimeHandler` from `@webmcp-agents/chat/server`). GET reads its limits and
-   * allowlist; POST (by the AI SDK session) mints the credential. Default `"/api/realtime"`.
+   * allowlist; POST (by the AI SDK session) mints the credential. Default: the provider's `{endpoint}/realtime`, else
+   * `"/api/realtime"`.
+   *
+   * @deprecated Set the provider's `endpoint` once; every engine derives its URL from it.
    */
   endpoint?: string;
   /** The longest session, in ms, capped by the endpoint's own limit. Default 600000 (10 minutes). */
@@ -216,6 +220,21 @@ export function confirmationLine(prompt: string, language = "en"): string {
  * const voice = createRealtimeVoice({ model: openai.experimental_realtime("gpt-realtime"), endpoint: "/api/realtime" });
  */
 export function createRealtimeVoice(options: RealtimeVoiceOptions): VoiceEngine {
+  warnDeprecated({
+    api: "createRealtimeVoice",
+    use: "set `voice: { realtime: { provider, model } }` on the agent server: <AgentChat> offers voice mode from its manifest and loads the provider's package itself (an engine passed as `voice` still wins)",
+    anchor: "create-realtime-voice",
+  });
+  return realtimeEngine(options);
+}
+
+/**
+ * The engine `createRealtimeVoice` returns, without its deprecation: what `@webmcp-agents/chat` builds when the agent
+ * server's manifest offers realtime voice. Not for app code.
+ *
+ * @internal
+ */
+export function realtimeEngine(options: RealtimeVoiceOptions): VoiceEngine {
   const { model } = options;
   const connections = model.capabilities?.connections ?? ["client-secret-websocket"];
   if (model.capabilities?.conversation === "continuous" || !connections.includes("client-secret-websocket") || !model.getWebSocketConfig) {
@@ -223,8 +242,9 @@ export function createRealtimeVoice(options: RealtimeVoiceOptions): VoiceEngine 
       `[web-agents/voice] createRealtimeVoice needs a turn-based realtime model that connects with a short-lived credential (the AI SDK's token flow); ${model.provider}/${model.modelId} does not.`,
     );
   }
-  const endpoint = options.endpoint ?? DEFAULT_REALTIME_ENDPOINT;
   const fetchImpl = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
+  // the provider's `{endpoint}/realtime`, else the engine's own `endpoint` (deprecated), else the older handler's path
+  const route = voiceRoute("realtime", options.endpoint, DEFAULT_REALTIME_ENDPOINT, fetchImpl, "createRealtimeVoice");
   const createConnection = options.connection ?? createSdkConnection;
   const openMic = options.openMicrophone ?? openMicrophone;
 
@@ -235,7 +255,7 @@ export function createRealtimeVoice(options: RealtimeVoiceOptions): VoiceEngine 
   const check = (): void => {
     if (checked) return;
     checked = true;
-    void readInfo(fetchImpl, endpoint)
+    void readInfo(route)
       .then((info) => {
         if (info.enabled === false && status !== NOT_CONFIGURED) {
           status = NOT_CONFIGURED;
@@ -256,19 +276,19 @@ export function createRealtimeVoice(options: RealtimeVoiceOptions): VoiceEngine 
       check();
       return () => statusListeners.delete(listener);
     },
-    start: (context) => startSession(context, { ...options, endpoint, fetchImpl, createConnection, openMic }),
+    start: (context) => startSession(context, { ...options, route, fetchImpl, createConnection, openMic }),
   };
 }
 
 /** The endpoint's GET. Throws a `RealtimeError` with a catalog code when it answers an error. */
-async function readInfo(fetchImpl: typeof fetch, endpoint: string, signal?: AbortSignal): Promise<EndpointInfo> {
-  const res = await getEndpointInfo(fetchImpl, endpoint, { headers: { accept: "application/json" }, ...(signal && { signal }) });
+async function readInfo(route: VoiceRoute, signal?: AbortSignal): Promise<EndpointInfo> {
+  const res = await route.info({ headers: { accept: "application/json" }, ...(signal && { signal }) });
   if (!res.ok) throw new RealtimeError(`The realtime endpoint answered ${res.status}.`, codeForStatus(res.status));
   return ((await res.json().catch(() => ({}))) ?? {}) as EndpointInfo;
 }
 
 interface Resolved extends RealtimeVoiceOptions {
-  endpoint: string;
+  route: VoiceRoute;
   fetchImpl: typeof fetch;
   createConnection: CreateRealtimeConnection;
   openMic: (options: OpenMicrophoneOptions) => Promise<RealtimeMicrophone>;
@@ -641,7 +661,8 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   };
 
   const run = async (): Promise<void> => {
-    const info = await readInfo(options.fetchImpl, options.endpoint, abort.signal);
+    const info = await readInfo(options.route, abort.signal);
+    const endpoint = await options.route.url();
     if (over) return;
     if (info.enabled === false) return finish("error", "voice_not_configured", "The realtime endpoint is not configured.");
     const m = await micReady;
@@ -671,7 +692,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     connection = options.createConnection({
       model: options.model,
       // the AI SDK posts `{ sessionConfig }` here; the agent's id and the language ride in the URL
-      api: { token: withQuery(options.endpoint, { agent: context.agent?.id, language }) },
+      api: { token: withQuery(endpoint, { agent: context.agent?.id, language }) },
       sessionConfig: sessionConfig as Partial<Experimental_RealtimeSessionConfig>,
       sampleRate: rate,
       onToolCall,
@@ -692,7 +713,12 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
         } else if (status === "disconnected" || status === "error") {
           // a drop after the socket was open: `disconnected`; never open: it failed to start
           if (connected) finish("disconnected", undefined, lastError?.message);
-          else finish("error", lastError?.code ?? "voice_failed", lastError?.message ?? "The realtime session could not start.");
+          // never open: wait a tick, so the error that says why (a 503 is `voice_not_configured`) lands first,
+          // whether the SDK reports it before this status, after it, or as connect()'s rejection
+          else
+            setTimeout(() =>
+              finish("error", lastError?.code ?? "voice_failed", lastError?.message ?? "The realtime session could not start."),
+            );
         }
       },
       onAudio: (audio) => {

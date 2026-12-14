@@ -4,7 +4,7 @@ description: "The contract between the on-device agent loop and the engines that
 
 # Provider types
 
-The contract between the on-device agent loop and the engines that run a model. A provider only generates; the loop owns tools, validation and the conversation. Implement `LocalProvider` to plug in your own engine, then hand it to [`createLocalAdapter({ providers })`](./create-local-adapter.md) or [`runLocalAgent`](./run-local-agent.md).
+The contract between the on-device agent loop and the engines that run a model. A provider only generates; the loop owns tools, validation and the conversation. Implement `LocalProvider` to plug in your own engine, then hand it to [`createLocalLLM({ providers })`](./create-local-llm.md) or [`runLocalAgent`](./run-local-agent.md).
 
 ## Import
 
@@ -103,12 +103,12 @@ A union on `state`:
 ## Notes
 
 - `generate` should honour `req.signal`. The loop also races it against Stop and the step timeout, so a provider that ignores it cannot hang the run.
-- Setting `broken` and then throwing from `generate` makes `createLocalAdapter` switch providers instead of showing the error.
+- Setting `broken` and then throwing from `generate` makes `createLocalLLM` switch providers instead of showing the error.
 - `models()` and `selectModel()` are optional: a provider that runs one model leaves them out, and the chat shows no picker.
 
 ## See also
 
 - [On-device agent](../../more/on-device-agent.mdx)
 - [`runLocalAgent`](./run-local-agent.md)
-- [`createLocalAdapter`](./create-local-adapter.md)
+- [`createLocalLLM`](./create-local-llm.md)
 - [`createTransformersProvider`](./create-transformers-provider.md) and [`createPromptApiProvider`](./create-prompt-api-provider.md)

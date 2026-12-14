@@ -4,7 +4,7 @@ description: "Reports each on-device provider's availability right now."
 
 # `detectLocalProviders`
 
-Reports each on-device provider's availability right now. Reach for it to build a settings screen ("this browser can run X"); `createLocalAdapter` uses it to pick a provider.
+Reports each on-device provider's availability right now. Reach for it to build a settings screen ("this browser can run X"); `createLocalLLM` uses it to pick a provider.
 
 ## Import
 
@@ -38,5 +38,5 @@ See [`ProviderAvailability`](./provider-types.md#provideravailability) for the f
 ## See also
 
 - [On-device agent](../../more/on-device-agent.mdx)
-- [`createLocalAdapter`](./create-local-adapter.md)
+- [`createLocalLLM`](./create-local-llm.md)
 - [Provider types](./provider-types.md)

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineWebAgent } from "../src/agent";
+import { DEPRECATIONS_ON, resetDeprecations } from "@webmcp-agents/core/agent-server";
+import { defineWebAgent, selectTools, type WebAgent } from "../src/agent";
 import { createWebMCPAgentServer } from "../src/server/agent-server";
 import { createChatCore } from "../src/server/handler";
 import { resolveServerModels } from "../src/server/server-models";
@@ -101,5 +102,72 @@ describe("server models by name (R-CMODEL-1)", () => {
     expect(res.status).toBe(503);
     expect((await res.json()).error).toBe("chat_disabled");
     expect(JSON.stringify(server.manifest)).not.toContain("OPENAI_API_KEY");
+  });
+});
+
+describe("an agent's own model (D20, R-AGENT-8) and its tools (R-AGENT-2)", () => {
+  afterEach(() => {
+    delete (globalThis as { [DEPRECATIONS_ON]?: boolean })[DEPRECATIONS_ON];
+    resetDeprecations();
+  });
+
+  it("refuses to start when an agent names a model the server does not define, naming the agent, the name and the models", () => {
+    const checkout = defineWebAgent({ id: "checkout", instructions: "Pay.", model: "smrt" });
+    const shopper = defineWebAgent({ id: "shopper", instructions: "Shop.", agents: [checkout] });
+    expect(() =>
+      createWebMCPAgentServer({ agents: [shopper], models: { fast: mockModel([]), smart: mockModel([]) }, session: false, env: {} }),
+    ).toThrow('[webmcp-agents] The agent "checkout" names the model "smrt", which this server does not define. Its models: fast, smart.');
+  });
+
+  it("starts when every agent's model is one of the server's", () => {
+    const checkout = defineWebAgent({ id: "checkout", instructions: "Pay.", model: "smart" });
+    expect(() =>
+      createWebMCPAgentServer({ agents: [checkout], models: { fast: mockModel([]), smart: mockModel([]) }, session: false, env: {} }),
+    ).not.toThrow();
+  });
+
+  it("still accepts a bare claude- id (the earlier server read it as Anthropic's), and a server name that looks like one wins", () => {
+    const bare = defineWebAgent({ id: "bare", instructions: "Shop.", model: "claude-sonnet-5-5" });
+    expect(() => createWebMCPAgentServer({ agents: [bare], models: { fast: mockModel([]) }, session: false, env: {} })).not.toThrow();
+    const named = defineWebAgent({ id: "named", instructions: "Shop.", model: "claude-fast" });
+    expect(() =>
+      createWebMCPAgentServer({ agents: [named], models: { "claude-fast": mockModel([]) }, session: false, env: {} }),
+    ).not.toThrow();
+  });
+
+  const serverFor = (agents: WebAgent[]) => createWebMCPAgentServer({ agents, models: { fast: mockModel([]) }, session: false, env: {} });
+
+  it("still accepts a provider id as an agent's model (the earlier form), warning once at start-up", () => {
+    (globalThis as { [DEPRECATIONS_ON]?: boolean })[DEPRECATIONS_ON] = true;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const checkout = defineWebAgent({ id: "checkout", instructions: "Pay.", model: "openai/gpt-5.5" });
+    const shopper = defineWebAgent({ id: "shopper", instructions: "Shop.", model: "anthropic/claude-opus-5-5", agents: [checkout] });
+    // the server starts: a provider id is not checked against the names, and is resolved per request as before
+    expect(serverFor([shopper]).manifest.agents).toEqual(["shopper", "checkout"]);
+    serverFor([shopper]);
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([
+      '[webmcp-agents] defineWebAgent({ model: "<provider>/<model>" }) is deprecated: name one of the server\'s models (model: "fast", from createWebMCPAgentServer({ models })). See /docs/more/migration#agent-model',
+    ]);
+  });
+
+  it("still filters with a tools function, warning once at start-up", () => {
+    (globalThis as { [DEPRECATIONS_ON]?: boolean })[DEPRECATIONS_ON] = true;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const page = ["get_cart", "checkout"].map((name) => ({ name, description: name, inputSchema: { type: "object" as const } }));
+    const agent = defineWebAgent({ id: "shopper", instructions: "Shop.", tools: (ts) => ts.filter((t) => t.name !== "checkout") });
+    expect(warn).not.toHaveBeenCalled(); // defineWebAgent is plain data: the warning comes where the agent is used
+    serverFor([agent]);
+    serverFor([agent]);
+    expect(selectTools(agent, page).map((t) => t.name)).toEqual(["get_cart"]);
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([
+      '[webmcp-agents] defineWebAgent({ tools: function }) is deprecated: list the tools instead (tools: [tools.getCart, "add_to_cart"]), so the server can read the list. See /docs/more/migration#agent-tools',
+    ]);
+  });
+
+  it("says nothing for a list of tools and a model name, nor outside development", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    serverFor([defineWebAgent({ id: "a", instructions: "x", tools: ["get_cart"], model: "fast" })]);
+    serverFor([defineWebAgent({ id: "b", instructions: "x", tools: (ts) => ts, model: "openai/gpt-5.5" })]);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

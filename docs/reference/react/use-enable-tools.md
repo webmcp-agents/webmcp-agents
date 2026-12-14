@@ -1,8 +1,10 @@
 ---
-description: "Turns catalog tools on while the calling component is mounted: a promo row enables remove_promo, an open cart drawer enables its item tools."
+description: "Deprecated: turns catalog tools on while the calling component is mounted: a promo row enables remove_promo, an open cart drawer enables its item tools."
 ---
 
 # `useEnableTools`
+
+> Deprecated: call [`useWebTool(tool, { enabled })`](./use-web-tool.md) in the component that owns the tool. It still works and warns once in development; see [Migration](../../more/migration.mdx#use-enable-tools).
 
 Turns catalog tools on while the calling component is mounted: a promo row enables `remove_promo`, an open cart drawer enables its item tools. `EnableTools` is the component form, for JSX that would rather not call a hook.
 

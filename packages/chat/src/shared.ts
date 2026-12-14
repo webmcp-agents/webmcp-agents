@@ -2,9 +2,9 @@
 
 /**
  * The request header a page sends a session challenge's token in, on its manifest `GET` (the agent server's
- * `session.challenge`). Named for the library, never a vendor. Here so the browser side needs nothing from the server's.
+ * `session.challenge`). Named for the library, never a vendor; core's agent-server client sends it.
  */
-export const CHALLENGE_HEADER = "x-web-agents-challenge";
+export { CHALLENGE_HEADER } from "@webmcp-agents/core/agent-server";
 
 /** What a tool call the user stopped answers (code `cancelled`); the session shows it as cancelled, not failed. */
 export const CANCELLED = "Error [cancelled]: Cancelled by the user.";

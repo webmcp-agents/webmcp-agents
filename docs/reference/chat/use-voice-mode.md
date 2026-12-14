@@ -4,9 +4,10 @@ description: "Voice mode for a chat of your own: a VoiceEngine's session started
 
 # `useVoiceMode`
 
-What [`<AgentChat voice>`](./agent-chat.md) runs on, for a chat of your own: it starts a `VoiceEngine`'s session only
-in the person's press, after one consent for every model it downloads, ends it on the same press, Escape, the chat
-closing or unmounting, and keeps the conversation: both sides' words are the session's messages.
+What `<AgentChat>`'s voice button runs on, for a chat of your own: it starts a `VoiceEngine`'s session only in the
+person's press, after one consent for every model it downloads, ends it on the same press, Escape, the chat closing or
+unmounting, and keeps the conversation: both sides' words are the chat's messages. Given `chat`, it runs on the agent
+server's realtime voice when the server's manifest turns it on (`voice: { realtime: … }`); an `engine` you pass wins.
 
 ## Import
 
@@ -24,17 +25,10 @@ import type {
 
 ## Example
 
-```tsx
-// engine: createCascadeVoice({ transcriber, speaker }) from @webmcp-agents/voice, created once
-const chat = useAgentChat({ agent });
-const voice = useVoiceMode({ engine, session: chat.session, language: "en", translate: chat.t, open });
+A voice bar under [`<WebAgentsProvider>`](../react/web-agents-provider.md): no engine is passed, so voice mode runs on
+the agent server's realtime voice when its manifest enables it, and the bar is not shown otherwise.
 
-<button type="button" onClick={voice.toggle} aria-pressed={voice.state !== "idle"}>
-  {voice.state === "idle" ? "Start voice mode" : voice.state}
-</button>;
-{voice.state !== "idle" && <button onClick={() => voice.mute(!voice.muted)}>Mute</button>}
-// render voice.download.card as the download offer, voice.lastEnd as why it ended
-```
+<include meta='title="components/my-voice-bar.tsx"'>/_examples/shared/reference/chat/use-voice-mode.tsx</include>
 
 ## Options
 
@@ -42,10 +36,11 @@ const voice = useVoiceMode({ engine, session: chat.session, language: "en", tran
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `engine` | `VoiceEngine \| undefined` | — | Required (may be `undefined`). The app's engine. Without one, voice mode is not offered (`available: false`). |
-| `session` | `Pick<AgentSession, "openVoice">` | — | Required. The conversation the voice turns go into: [`useAgentSession()`](./use-agent-session.md), or `useAgentChat().session`. |
-| `language` | `string` | — | Required. The language to listen and speak in (BCP 47). `<AgentChat>` passes `voiceLanguage`, else its locale. |
-| `translate` | `Translate` | — | Required. The chat's translate function, for the lines an engine speaks itself (a tool waiting for a click). |
+| `chat` | `Pick<AgentChatState, "t" \| "server" \| "session">` | none | What [`useAgentChat()`](./use-agent-chat.md) returns: the conversation the voice turns go into, its language and strings, and the agent server whose manifest says whether it offers realtime voice. Without it, pass `session`. |
+| `engine` | `VoiceEngine` | the server's realtime voice, when its manifest has `realtime.enabled` | An engine of your own, which wins over the server's ([`createCascadeVoice`](../voice/create-cascade-voice.md) on the device). Without either, voice mode is not offered (`available: false`). |
+| `session` | `Pick<AgentSession, "openVoice">` | `chat.session` | The conversation the voice turns go into, for a chat that has no `useAgentChat()`. |
+| `language` | `string` | the chat's locale (`"en"` without `chat`) | The language to listen and speak in (BCP 47). `<AgentChat>` passes `voiceLanguage`. |
+| `translate` | `Translate` | `chat.t`, else English | The chat's strings, for the lines an engine speaks itself (a tool waiting for a click). |
 | `open` | `boolean` | `true` | Whether the chat is open. Turning `false` ends the session with `reason: "closed"`. |
 | `deviceId` | `string` | the system's default input | The microphone the person picked. |
 
@@ -66,19 +61,25 @@ A `VoiceModeControls`, what [`VoiceControl`](./voice-control.md) and a replaceme
 
 | Name | Type | Description |
 |---|---|---|
-| `available` | `boolean` | Voice mode is offered: an engine was given. |
+| `available` | `boolean` | Voice mode is offered: an engine (yours or the server's) and a conversation to put the turns in. |
 | `state` | `VoiceModeState` | `idle` (off), or the session's `connecting`, `listening`, `thinking` or `speaking`. |
 | `muted` | `boolean` | The microphone is muted: nothing said is heard, the session stays open. |
-| `level()` | `() => number` | The input level now, 0–1; 0 when muted or not listening. Poll it once per frame while listening. |
+| `level()` | `() => number` | The input level now, 0–1; 0 when muted or not listening. `meterRef` does the polling for you. |
+| `outputLevel()` | `() => number \| undefined` | The agent's voice level now, 0–1, while it speaks; `undefined` when the engine reports none. Optional. |
 | `toggle()` | `() => void` | The control's press: start when idle, end otherwise. Call it from the click itself: the microphone and the audio are asked for in it. |
 | `mute(muted?)` | `(muted?: boolean) => void` | Mute (`true`, the default) or unmute. |
 | `end(reason?)` | `(reason?: "user" \| "closed") => void` | End the session; `"user"` by default. Nothing when none runs. |
 | `lastEnd` | `VoiceEnd \| null` | How the last session ended (`reason`: `user`, `closed`, `idle`, `max-duration`, `disconnected`, `error`; `code` for the words), cleared when a new one starts. |
 | `error` | `ChatErrorCode \| null` | A failure before a session could start (the engine is unavailable here), or `null`. |
 | `status` | `AdapterStatus \| undefined` | The engine's status (a download to offer, unavailable with a reason…). |
-| `download` | `VoicePrepare` | The download offer and its progress ([`useVoicePrepare`](./voice-helpers.md)); render it with [`VoiceModeDownload`](./voice-control.md). |
+| `download` | `VoicePrepare` | The download offer and its progress ([`VoicePrepare`](./voice-helpers.md#voiceprepare)); [`VoiceControl`](./voice-control.md) shows it as its download card. |
 | `downloads` | `readonly ModelChoice[]` | Every model the engine would download, each with its size, for the one offer. |
 | `announcement` | `{ kind: VoiceModeAnnouncement; id: number } \| null` | The latest thing to say once: a state, `muted`, `unmuted` or `ended`. `id` changes with each one. |
+| `engine` | `VoiceEngine \| undefined` | The engine voice mode runs on: yours, else the server's; `undefined` while there is none. |
+| `language` | `string` | The language it listens and speaks in (BCP 47). |
+| `name` | `string \| undefined` | The engine's name (its selected model, else its label), for the control and the download card. |
+| `models` | `readonly ModelChoice[]` | The engine's models, the same array while unchanged; empty when it has none. |
+| `meterRef` | `RefObject<HTMLElement \| null>` | Put it on the element that shows the level: `--wa-chat-mic-level` (0–1) follows the person while they talk unmuted and the agent while it speaks, once per frame, never under reduced motion. |
 
 ### `VoiceBridge`
 
@@ -98,7 +99,7 @@ What `session.openVoice(options)` returns: the session's link to the conversatio
 - A new conversation, a restore, `open` turning `false`, unmounting and a new engine all end the session.
 - Ending a session releases the microphone and stops playback; the conversation stays.
 - In `<AgentChat>`, starting voice mode stops dictation and read-aloud and hides their buttons and the quote button until it ends.
-- The engine comes from your app: `@webmcp-agents/chat` never imports `@webmcp-agents/voice`.
+- The server's engine loads on the person's press: `@webmcp-agents/voice/realtime` and the provider's package the manifest names (`@ai-sdk/openai` for `openai`, `@ai-sdk/google` for `google`). A package that is not installed is named in the console (`install @ai-sdk/openai`) and voice mode is unavailable.
 - `xai/` realtime models are not enabled: an `xai/…` id leaves voice off ([`createRealtimeHandler`](./create-realtime-handler.md)).
 
 ## See also
@@ -106,7 +107,8 @@ What `session.openVoice(options)` returns: the session's link to the conversatio
 - [Voice mode](../../more/voice-mode.mdx)
 - [`VoiceControl`](./voice-control.md)
 - [`<AgentChat>`](./agent-chat.md) (`voice`, `voiceLanguage`)
-- [`useAgentSession`](./use-agent-session.md) (`openVoice`)
+- [`useAgentChat`](./use-agent-chat.md) (`session.openVoice`)
+- [`createWebMCPAgentServer`](./create-web-mcp-agent-server.md) (`voice.realtime`)
 - [Voice types](./voice-types.md) (`VoiceEngine`, `VoiceContext`, `VoiceEnd`)
 - [Voice helpers](./voice-helpers.md)
 - [`createCascadeVoice`](../voice/create-cascade-voice.md), [`createRealtimeVoice`](../voice/create-realtime-voice.md), [`createElevenLabsVoice`](../voice/create-eleven-labs-voice.md)

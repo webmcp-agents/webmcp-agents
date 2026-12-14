@@ -1,8 +1,10 @@
 ---
-description: "The floating devtools panel as a React component (launcher bottom-right, Alt+Shift+A)."
+description: "Deprecated: the floating devtools panel as a React component (launcher bottom-right, Alt+Shift+A)."
 ---
 
 # `WebAgentsDevtools`
+
+> Deprecated: pass its options to the provider, [`<WebAgentsProvider devtools={{ initialOpen: true }}>`](../react/web-agents-provider.md). It still works and warns once in development; see [Migration](../../more/migration.mdx#web-agents-devtools).
 
 The floating devtools panel as a React component (launcher bottom-right, `Alt+Shift+A`), for placing it yourself. [`<WebAgentsProvider>`](../react/web-agents-provider.md) already installs the panel in development; render this inside a provider with `devtools={false}` to choose where and when it shows (in production too), and its Settings switches drive the provider's agent cursor. `useDevtoolsStore` is the same wiring without the panel, for building your own.
 

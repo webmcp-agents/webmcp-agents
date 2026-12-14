@@ -4,7 +4,8 @@ description: "The realtime endpoint for voice mode on a hosted speech-to-speech 
 
 # `createRealtimeHandler`
 
-Creates the endpoint [`createRealtimeVoice`](../voice/create-realtime-voice.md) calls before it connects: it asks the
+Creates the endpoint voice mode calls before it connects (the chat's own realtime engine, behind
+[`createWebMCPAgentServer`](./create-web-mcp-agent-server.md)'s `voice: { realtime: … }`): it asks the
 provider for a short-lived credential for one session and answers only that credential. The browser names the agent
 and lists the page's tools; the server validates the tools with the chat request's own rules, applies its allowlist
 and the agent's tool selection, writes the instructions from its agent registry, and adds the two
@@ -96,6 +97,7 @@ A malformed bound (zero, negative, not a number) throws when the handler is crea
 
 ## See also
 
-- [`createRealtimeVoice`](../voice/create-realtime-voice.md): the page's side
+- [Voice mode](../../more/voice-mode.mdx): the page's side, from the agent server's manifest
+- [`createRealtimeVoice`](../voice/create-realtime-voice.md) (deprecated): the engine an app used to create
 - [Bridge tools](../voice/bridge-tools.md)
 - [`createTranscriptionHandler`](./create-transcription-handler.md): the dictation endpoint, same shape

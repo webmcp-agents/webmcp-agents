@@ -56,7 +56,7 @@ import {
   VERSION,
   withMappedKeys,
 } from "../shared/util";
-import { DEFAULT_RELAY, postExporter, warnOnce } from "./exporters";
+import { postExporter, relayExporter, warnOnce } from "./exporters";
 import type { BrowserSpanExporter, ObserveAgentsOptions, SpanRecord } from "./types";
 
 /** Where finished span records go: a batch of exporters, or the bridge to an OpenTelemetry provider. */
@@ -217,7 +217,7 @@ function chooseSink(options: ObserveAgentsOptions): Sink | undefined {
   }
   if (provider === "global" || (provider !== "own" && !exporters && global)) return bridgeSink("global");
   const resource: Attributes = { "service.name": options.serviceName ?? location.host, "telemetry.sdk.language": "webjs" };
-  if (!exporters) return batchSink(Promise.resolve([postExporter(DEFAULT_RELAY, resource)]), batchMs, batchSize);
+  if (!exporters) return batchSink(Promise.resolve([relayExporter(resource)]), batchMs, batchSize);
   if (!exporters.length) return undefined;
   const list = import("./targets").then(
     (m) => exporters.flatMap((x) => m.toExporter(x, resource, postExporter, warnOnce) ?? []),

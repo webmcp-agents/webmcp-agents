@@ -18,17 +18,10 @@ import type { PendingQuote, QuoteOffer, TextSelectionControls, TextSelectionOpti
 
 ## Example
 
-```tsx
-const quoting = useTextSelection({ textSelection: true, open, inputRef, t: chat.t });
+A chat of your own with quoting: `useTextSelection({ chat, inputRef })` turns it on, the button and the chips take the
+controls as one object, and the quotes go with the next message.
 
-function send() {
-  chat.sendMessage({ text, quotes: quoting.inputs.length ? quoting.inputs : undefined });
-  quoting.clear();
-}
-// in the message box's onKeyDown, first: if (quoting.onComposerKeyDown(e)) return;
-// render quoting.quotes as chips (remove: quoting.remove(id)), quoting.notice under them,
-// quoting.announcement in a polite live region, and a button at quoting.offer that calls quoting.quote()
-```
+<include meta='title="components/my-quoting-chat.tsx"'>/_examples/shared/reference/chat/use-text-selection.tsx</include>
 
 ## Options
 
@@ -36,10 +29,11 @@ function send() {
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `textSelection` | `boolean \| TextSelectionOptions` | off | `true` or `{ shortcut }` turns it on (see [`AgentChat`](./agent-chat.md)). Off: no listener, no offer, no shortcut. |
-| `open` | `boolean` | — | Required. The panel is open: the listeners exist only then. Pass `false` while voice mode runs, so no button covers its controls and the shortcut stays off. |
-| `inputRef` | `RefObject<HTMLTextAreaElement \| null>` | — | Required. The message box: it takes focus once a quote is added, and after a chip is removed. |
-| `t` | `Translate` | — | Required. The chat's translate function (`useAgentChat().t`), for the announcements and the notice. |
+| `chat` | `Pick<AgentChatState, "t">` | none | What [`useAgentChat()`](./use-agent-chat.md) returns: its words for the announcements and the limit note. With it, quoting is on unless `textSelection` is `false`. |
+| `textSelection` | `boolean \| TextSelectionOptions` | on with `chat`, else off | `true` or `{ shortcut }` turns it on (see [`AgentChat`](./agent-chat.md)); `false` turns it off: no listener, no offer, no shortcut. |
+| `open` | `boolean` | `true` | The panel is open: the listeners exist only then. Pass `false` while voice mode runs, so no button covers its controls and the shortcut stays off. |
+| `inputRef` | `RefObject<HTMLTextAreaElement \| null>` | required | The message box: it takes focus once a quote is added, and after a chip is removed. |
+| `t` | `Translate` | `chat.t`, else English | The chat's translate function, for the announcements and the notice. |
 
 ## Returns
 

@@ -8,7 +8,10 @@ A `Transcriber` that sends each phrase the person speaks to your app's own trans
 [`createTranscriptionHandler`](../chat/create-transcription-handler.md), which calls the provider (ElevenLabs Scribe,
 Deepgram Nova, OpenAI, Groq Whisper, Mistral Voxtral, Gemini). Phrases are cut in the page and sent as they end, so
 the first sentence's text arrives while the person is still speaking the second. The provider's key never reaches the
-browser, and the audio goes only to your endpoint. Pass it to [`<AgentChat transcriber>`](../chat/agent-chat.md).
+browser, and the audio goes only to your endpoint. Under a [`<WebAgentsProvider>`](../react/web-agents-provider.md)
+whose agent server enables transcription (`voice: { transcription: true }`), the chat creates one itself and posts to
+`{endpoint}/transcribe`; create it yourself to set its options, and pass it to
+[`<AgentChat transcriber>`](../chat/agent-chat.md).
 
 ## Import
 
@@ -21,7 +24,8 @@ import type { CloudTranscriberOptions } from "@webmcp-agents/voice";
 ## Example
 
 ```tsx
-<AgentChat agent={shopper} transcriber={createCloudTranscriber()} /> // POSTs to /api/transcribe
+// POSTs to the provider's {endpoint}/transcribe (/api/agents/transcribe)
+<AgentChat agent={shopper} transcriber={createCloudTranscriber()} />
 ```
 
 With the Silero detector instead of the loudness one, behind a session header:
@@ -41,7 +45,7 @@ const transcriber = createCloudTranscriber({
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `endpoint` | `string` | `"/api/transcribe"` | The app's transcription endpoint. |
+| `endpoint` | `string` | the provider's `{endpoint}/transcribe`, else `"/api/transcribe"` | Deprecated: set the provider's `endpoint` once, and every engine derives its URL from it ([Migration](../../more/migration.mdx#engine-endpoint)). The URL of an older transcription handler of your own; still works and warns once in development. |
 | `fetch` | `typeof fetch` | the global `fetch` | The fetch to use (the testing kit's `mockSpeechServer().fetch` in tests). |
 | `headers` | `Record<string, string> \| () => Record<string, string>` | none | Headers for every request; a function is called per request. |
 | `vad` | `VadModel \| () => VadModel \| Promise<VadModel>` | `createEnergyVad()` | What cuts phrases. The loudness detector needs no download; Silero ([`loadSileroVad`](./voice-detector.md)) is better in noise. |
@@ -78,5 +82,6 @@ A failed phrase ends the dictation with a coded error the chat words in the page
 ## See also
 
 - [`createTranscriptionHandler`](../chat/create-transcription-handler.md): the endpoint
+- [`createWebMCPAgentServer`](../chat/create-web-mcp-agent-server.md) (`voice.transcription`): the agent server that serves it
 - [`createLocalTranscriber`](./create-local-transcriber.md): on the device instead
 - [Voice input](../../more/voice-input.mdx)

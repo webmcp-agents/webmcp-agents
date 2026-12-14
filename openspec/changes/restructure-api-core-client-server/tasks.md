@@ -81,43 +81,44 @@ opened when phase 3 is complete, or as a draft at the start of phase 3 if CI mus
 
 ## 2. Phase 2: the client (old props warn)
 
-- [ ] 2.1 The provider's `endpoint` (default `/api/agents`) and `challenge`; one manifest `GET` per mount, again on a
+- [x] 2.1 The provider's `endpoint` (default `/api/agents`) and `challenge`; one manifest `GET` per mount, again on a
   `401`; `useWebAgents({ optional })`, `enabledTools`, `manifest`; `useOptionalWebAgents` and `useEnabledTools` warn
   once in development (D17, R-MAN-2, R-MAN-4, R-CUSTOM-5, R-ACC-3). Verify: browser tests of one request per mount,
   the retry on `401`, the challenge running before the `GET`.
-- [ ] 2.2 Every URL derived from `endpoint`: the chat adapter, transcriber, speaker, realtime, relay; per-engine
+- [x] 2.2 Every URL derived from `endpoint`: the chat adapter, transcriber, speaker, realtime, relay; per-engine
   `api` / `endpoint` options still work and warn (R-MAN-4, R-EXP-8). Verify: browser test with `endpoint="/agents"`
   that every request goes under it.
-- [ ] 2.3 `model` on `AgentChat`, `useAgentChat`, `useWebAgent` (name or list, a switcher for a list); the three page
+- [x] 2.3 `model` on `AgentChat`, `useAgentChat`, `useWebAgent` (name or list, a switcher for a list); the three page
   checks with their exact messages; `adapter` / `adapters` still work and warn (R-CMODEL-2, R-CMODEL-4,
   R-CMODEL-6). Verify: browser tests for each check and the switcher.
-- [ ] 2.4 `llm` with `createLocalLLM` (from `@webmcp-agents/local-agent` in this phase), `model` + `llm` as a switcher,
+- [x] 2.4 `llm` with `createLocalLLM` (from `@webmcp-agents/local-agent` in this phase), `model` + `llm` as a switcher,
   `Register` typing (D19, R-CMODEL-3, R-CMODEL-5); `createLocalAdapter` still works and warns. Verify: a type test
   for a registered and an unregistered app; a browser test with a stub LLM.
-- [ ] 2.5 Voice from the manifest: dictation, read-aloud and realtime offered with no engine passed, an app's engine
+- [x] 2.5 Voice from the manifest: dictation, read-aloud and realtime offered with no engine passed, an app's engine
   wins, the realtime provider package loaded by literal `import()` with the missing-package message (D13, R-STT-1,
   R-TTS-1, R-VOICE-1, R-VOICE-7); `createRealtimeVoice` in the app still works and warns. Verify: browser tests with
   `mockVoice` / `mockSpeechServer` for each case, and one with the provider package missing.
-- [ ] 2.6 `useDictation`, `useVoiceMode`, `useReadAloud` take `chat`; the five helper hooks' values merged into their
+- [x] 2.6 `useDictation`, `useVoiceMode`, `useReadAloud` take `chat`; the five helper hooks' values merged into their
   results and the hooks warn (R-CUSTOM-1, R-CUSTOM-2). Verify: browser tests of each hook with only `chat`.
-- [ ] 2.7 `MicButton`, `ReadAloud`, `VoiceControl` show their own download card and read language and name from the
+- [x] 2.7 `MicButton`, `ReadAloud`, `VoiceControl` show their own download card and read language and name from the
   controls; the props helpers take an options object; the `*Download` components warn (R-CUSTOM-3). Verify: browser
   tests of each control through a download.
-- [ ] 2.8 Quote controls as one object for `QuoteButton` and `QuoteChips`; `QuoteChips sent`; `SentQuotes` warns
+- [x] 2.8 Quote controls as one object for `QuoteButton` and `QuoteChips`; `QuoteChips sent`; `SentQuotes` warns
   (R-CUSTOM-4, R-SEL-4). Verify: browser tests in `selection/`.
-- [ ] 2.9 A self-hiding declarative form stays registered until its call answers (D21); `useEnableTools`,
-  `EnableTools`, `useToolAnswer`, `useAnswerGrace`, `useAgentSession` warn (R-CUSTOM-6). Verify: a browser test of a
-  form that removes itself on submit and still answers; the playground's `apply_promo` without `useToolAnswer`.
-- [ ] 2.10 Devtools options on the provider's `devtools` prop; `installAgentConsole` folded into
+- [x] 2.9 A self-hiding declarative form stays registered until its call answers (D21); `useEnableTools`,
+  `EnableTools`, `useAnswerGrace`, `useAgentSession` warn (R-CUSTOM-6); `useToolAnswer` stays, unwarned, for native
+  Chrome (D21). Verify: a browser test of a form that removes itself on submit and still answers; the playground's
+  `apply_promo` e2e.
+- [x] 2.10 Devtools options on the provider's `devtools` prop; `installAgentConsole` folded into
   `installWebAgentsDevtools`; `<WebAgentsDevtools />` warns (R-CUSTOM-7). Verify: react's devtools test project.
-- [ ] 2.11 Agents: a `tools` function and a provider id as an agent's `model` work and warn; a name is checked against
+- [x] 2.11 Agents: a `tools` function and a provider id as an agent's `model` work and warn; a name is checked against
   the server's `models` at start-up (D20, R-AGENT-2, R-AGENT-8). Verify: Node tests for each.
-- [ ] 2.12 Move the examples and the registry blocks (and their Next.js copies) to the phase 2 APIs: no adapter, no
+- [x] 2.12 Move the examples and the registry blocks (and their Next.js copies) to the phase 2 APIs: no adapter, no
   engine endpoints, the provider's `challenge`, `model` names, voice from the manifest. Verify: `registry:test`,
   `pnpm e2e`, and a live run of each app in agent-browser including dictation and voice mode where the app has them.
-- [ ] 2.13 Docs for phase 2: chat model selection, voice from the server, custom chat (hooks, controls, quotes),
+- [x] 2.13 Docs for phase 2: chat model selection, voice from the server, custom chat (hooks, controls, quotes),
   devtools; each warning's text has a docs anchor. Verify: docs-examples typecheck and the docs build.
-- [ ] 2.14 Phase 2 gate: `pnpm check`, then `pnpm e2e`. Commit "phase 2". Verify: both green, and no example prints a
+- [x] 2.14 Phase 2 gate: `pnpm check`, then `pnpm e2e`. Commit "phase 2". Verify: both green, and no example prints a
   deprecation warning in development.
 
 ## 3. Phase 3: three packages (the breaking release)
@@ -148,7 +149,8 @@ opened when phase 3 is complete, or as a draft at the start of phase 3 if CI mus
 - [ ] 3.8 Lint: `client` ↔ `server` rule, existing `noRestrictedImports` re-pointed (OpenTelemetry only in
   `client/telemetry` and `server`, provider SDKs only in `server`, no runtime import of a testing entry) (R-PKG-2,
   R-TEST-7). Verify: a deliberate bad import in each direction fails `pnpm lint`, then is reverted.
-- [ ] 3.9 Tooling: `knip.json`, `konsistent.json` (locale path, three packages), `biome.json`, `turbo.json`,
+- [ ] 3.9 Tooling: `knip.json` (drop phase 2's `ignoreDependencies: ["@webmcp-agents/voice"]` on chat: the voice peer
+  becomes part of `client`), `konsistent.json` (locale path, three packages), `biome.json`, `turbo.json`,
   `scripts/release.mjs` (three packages), size budgets per entry, optional peers (R-PKG-6, R-TOOL-1), `check-exports`,
   CLAUDE.md. Verify: `pnpm knip`, `pnpm konsistent`, `pnpm turbo run check-exports`, the size scripts.
 - [ ] 3.10 Examples, registry blocks and their Next.js copies, `apps/docs`, `docs/_examples`, `capture` on the new

@@ -1,8 +1,10 @@
 ---
-description: "Returns the catalog tool ids registered with WebMCP right now, sorted: the tools that are available and whose match fits this page, plus any a component enabled."
+description: "Deprecated: returns the catalog tool ids registered with WebMCP right now, sorted: the tools that are available and whose match fits this page, plus any a component enabled."
 ---
 
 # `useEnabledTools`
+
+> Deprecated: read `enabledTools` from [`useWebAgents()`](./use-web-agents.md). It still works and warns once in development; see [Migration](../../more/migration.mdx#use-enabled-tools).
 
 Returns the catalog tool ids registered with WebMCP right now, sorted: the tools that are available and whose `match` fits this page, plus any a component enabled. Use it to show which tools the agent can see on the current page.
 

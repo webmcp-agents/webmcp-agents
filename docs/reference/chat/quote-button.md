@@ -17,23 +17,20 @@ import type { HoldSelectionProps, PlaceRect, QuoteButtonPlace, QuoteButtonProps 
 
 ## Example
 
-```tsx
-const quoting = useTextSelection({ textSelection: true, open, inputRef, t: chat.t });
+The button takes the quoting controls as one object ([`useTextSelection`](./use-text-selection.md)):
 
-<QuoteButton
-  offer={quoting.offer}
-  quote={quoting.quote}
-  avoid={() => (panelRef.current ? [panelRef.current.getBoundingClientRect()] : [])}
-/>
-```
+<include meta='title="components/my-quoting-chat.tsx" {47}'>/_examples/shared/reference/chat/use-text-selection.tsx</include>
 
 ## Props
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `offer` | `QuoteOffer \| null` | required | Where the selection ends (`useTextSelection().offer`); `null` renders nothing. |
-| `quote` | `() => void` | required | Called by the press: adds the selection as a chip and moves focus to the message box (`useTextSelection().quote`). |
+| `quoting` | `Pick<TextSelectionControls, "offer" \| "quote">` | required | The quoting controls (`useTextSelection()`): where the selection ends (`offer`; `null` renders nothing) and the press that adds it as a chip and moves focus to the message box (`quote`). |
 | `avoid` | `() => readonly PlaceRect[]` | none | Boxes in the chat's own host the button must never cover (the open panel, the launcher), read each time it is placed. Every other `[data-web-agents-ui]` host is always avoided. |
+| `offer` | `QuoteOffer \| null` | none | Deprecated: pass `quoting` ([Migration](../../more/migration.mdx#quote-controls)). Where the selection ends. |
+| `quote` | `() => void` | none | Deprecated: pass `quoting` ([Migration](../../more/migration.mdx#quote-controls)). Quotes the selection. |
+
+Without `quoting`, `offer` and `quote` still work and warn once in development.
 
 ### `QuoteButtonProps`
 

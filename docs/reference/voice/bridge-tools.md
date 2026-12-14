@@ -22,7 +22,7 @@ import type { AllowedPageTool, BridgeOptions, BridgeToolDefinition, PageToolsRes
 
 ## Example
 
-An engine's tool handler (what `createRealtimeVoice` does for every call):
+An engine's tool handler (what the chat's realtime engine does for every call):
 
 ```ts
 const output = await runBridgeTool(context, { id: call.id, name: call.name, input: call.args }, { allowlist });

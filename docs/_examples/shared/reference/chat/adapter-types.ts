@@ -1,7 +1,7 @@
 import type { AgentAdapter } from "@webmcp-agents/chat";
 
 // A minimal adapter: no model. It calls the page's first tool, then
-// says what happened. Pass it to <AgentChat adapter={echo} />.
+// says what happened. Pass it as <AgentChat llm={echo} />.
 export const echo: AgentAdapter = {
   id: "echo",
   label: "Echo",

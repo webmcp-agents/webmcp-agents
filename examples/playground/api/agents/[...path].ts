@@ -34,7 +34,7 @@ const server = createWebMCPAgentServer({
   agents: [],
   // skills/<name>/SKILL.md, read once when the function loads; vercel.json's `includeFiles` ships the folder with it
   skills: skillsFrom(new URL("../../skills/", import.meta.url)),
-  // with a Turnstile secret, a new session needs the token the page sends (`turnstileHeaders` in src/app.tsx)
+  // with a Turnstile secret, a new session needs the token the page sends (the provider's `challenge` in src/app.tsx)
   session: turnstileSecret
     ? {
         challenge: {

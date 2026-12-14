@@ -4,7 +4,9 @@ description: "Deprecated: the old agent console, an alias that installs the devt
 
 # `installAgentConsole`
 
-Deprecated. The old agent console, kept as an alias: it installs the devtools panel, open on load. Use [`installWebAgentsDevtools`](./install-web-agents-devtools.md) instead. The browser console helper it used to provide, [`window.agent`](./create-devtools-store.md#windowagent), is now set by every devtools store.
+> Deprecated: call [`installWebAgentsDevtools()`](./install-web-agents-devtools.md), which installs the panel and `window.agent`. It still works and warns once in development; see [Migration](../../more/migration.mdx#install-agent-console).
+
+The old agent console, kept as an alias: it installs the devtools panel, open on load. Use [`installWebAgentsDevtools`](./install-web-agents-devtools.md) instead. The browser console helper it used to provide, [`window.agent`](./create-devtools-store.md#windowagent), is now set by every devtools store.
 
 ## Import
 

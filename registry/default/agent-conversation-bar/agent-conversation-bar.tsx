@@ -3,15 +3,15 @@
  * Voice mode on shadcn/ui: one bar with the live level, the state in words (connecting, listening, thinking,
  * speaking, muted), mute, and the button that starts and ends the conversation; why the last one ended, with the same
  * button to start again; and the one download offer for every model the engine needs. Driven by the chat's
- * `useVoiceMode` over any `VoiceEngine` (`createCascadeVoice`, `createRealtimeVoice`, `createElevenLabsVoice` from
- * `@webmcp-agents/voice`), so the chat's rules hold: the microphone and audio are asked for only in the press, every
+ * `useVoiceMode` over the agent server's realtime voice or any `VoiceEngine` (`createCascadeVoice`,
+ * `createElevenLabsVoice` from `@webmcp-agents/voice`), so the chat's rules hold: the microphone and audio are asked for only in the press, every
  * way out (the button, Escape in the chat, closing, unmounting) releases the microphone and stops playback, the
  * conversation stays in the thread, and nothing confirm-gated is confirmed by voice. This block has no microphone or
  * audio code of its own. Typing goes through the chat's own composer, so the upstream keyboard drawer is not ported.
  *
  * @example
  * const chat = useAgentChat({ … });
- * const voice = useVoiceMode({ engine, session: chat.session, language: chat.t.locale, translate: chat.t });
+ * const voice = useVoiceMode({ chat });
  * <AgentConversationBar voice={voice} t={chat.t} />
  *
  * Ported from ElevenLabs UI (https://github.com/elevenlabs/ui), `apps/www/registry/elevenlabs-ui/ui/conversation-bar.tsx`
@@ -99,7 +99,7 @@ export function AgentConversationBar({
   classNames = {},
 }: AgentConversationBarProps) {
   if (!voice.available) return null;
-  const props = voiceControlProps(voice, t);
+  const props = voiceControlProps(voice, { t });
   const toggle = onToggle ?? props.toggle;
   const active = props.state !== "idle";
   const listening = props.state === "listening" && !props.muted;

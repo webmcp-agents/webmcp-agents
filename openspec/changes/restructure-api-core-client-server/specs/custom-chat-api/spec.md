@@ -83,9 +83,10 @@ called as `useWebAgents({ optional: true })`, which SHALL return `null` there. `
 ### Requirement: R-CUSTOM-6 A component gets a tool through `useWebTool`
 
 A component SHALL add a tool by calling `useWebTool` with the tool's definition, or with a `defineWebTool` tool and
-`enabled`. `useEnableTools` and `EnableTools` SHALL NOT be exported. `useToolAnswer`, `useAnswerGrace` and
-`useAgentSession` SHALL NOT be exported (C1, C3); a declarative form that hides itself after its own action SHALL stay
-registered until its call has answered, without app code.
+`enabled`. `useEnableTools` and `EnableTools` SHALL NOT be exported. `useAnswerGrace` and `useAgentSession` SHALL NOT
+be exported (C1, C3). Under the polyfill a declarative form that hides itself after its own action SHALL stay
+registered until its call has answered, without app code; Chrome's native WebMCP registers the form itself, so
+`useToolAnswer` SHALL stay exported as Reference for native Chrome (D21).
 
 #### Scenario: A tool in a component
 
@@ -94,8 +95,9 @@ registered until its call has answered, without app code.
 
 #### Scenario: A self-hiding declarative form
 
-- **WHEN** the playground's `apply_promo` form hides itself once its submit applies the code
-- **THEN** the agent still receives the call's answer, and no `useToolAnswer` is in the app
+- **WHEN** a declarative form, under the polyfill, hides itself once its submit applies the code, with no
+  `useToolAnswer`
+- **THEN** the agent still receives the call's answer
 
 ### Requirement: R-CUSTOM-7 Devtools options go on the provider
 

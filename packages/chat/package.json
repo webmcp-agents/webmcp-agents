@@ -61,7 +61,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "node scripts/build-css.mjs --watch & tsdown --watch",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p test/types/registered/tsconfig.json",
     "test": "vitest run",
     "size": "node scripts/size.mjs",
     "check-exports": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./chat.css && node scripts/check-build.mjs"
@@ -78,6 +78,7 @@
     "@ai-sdk/openai-compatible": ">=3",
     "@ai-sdk/xai": ">=3",
     "@openrouter/ai-sdk-provider": ">=3",
+    "@webmcp-agents/voice": "workspace:^",
     "react": ">=18",
     "react-dom": ">=18",
     "vite": ">=6"
@@ -116,12 +117,16 @@
     "@openrouter/ai-sdk-provider": {
       "optional": true
     },
+    "@webmcp-agents/voice": {
+      "optional": true
+    },
     "vite": {
       "optional": true
     }
   },
   "dependencies": {
     "@webmcp-agents/core": "workspace:^",
+    "@webmcp-agents/react": "workspace:^",
     "ai": "^7.0.163",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"

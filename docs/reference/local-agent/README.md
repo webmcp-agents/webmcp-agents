@@ -6,8 +6,8 @@ description: "An on-device agent for @webmcp-agents/chat: the model runs in the 
 # `@webmcp-agents/local-agent`
 
 An on-device agent for [`@webmcp-agents/chat`](../chat/README.md): the model runs in the visitor's browser. No server, no
-API key, and nothing the user types leaves the device. It implements the same
-[adapter contract](../chat/adapter-types.md) as the cloud adapter, so `<AgentChat>` shows both behind a switcher.
+API key, and nothing the user types leaves the device. `createLocalLLM` is the chat's `llm`; beside a server `model`,
+`<AgentChat>` shows both behind a switcher.
 
 ## Install
 
@@ -18,11 +18,11 @@ pnpm add @webmcp-agents/local-agent @webmcp-agents/chat
 `@webmcp-agents/chat` is a peer dependency. `@huggingface/transformers` is a dependency, loaded only inside the worker.
 
 ```tsx
-import { AgentChat, createCloudAdapter } from "@webmcp-agents/chat";
-import { createLocalAdapter } from "@webmcp-agents/local-agent";
+import { AgentChat } from "@webmcp-agents/chat";
+import { createLocalLLM } from "@webmcp-agents/local-agent";
 
-const ADAPTERS = [createCloudAdapter(), createLocalAdapter()]; // once per page
-<AgentChat adapters={ADAPTERS} />                              // a switcher: Claude (cloud) | On-device
+const local = createLocalLLM(); // once per page
+<AgentChat agent={shopper} model="smart" llm={local} />; // a switcher: smart | On-device
 ```
 
 With Vite, let it see the worker unbundled:
@@ -38,7 +38,7 @@ export default defineConfig({
 
 | Import | What |
 |---|---|
-| `@webmcp-agents/local-agent` | The adapter, providers, the agent loop and its helpers, provider types |
+| `@webmcp-agents/local-agent` | The on-device model (`createLocalLLM`), providers, the agent loop and its helpers, provider types |
 | `@webmcp-agents/local-agent/worker` | The transformers.js model worker |
 
 ## Providers (first available wins)
@@ -56,7 +56,8 @@ stay in the browser's Cache API, so a returning visitor loads from disk without 
 
 | API | What it is |
 |---|---|
-| [`createLocalAdapter`](./create-local-adapter.md) | The on-device `AgentAdapter` for `<AgentChat>`: picks a provider, handles download consent and caching. |
+| [`createLocalLLM`](./create-local-llm.md) | The on-device model for the chat's `llm`: picks a provider, handles download consent and caching. Includes `LocalLLM`, `LocalLLMOptions`. |
+| [`createLocalAdapter`](./create-local-adapter.md) | Deprecated: the same model as an adapter for `adapters`; use `createLocalLLM`. Includes `LocalAdapterOptions`. |
 | [`createTransformersProvider`](./create-transformers-provider.md) | The transformers.js engine: which models, quantization, the freeze guards. Includes `TransformersProviderOptions`, `MODELS`, `DEFAULT_MODEL`. |
 | [`createPromptApiProvider`](./create-prompt-api-provider.md) | The engine backed by Chrome's built-in model. |
 | [`detectLocalProviders`](./detect-local-providers.md) | Each provider's availability right now, for a settings screen. |

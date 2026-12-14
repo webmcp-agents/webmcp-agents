@@ -84,8 +84,8 @@ The server treats a quote as untrusted input, like the rest of the request:
 - A message with more than 8 quotes, or a quote over 2,000 characters, is refused with `400` before any model call
   ([Limits](/security/limits)).
 
-Quotes work the same with both adapters. With the cloud adapter the server writes the blocks above; with the
-[on-device agent](/more/on-device-agent) (`createLocalAdapter`) the browser writes the very same blocks and the same
+Quotes work the same with both kinds of model. With a server model the server writes the blocks above; with an
+[on-device model](/more/on-device-agent) (`llm`, from `createLocalLLM`) the browser writes the very same blocks and the same
 sentence, from the same function, so the small model reads them exactly as the cloud one does. A small model's window
 is short, though: the newest message's quotes share about 4,000 characters there (earlier messages' 600), each cut
 evenly and marked `shortened="true"` when they do not fit; if the prompt is still too long once older turns are
@@ -105,6 +105,15 @@ replacement chip gets the quote, `remove` (on the composer's chips only), and th
 
 The highlight's colour is `--wa-chat-color-quote-highlight`, read on the page (set it on `:root`); without it, the
 system's `Mark` colour is used.
+
+## In a chat of your own
+
+[`useTextSelection({ chat, inputRef })`](/reference/chat/use-text-selection) runs the same watcher for a chat built on
+[`useAgentChat`](/reference/chat/use-agent-chat): with `chat` it is on. Hand its result to
+[`<QuoteButton>`](/reference/chat/quote-button) and [`<QuoteChips>`](/reference/chat/quote-chip) as one object, and
+show a sent message's quotes with `<QuoteChips quotes={…} sent />`:
+
+<include meta='title="components/my-quoting-chat.tsx" {19,29-39,47}'>/_examples/shared/reference/chat/use-text-selection.tsx</include>
 
 ## Test it
 

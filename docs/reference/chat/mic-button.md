@@ -1,32 +1,27 @@
 ---
-description: "The composer's microphone button and the dictation model's download card, and micButtonProps for a button of your own."
+description: "The composer's microphone button with its own download card for the dictation model, and micButtonProps for a button of your own."
 ---
 
 # `MicButton`
 
 The chat's microphone button for one [`useDictation`](./use-dictation.md): one accessible name ("Dictate") with
 `aria-pressed` while it listens and its state's words as the tooltip, a level meter that moves with the voice (none under reduced motion), a failure in the page's language
-with the button left usable, and the start and stop said once to assistive technology.
+with the button left usable, and the start and stop said once to assistive technology. When a press offers the
+model's download, its card follows the button.
 
 ## Import
 
 ```ts
-import { DictationDownload, MicButton, micButtonProps, useDictation } from "@webmcp-agents/chat";
+import { MicButton, micButtonProps, useDictation } from "@webmcp-agents/chat";
 import type { MicButtonProps } from "@webmcp-agents/chat";
 ```
 
 ## Example
 
-```tsx
-const dictation = useDictation({ transcriber, language: "en", value, setValue, inputRef });
-const name = transcriber.label;
+`<MicButton dictation={dictation} />` in a message box of your own ([`useDictation`](./use-dictation.md)'s example).
+A button of your own takes its words from `micButtonProps`:
 
-<MicButton dictation={dictation} language="en" name={name} />;
-<DictationDownload dictation={dictation} name={name} />;
-
-// a button of your own, worded by the chat's catalog (t from useAgentChat()):
-const props = micButtonProps(dictation, t, t.locale, "en", name);
-```
+<include meta='title="components/my-mic-button.tsx"'>/_examples/shared/reference/chat/mic-button-props.tsx</include>
 
 ## Props
 
@@ -34,9 +29,10 @@ const props = micButtonProps(dictation, t, t.locale, "en", name);
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `dictation` | `DictationControls` | — | Required. What `useDictation` returns. |
-| `language` | `string` | — | Required. The dictation's language (BCP 47), named in the message when the transcriber lacks it. |
-| `name` | `string` | the catalog's word for the model | The transcriber's name, for "Whisper base doesn't support Arabic". |
+| `dictation` | `DictationControls` | required | What `useDictation` returns: the state, the language and the model's name come from it. |
+| `language` | `string` | `dictation.language` | The spoken language (BCP 47), named in the message when the transcriber lacks it. |
+| `name` | `string` | `dictation.name` | The transcriber's name, for "Whisper base doesn't support Arabic" and the download card. |
+| `downloadCard` | `boolean` | `true` | Show the model's download card right after the button when a press offers it, in the chat's language and naming the model. `false` where the card is placed elsewhere (`<AgentChat>` shows it above the message box). |
 
 ### `MicButtonProps`
 
@@ -53,26 +49,38 @@ What the built-in button renders from, and what `components.MicButton` gets (wit
 | `message` | `string \| null` | — | Why the last press failed (blocked, no microphone, the reason it is unavailable), or `null`. Show it with `role="alert"`. |
 | `announcement` | `string` | — | "Listening…", "Stopped listening." or "Dictation discarded.", once each, for a polite live region. |
 
-### `DictationDownload`
+### `micButtonProps` options
+
+`micButtonProps(dictation, options)`:
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `dictation` | `DictationControls` | — | Required. Its `download` drives the card. |
-| `name` | `string` | the catalog's word for the model | The model's name in the offer. |
+| `t` | `Translate` | required | The chat's translate function (`useAgentChat().t`): the words and their language. |
+| `locale` | `string` | `t.locale` | The page's language, for naming another one ("Arabic"). |
+| `language` | `string` | `dictation.language` | The spoken language, for "doesn't support Arabic". |
+| `name` | `string` | `dictation.name` | The transcriber's name, for "Whisper base doesn't support Arabic". |
+
+The positional form `micButtonProps(dictation, t, locale, language, name)` still works. Deprecated: it warns once in
+development; pass one options object ([Migration](../../more/migration.mdx#voice-props-helpers)).
+
+### `DictationDownload`
+
+Deprecated: `MicButton` shows its own download card. `<DictationDownload dictation name? />` still renders the card
+and warns once in development ([Migration](../../more/migration.mdx#voice-download-cards)).
 
 ## Returns
 
 `<MicButton>` renders the button (named `t("voice.mic.start")` in every state, `aria-pressed` while it listens or
 finishes, `aria-busy` while it starts or finishes, `label` as its tooltip), its level element (`micLevel`, driven by the `--wa-chat-mic-level` property), the
-failure message and a live region. `<DictationDownload>` renders the chat's download card while
-`dictation.download.card` is set (the model's name and size, Download, Cancel, Retry after a failure), else nothing.
+failure message and a live region, then, with `downloadCard`, the chat's download card while `dictation.download.card`
+is set (the model's name and size, Download, Cancel, Retry after a failure).
 
-`micButtonProps(dictation, t, locale, language, name?)` returns a `MicButtonProps`, every string worded with `t`.
+`micButtonProps(dictation, options)` returns a `MicButtonProps`, every string worded with `t`.
 
 ## Notes
 
 - Inside `<AgentChat>`, `components.MicButton` replaces the button; it gets `MicButtonProps` and `partProps`.
-- Both components read the chat's context for words and parts; a chat of your own renders its own button from `micButtonProps`.
+- `MicButton` reads the chat's context for words and parts (English outside `<AgentChat>`); a button of your own takes its words from `micButtonProps`.
 - A press while `stopping` does nothing: the last phrase is still being finalised.
 - The download card fetches nothing until the person presses Download.
 - `<AgentChat>` does not render the button while voice mode runs: one microphone at a time.
@@ -84,4 +92,4 @@ failure message and a live region. `<DictationDownload>` renders the chat's down
 - [`ChatComponents`](./chat-components.md) (`MicButton`)
 - [Chat parts](./chat-parts.md) (`mic`, `micButton`, `micLevel`, `micStatus`)
 - [`<AgentChat>`](./agent-chat.md)
-- [Voice helpers](./voice-helpers.md) (`useLevelMeter`, `LEVEL_PROPERTY`)
+- [Voice helpers](./voice-helpers.md) (`LEVEL_PROPERTY`)

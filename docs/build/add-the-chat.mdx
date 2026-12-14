@@ -12,8 +12,8 @@ waits for the person.
 
 :::tip[One route for every feature]
 This page builds the `/api/chat` route. [The agent server](/server) serves the chat, voice and the telemetry relay
-from one route, `/api/agents`, with sessions and limits built in: point the chat at it with
-`createCloudAdapter({ api: "/api/agents/chat" })`.
+from one route, `/api/agents`, with sessions and limits built in. The chat finds it there by itself (the provider
+reads its manifest), and `model="fast"` names one of its models.
 :::
 
 ## A complete example
@@ -96,7 +96,8 @@ This site is built with Astro but has no chat, so this endpoint is type-checked,
 
 </View>
 
-`<AgentChat agent={shopper}>` needs no adapter: it talks to `/api/chat`. The route serves the same `agents` the page
+`<AgentChat agent={shopper}>` needs nothing else: with no [agent server](/server) at `/api/agents`, it talks to
+`/api/chat`. The route serves the same `agents` the page
 uses, because the browser sends only the agent's id and the server reads the instructions from its own copy.
 
 ## The key
@@ -228,7 +229,8 @@ To check the chat and its route in tests, see [Test the chat UI](/testing/test-t
 | `layout` | `"docked"` (default), a full-height panel the page makes room for, or `"floating"`. A bottom sheet on phones. |
 | `position` | `"bottom-right"` (default) or `"bottom-left"`. |
 | `suggestions` | Starter prompts. Default: made from the page's tools. |
-| `adapters` | Several models with a switcher, such as Claude and an [on-device model](/more/on-device-agent). |
+| `model` | A model of the [agent server](/server#models-by-name) by name (`"fast"`), or a list for a switcher. Default: the server's default. |
+| `llm` | A model that runs in the browser ([`createLocalLLM`](/more/on-device-agent)); beside `model`, the switcher offers both. |
 
 | `createChatHandler` option | What it is for |
 |---|---|

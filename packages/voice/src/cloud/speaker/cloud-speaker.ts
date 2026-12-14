@@ -25,11 +25,15 @@ import {
 import { primaryLanguage } from "../../local/speaker/models";
 import { speakSentences } from "../../local/speaker/stream";
 import { type AudioDecoder, decodeSpeechAudio } from "./decode";
-import { getEndpointInfo } from "../agent-server";
+import { voiceRoute } from "../agent-server";
 
 /** Options for {@link createCloudSpeaker}. */
 export interface CloudSpeakerOptions {
-  /** The app's speech endpoint (`createSpeechHandler`). Default `"/api/speech"`. */
+  /**
+   * The app's speech endpoint (`createSpeechHandler`). Default: the provider's `{endpoint}/speech`, else `"/api/speech"`.
+   *
+   * @deprecated Set the provider's `endpoint` once; every engine derives its URL from it.
+   */
   endpoint?: string;
   /**
    * The languages the endpoint's voice speaks (primary subtags), or `"any"`. A language outside the list makes the
@@ -77,9 +81,10 @@ interface EndpointError {
  * <AgentChat speaker={createCloudSpeaker({ endpoint: "/api/tts", languages: ["en", "es"] })} />
  */
 export function createCloudSpeaker(options: CloudSpeakerOptions = {}): Speaker {
-  const endpoint = options.endpoint ?? "/api/speech";
   const languages: VoiceLanguages = options.languages ?? "any";
   const fetcher = options.fetch ?? ((input, init) => fetch(input, init));
+  // the provider's `{endpoint}/speech`, else the engine's own `endpoint` (deprecated), else the older handler's path
+  const route = voiceRoute("speech", options.endpoint, "/api/speech", fetcher, "createCloudSpeaker");
   const decode = options.decode ?? decodeSpeechAudio;
   const maxChars = Math.max(20, options.maxChars ?? 300);
 
@@ -110,7 +115,7 @@ export function createCloudSpeaker(options: CloudSpeakerOptions = {}): Speaker {
   const probe = (): Promise<void> =>
     (probing ??= (async () => {
       try {
-        const res = await getEndpointInfo(fetcher, endpoint, { headers: await headers(), credentials: "same-origin" });
+        const res = await route.info({ headers: await headers(), credentials: "same-origin" });
         if (!res.ok) return;
         const info = (await res.json().catch(() => null)) as EndpointInfo | null;
         if (typeof info?.enabled === "boolean" && configured === undefined) {
@@ -146,7 +151,7 @@ export function createCloudSpeaker(options: CloudSpeakerOptions = {}): Speaker {
     try {
       const head = await headers();
       head.set("content-type", "application/json");
-      res = await fetcher(endpoint, {
+      res = await route.send({
         method: "POST",
         headers: head,
         body: JSON.stringify({ text, language }),

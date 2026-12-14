@@ -65,11 +65,8 @@ The list is an allow-list on both sides: the browser offers the model only these
 to any other. Listing a catalog tool by reference makes this file import your catalog, which is why catalog files use
 `defineWebTool` from `@webmcp-agents/core` and import no React.
 
-A function over the page's tool descriptors works too, for rules a list cannot say:
-
-```ts
-tools: (tools) => tools.filter((tool) => tool.name !== "place_order"),
-```
+Keep it a list: the server reads it to refuse calls to any other tool. A function over the page's tool descriptors,
+the earlier form, still works and warns in development ([Migration](/more/migration#agent-tools)).
 
 ## Sub-agents
 
@@ -89,11 +86,17 @@ Ids must be unique across the whole tree.
 
 ## A model per agent
 
-`model` names the agent's model as `"<provider>/<model>"`. Without it, the agent uses the server's default
-(`WEB_AGENTS_MODEL`, else `anthropic/claude-opus-5-5`). Give a narrow helper a faster model, as `orders` does.
+`model` gives one agent its own model, whatever the chat's selection: a faster one for a narrow helper. It names one
+of the [agent server's](/server#models-by-name) `models`, never a provider or a key, and the server refuses to start
+when the name is not one of them:
 
-It is a string, never a key: the server resolves it with the provider's key from its own environment. A provider
-other than the default needs its key and its SDK on the server ([Add the chat](/build/add-the-chat#pick-a-model)).
+```ts
+// createWebMCPAgentServer({ models: { smart, fast } }) on the server
+model: "fast",
+```
+
+Without it, the agent uses the chat's model (`WEB_AGENTS_MODEL` on the `/api/chat` route of the next page). A
+`"<provider>/<model>"` id still works and warns in development: [Migration](/more/migration#agent-model).
 
 ## Use it
 
@@ -141,10 +144,10 @@ To check which tools an agent calls without a model, see [Test an agent](/testin
 |---|---|
 | `id` | The agent's name, 1–64 of `a-z A-Z 0-9 _ . -`. The browser sends it; the server looks it up. |
 | `instructions` | How the tools fit together: a string or lines. |
-| `tools` | The tools it may use: catalog tools and ids, mixed, or a function. Default: every tool on the page. |
+| `tools` | The tools it may use: catalog tools and ids, mixed. Default: every tool on the page. |
 | `agents` | Helpers it hands work to, each as a `delegate_to_<id>` tool. |
 | `description` | For a sub-agent: what it does, in one sentence. |
-| `model` | `"<provider>/<model>"`. Default: the server's. |
+| `model` | One of the agent server's `models` by name (`"fast"`). Default: the chat's. |
 | `maxSteps` | Model steps per message for this agent. |
 
 Every option: [`defineWebAgent`](/reference/chat/define-web-agent) and

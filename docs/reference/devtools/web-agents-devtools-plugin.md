@@ -50,6 +50,6 @@ A `WebAgentsDevtoolsPlugin`: `{ id: "web-agents", name: "Web Agents", render: <P
 ## See also
 
 - [Devtools](../../build/devtools.mdx), the page that teaches it
-- [`<WebAgentsDevtools>`](./web-agents-devtools.md), the floating panel and `useDevtoolsStore`
+- [`useDevtoolsStore`](./web-agents-devtools.md), the store behind a React host
 - [`installWebAgentsDevtools`](./install-web-agents-devtools.md), `DevtoolsOptions`
 - [`webAgentsEventClient`](./event-client.md)

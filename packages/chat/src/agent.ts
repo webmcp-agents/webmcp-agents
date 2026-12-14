@@ -48,16 +48,18 @@ export interface WebAgentConfig {
   instructions: string | readonly string[];
   /**
    * Which of the page's tools this agent may use: a list of tools (`tools.getCart`, from `defineWebTool`) or tool
-   * ids (`"get_cart"`), mixed freely, or a function over the page's current tool descriptors. A listed tool is used
-   * while it is registered on the page; page order is kept. Default: every tool on the page.
+   * ids (`"get_cart"`), mixed freely. A listed tool is used while it is registered on the page; page order is kept.
+   * Default: every tool on the page. A function over the page's current tool descriptors still works and warns in
+   * development where the agent is used (the server cannot read a function): list the tools instead.
    */
   tools?: readonly (string | WebTool)[] | ((tools: ToolDescriptor[]) => ToolDescriptor[]);
   /** Sub-agents: each becomes a `delegate_to_<id>` tool. Their ids must be unique across the whole tree. */
   agents?: readonly WebAgent[];
   /**
-   * The model for this agent, as a `"<provider>/<model>"` id (see `resolveModel`), e.g. a cheaper model for a
-   * sub-agent. A string, never a key. Default: the handler's model. An editor offers the known ids (`ModelId`); any
-   * other string is accepted.
+   * The model for this agent: the name of one of the server's `models` (`"fast"`), e.g. a cheaper model for a
+   * sub-agent, used whatever the chat's selection. `createWebMCPAgentServer` refuses to start when it names a model
+   * the server does not define. Default: the chat's model. A `"<provider>/<model>"` id (the earlier form, read by
+   * `resolveModel`) still works and warns in development where the agent is used.
    */
   model?: ModelId;
   /** Model steps per user message for this agent; beats the adapter's and the handler's `maxSteps`. */
@@ -101,8 +103,15 @@ export interface WebAgent extends Readonly<Omit<WebAgentConfig, "instructions" |
 
 /** Options for `agent.invoke`. */
 export interface WebAgentInvokeOptions {
-  /** Runs the model. Default: one shared `createCloudAdapter()` (your `/api/chat`). */
+  /**
+   * Runs the model. Default: `llm`, else the server model `model` names, else the provider's agent server
+   * (`/api/agents`), else your `/api/chat`, as `<AgentChat>` picks.
+   */
   adapter?: AgentAdapter;
+  /** One of the agent server's model names (`createWebMCPAgentServer({ models })`), as `<AgentChat model>`. */
+  model?: string;
+  /** An on-device model (`createLocalLLM`), as `<AgentChat llm>`. */
+  llm?: AgentAdapter;
   /** Aborting it stops the run: the model, the tool in flight, any sub-agent. `invoke` then rejects with an AbortError. */
   signal?: AbortSignal;
   /** Called whenever a tool call starts, parks on the person's confirmation, or ends: for progress UI. */
@@ -169,7 +178,7 @@ export function defineWebAgent(config: WebAgentConfig): WebAgent {
     throw new TypeError(`WebAgent "${id}": maxSteps must be a positive integer, got ${JSON.stringify(maxSteps)}.`);
   }
   if (tools !== undefined && typeof tools !== "function" && !Array.isArray(tools)) {
-    throw new TypeError(`WebAgent "${id}": tools must be a list of tool ids or a function over the page's tools.`);
+    throw new TypeError(`WebAgent "${id}": tools must be a list of tools or tool ids.`);
   }
   // a tool object stands for its id and is kept, so the server can pin its description and schema: structural, so a
   // tool from either copy of core (source and dist) counts
@@ -222,6 +231,13 @@ export function defineWebAgent(config: WebAgentConfig): WebAgent {
   flattenWebAgents([agent]); // duplicate ids anywhere in the tree are a definition error, found here, not per request
   return agent;
 }
+
+/**
+ * An agent `model` in the earlier form, a provider id: `"openai/gpt-5.5"`, or a bare `"claude-…"` id, which the
+ * earlier server read as Anthropic's. A server model name has no slash (`MODEL_NAME` on the server) and is checked
+ * first, so a server may still name a model `claude-fast`.
+ */
+export const isProviderModelId = (model: string): boolean => model.includes("/") || /^claude[-.]/i.test(model.trim());
 
 /** `agent.invoke`: refuse where there is no page, else load the browser loop (once) and run. */
 async function invokeWebAgent(agent: WebAgent, text: string, options?: WebAgentInvokeOptions): Promise<WebAgentResult> {

@@ -186,6 +186,8 @@ export type ChatErrorCode =
   | "bad_request"
   | "network"
   | "session"
+  // the chat's `model` names a model the server does not define
+  | "unknown_model"
   | "busy"
   | "provider_auth"
   | "model_unavailable"
@@ -205,6 +207,8 @@ export type ChatErrorCode =
   | "voice_language_unsupported"
   | "voice_needs_webgpu"
   | "voice_unavailable"
+  // the server offers voice mode, and the page cannot load its provider's package
+  | "voice_mode_unavailable"
   | "voice_limit"
   | "voice_failed"
   // read-aloud: no voice speaks the reply's language, a text over the speech endpoint's limit, any other synthesis failure

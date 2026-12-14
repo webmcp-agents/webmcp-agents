@@ -2,6 +2,7 @@
  * The browser's built-in exporters: a POST of OTLP JSON to the app's relay (the default) or to a collector, and the
  * console. No dependency: `fetch` and `JSON` only.
  */
+import { currentAgentServer } from "@webmcp-agents/core/agent-server";
 import { SCOPE_NAME } from "../semconv";
 import type { Attributes } from "../shared/types";
 import { keyValues, VERSION } from "../shared/util";
@@ -46,13 +47,18 @@ export const otlpBody = (resource: Attributes, spans: readonly SpanRecord[]) => 
  * POSTs each batch as OTLP JSON. `keepalive` lets a batch sent while the page unloads arrive. A `404` / `405` means
  * there is no relay at that URL: nothing more is sent. Failures are swallowed: telemetry never breaks the page.
  */
-export function postExporter(url: string, resource: Attributes, headers: Record<string, string> = {}): BrowserSpanExporter {
+export function postExporter(
+  url: string,
+  resource: Attributes,
+  headers: Record<string, string> = {},
+  send: (url: string, init: RequestInit) => Promise<Response> = (u, init) => fetch(u, init),
+): BrowserSpanExporter {
   let gone = false;
   return {
     export(spans) {
       if (gone || !spans.length) return;
       const body = JSON.stringify(otlpBody(resource, spans));
-      return fetch(url, {
+      return send(url, {
         method: "POST",
         headers: { "content-type": "application/json", ...headers },
         body,
@@ -65,6 +71,31 @@ export function postExporter(url: string, resource: Attributes, headers: Record<
         },
         () => {},
       );
+    },
+  };
+}
+
+/**
+ * The default destination: the provider's agent server's `/telemetry` route, derived from its `endpoint` (R-EXP-8),
+ * when its manifest says telemetry is on (off: nothing is sent); without an agent server, the older relay path.
+ * Decided at the first batch (the provider has read the manifest by then) and kept.
+ */
+export function relayExporter(resource: Attributes): BrowserSpanExporter {
+  let target: Promise<BrowserSpanExporter | undefined> | undefined;
+  const resolve = async (): Promise<BrowserSpanExporter | undefined> => {
+    const server = currentAgentServer();
+    const state = await server?.load();
+    if (!server || !state || (state.status === "error" && state.reason === "missing" && !server.explicit)) {
+      return postExporter(DEFAULT_RELAY, resource);
+    }
+    if (state.status !== "ready" || !state.manifest.telemetry.enabled) return undefined;
+    return postExporter(server.url("telemetry"), resource, {}, (_url, init) => server.fetch("telemetry", init));
+  };
+  return {
+    export(spans) {
+      if (!spans.length) return;
+      target ??= resolve().catch(() => undefined);
+      return target.then((exporter) => exporter?.export(spans));
     },
   };
 }

@@ -33,14 +33,14 @@ The page needs `document.modelContext`: a browser with WebMCP, or the [polyfill]
 
 | API | Description |
 |---|---|
-| [`WebAgentsProvider`](./web-agents-provider.md) | The tool catalog (`tools`, `availableTools`), the agent cursor and, in development, the devtools, on `createWebAgents`. The earlier `global`, `routes`, `pathname` and `context` props are documented there too. Includes `WebAgentsProviderProps`, `ProviderDevtoolsOptions`. |
+| [`WebAgentsProvider`](./web-agents-provider.md) | The tool catalog (`tools`, `availableTools`), the agent cursor, the agent server (`endpoint`, `challenge`) and, in development, the devtools, on `createWebAgents`. The earlier `global`, `routes`, `pathname` and `context` props are documented there too. Includes `WebAgentsProviderProps`, `ProviderDevtoolsOptions`, `AgentServerChallenge`. |
 | [`useWebTool`](./use-web-tool.md) | Write a tool in a component: the definition, `execute`, an optional `target`. Returns `{ invoke, registered, supported }`. Includes `UseWebToolOptions`, `WebToolState`. |
-| [`useWebAgents`](./use-web-agents.md) | The nearest provider's registry, cursor controls and pathname. Includes `useOptionalWebAgents`, `WebAgentsContextValue`, `WebAgentsVisuals`. |
-| [`useEnabledTools`](./use-enabled-tools.md) | The catalog tool ids registered right now. |
+| [`useWebAgents`](./use-web-agents.md) | The nearest provider's registry, cursor controls, pathname, `enabledTools` and the agent server's `manifest`; `{ optional: true }` outside a provider. Includes `UseWebAgentsOptions`, `WebAgentsValue`, `WebAgentsContextValue`, `WebAgentsVisuals`, `AgentServerManifest`, and the deprecated `useOptionalWebAgents`. |
+| [`useEnabledTools`](./use-enabled-tools.md) | Deprecated: the catalog tool ids registered right now; read `useWebAgents().enabledTools`. |
 | [`useAgentEvents`](./use-agent-events.md) | Every agent event while mounted. |
 | [`usePathname`](./use-pathname.md) | The browser's pathname, followed without any router wiring. |
-| [`useEnableTools`](./use-enable-tools.md) | Earlier form: enable catalog tools while a component is mounted. Includes the `EnableTools` component. |
-| [`useToolAnswer`](./use-tool-answer.md) | Earlier form, for declarative forms: answer an agent's submit and keep the form until the agent has its answer. Includes `ToolAnswer` and the deprecated `useAnswerGrace`. |
+| [`useEnableTools`](./use-enable-tools.md) | Deprecated: enable catalog tools while a component is mounted; call `useWebTool(tool, { enabled })` instead. Includes the `EnableTools` component. |
+| [`useToolAnswer`](./use-tool-answer.md) | For declarative forms under Chrome's native WebMCP: answer an agent's submit and keep a self-hiding form until the agent has its answer. Includes `ToolAnswer` and the deprecated `useAnswerGrace`. |
 | [JSX attributes](./jsx-attributes.md) | Earlier form: types for a declarative form's `toolname`, `tooldescription`, `toolautosubmit`, `toolparamdescription`. |
 
 ## Re-exported from core

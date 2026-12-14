@@ -45,9 +45,18 @@ Your bot check's server side is a few lines of your code:
 
 <include meta='title="verify-token.ts"'>/_examples/server/access/verify-token.ts</include>
 
-On the page, `createCloudAdapter({ sessionHeaders })` gets the token when the server asks for a session.
-`turnstileHeaders({ siteKey })` does it for Cloudflare Turnstile, and sends the token in both headers, the agent
-server's and the older handler's.
+On the page, the provider's `challenge` gets the token. It receives the `public` part and returns a token (or a
+promise of one), and runs only when the server asks:
+
+```tsx
+<WebAgentsProvider
+  tools={tools}
+  challenge={({ siteKey }) => getToken(String(siteKey))}
+>
+```
+
+Once this tab has seen the server ask, it runs before the manifest's `GET`, so the session starts in one request.
+[Turnstile](/security/turnstile) shows a complete `challenge` for Cloudflare Turnstile.
 
 ## Limits
 

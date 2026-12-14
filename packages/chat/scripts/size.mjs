@@ -29,7 +29,9 @@ const reportOnly = args.includes("--report");
  */
 const CHECKS = [
   // +1 KB in v0.9 phase 1: server tools in the browser (confirm via the chat, sealed results, the page/server label)
-  { name: "@webmcp-agents/chat (dist/index.js)", files: ["index.js"], budget: 148.75 * KB },
+  // +3.25 KB in phase 2: the manifest client, `model` / `llm`, voice from the manifest, and the development warnings
+  // and old signatures of every API they replace (those go in phase 3, where each entry gets its own budget)
+  { name: "@webmcp-agents/chat (dist/index.js)", files: ["index.js"], budget: 152 * KB },
   { name: "@webmcp-agents/chat/ui (dist/ui.js), on top of index.js", files: ["index.js", "ui.js"], minus: ["index.js"], budget: 41.5 * KB },
 ];
 

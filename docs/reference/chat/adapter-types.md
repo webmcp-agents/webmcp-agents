@@ -4,7 +4,7 @@ description: "The contract between the chat widget and the agent that drives it.
 
 # Adapter types
 
-The contract between the chat widget and the agent that drives it. An adapter owns the model and tool loop and reports what happens as a stream of parts; the widget only renders them. Read this page to write your own adapter, or to understand what [`createCloudAdapter`](./create-cloud-adapter.md) and [`createLocalAdapter`](../local-agent/create-local-adapter.md) hand the chat.
+The contract between the chat widget and the agent that drives it. An adapter owns the model and tool loop and reports what happens as a stream of parts; the widget only renders them. Read this page to write your own adapter, or to understand what [`createCloudAdapter`](./create-cloud-adapter.md) and [`createLocalLLM`](../local-agent/create-local-llm.md) hand the chat. A chat takes your own adapter as its `llm` (`<AgentChat llm={mine}>`).
 
 ## Import
 
@@ -109,7 +109,7 @@ One turn of the conversation: `{ id: string; role: "user" | "assistant"; parts: 
 | `reasoning` | `text`, `providerMetadata?` | The model's reasoning, kept so the next request can send it back (Claude requires its signed thinking alongside its tool calls). Shown as a collapsed thought row. |
 | `tool` | `id`, `name`, `input`, `state`, `output?`, `error?`, `prompt?`, `agent?`, `providerMetadata?` | A tool call. `state` is a [`ToolCallState`](#toolcallstate). `prompt` is what the person should click while the call awaits confirmation. `agent` is `{ id, messages }`: a sub-agent's nested run behind a `delegate_to_<id>` call, rendered nested. `providerMetadata` travels with the call like reasoning's. |
 
-`QuoteInput` is a `QuotePart` without its `type`, what a caller passes in `SendOptions` (`{ quotes?: readonly QuoteInput[] }`), the second argument of [`useAgentSession`](./use-agent-session.md)'s `send(text, options)`.
+`QuoteInput` is a `QuotePart` without its `type`, what a caller passes in `SendOptions` (`{ quotes?: readonly QuoteInput[] }`), the `quotes` of [`useAgentChat`](./use-agent-chat.md)'s `sendMessage({ text, quotes })`.
 
 ### `ToolCallState`
 
@@ -142,7 +142,7 @@ An adapter's `run` returns an `AsyncIterable<AgentStreamPart>`: the parts above,
 ## See also
 
 - [Add the chat](../../build/add-the-chat.mdx)
-- [`createCloudAdapter`](./create-cloud-adapter.md) and [`createLocalAdapter`](../local-agent/create-local-adapter.md)
+- [`createCloudAdapter`](./create-cloud-adapter.md) and [`createLocalLLM`](../local-agent/create-local-llm.md)
 - [`sessionReducer`](./session-reducer.md)
 - [`callModelContextTool`](./call-model-context-tool.md)
 - [`onAgentRun`](./on-agent-run.md)

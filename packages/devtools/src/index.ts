@@ -7,9 +7,11 @@
  *   import { installWebAgentsDevtools } from "@webmcp-agents/devtools";
  *   if (import.meta.env.DEV) installWebAgentsDevtools();   // a page built on createWebAgents
  *
- * Placing it yourself in React: `@webmcp-agents/devtools/react` (`<WebAgentsDevtools />`, TanStack plugin).
+ * Options in React go on the provider: `<WebAgentsProvider devtools={{ initialOpen: true, hotkey: "Alt+Shift+D" }}>`.
+ * A TanStack Devtools tab: `@webmcp-agents/devtools/react` (`webAgentsDevtoolsPlugin`).
  */
 import { installAgentVisuals } from "@webmcp-agents/core";
+import { deprecated } from "./dev";
 import type { DevtoolsVisuals } from "./store";
 import { type DevtoolsOptions, installWebAgentsDevtools } from "./vanilla";
 
@@ -45,8 +47,17 @@ export interface AgentConsoleOptions {
   spotlight?: { initial: boolean; set(on: boolean): void };
 }
 
-/** @deprecated The old agent console. Installs the devtools panel instead (open on load). */
+/**
+ * The old agent console: `installWebAgentsDevtools` installs the panel and `window.agent` (open on load here).
+ *
+ * @deprecated Call `installWebAgentsDevtools({ initialOpen: true })`; in React the provider installs it.
+ */
 export function installAgentConsole({ spotlight }: AgentConsoleOptions = {}): () => void {
+  deprecated({
+    api: "installAgentConsole",
+    use: "call installWebAgentsDevtools(), which installs the panel and window.agent (the provider does it in React)",
+    anchor: "install-agent-console",
+  });
   // Another handle on the page's visuals applies the option and releases at once (installs are ref-counted).
   const visuals: DevtoolsVisuals | null = spotlight
     ? {

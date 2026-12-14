@@ -5,6 +5,7 @@
  * Markup only: the logic is `hooks/use-mic-button.ts` (design D7).
  */
 import { SR_ONLY, slotProps, useChatContext, usePart } from "../customize/context";
+import { warnDeprecated } from "../dev";
 import { type MicButtonState, useMicButton } from "../hooks/use-mic-button";
 import { Button } from "../primitives/button";
 import { cn } from "../primitives/cn";
@@ -17,19 +18,45 @@ import { LEVEL_RING, LEVEL_RING_ON, MIC_PRESSED, VOICE_BUTTON, VOICE_STATUS } fr
 export type { MicButtonProps } from "../hooks/use-mic-button";
 export { micButtonProps } from "../hooks/use-mic-button";
 
+/** Props of `MicButton`. */
+export interface MicButtonComponentProps {
+  /** The dictation controls (`useDictation`): the state, the language and the model's name come from them. */
+  dictation: DictationControls;
+  /** The spoken language, for "doesn't support Arabic". Default: `dictation.language`. */
+  language?: string;
+  /** The transcriber's name. Default: `dictation.name`. */
+  name?: string;
+  /**
+   * Show the model's download card when a press offers it (in the chat's language, naming the model), right after the
+   * button. `false` when the card is placed elsewhere (`<AgentChat>` shows it above the message box). Default true.
+   */
+  downloadCard?: boolean;
+}
+
 /**
  * The microphone's slot (design D8): calls `useMicButton` once, then renders the app's `components.MicButton` with its
- * props, else the built-in `MicButtonView`.
+ * props, else the built-in `MicButtonView`; then its download card, when a press offered the model's download.
  */
-export function MicButton({ dictation, language, name }: { dictation: DictationControls; language: string; name?: string }) {
+export function MicButton({ dictation, language, name, downloadCard = true }: MicButtonComponentProps) {
   const ctx = useChatContext();
   const state = useMicButton({ dictation, language, name });
   const Custom = ctx.components.MicButton;
+  const card = downloadCard ? <DictationCard dictation={dictation} name={name} /> : null;
   if (Custom) {
     const slot = slotProps(ctx, "micButton", "wa-chat__mic");
-    return <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": state.props.state } }} {...state.props} />;
+    return (
+      <>
+        <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": state.props.state } }} {...state.props} />
+        {card}
+      </>
+    );
   }
-  return <MicButtonView {...state} />;
+  return (
+    <>
+      <MicButtonView {...state} />
+      {card}
+    </>
+  );
 }
 
 /**
@@ -82,12 +109,14 @@ export function MicButtonView({ props, name, pressed, busy, disabled, listening,
 
 /**
  * The dictation model's download offer, progress and failure, through the chat's own `DownloadCard` (R-STT-5): the
- * model's name and size, nothing fetched until the person agrees, Cancel back to idle, Retry after a failure.
+ * model's name (the controls', unless `name` is given) and size, nothing fetched until the person agrees, Cancel back
+ * to idle, Retry after a failure. Nothing while no card is offered.
  */
-export function DictationDownload({ dictation, name }: { dictation: DictationControls; name?: string }) {
+export function DictationCard({ dictation, name }: { dictation: DictationControls; name?: string }) {
   const { t } = useChatContext();
   const { card, bytes, start, cancel } = dictation.download;
   if (!card) return null;
+  const model = name ?? dictation.name;
   return (
     <DownloadCard
       status={card}
@@ -95,8 +124,18 @@ export function DictationDownload({ dictation, name }: { dictation: DictationCon
       onDownload={start}
       onCancel={cancel}
       onDismiss={cancel}
-      title={t("voice.download.offer", { model: name ?? t("voice.download.fallbackModel") })}
+      title={t("voice.download.offer", { model: model ?? t("voice.download.fallbackModel") })}
       privacy={t("voice.download.privacy")}
     />
   );
+}
+
+/**
+ * The dictation model's download card.
+ *
+ * @deprecated `MicButton` shows its own card (`downloadCard`, on by default).
+ */
+export function DictationDownload(props: { dictation: DictationControls; name?: string }) {
+  warnDeprecated({ api: "DictationDownload", use: "MicButton shows its own download card", anchor: "voice-download-cards" });
+  return <DictationCard {...props} />;
 }

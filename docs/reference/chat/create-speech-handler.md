@@ -7,7 +7,9 @@ description: "The speech endpoint for read-aloud's hosted voice: one sentence in
 Creates the endpoint [`createCloudSpeaker`](../voice/create-cloud-speaker.md) posts to: a sentence of the agent's
 reply in, the provider's audio out. It runs on any server that takes a Fetch `Request` (Next.js route handlers, Vite's
 dev server through `webAgentsChatDev`, Vercel, Hono, Bun). The provider's key stays in the server's environment; when
-it is missing, the endpoint says read-aloud is not set up and only the server log names the key.
+it is missing, the endpoint says read-aloud is not set up and only the server log names the key. Behind
+[`createWebMCPAgentServer`](./create-web-mcp-agent-server.md) (`voice: { speech: true }`) the chat's speaker buttons
+post to it with no engine in the page: the provider's manifest turns read-aloud on.
 
 ## Import
 

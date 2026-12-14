@@ -4,9 +4,10 @@ description: "Read-aloud for a chat of your own: one reply at a time, started on
 
 # `useReadAloud`
 
-What [`<AgentChat speaker>`](./agent-chat.md) runs on, for a chat of your own: it reads one assistant message aloud at
-a time, starts only on the person's press, stops on a second press, another message's press or `stop()`, and speaks
-the message's text parts and nothing else.
+What `<AgentChat>`'s speaker buttons run on, for a chat of your own: it reads one assistant message aloud at a time,
+starts only on the person's press, stops on a second press, another message's press or `stop()`, and speaks the
+message's text parts and nothing else. Given `chat`, it reads through the agent server's speech when the server's
+manifest turns it on (`voice: { speech: true }`); a `speaker` you pass wins.
 
 ## Import
 
@@ -22,17 +23,10 @@ import type {
 
 ## Example
 
-```tsx
-// speaker: createCloudSpeaker() from @webmcp-agents/voice, created once outside the component
-const read = useReadAloud({ speaker, language: "en", open });
+A speaker button on each reply, under [`<WebAgentsProvider>`](../react/web-agents-provider.md): no speaker is passed,
+so reading posts to the agent server's `/speech` when its manifest enables it.
 
-{canReadAloud(message) && (
-  <button type="button" onClick={() => read.toggle(message)} aria-pressed={read.stateOf(message.id) !== "idle"}>
-    Read aloud
-  </button>
-)}
-// call read.stop() when the person sends or starts a new conversation
-```
+<include meta='title="components/my-thread.tsx"'>/_examples/shared/reference/chat/use-read-aloud.tsx</include>
 
 ## Options
 
@@ -40,8 +34,9 @@ const read = useReadAloud({ speaker, language: "en", open });
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `speaker` | `Speaker \| undefined` | — | Required (may be `undefined`). The app's speaker. Without one, or without `createPlayback`, read-aloud is not offered (`available: false`). |
-| `language` | `string` | — | Required. The language to read in (BCP 47). `<AgentChat>` passes `voiceLanguage`, else its locale. |
+| `chat` | `Pick<AgentChatState, "t" \| "server">` | none | What [`useAgentChat()`](./use-agent-chat.md) returns: its locale is the default language, and its agent server's manifest says whether the server speaks. |
+| `speaker` | `Speaker` | the server's, when its manifest has `speech.enabled` | A speaker of your own, which wins over the server's ([`createLocalSpeaker`](../voice/create-local-speaker.md) speaks on the device). Without either, or without `createPlayback`, read-aloud is not offered (`available: false`). |
+| `language` | `string` | the chat's locale (`"en"` without `chat`) | The language to read in (BCP 47). `<AgentChat>` passes `voiceLanguage`. |
 | `open` | `boolean` | `true` | Whether the chat is open. Turning `false` stops reading. |
 
 ## Returns
@@ -59,8 +54,13 @@ A `ReadAloudControls`, for the speaker buttons ([`ReadAloud`](./read-aloud.md)) 
 | `error` | `{ messageId: string; code: ChatErrorCode } \| null` | The last press's failure and the message it was on (`speech_language`, `speech_failed`, the endpoint's code), or `null`. |
 | `status` | `AdapterStatus \| undefined` | The speaker's status. |
 | `languageSupported` | `boolean` | The speaker's `languages` cover `language`. |
-| `download` | `VoicePrepare` | The on-device voice's download offer and progress ([`useVoicePrepare`](./voice-helpers.md)); render it with [`ReadAloudDownload`](./read-aloud.md). |
+| `download` | `VoicePrepare` | The on-device voice's download offer and progress ([`VoicePrepare`](./voice-helpers.md#voiceprepare)); [`ReadAloud`](./read-aloud.md) shows it as a card under the reply whose press offered it. |
 | `announcement` | `{ kind: ReadAloudAnnouncement; id: number } \| null` | The latest thing to say once in a polite live region: `started` or `stopped`. `id` changes with each one. |
+| `offeredFor` | `string \| null` | The message whose press offered the voice's download, kept while the card shows, so the progress stays with that reply; else `null`. |
+| `speaker` | `Speaker \| undefined` | The speaker read-aloud runs on: yours, else the server's; `undefined` while there is none. |
+| `language` | `string` | The language it reads in (BCP 47). |
+| `name` | `string \| undefined` | The voice's name (its selected model, else its label), for the download card. |
+| `models` | `readonly ModelChoice[]` | The speaker's models, the same array while unchanged; empty when it has none. |
 
 ### Also exported
 
@@ -77,12 +77,14 @@ A `ReadAloudControls`, for the speaker buttons ([`ReadAloud`](./read-aloud.md)) 
 - A language the speaker lacks fails the press with `speech_language` rather than reading with the wrong voice.
 - Unmounting or a new speaker stops reading and closes the audio output.
 - In `<AgentChat>`, starting voice mode stops read-aloud and hides its buttons until it ends: one speaker at a time.
+- The server's speaker is `@webmcp-agents/voice`'s, loaded by the chat once the manifest enables speech: install that package, or the console says to and read-aloud stays off.
 
 ## See also
 
 - [Read aloud](../../more/read-aloud.mdx)
 - [`ReadAloud`](./read-aloud.md)
 - [`<AgentChat>`](./agent-chat.md) (`speaker`, `voiceLanguage`)
+- [`createWebMCPAgentServer`](./create-web-mcp-agent-server.md) (`voice.speech`)
 - [Voice helpers](./voice-helpers.md)
 - [Voice types](./voice-types.md) (`Speaker`)
 - [`createLocalSpeaker`](../voice/create-local-speaker.md), [`createCloudSpeaker`](../voice/create-cloud-speaker.md)

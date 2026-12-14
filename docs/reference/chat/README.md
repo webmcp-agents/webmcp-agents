@@ -45,7 +45,7 @@ import { AgentChat } from "@webmcp-agents/chat";
 import "@webmcp-agents/chat/chat.css";
 
 // Inside <WebAgentsProvider tools={tools}>:
-<AgentChat agent={shopper} /> // no adapter needed: POSTs to /api/chat
+<AgentChat agent={shopper} /> // the agent server at /api/agents, else /api/chat
 ```
 
 The endpoint it talks to, on your server:
@@ -72,7 +72,7 @@ plugins: [react(), webAgentsChatDev({ agents })],
 | API | Entry | What it is |
 |---|---|---|
 | [`defineWebAgent`](./define-web-agent.md) | `@webmcp-agents/chat/agent` | An agent (instructions, tool subset, sub-agents, model) as plain data, shared by the browser and the server; `agent.invoke` runs it from code. Includes `WebAgent`, `WebAgentConfig`, `WebAgentInvokeOptions`, `WebAgentResult`, `WebAgentStep`, `selectTools`, `delegateTool`, `flattenWebAgents`. |
-| [`<AgentChat>`](./agent-chat.md) | `@webmcp-agents/chat` | The launcher and docked chat panel, with `chat.css` theming. Includes `AgentChatProps`. |
+| [`<AgentChat>`](./agent-chat.md) | `@webmcp-agents/chat` | The launcher and docked chat panel, with `chat.css` theming; `model` names the agent server's models, `llm` an on-device one. Includes `AgentChatProps`, `ChatModelOptions`, `ModelName`. |
 | [`ChatTheme`](./chat-theme.md) | `@webmcp-agents/chat` | Every visual value as a `--wa-chat-*` variable, and the theme object. Includes `ChatThemeInput`, `THEME_TOKENS`. |
 | [`themeToCssVars`](./theme-to-css-vars.md) | `@webmcp-agents/chat` | A theme as CSS variables, for a page without React. Includes `ChatCssVar`. |
 | [`defineChatTheme`](./define-chat-theme.md) | `@webmcp-agents/chat` | A theme, typed where it is written. |
@@ -100,7 +100,7 @@ plugins: [react(), webAgentsChatDev({ agents })],
 | [`webMCPAgents`](./web-mcp-agents.md) | `@webmcp-agents/chat/vite` | A Vite plugin that serves your production agent server file in `vite dev`. Includes `WebMCPAgentsOptions`. |
 | [`webAgentsChatDev`](./web-agents-chat-dev.md) | `@webmcp-agents/chat/vite` | A Vite plugin that serves `/api/chat` in `vite dev`. Includes `WebAgentsChatDevOptions`. |
 | [`useWebAgent`](./use-web-agent.md) | `@webmcp-agents/chat` | Run an agent from a component with live status and no chat. Includes `WebAgentHandle`, `WebAgentStatus`, `UseWebAgentOptions`. |
-| [`createCloudAdapter`](./create-cloud-adapter.md) | `@webmcp-agents/chat` | The adapter that talks to your `/api/chat`. Includes `CloudAdapterOptions`. |
+| [`createCloudAdapter`](./create-cloud-adapter.md) | `@webmcp-agents/chat` | The adapter that talks to an `/api/chat` endpoint, for `agent.invoke`; the chat talks to the agent server itself. Includes `CloudAdapterOptions`, `turnstileHeaders`. |
 | [`useAgentChat`](./use-agent-chat.md) | `@webmcp-agents/chat` | The chat as a `useChat`-shaped hook, to render with your own components. Includes `AgentChatState`, `AgentChatError`, `ToolPhase`, `UseAgentChatOptions`. |
 | [`useTextSelection`](./use-text-selection.md) | `@webmcp-agents/chat` | Quoting page text for a chat of your own: the button's offer, the chips, the page's mark. Includes `placeQuoteButton`, `quoteExcerpt`, `QUOTE_HIGHLIGHT`, `TextSelectionControls`. |
 | [`QuoteButton`](./quote-button.md) | `@webmcp-agents/chat` | The "Quote in chat" button at the end of the selection, and what a `components.QuoteButton` replacement gets. Includes `QuoteButtonProps`, `HoldSelectionProps`, `QuoteButtonPlace`, `PlaceRect`. |
@@ -113,7 +113,7 @@ plugins: [react(), webAgentsChatDev({ agents })],
 | [`useVoiceMode`](./use-voice-mode.md) | `@webmcp-agents/chat` | Voice mode for a chat of your own: a `VoiceEngine`'s session started in the press, the conversation kept. Includes `UseVoiceModeOptions`, `VoiceModeControls`, `VoiceModeState`, `VoiceModeAnnouncement`, `OpenVoiceOptions`, `VoiceBridge`. |
 | [`VoiceControl`](./voice-control.md) | `@webmcp-agents/chat` | The voice-mode control and its one download card for every model. Includes `VoiceControlProps`, `voiceControlProps`, `VoiceModeDownload`. |
 | [Voice helpers](./voice-helpers.md) | `@webmcp-agents/chat` | What dictation, read-aloud and voice mode share: status, models, language, the download flow, the level meter, error codes. Includes `useVoicePrepare`, `VoicePrepare`, `VoiceReadiness`, `VoiceDownloadStatus`, `useVoiceStatus`, `useVoiceModels`, `selectedModel`, `useVoiceLanguage`, `primaryLanguage`, `languageName`, `supportsLanguage`, `voiceErrorCode`, `useLevelMeter`, `LEVEL_PROPERTY`, `prefersReducedMotion`, `READY`. |
-| [`useAgentSession`](./use-agent-session.md) | `@webmcp-agents/chat` | The conversation in the chat's own message shape. Includes `AgentSession`, `UseAgentSessionOptions`, `OpenVoiceOptions`, `VoiceBridge` (voice mode's `openVoice`). |
+| [`useAgentSession`](./use-agent-session.md) | `@webmcp-agents/chat` | Deprecated: the conversation in the chat's own message shape; use `useAgentChat`, which runs the same session. Includes `AgentSession`, `UseAgentSessionOptions`, `OpenVoiceOptions`, `VoiceBridge` (voice mode's `openVoice`). |
 | [`resolveModel`](./resolve-model.md) | `@webmcp-agents/chat/server` | A `"<provider>/<model>"` id as an AI SDK model. Includes `modelAvailability`, `parseModelId`, `providerOptionsFor`, `displayName`, `PROVIDERS`, `ModelUnavailableError`. |
 | [`toToolLoopAgent`](./to-tool-loop-agent.md) | `@webmcp-agents/chat/server` | A `WebAgent` as an AI SDK `ToolLoopAgent`. Includes `toToolLoopAgentSettings`, `toToolSet`. |
 | [`buildSystemPrompt`](./system-prompt.md) | `@webmcp-agents/chat/server` | The system prompt the handler sends, and `DEFAULT_SYSTEM_PROMPT`. |

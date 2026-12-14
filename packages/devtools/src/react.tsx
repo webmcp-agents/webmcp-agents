@@ -10,6 +10,7 @@
  */
 import { deferRelease } from "@webmcp-agents/core";
 import { type ReactElement, useEffect, useRef, useState } from "react";
+import { deprecated } from "./dev";
 import { type DevtoolsOptions, startDevtools } from "./host";
 import type { DevtoolsStore } from "./store";
 import { Panel } from "./ui/panel";
@@ -56,8 +57,15 @@ export function useDevtoolsStore(options: DevtoolsOptions = {}): DevtoolsStore |
 /**
  * The floating devtools panel (launcher bottom-right, Alt+Shift+A). `<WebAgentsProvider>` installs one in development
  * already: render this inside a provider with `devtools={false}`, to choose where and when it shows (production too).
+ *
+ * @deprecated Pass its options to the provider: `<WebAgentsProvider devtools={{ initialOpen: true, hotkey: "Alt+Shift+D" }}>`.
  */
 export function WebAgentsDevtools(props: WebAgentsDevtoolsProps) {
+  deprecated({
+    api: "<WebAgentsDevtools>",
+    use: 'pass its options to the provider: <WebAgentsProvider devtools={{ initialOpen: true, hotkey: "Alt+Shift+D" }}>',
+    anchor: "web-agents-devtools",
+  });
   const store = useDevtoolsStore(props);
   if (!store) return null;
   return (

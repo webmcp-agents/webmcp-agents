@@ -5,6 +5,7 @@
  * (design D7).
  */
 import { slotProps, useChatContext, usePart } from "../customize/context";
+import { warnDeprecated } from "../dev";
 import { type ReadAloudButtonState, useReadAloudButton } from "../hooks/use-read-aloud";
 import { Button } from "../primitives/button";
 import { cn } from "../primitives/cn";
@@ -18,19 +19,46 @@ import { READ_PRESSED, VOICE_BUTTON } from "./voice-looks";
 export type { ReadAloudProps } from "../hooks/use-read-aloud";
 export { readAloudProps } from "../hooks/use-read-aloud";
 
+/** Props of `ReadAloud`. */
+export interface ReadAloudComponentProps {
+  /** The read-aloud controls (`useReadAloud`): the state and the language come from them. */
+  read: ReadAloudControls;
+  /** The reply it reads. */
+  message: AgentMessage;
+  /** The spoken language, for "No voice can read Arabic aloud here". Default: `read.language`. */
+  language?: string;
+  /**
+   * Show the voice's download card under the button when this message's press offered it. `false` when the card is
+   * placed elsewhere (`<AgentChat>` shows one under the conversation). Default true.
+   */
+  downloadCard?: boolean;
+}
+
 /**
  * One message's read-aloud slot (design D8): calls `useReadAloudButton` once, then renders the app's
- * `components.ReadAloud` with its props, else the built-in `ReadAloudView`.
+ * `components.ReadAloud` with its props, else the built-in `ReadAloudView`; then the voice's download card, when this
+ * message's press offered it.
  */
-export function ReadAloud({ read, message, language }: { read: ReadAloudControls; message: AgentMessage; language: string }) {
+export function ReadAloud({ read, message, language, downloadCard = true }: ReadAloudComponentProps) {
   const ctx = useChatContext();
   const state = useReadAloudButton({ read, message, language });
   const Custom = ctx.components.ReadAloud;
+  const card = downloadCard && read.offeredFor === message.id ? <ReadAloudCard read={read} /> : null;
   if (Custom) {
     const slot = slotProps(ctx, "readAloud", "wa-chat__read");
-    return <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": state.props.state } }} {...state.props} />;
+    return (
+      <>
+        <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": state.props.state } }} {...state.props} />
+        {card}
+      </>
+    );
   }
-  return <ReadAloudView {...state} />;
+  return (
+    <>
+      <ReadAloudView {...state} />
+      {card}
+    </>
+  );
 }
 
 /**
@@ -76,7 +104,7 @@ export function ReadAloudView({ props, name, pressed, busy, disabled, icon }: Re
  * size, nothing fetched until the person agrees, Cancel back to idle, Retry after a failure. Reading starts on the
  * person's next press, never on its own (R-TTS-9).
  */
-export function ReadAloudDownload({ read }: { read: ReadAloudControls }) {
+export function ReadAloudCard({ read }: { read: ReadAloudControls }) {
   const { t } = useChatContext();
   const { card, bytes, start, cancel } = read.download;
   if (!card) return null;
@@ -92,4 +120,14 @@ export function ReadAloudDownload({ read }: { read: ReadAloudControls }) {
       privacy={t("voice.read.privacy")}
     />
   );
+}
+
+/**
+ * The on-device voice's download card.
+ *
+ * @deprecated `ReadAloud` shows its own card under the message whose press offered it (`downloadCard`, on by default).
+ */
+export function ReadAloudDownload(props: { read: ReadAloudControls }) {
+  warnDeprecated({ api: "ReadAloudDownload", use: "ReadAloud shows its own download card", anchor: "voice-download-cards" });
+  return <ReadAloudCard {...props} />;
 }

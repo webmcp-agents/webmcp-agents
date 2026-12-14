@@ -20,6 +20,7 @@
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}"]
     },
     "packages/chat": {
+      "ignoreDependencies": ["@webmcp-agents/voice"],
       "entry": ["src/locales/*.ts", "src/themes/*.ts", "scripts/*.mjs"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.{ts,tsx}", "scripts/*.mjs"]
     },

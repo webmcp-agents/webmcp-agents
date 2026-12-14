@@ -5,13 +5,19 @@
  * conversation kept (the session's bridge, `openVoice`), and why it ended said in the page's language.
  */
 import { UI_HOST_ATTR } from "@webmcp-agents/core";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { createTranslator } from "../../customize/translate";
 import type { ChatErrorCode, Translate } from "../../customize/types";
 import type { VoiceBridge } from "../../session/voice-bridge";
+import type { AgentChat } from "../../session/use-agent-chat";
 import type { AgentSession } from "../../session/use-agent-session";
 import type { AdapterStatus, ModelChoice, VoiceEnd, VoiceEngine, VoiceSession, VoiceState } from "../../types";
+import type { VoiceChat } from "../chat";
 import { useVoicePrepare, type VoicePrepare } from "../consent";
-import { useVoiceLanguage } from "../resource";
+import { AUTO_LANGUAGE } from "../language";
+import { useLevelMeter } from "../level";
+import { useVoiceLanguage, useVoiceModels } from "../resource";
+import { useServerVoice } from "../server-voice";
 
 /** Where voice mode is: `idle` (off), or the session's own state while one runs. */
 export type VoiceModeState = "idle" | Exclude<VoiceState, "ended">;
@@ -21,14 +27,23 @@ export type VoiceModeAnnouncement = Exclude<VoiceModeState, "idle"> | "muted" | 
 
 /** Options for {@link useVoiceMode}. */
 export interface UseVoiceModeOptions {
-  /** The app's engine (`<AgentChat voice>`). Without one, voice mode is not offered. */
-  engine: VoiceEngine | undefined;
-  /** The conversation the voice turns go into (`useAgentSession()`, or `useAgentChat().session`). */
-  session: Pick<AgentSession, "openVoice">;
-  /** The language to listen and speak in (BCP 47): the chat's locale unless the app named one. */
-  language: string;
-  /** The chat's strings in the page's language, for the lines an engine speaks itself. */
-  translate: Translate;
+  /**
+   * The chat (`useAgentChat()`): the conversation the voice turns go into, its language and strings, and the agent
+   * server whose manifest says whether the server offers realtime voice (then voice mode runs on it, with no engine
+   * passed). Default: none (then `session` is required).
+   */
+  chat?: VoiceChat & Pick<AgentChat, "session">;
+  /**
+   * The engine, winning over the server's (`createCascadeVoice(…)` on the device). Default: the server's realtime
+   * voice when the manifest has `realtime.enabled`. Without either, voice mode is not offered.
+   */
+  engine?: VoiceEngine;
+  /** The conversation the voice turns go into. Default: `chat.session`. */
+  session?: Pick<AgentSession, "openVoice">;
+  /** The language to listen and speak in (BCP 47). Default: the chat's locale (`"en"` without a chat). */
+  language?: string;
+  /** The chat's strings in the page's language, for the lines an engine speaks itself. Default: `chat.t`. */
+  translate?: Translate;
   /** Whether the chat is open. Turning false ends the session (`reason: "closed"`). Default true. */
   open?: boolean;
   /** The microphone the person picked. Default: the system's default input. */
@@ -67,6 +82,19 @@ export interface VoiceModeControls {
   downloads: readonly ModelChoice[];
   /** The latest announcement, with a counter that changes with each one. */
   announcement: { kind: VoiceModeAnnouncement; id: number } | null;
+  /** The engine voice mode runs on: the app's, else the server's; undefined while there is none. */
+  engine: VoiceEngine | undefined;
+  /** The language it listens and speaks in (BCP 47). */
+  language: string;
+  /** The engine's name (its selected model, else its label), for the control and the download card. */
+  name: string | undefined;
+  /** The engine's models (`models()`), the same array while unchanged; empty when it has none. */
+  models: readonly ModelChoice[];
+  /**
+   * Put it on the element that shows the level: `--wa-chat-mic-level` (0–1) follows the person while they talk unmuted
+   * and the agent while it speaks (when the engine reports its level), once per frame, never under reduced motion.
+   */
+  meterRef: RefObject<HTMLElement | null>;
 }
 
 interface Running {
@@ -80,12 +108,28 @@ interface Running {
  * Escape with focus in the chat, a new conversation or a restore, `open` turning false and unmounting all end it.
  *
  * @example
- * const voice = useVoiceMode({ engine, session, language: locale, translate: t, open });
+ * const chat = useAgentChat({ agent: shopper });
+ * const voice = useVoiceMode({ chat });
  * <VoiceControl voice={voice} />
  */
-export function useVoiceMode({ engine, session, language, translate, open = true, deviceId }: UseVoiceModeOptions): VoiceModeControls {
+export function useVoiceMode({
+  chat,
+  engine: given,
+  session: givenSession,
+  language: asked,
+  translate: givenTranslate,
+  open = true,
+  deviceId,
+}: UseVoiceModeOptions): VoiceModeControls {
+  const server = useServerVoice(chat?.server, "realtime", !given);
+  const engine = given ?? server;
+  const session = givenSession ?? chat?.session ?? NO_SESSION;
+  const locale = chat?.t.locale ?? "en";
+  const language = !asked || asked === AUTO_LANGUAGE ? locale : asked;
+  const translate = givenTranslate ?? chat?.t ?? DEFAULT_TRANSLATE;
   const download = useVoicePrepare(engine);
   useVoiceLanguage(engine, language);
+  const models = useVoiceModels(engine);
   const [state, setState] = useState<VoiceModeState>("idle");
   const [muted, setMuted] = useState(false);
   const [lastEnd, setLastEnd] = useState<VoiceEnd | null>(null);
@@ -190,8 +234,12 @@ export function useVoiceMode({ engine, session, language, translate, open = true
 
   const level = useCallback(() => running.current?.session.level() ?? 0, []);
   const outputLevel = useCallback(() => running.current?.session.outputLevel?.(), []);
+  const meterRef = useRef<HTMLElement | null>(null);
+  const speaking = state === "speaking";
+  const meterLevel = useCallback(() => (speaking ? (outputLevel() ?? 0) : level()), [speaking, level, outputLevel]);
+  useLevelMeter(meterRef, meterLevel, (state === "listening" && !muted) || speaking);
   return {
-    available: !!engine,
+    available: !!engine && session !== NO_SESSION,
     state,
     muted,
     level,
@@ -205,5 +253,20 @@ export function useVoiceMode({ engine, session, language, translate, open = true
     download,
     downloads: engine?.downloads?.() ?? [],
     announcement,
+    engine,
+    language,
+    name: models.find((m) => m.selected)?.label ?? engine?.label,
+    models,
+    meterRef,
   };
 }
+
+/** The strings without a chat: English. */
+const DEFAULT_TRANSLATE = createTranslator();
+
+/** Without a chat or a session, a press has no conversation to open: voice mode is not offered then. */
+const NO_SESSION: Pick<AgentSession, "openVoice"> = {
+  openVoice() {
+    throw new Error("useVoiceMode needs `chat` (useAgentChat()) or `session`.");
+  },
+};

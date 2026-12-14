@@ -160,13 +160,13 @@ decides whether a `GET` may start a session. Without a check, a script that keep
 header or token can prove a request came from your page, since the page runs on the visitor's machine.
 
 **Turnstile.** The check that comes built in. Create a widget in the Cloudflare dashboard (Turnstile, Add widget: your
-domains, mode Managed or Invisible), then set its secret on the server (`TURNSTILE_SECRET_KEY`) and its site key on the
-page (`VITE_TURNSTILE_SITE_KEY` in the Vite examples, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Next.js). The examples pass
-[`turnstileHeaders`](/reference/chat/create-cloud-adapter#turnstile) to their cloud adapter when the site key is set,
-and their server file sets a `session.challenge` that checks the token when the secret is. The first message of a session runs
-an invisible challenge (a click only when Cloudflare is unsure); later messages ride on the cookie. Each new session
-then costs a solved challenge, so the per-session limit means something. Set both keys or neither: a secret without the
-site key on the page means no session can start.
+domains, mode Managed or Invisible), then set its secret (`TURNSTILE_SECRET_KEY`) and its site key
+(`VITE_TURNSTILE_SITE_KEY` in the Vite examples, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Next.js) in the project's
+environment. The examples' server file sets a `session.challenge` that puts the site key in the manifest and checks
+the token when the secret is set, and their provider answers it with `challenge` ([Turnstile](/security/turnstile)).
+Starting a session runs an invisible challenge (a click only when Cloudflare is unsure); later messages ride on the
+cookie. Each new session then costs a solved challenge, so the per-session limit means something. Set both keys or
+neither: a secret without the site key means no session can start.
 
 **The tool allowlist.** `tools` lists what the model may see. The app's `defineWebTool` tools are pinned (their
 descriptions come from the server, not the request); tools defined inline in components are listed by id; anything else a

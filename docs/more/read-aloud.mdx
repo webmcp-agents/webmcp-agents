@@ -1,6 +1,6 @@
 ---
 title: Read replies aloud
-description: A speaker button on each reply of the chat, with a voice on the person's device (Supertonic 3) or a hosted voice through your server.
+description: A speaker button on each reply of the chat, with a hosted voice through your agent server or a voice on the person's device (Supertonic 3).
 sidebar:
   label: Read aloud
 related:
@@ -9,18 +9,41 @@ related:
   - /reference/chat/create-speech-handler
 ---
 
-Give `<AgentChat>` a `speaker` and each finished reply gets a speaker button. Read-aloud never starts on its own: the
+Turn read-aloud on and each finished reply in the chat gets a speaker button. Read-aloud never starts on its own: the
 person presses the button, one reply is read at a time, and pressing stop silences it at once and abandons what was
 still being synthesised. Only the reply's words are spoken, never tool cards, reasoning, quotes or error details.
 
-There are two speakers. The on-device one runs a voice model in the visitor's browser, so the text goes nowhere. The
-hosted one sends each sentence to your app's speech endpoint, which calls a provider with a key the browser never sees.
+There are two speakers. The hosted one sends each sentence to your agent server, which calls a provider with a key the
+browser never sees. The on-device one runs a voice model in the visitor's browser, so the text goes nowhere.
+
+## From your agent server
+
+Turn speech on in the [agent server](/server) and the chat offers read-aloud, with no voice code in the page: the
+provider reads the server's manifest, and the chat posts each sentence to `/api/agents/speech`.
+
+```ts title="api/agents/[...path].ts"
+const server = createWebMCPAgentServer({
+  agents,
+  // the voice: WEB_AGENTS_SPEECH_MODEL, e.g. "openai/gpt-4o-mini-tts"
+  voice: { speech: true },
+});
+```
+
+```package-install
+npm install @webmcp-agents/voice
+```
+
+The chat loads the speaker from `@webmcp-agents/voice` once the manifest turns speech on; without the package the
+console says to install it and the buttons stay hidden. Without the provider's key speech is off: the chat shows no
+speaker buttons, and only the server log names the missing variable. A `speaker` you pass wins over the server's.
 
 ## On the device
 
 ```package-install
 npm install @webmcp-agents/voice onnxruntime-web
 ```
+
+A speaker you pass as `speaker` wins over the server's:
 
 ```tsx
 import { createLocalSpeaker } from "@webmcp-agents/voice/local";
@@ -56,31 +79,20 @@ Kokoro is not offered: its only browser phonemizer is a build of eSpeak NG under
 
 ## Hosted
 
-The page:
-
-```tsx
-import { createCloudSpeaker } from "@webmcp-agents/voice";
-
-const speaker = createCloudSpeaker(); // POSTs to /api/speech
-```
-
-The endpoint, with [`createSpeechHandler`](/reference/chat/create-speech-handler):
-
-```ts title="app/api/speech/route.ts"
-import { createSpeechHandler } from "@webmcp-agents/chat/server";
-
-const handler = createSpeechHandler({ model: "openai/gpt-4o-mini-tts", voice: "alloy" });
-export { handler as GET, handler as POST };
-```
-
-In development, `webAgentsChatDev` serves `/api/speech` with the same `.env` keys as the chat (`speechPath` moves it).
+The server's `voice.speech` takes [`createSpeechHandler`](/reference/chat/create-speech-handler)'s options, the model
+and the voice among them (`speech: { model: "openai/gpt-4o-mini-tts", voice: "alloy" }`).
 
 The speaker posts one sentence at a time and asks for the next only as the current one nears its end, so a reply the
 person stops early costs only the sentences already requested. The endpoint refuses more than
-1,000 characters in one request before calling the provider. When the provider's key is missing, the button says
-read-aloud is not set up, and only the server log names the variable. Telemetry records the number of characters and
+1,000 characters in one request before calling the provider. Telemetry records the number of characters and
 the model, never the text or the audio.
 
 Hosted voices: OpenAI (`openai/gpt-4o-mini-tts`), ElevenLabs (`elevenlabs/eleven_flash_v2_5`), Deepgram
 (`deepgram/aura-2`), Mistral (`mistral/voxtral-mini-tts-latest`) and Google. A voice that speaks only some languages
-says so with `createCloudSpeaker({ languages: ["en", "es"] })`.
+says so with `createCloudSpeaker({ languages: ["en", "es"] })`, passed as the chat's `speaker`.
+
+## Your own chat
+
+In a chat of your own, [`useReadAloud({ chat })`](/reference/chat/use-read-aloud) gives the same controls from the same
+server, and [`<ReadAloud read={read} message={message} />`](/reference/chat/read-aloud) renders a reply's button with
+the voice's download card under it.

@@ -6,6 +6,7 @@
  * `hooks/use-voice-control.ts` (design D7).
  */
 import { SR_ONLY, slotProps, useChatContext, usePart } from "../customize/context";
+import { warnDeprecated } from "../dev";
 import { useVoiceControl, type VoiceControlState } from "../hooks/use-voice-control";
 import { Button } from "../primitives/button";
 import { cn } from "../primitives/cn";
@@ -18,19 +19,43 @@ import { MUTE_PRESSED, VOICE_BUTTON, VOICE_STATUS } from "./voice-looks";
 export type { VoiceControlProps } from "../hooks/use-voice-control";
 export { voiceControlProps } from "../hooks/use-voice-control";
 
+/** Props of `VoiceControl`. */
+export interface VoiceControlComponentProps {
+  /** The voice-mode controls (`useVoiceMode`): the state, the language and the models come from them. */
+  voice: VoiceModeControls;
+  /**
+   * Show the download card (every model the engine would fetch, each with its size) when a press offers it, right
+   * after the control. `false` when the card is placed elsewhere (`<AgentChat>` shows it above the message box).
+   * Default true.
+   */
+  downloadCard?: boolean;
+}
+
 /**
  * The voice control's slot (design D8): calls `useVoiceControl` once, then renders the app's
- * `components.VoiceControl` with its props, else the built-in `VoiceControlView`.
+ * `components.VoiceControl` with its props, else the built-in `VoiceControlView`; then its download card, when a press
+ * offered one.
  */
-export function VoiceControl({ voice }: { voice: VoiceModeControls }) {
+export function VoiceControl({ voice, downloadCard = true }: VoiceControlComponentProps) {
   const ctx = useChatContext();
   const state = useVoiceControl({ voice });
   const Custom = ctx.components.VoiceControl;
+  const card = downloadCard ? <VoiceModeCard voice={voice} /> : null;
   if (Custom) {
     const slot = slotProps(ctx, "voice", "wa-chat__voice");
-    return <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": state.props.state } }} {...state.props} />;
+    return (
+      <>
+        <Custom {...slot} partProps={{ ...slot.partProps, ...{ "data-state": state.props.state } }} {...state.props} />
+        {card}
+      </>
+    );
   }
-  return <VoiceControlView {...state} />;
+  return (
+    <>
+      <VoiceControlView {...state} />
+      {card}
+    </>
+  );
 }
 
 /**
@@ -184,7 +209,7 @@ export function VoiceControlView({ props, active, measured, muteName, stateId, b
  * nothing fetched until the person agrees, Cancel back to idle, Retry after a failure. Starting needs one more press
  * once the models are here (the microphone and the audio are asked for in a press).
  */
-export function VoiceModeDownload({ voice }: { voice: VoiceModeControls }) {
+export function VoiceModeCard({ voice }: { voice: VoiceModeControls }) {
   const { t } = useChatContext();
   const { card, bytes, start, cancel } = voice.download;
   if (!card) return null;
@@ -202,4 +227,14 @@ export function VoiceModeDownload({ voice }: { voice: VoiceModeControls }) {
       privacy={t("voice.mode.download.privacy")}
     />
   );
+}
+
+/**
+ * Voice mode's download card.
+ *
+ * @deprecated `VoiceControl` shows its own card (`downloadCard`, on by default).
+ */
+export function VoiceModeDownload(props: { voice: VoiceModeControls }) {
+  warnDeprecated({ api: "VoiceModeDownload", use: "VoiceControl shows its own download card", anchor: "voice-download-cards" });
+  return <VoiceModeCard {...props} />;
 }

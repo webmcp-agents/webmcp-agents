@@ -7,6 +7,7 @@ export {
   createRealtimeVoice,
   DEFAULT_REALTIME_ENDPOINT,
   PRECONNECT_AUDIO_MS,
+  realtimeEngine,
   REALTIME_SAMPLE_RATE,
   REPLY_WAIT_MS,
   SPEECH_HOLD_MS,

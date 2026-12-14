@@ -130,13 +130,13 @@ const { text, steps } = await shopper.invoke("Where is my last order?", {
 
 </View>
 
-Both need the `/api/chat` route from [Add the chat](/build/add-the-chat), but not the widget: by default an agent runs
-on the same shared adapter, which talks to that route. Both run in the browser, on a page inside your provider, so
+Both need the `/api/chat` route from [Add the chat](/build/add-the-chat) (or the [agent server](/server)), but not
+the widget: by default an agent runs on the same model as the chat, through that route. Both run in the browser, on a page inside your provider, so
 the agent sees the page's tools.
 
 ## What `useWebAgent` gives you
 
-`useWebAgent(agent, { adapter? })` returns:
+`useWebAgent(agent, { model?, llm? })` returns:
 
 | | |
 |---|---|
@@ -160,9 +160,10 @@ The agent file stays plain data that a server can import: `invoke` loads the bro
 
 ## Another model for one call
 
-Both take an `adapter`. Pass [`createLocalAdapter()`](/more/on-device-agent) to run the same agent on a model in the
-browser, with no server and no key, or a `createCloudAdapter({ … })` of your own. Create an adapter once, at module
-scope, not on every render.
+`useWebAgent` takes the chat's `model` and `llm`: `{ model: "fast" }` names one of the agent server's models, and
+`{ llm: local }` runs the same agent on a model in the browser, with no server and no key
+([`createLocalLLM`](/more/on-device-agent)). `agent.invoke` takes the same on-device model as its `adapter`. Create
+it once, at module scope, not on every render.
 
 ## Try it
 
@@ -177,7 +178,8 @@ To run an agent in a test with a scripted model, see [Test an agent](/testing/te
 
 | Option | Where | What it is for |
 |---|---|---|
-| `adapter` | both | What runs the model. Default: one shared cloud adapter that talks to `/api/chat`. |
+| `model`, `llm` | `useWebAgent` | A server model by name, or an on-device model. Default: the server's default model. |
+| `adapter` | `agent.invoke` | What runs the model, such as an on-device `createLocalLLM()`. Default: one shared adapter that talks to `/api/chat`. |
 | `signal` | `agent.invoke` | Stop the run: the model, the tool in flight, any sub-agent. |
 | `onStep(step)` | `agent.invoke` | Called when a tool call starts, parks on the person's confirmation, or ends. |
 

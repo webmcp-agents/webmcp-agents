@@ -16,9 +16,6 @@ export const orders = defineWebAgent({
     "Answer with the order's id, its status and when it arrives.",
   ],
   tools: [tools.goTo, tools.listOrders, tools.trackOrder],
-
-  // A faster model is enough for this narrow job.
-  model: "anthropic/claude-sonnet-5-5",
 });
 
 export const shopper = defineWebAgent({

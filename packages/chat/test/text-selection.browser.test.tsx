@@ -26,7 +26,7 @@ function Harness({ textSelection = true, open = true }: { textSelection?: boolea
   return (
     <div data-web-agents-ui="test-chat" className="wa-chat">
       <p id="chat-own-text">Chat transcript text that is never quotable.</p>
-      <QuoteChips quotes={controls.quotes} remove={controls.remove} notice={controls.notice} announcement={controls.announcement} />
+      <QuoteChips quoting={controls} />
       <textarea
         ref={inputRef}
         aria-label="Message"
@@ -34,7 +34,7 @@ function Harness({ textSelection = true, open = true }: { textSelection?: boolea
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => controls.onComposerKeyDown(e)}
       />
-      <QuoteButton offer={controls.offer} quote={controls.quote} />
+      <QuoteButton quoting={controls} />
     </div>
   );
 }

@@ -77,27 +77,26 @@ The cursor switches drive the provider's cursor. A page without the provider (bu
 [No framework](/installation/no-framework)) installs the panel itself with `installWebAgentsDevtools()`, after
 `createWebAgents`; the switches then drive that cursor.
 
-## Place it yourself
+## Set it up
 
-To choose where and when the panel shows (in production too, or as a tab in TanStack Devtools), turn the provider's
-off and render the component inside it:
+The panel's options go on the provider's `devtools` prop, as an object: open on load, another hotkey, a dock to start
+from. It stays a development-only panel:
 
 ```tsx
-import { WebAgentsDevtools } from "@webmcp-agents/devtools/react";
-
-<WebAgentsProvider tools={tools} devtools={false}>
-  {children}
-  <WebAgentsDevtools />
-</WebAgentsProvider>
+<WebAgentsProvider
+  tools={tools}
+  devtools={{ initialOpen: true, hotkey: "Alt+Shift+D" }}
+>
 ```
 
-Install `@webmcp-agents/devtools` yourself for this, and keep it behind your own development check with a lazy
-`import()` unless you want it in production. With TanStack Devtools, `webAgentsDevtoolsPlugin()` from the same entry
-adds the panel as a "Web Agents" tab. Either way its Settings drive the provider's cursor.
+With TanStack Devtools, `webAgentsDevtoolsPlugin()` from `@webmcp-agents/devtools/react` adds the panel as a "Web
+Agents" tab; its Settings drive the provider's cursor. `<WebAgentsDevtools />`, placing the panel yourself, is the
+earlier form and warns ([Migration](/more/migration#web-agents-devtools)).
 
 ## From the console
 
-The devtools put `agent` on `window`:
+The devtools put `agent` on `window` (the provider in development, or `installWebAgentsDevtools()` on a page without
+it):
 
 ```js
 await agent.list();
@@ -139,9 +138,8 @@ The provider's `devtools` prop: `false` turns the panel off, an object configure
 | `initialSettings` | Settings to start from, below what the person saved: `{ dock: "right" }`, `{ size: 420 }`. |
 | `eventClient` | Post to TanStack Devtools' event bus. Default `true`. |
 
-Every option: [`<WebAgentsProvider devtools>`](/reference/react/web-agents-provider),
-[`installWebAgentsDevtools`](/reference/devtools/install-web-agents-devtools) and
-[`<WebAgentsDevtools>`](/reference/devtools/web-agents-devtools).
+Every option: [`<WebAgentsProvider devtools>`](/reference/react/web-agents-provider) and
+[`installWebAgentsDevtools`](/reference/devtools/install-web-agents-devtools).
 
 ## Next
 

@@ -7,8 +7,9 @@
  * person's click, a sub-agent's nested run) is read with `toolPhase(part)`, so the message shape stays what every AI
  * component expects.
  */
+import type { AgentServerClient } from "@webmcp-agents/core/agent-server";
+import { useWebAgents } from "@webmcp-agents/react";
 import { useCallback, useMemo, useState } from "react";
-import { getDefaultAdapter } from "../adapter/cloud";
 import { toUIMessages } from "../adapter/wire";
 import type { WebAgent } from "../agent";
 import { suggestionsFor } from "../hooks/use-suggestions";
@@ -21,16 +22,25 @@ import { canRestoreTo, type SessionError } from "./reducer";
 import type { RestoreResult } from "./restore-journal";
 import type { ChatRestoreSnapshots } from "./restore-snapshot";
 import { type AgentSession, useAgentSession } from "./use-agent-session";
+import { type ChatModelOptions, useChatAdapters } from "./use-chat-adapters";
 import type { UIMessage } from "ai";
 import type { ChatCatalogInput, ChatUICall } from "../ui/types";
 
 const ADAPTER_KEY = "web-agents:chat:adapter";
 
 /** Options for `useAgentChat`. */
-export interface UseAgentChatOptions extends ChatRestoreSnapshots {
-  /** One agent adapter. Default: one shared `createCloudAdapter()` (your `/api/chat`), when `adapters` is not given either. */
+export interface UseAgentChatOptions extends ChatRestoreSnapshots, ChatModelOptions {
+  /**
+   * One agent adapter.
+   *
+   * @deprecated Name a server model with `model`, and pass an on-device model as `llm` (`createLocalLLM`).
+   */
   adapter?: AgentAdapter;
-  /** Several adapters (cloud, on-device…); the person's choice is remembered in localStorage. The first is the default. */
+  /**
+   * Several adapters (cloud, on-device…); the person's choice is remembered in localStorage. The first is the default.
+   *
+   * @deprecated Give `model` a list of server model names, and `llm` for the device: the switcher offers them all.
+   */
   adapters?: readonly AgentAdapter[];
   /** The page's agent (`defineWebAgent`). */
   agent?: WebAgent;
@@ -142,6 +152,12 @@ export interface AgentChat {
   toolPhase(part: UIMessage["parts"][number]): ToolPhase | undefined;
   /** The underlying session, for UIs that render the chat's own message shape (what `<AgentChat>` does). */
   session: AgentSession;
+  /**
+   * The provider's agent server (`<WebAgentsProvider endpoint>`), whose manifest says which voice features the server
+   * offers: `useDictation({ chat })`, `useReadAloud({ chat })` and `useVoiceMode({ chat })` read it. Undefined without
+   * a provider, or with `endpoint={false}`.
+   */
+  server: AgentServerClient | undefined;
 }
 
 const readChoice = (key: string): string | null => {
@@ -167,19 +183,14 @@ function indexToolParts(messages: readonly AgentMessage[], into = new Map<string
 }
 
 /** A conversation with one of `adapters` about this page, as AI SDK UI messages (what `<AgentChat>` renders; use it for your own UI). */
-export function useAgentChat({
-  adapter,
-  adapters,
-  agent,
-  storageKey,
-  getSnapshot,
-  applySnapshot,
-  messages: catalog,
-  locale,
-  ui,
-}: UseAgentChatOptions = {}): AgentChat {
+export function useAgentChat(
+  { adapter, adapters, model, llm, agent, storageKey, getSnapshot, applySnapshot, messages: catalog, locale, ui }: UseAgentChatOptions = {},
+  /** Who asks, for the deprecation's wording (`<AgentChat>` passes its own name). */
+  caller: "<AgentChat>" | "useAgentChat" = "useAgentChat",
+): AgentChat {
   const t = useMemo(() => createTranslator(catalog, locale), [catalog, locale]);
-  const all = useMemo(() => (adapters?.length ? adapters : [adapter ?? getDefaultAdapter()]), [adapter, adapters]);
+  const server = useWebAgents({ optional: true })?.server ?? undefined;
+  const all = useChatAdapters({ adapter, adapters, model, llm }, caller);
   // the person's last choice, when that adapter is still offered
   const [adapterId, setAdapterId] = useState(() => {
     const saved = readChoice(ADAPTER_KEY);
@@ -260,5 +271,6 @@ export function useAgentChat({
     agent,
     toolPhase,
     session,
+    server,
   };
 }

@@ -125,6 +125,7 @@ const OPTION_TYPES = [
   { type: "CloudAdapterOptions", file: "packages/chat/src/adapter/cloud.ts", page: "reference/chat/create-cloud-adapter.md" },
   { type: "UseWebAgentOptions", file: "packages/chat/src/session/use-web-agent.ts", page: "reference/chat/use-web-agent.md" },
   { type: "LocalAdapterOptions", file: "packages/local-agent/src/index.ts", page: "reference/local-agent/create-local-adapter.md" },
+  { type: "LocalLLMOptions", file: "packages/local-agent/src/index.ts", page: "reference/local-agent/create-local-llm.md" },
   { type: "OpenMicrophoneOptions", file: "packages/voice/src/audio/capture.ts", page: "reference/voice/open-microphone.md" },
   { type: "PlaybackOptions", file: "packages/voice/src/audio/playback.ts", page: "reference/voice/create-playback.md" },
   { type: "VoiceDetectorOptions", file: "packages/voice/src/vad/detector.ts", page: "reference/voice/voice-detector.md" },
@@ -588,6 +589,23 @@ for (const path of exampleFiles) {
       if (readFileSync(path, "utf8") !== expected)
         fail(relative(docs, path), `differs from shared/${rel.slice("nextjs/".length)} + "use client": keep the two identical`);
     }
+  }
+}
+
+// ---------- 8. every deprecation warning's anchor has its migration section ----------
+
+/** The migration page every development warning links to (`MIGRATION_DOCS` in core's agent-server/deprecation.ts). */
+const MIGRATION = "more/migration.mdx";
+{
+  const page = pages.find((p) => p.rel === MIGRATION);
+  const pinned = new Set(page ? [...page.text.matchAll(/^#{2,4} .*\[#([\w-]+)\]\s*$/gm)].map((m) => m[1]) : []);
+  if (!page) fail(MIGRATION, "missing: every deprecation warning links a section of it");
+  const sources = walk(join(repo, "packages"), (name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name), false).filter(
+    (path) => path.includes(`${join("src", "")}`) && !path.includes("node_modules") && !path.includes(`${join("", "dist", "")}`),
+  );
+  for (const path of sources) {
+    for (const m of readFileSync(path, "utf8").matchAll(/\banchor:\s*"([\w-]+)"/g))
+      if (!pinned.has(m[1])) fail(MIGRATION, `${relative(repo, path)} warns with anchor "${m[1]}": add a heading ending in [#${m[1]}]`);
   }
 }
 

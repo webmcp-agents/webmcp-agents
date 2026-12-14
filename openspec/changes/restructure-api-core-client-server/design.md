@@ -198,8 +198,10 @@ provider id with a development warning; phase 3 takes names only.
 ### D21. A self-hiding declarative form stays registered without `useToolAnswer` (C1)
 
 The provider's declarative-form registration goes through the same `deferRelease` + `CallTracker` path `useWebTool`
-uses, so a form removed by its own submit stays registered until its call answers. Phase 2 makes `useToolAnswer` and
-`useAnswerGrace` no-ops that warn; phase 3 hides them.
+uses, so a form removed by its own submit stays registered until its call answers. That hold is the polyfill's:
+Chrome's native WebMCP registers a declarative form itself, so nothing in the library can hold it there (found in
+phase 2). `useToolAnswer` therefore stays, working and without a warning, as a Reference export for native Chrome;
+only its old name `useAnswerGrace` warns in phase 2 and is hidden in phase 3.
 
 ### D22. Export tiers are enforced by the entries themselves
 
@@ -269,7 +271,7 @@ peers (D13); R2 one realtime model; N3 plugin plus proxy recipe; T1 list only; S
 message; L2 `createLocalLLM`; N1 `createWebMCPAgentServer`; N2 `webMCPAgents`; Q3 one route (per-feature mounting
 dropped, I11); Q4 one `before` hook; Q5 public manifest, model names opt-out; Q7 ElevenLabs out to the Next.js
 example; O1 three testing entries; O2 headless `client` root; O3 `client/ui` is the generative-UI catalog; O6 codemod
-and migration table in phase 3; C1 and C3 hidden (D21); C2 `client/react` re-exports `defineWebTool` and
+and migration table in phase 3; C1 kept as Reference for native Chrome and C3 hidden (D21); C2 `client/react` re-exports `defineWebTool` and
 `WebToolError`; C5 unchanged until the prefix rule.
 
 ## Open Questions
@@ -435,7 +437,7 @@ Every plan point, agreed decision and "Changes" row, and where it lands. Tasks a
 | P17 | `useOptionalWebAgents`, `useEnabledTools` → merged | R-CUSTOM-5, R-PKG-18 |
 | P17 | `WebAgentsProvider`, `useWebTool`, `useAgentEvents`, `usePathname` kept; provider gains `endpoint`, `challenge` | R-PKG-14, R-CUSTOM-5 |
 | P18 | `useEnableTools`, `EnableTools` → removed | R-CUSTOM-6, R-PKG-18 |
-| P18 | `useToolAnswer`, `useAnswerGrace` → Hidden (C1, D21) | R-CUSTOM-6, R-PKG-18 |
+| P18 | `useToolAnswer` → Reference; `useAnswerGrace` → Hidden (C1, D21) | R-CUSTOM-6, R-PKG-18 |
 | P19 | `catalog`, `createChatCatalog`, `defineChatComponent`, `askChoice`, `askConfirmation`, `askForm`, `showCard`, `showDetails`, `showList`, `showNotice`, `showTable` → kept in `client/ui` | R-PKG-14 |
 | P19 | `safeUrl`, `FORM_FIELD_TYPES`, `formFieldDefault` → Reference | R-PKG-17 |
 | P20 | `getTime`, `getLocation`, `getPage`, `goTo`, `goBack`, `scrollTo`, `setTheme` → kept in `client/tools` | R-PKG-15 |

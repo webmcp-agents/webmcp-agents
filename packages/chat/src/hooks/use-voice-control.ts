@@ -6,6 +6,7 @@
  */
 import { type CSSProperties, type FocusEvent, type RefObject, useCallback, useEffect, useId, useRef } from "react";
 import { useChatContext } from "../customize/context";
+import { warnDeprecated } from "../dev";
 import type { MessageKey, Translate } from "../customize/types";
 import { unavailableReason } from "../lib/unavailable-reason";
 import { useLevelMeter } from "../voice/level";
@@ -77,8 +78,36 @@ function announcementText(kind: VoiceModeAnnouncement | undefined, voice: VoiceM
   return t(STATES[kind]);
 }
 
-/** The props a voice control gets from the voice-mode controls, worded in the page's language. */
-export function voiceControlProps(voice: VoiceModeControls, t: Translate): VoiceControlProps {
+/** Options of `voiceControlProps`. */
+export interface VoiceControlPropsOptions {
+  /** The chat's translate function (`useAgentChat().t`, or the chat context's). */
+  t: Translate;
+}
+
+/**
+ * The props a voice control gets from the voice-mode controls, worded in the page's language: the same props
+ * `VoiceControl` uses.
+ *
+ * @example
+ * const props = voiceControlProps(voice, { t: chat.t });
+ */
+export function voiceControlProps(voice: VoiceModeControls, options: VoiceControlPropsOptions): VoiceControlProps;
+/** @deprecated Pass one options object: `voiceControlProps(voice, { t })`. */
+export function voiceControlProps(voice: VoiceModeControls, t: Translate): VoiceControlProps;
+export function voiceControlProps(voice: VoiceModeControls, options: VoiceControlPropsOptions | Translate): VoiceControlProps {
+  if (typeof options === "function") {
+    warnDeprecated({
+      api: "voiceControlProps(voice, t)",
+      use: "pass one options object, voiceControlProps(voice, { t })",
+      anchor: "voice-props-helpers",
+    });
+    return wordVoiceControl(voice, options);
+  }
+  return wordVoiceControl(voice, options.t);
+}
+
+/** `voiceControlProps` with the translate function. */
+function wordVoiceControl(voice: VoiceModeControls, t: Translate): VoiceControlProps {
   const { state, muted } = voice;
   const label = t(state === "idle" ? "voice.mode.start" : "voice.mode.end");
   return {
@@ -174,7 +203,7 @@ const PRESSABLE = '[data-wa-part="voiceButton"]';
  */
 export function useVoiceControl({ voice }: UseVoiceControlOptions): VoiceControlState {
   const ctx = useChatContext();
-  const props = voiceControlProps(voice, ctx.t);
+  const props = voiceControlProps(voice, { t: ctx.t });
   const custom = !!ctx.components.VoiceControl;
   const active = props.state !== "idle";
   const listening = props.state === "listening" && !props.muted;

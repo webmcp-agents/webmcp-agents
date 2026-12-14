@@ -39,7 +39,7 @@ const server = createWebMCPAgentServer({
   skills: skillsFrom(new URL("../../skills/", import.meta.url)),
   // dictation, read-aloud and voice mode; each model comes from WEB_AGENTS_{TRANSCRIPTION,SPEECH,REALTIME}_MODEL
   voice: { transcription: true, speech: true, realtime: true },
-  // with a Turnstile secret, a new session needs the token the page sends (`turnstileHeaders` in src/root.tsx)
+  // with a Turnstile secret, a new session needs the token the page sends (the provider's `challenge` in src/root.tsx)
   session: turnstileSecret
     ? {
         challenge: {

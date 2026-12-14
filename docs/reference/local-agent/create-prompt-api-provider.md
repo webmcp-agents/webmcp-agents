@@ -4,7 +4,7 @@ description: "A LocalProvider backed by Chrome's built-in model (the Prompt API,
 
 # `createPromptApiProvider`
 
-A `LocalProvider` backed by Chrome's built-in model (the Prompt API, `LanguageModel`). Reach for it when you build your own provider list; `createLocalAdapter` already tries it first. There is nothing to download per site once Chrome has the model.
+A `LocalProvider` backed by Chrome's built-in model (the Prompt API, `LanguageModel`). Reach for it when you build your own provider list; `createLocalLLM` already tries it first. There is nothing to download per site once Chrome has the model.
 
 ## Import
 
@@ -45,5 +45,5 @@ A [`LocalProvider`](./provider-types.md#localprovider) with `id: "prompt-api"`, 
 
 - [On-device agent](../../more/on-device-agent.mdx)
 - [`createTransformersProvider`](./create-transformers-provider.md)
-- [`createLocalAdapter`](./create-local-adapter.md)
+- [`createLocalLLM`](./create-local-llm.md)
 - [Provider types](./provider-types.md)

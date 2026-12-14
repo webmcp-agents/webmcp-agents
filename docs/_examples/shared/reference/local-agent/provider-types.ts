@@ -1,5 +1,5 @@
 import {
-  createLocalAdapter,
+  createLocalLLM,
   type LocalProvider,
 } from "@webmcp-agents/local-agent";
 
@@ -18,4 +18,4 @@ const echo: LocalProvider = {
   },
 };
 
-export const adapter = createLocalAdapter({ providers: [echo] });
+export const local = createLocalLLM({ providers: [echo] });

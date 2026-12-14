@@ -4,31 +4,10 @@
  * key's name.
  */
 
-/** The manifest, version 1. */
-export interface AgentServerManifest {
-  version: 1;
-  /** Every registered agent's id, sub-agents included. */
-  agents: string[];
-  chat: {
-    /** On when the server has `agents` or `models` and its default model's key is set. */
-    enabled: boolean;
-    /** The model names, the default first. Absent with `manifest: { models: false }`. */
-    models?: string[];
-    /** The default model's name. Absent with `manifest: { models: false }`. */
-    default?: string;
-  };
-  transcription: { enabled: boolean; maxDurationMs?: number };
-  speech: { enabled: boolean };
-  realtime: { enabled: boolean; provider?: string };
-  /** On when the server has `telemetry`: the page then sends its spans to `POST <base>/telemetry`. */
-  telemetry: { enabled: boolean };
-  session: {
-    /** True when every `POST` needs the session the manifest's response starts. */
-    required: boolean;
-    /** The challenge's public part, when one gates new sessions. */
-    challenge?: Record<string, unknown>;
-  };
-}
+import type { AgentServerManifest } from "@webmcp-agents/core/agent-server";
+
+/** The manifest, version 1: its shape is core's, which the browser reads. */
+export type { AgentServerManifest };
 
 /** What the manifest is built from. */
 export interface ManifestParts {

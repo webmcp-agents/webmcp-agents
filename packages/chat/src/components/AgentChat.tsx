@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 import { I18nProvider } from "react-aria-components";
 import { ChatProvider, partAttrs, SR_ONLY, slotProps } from "../customize/context";
 import type { ChatCustomization } from "../customize/types";
+import type { ChatModelOptions } from "../session/use-chat-adapters";
 import { type ChatShellState, type UseChatShellOptions, useChatShell } from "../hooks/use-agent-chat";
 import { Button } from "../primitives/button";
 import { cn } from "../primitives/cn";
@@ -31,20 +32,29 @@ import { Composer } from "./Composer";
 import { ResizeHandle } from "./dock";
 import { DownloadCard } from "./DownloadCard";
 import { Icon } from "./icons";
-import { DictationDownload, MicButton } from "./MicButton";
+import { DictationCard, MicButton } from "./MicButton";
 import { MessageList } from "./MessageList";
 import { ModelPicker } from "./ModelPicker";
 import { QuoteButton } from "./QuoteButton";
 import { QuoteChips } from "./QuoteChip";
-import { ReadAloudDownload } from "./ReadAloud";
+import { ReadAloudCard } from "./ReadAloud";
 import { Suggestions } from "./Suggestions";
-import { VoiceControl, VoiceModeDownload } from "./VoiceControl";
+import { VoiceControl, VoiceModeCard } from "./VoiceControl";
 
 /** Props of `<AgentChat>`: what it runs, where it sits, and how it looks and reads (`ChatCustomization`). */
-export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization {
-  /** What runs the model. Default: one shared `createCloudAdapter()` (your `/api/chat`), when `adapters` is not given either. */
+export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization, ChatModelOptions {
+  /**
+   * What runs the model.
+   *
+   * @deprecated Name a server model with `model` (the chat talks to the provider's `{endpoint}/chat` itself), and
+   * pass an on-device model as `llm` (`createLocalLLM`).
+   */
   adapter?: AgentAdapter;
-  /** Several agents: the panel shows a switcher (cloud, in-browser…). The first is the default. */
+  /**
+   * Several agents: the panel shows a switcher (cloud, in-browser…). The first is the default.
+   *
+   * @deprecated Give `model` a list of server model names, and `llm` for the device: the switcher offers them all.
+   */
   adapters?: readonly AgentAdapter[];
   /**
    * The agent for this page (`defineWebAgent`): its instructions, the tools it may use and its sub-agents. Register
@@ -345,7 +355,7 @@ function AgentChatView(shell: ChatShellState) {
               readAloud={readAloudOn ? { controls: shell.readAloud, language: shell.spokenLanguage } : undefined}
             />
             {downloadCard}
-            {readAloudOn && <ReadAloudDownload read={shell.readAloud} />}
+            {readAloudOn && <ReadAloudCard read={shell.readAloud} />}
           </>
         )}
 
@@ -378,31 +388,20 @@ function AgentChatView(shell: ChatShellState) {
           onChange={shell.setDraft}
           onSend={shell.send}
           onStop={shell.stop}
-          quotes={
-            shell.quoting.enabled ? (
-              <QuoteChips
-                quotes={shell.quoting.quotes}
-                remove={shell.quoting.remove}
-                notice={shell.quoting.notice}
-                announcement={shell.quoting.announcement}
-              />
-            ) : undefined
-          }
+          quotes={shell.quoting.enabled ? <QuoteChips quoting={shell.quoting} /> : undefined}
           onQuoteKeyDown={shell.quoting.enabled ? shell.quoting.onComposerKeyDown : undefined}
           mic={
             shell.dictation.available && !shell.voiceOn ? (
-              <MicButton dictation={shell.dictation} language={shell.spokenLanguage} name={shell.transcriberName} />
+              <MicButton dictation={shell.dictation} language={shell.spokenLanguage} downloadCard={false} />
             ) : null
           }
-          voice={shell.voiceOffered ? <VoiceControl voice={shell.voice} /> : null}
+          voice={shell.voiceOffered ? <VoiceControl voice={shell.voice} downloadCard={false} /> : null}
           voiceActive={shell.voiceOn}
           download={
             shell.dictation.available || shell.voiceOffered ? (
               <>
-                {shell.dictation.available && !shell.voiceOn && (
-                  <DictationDownload dictation={shell.dictation} name={shell.transcriberName} />
-                )}
-                {shell.voiceOffered && <VoiceModeDownload voice={shell.voice} />}
+                {shell.dictation.available && !shell.voiceOn && <DictationCard dictation={shell.dictation} />}
+                {shell.voiceOffered && <VoiceModeCard voice={shell.voice} />}
               </>
             ) : null
           }
@@ -410,7 +409,7 @@ function AgentChatView(shell: ChatShellState) {
       </Panel>
 
       {launcher}
-      {shell.quoting.enabled && <QuoteButton offer={shell.quoting.offer} quote={shell.quoting.quote} avoid={shell.quoteAvoid} />}
+      {shell.quoting.enabled && <QuoteButton quoting={shell.quoting} avoid={shell.quoteAvoid} />}
       {/* last, so overlays paint above the panel; pointer events pass through the empty layer to the page */}
       {!ctx.unstyled && (
         <div

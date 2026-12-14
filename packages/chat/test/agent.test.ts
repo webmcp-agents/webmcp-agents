@@ -41,7 +41,7 @@ describe("defineWebAgent", () => {
     ["empty instructions", { id: "a", instructions: ["  "] }, /needs instructions/],
     ["a fractional maxSteps", { id: "a", instructions: "x", maxSteps: 1.5 }, /positive integer/],
     ["a zero maxSteps", { id: "a", instructions: "x", maxSteps: 0 }, /positive integer/],
-    ["a non-list tools", { id: "a", instructions: "x", tools: "get_cart" as never }, /list of tool ids or a function/],
+    ["a non-list tools", { id: "a", instructions: "x", tools: "get_cart" as never }, /list of tools or tool ids/],
     ["a sub-agent that isn't one", { id: "a", instructions: "x", agents: [{ id: "b" }] as never }, /must come from defineWebAgent/],
   ])("throws a TypeError for %s", (_, config, message) => {
     expect(() => defineWebAgent(config as never)).toThrow(TypeError);

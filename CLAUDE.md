@@ -78,8 +78,8 @@ examples/ecommerce/     "Field Store" example (React Router 7): an app-wide cata
                         ui, cart-rules, chat-locale), lib/navigate.ts (the router's navigate for module tools), lib/chat-theme.ts (the themed
                         chat), the footer's Arabic toggle (RTL chat), a `sensitive` card number on checkout, e2e/ (Playwright);
                         checkout confirms in the chat too, the `ui` catalog (`ask_choice` for sizes) and `textSelection`;
-                        src/webmcp-agents/voice.ts (hosted dictation, read-aloud and realtime voice mode over
-                        /api/agents/{transcribe,speech,realtime}); api/agents/[...path].ts is the one agent server
+                        hosted dictation, read-aloud and realtime voice mode from the server's manifest (`voice` over
+                        /api/agents/{transcribe,speech,realtime}, no engine in the page); api/agents/[...path].ts is the one agent server
                         (createWebMCPAgentServer: limits, Turnstile `session.challenge`, server/check-stock.ts, a server tool
                         with `display`), served in dev by `webMCPAgents({ entry })`; skills/returns-policy (`includeFiles` in vercel.json)
 examples/flights/       "Skyline" example: search in the URL, results tools with `match` on the results route, forms on React Hook
@@ -91,7 +91,7 @@ examples/nextjs/        "Field Store on Next.js" (App Router, port 5176): Server
                         them); app/layout.tsx imports @webmcp-agents/core/cursor.css. lib/observability.ts (defineObservability, off without OTEL_*)
                         feeds the agent server, app/api/agents/[[...path]]/route.ts (chat, voice, the relay); <ObserveAgents> sits in app/providers.tsx.
                         skills/ (skillsFrom, traced into the function by `outputFileTracingIncludes`); voice in the block chat:
-                        webmcp-agents/voice/ (cloud transcriber, realtime voice) over /api/agents/{transcribe,realtime}.
+                        dictation and realtime voice from the server's manifest, over /api/agents/{transcribe,realtime}.
 apps/docs/              @webmcp-agents/docs (private, port 4321): the one website, a Blume site. The docs are ../../docs, mounted
                         under /docs (`basePath`; edit content in docs/). The home page is the landing: pages/index.astro (its own
                         document, not Blume's PageLayout) hydrates components/landing/landing.tsx as one React island, styled by

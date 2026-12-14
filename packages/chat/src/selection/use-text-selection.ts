@@ -1,11 +1,13 @@
 /**
  * Text selection for the composer (R-SEL-1 to 4, 9, 11): the quote button's offer, the shortcut, the pending quotes
- * (chips) with their highlight, and what to announce. `<AgentChat textSelection>` wires it in a few lines: pass
- * `offer` / `quote` to `QuoteButton`, `quotes` / `remove` / `notice` / `announcement` to `QuoteChips`, call
- * `onComposerKeyDown` first in the message box's keydown, and send `inputs` with the text, then `clear()`.
+ * (chips) with their highlight, and what to announce. `<AgentChat textSelection>` wires it in a few lines: pass the
+ * controls to `QuoteButton` and `QuoteChips` as one object (`quoting={…}`), call `onComposerKeyDown` first in the
+ * message box's keydown, and send `inputs` with the text, then `clear()`.
  */
 import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createTranslator } from "../customize/translate";
 import type { Translate } from "../customize/types";
+import type { AgentChat } from "../session/use-agent-chat";
 import { LIMITS } from "../shared";
 import type { QuoteInput } from "../types";
 import { type Captured, readSelection } from "./capture";
@@ -17,14 +19,19 @@ import { type SelectionWatcher, watchSelection } from "./watcher";
 
 /** What `useTextSelection` takes. */
 export interface UseTextSelectionOptions {
-  /** `<AgentChat textSelection>`: `true` or options turn it on. Default off: no listener, no button, no shortcut. */
+  /** The chat (`useAgentChat()`): its words for the announcements and the limit note. Default: none (then `t`). */
+  chat?: Pick<AgentChat, "t">;
+  /**
+   * `true` or options turn it on (`<AgentChat textSelection>`); `false` turns it off: no listener, no button, no
+   * shortcut. Default: on when called with `chat` (a custom chat that calls this hook quotes), else off.
+   */
   textSelection?: boolean | TextSelectionOptions;
-  /** The panel is open: the listeners exist only then (R-SEL-1). */
-  open: boolean;
+  /** The panel is open: the listeners exist only then (R-SEL-1). Default true. */
+  open?: boolean;
   /** The message box: it takes focus once a quote is added (R-SEL-2), and after a chip is removed. */
   inputRef: RefObject<HTMLTextAreaElement | null>;
-  /** The chat's translate function, for the announcements and the limit note. */
-  t: Translate;
+  /** The chat's translate function, for the announcements and the limit note. Default: `chat.t`, else English. */
+  t?: Translate;
 }
 
 /** What the composer and the quote button need. */
@@ -62,8 +69,23 @@ export interface TextSelectionControls {
 /** The current page's path: where a quote came from (the server keeps it only as a same-origin path). */
 const pagePath = (): string | undefined => (typeof location === "undefined" ? undefined : location.pathname);
 
-/** Text selection state and listeners for one chat. */
-export function useTextSelection({ textSelection, open, inputRef, t }: UseTextSelectionOptions): TextSelectionControls {
+/**
+ * Text selection state and listeners for one chat: the quoting controls `QuoteButton` and `QuoteChips` take as one
+ * object.
+ *
+ * @example
+ * const quoting = useTextSelection({ chat, inputRef });
+ * <QuoteChips quoting={quoting} />
+ * <QuoteButton quoting={quoting} />
+ */
+export function useTextSelection({
+  chat,
+  textSelection = chat ? true : undefined,
+  open = true,
+  inputRef,
+  t: givenT,
+}: UseTextSelectionOptions): TextSelectionControls {
+  const t = givenT ?? chat?.t ?? ENGLISH;
   const options: TextSelectionOptions | null = textSelection === true ? {} : textSelection ? textSelection : null;
   const enabled = options !== null;
   const combo = options?.shortcut === false ? false : (options?.shortcut ?? DEFAULT_QUOTE_SHORTCUT);
@@ -204,3 +226,6 @@ export function useTextSelection({ textSelection, open, inputRef, t }: UseTextSe
     selectionPending,
   };
 }
+
+/** The words without a chat: English. */
+const ENGLISH = createTranslator();

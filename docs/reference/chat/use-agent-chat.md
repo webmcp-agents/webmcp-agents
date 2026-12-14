@@ -14,6 +14,7 @@ import type {
   AgentChatError,
   AgentChatState,
   ToolPhase,
+  ModelName,
   UseAgentChatOptions,
 } from "@webmcp-agents/chat";
 import type { ConfirmControls, ConfirmProps, DeclineProps } from "@webmcp-agents/chat";
@@ -33,8 +34,10 @@ The `agent-chat` block of the `@webmcp-agents` registry is a complete chat built
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `adapter` | `AgentAdapter` | one shared `createCloudAdapter()` | The one adapter that runs the model. With neither `adapter` nor `adapters`, the chat uses the shared cloud adapter (your `/api/chat`) that [`<AgentChat>`](./agent-chat.md), `agent.invoke` and [`useWebAgent`](./use-web-agent.md) use. |
-| `adapters` | `readonly AgentAdapter[]` | not set | Several adapters (cloud, on-device…) for a switcher. The first is the default; the person's choice is remembered in localStorage (`web-agents:chat:adapter`) while that adapter is still offered. |
+| `model` | `ModelName \| readonly ModelName[]` | the server's default model | A model of the provider's [agent server](./create-web-mcp-agent-server.md) by name (`"fast"`), or several for a switcher: `adapters` lists them, the first selected, and the person's choice is remembered in localStorage (`web-agents:chat:adapter`) while it is still offered. Without a provider, the server at `/api/agents`. With neither `model` nor `llm`, the server's default model, or `/api/chat` where no agent server answers. |
+| `llm` | `AgentAdapter` | not set | A model that runs on the device ([`createLocalLLM`](../local-agent/create-local-llm.md)), with the agent's own instructions. Alone, the chat runs on it only; beside `model`, it is the switcher's last entry. |
+| `adapter` | `AgentAdapter` | not set | Deprecated: the one adapter that runs the model. Use `model` or `llm` ([Migration](../../more/migration.mdx#chat-adapter)). |
+| `adapters` | `readonly AgentAdapter[]` | not set | Deprecated: several adapters for a switcher. Give `model` a list and `llm` instead ([Migration](../../more/migration.mdx#chat-adapter)). |
 | `agent` | `WebAgent` | not set | The page's agent ([`defineWebAgent`](./define-web-agent.md)): its instructions, the tools it may use and its sub-agents. Without it the model sees every page tool and no instructions. |
 | `storageKey` | `string \| false` | `"web-agents:chat"` | sessionStorage key for the conversation, so it survives route changes and reloads. `false` keeps it in memory only. |
 | `getSnapshot` | `() => unknown` | — | Optional JSON-serializable app state captured per user turn (passed through; persisted with the session). |
@@ -71,13 +74,14 @@ An `AgentChatState`:
 | `agent` | `WebAgent \| undefined` | The agent in use. |
 | `toolPhase(part)` | `(part: UIMessage["parts"][number]) => ToolPhase \| undefined` | The web-agents state of a tool part: `phase` is `"parked"` (waiting for the person's click on the page, with `prompt` to show), `"awaiting-answer"` (waiting for the person to answer something the chat shows itself; nothing on the page is parked), `"running"`, `"done"`, `"error"` or `"cancelled"`; for a `delegate_to_<id>` call, `agent` holds the sub-agent's id and its nested run as `UIMessage`s. While parked on core's confirm gate (not a `waitingForUser` wait or a paused form), `confirmProps` and `declineProps`: spread each on a button of your own and the person's click on it confirms or declines the call (`{ type: "button", "data-web-agents-confirm" \| "data-web-agents-decline": <tool id>, "aria-label" }`; see [Ask the person](../../more/ask-the-person.mdx)). `undefined` for parts that are not tool calls. For a [UI catalog](./chat-ui-catalog.md) call, `ui` is its `ChatUICall` (`component`, `input`, `state`, `result`, `answer`): render it with your own primitives, or with `ui.component.render(ui)`. |
 | `awaitingAnswer` | `boolean` | A catalog question waits for the person. `sendMessage` works while streaming then: it dismisses the question (answered `cancel`) and sends the message once the run has wrapped up. Keep the composer usable. |
-| `session` | `AgentSession` | The underlying [`AgentSession`](./use-agent-session.md), for UIs that render the chat's own message shape. |
+| `session` | `AgentSession` | The underlying session, in the chat's own message shape: what [`useVoiceMode`](./use-voice-mode.md) opens voice turns in. |
+| `server` | `AgentServerClient \| undefined` | The provider's agent server, whose manifest says which voice features the server offers: pass the whole result as `chat` to [`useDictation`](./use-dictation.md), [`useReadAloud`](./use-read-aloud.md) and [`useVoiceMode`](./use-voice-mode.md). Undefined without a provider, or with `endpoint={false}`. |
 
 ## Notes
 
 - The `UIMessage` shape is canonical: nothing web-agents-specific is added to parts. `toolPhase` is the one extra, and quotes use AI SDK's own data parts (`data-quote`).
 - Reasoning parts keep their `providerMetadata` (signed thinking); the hook renders what the session has and never mutates it.
-- Create custom adapters once, at module scope: the session and the status hook key on the adapter object.
+- Create an `llm` once, at module scope: the session and the status hook key on its object. Server models by name are shared per page.
 - Render it under `<WebAgentsProvider>` (or any page with `document.modelContext`); without WebMCP `tools` is empty.
 - `ConfirmProps` and `DeclineProps` type `toolPhase(part).confirmProps` / `.declineProps` (`ConfirmControls` holds both); they carry no handler: core listens for the person's trusted click on the marked button, so no script can confirm for them.
 
@@ -85,6 +89,5 @@ An `AgentChatState`:
 
 - [Add the chat](../../build/add-the-chat.mdx) and [Use your shadcn components](../../more/shadcn-chat-blocks.mdx)
 - [`<AgentChat>`](./agent-chat.md), the built-in widget
-- [`useAgentSession`](./use-agent-session.md), the same session in the chat's own message shape
 - [`useWebAgent`](./use-web-agent.md), to run an agent with no chat
 - [Adapter types](./adapter-types.md)

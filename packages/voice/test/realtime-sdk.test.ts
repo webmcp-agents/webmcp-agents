@@ -73,13 +73,20 @@ describe("the AI SDK's experimental realtime API (D4)", () => {
     vi.stubGlobal("fetch", fetch);
     const statuses: Experimental_RealtimeStatus[] = [];
     const errors: string[] = [];
+    const order: string[] = [];
     const connection = createSdkConnection({
       model: fakeModel(),
       api: { token: "/api/realtime?agent=shopper" },
       sessionConfig: { tools: [{ type: "function", name: "view_cart", parameters: { type: "object" } }] },
-      onStatus: (s) => statuses.push(s),
+      onStatus: (s) => {
+        statuses.push(s);
+        order.push(`status:${s}`);
+      },
       onPlaying: () => {},
-      onError: (err) => errors.push(err.message),
+      onError: (err) => {
+        errors.push(err.message);
+        order.push("error");
+      },
     });
     await connection.connect({ capture: false });
     expect(fetch).toHaveBeenCalledOnce();
@@ -91,6 +98,8 @@ describe("the AI SDK's experimental realtime API (D4)", () => {
     });
     expect(statuses).toEqual(["connecting", "error"]);
     expect(errors).toEqual(["Failed to fetch realtime setup: 503"]);
+    // the status comes before the error that says why: the engine waits a tick before it ends the session
+    expect(order).toEqual(["status:connecting", "status:error", "error"]);
     connection.disconnect();
   });
 });

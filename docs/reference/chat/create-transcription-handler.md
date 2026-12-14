@@ -7,7 +7,9 @@ description: "The transcription endpoint for dictation's hosted models: one phra
 Creates the endpoint [`createCloudTranscriber`](../voice/create-cloud-transcriber.md) posts to: one phrase the person
 spoke, as WAV, in; its text out. It runs on any server that takes a Fetch `Request` (Next.js route handlers, Vite's dev
 server through `webAgentsChatDev`, Vercel, Hono, Bun). The provider's key stays in the server's environment; when it is
-missing, the endpoint says transcription is not set up and only the server log names the key.
+missing, the endpoint says transcription is not set up and only the server log names the key. Behind
+[`createWebMCPAgentServer`](./create-web-mcp-agent-server.md) (`voice: { transcription: true }`) the chat's microphone
+posts to it with no engine in the page: the provider's manifest turns dictation on.
 
 ## Import
 

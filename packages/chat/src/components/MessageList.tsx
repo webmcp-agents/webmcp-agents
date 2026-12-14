@@ -10,7 +10,7 @@ import { Tooltip, TooltipTrigger } from "../primitives/tooltip";
 import type { AgentMessage, QuotePart } from "../types";
 import { canReadAloud, type ReadAloudControls } from "../voice/read-aloud";
 import { Icon } from "./icons";
-import { SentQuotes } from "./QuoteChip";
+import { QuoteChips } from "./QuoteChip";
 import { ReadAloud } from "./ReadAloud";
 import { Reasoning } from "./Reasoning";
 import { Text } from "./Text";
@@ -191,7 +191,7 @@ function MessageItem({
   const body = (
     <MessageContent {...bodyPart} className={cn("wa:relative wa:items-start wa:gap-0", bodyPart.className)}>
       {/* a person's quotes, above their words (R-SEL-5); the map below renders nothing for them */}
-      <SentQuotes quotes={visible.filter((p): p is QuotePart => p.type === "quote")} />
+      <QuoteChips quotes={visible.filter((p): p is QuotePart => p.type === "quote")} sent />
       {visible.map((p, i) => {
         if (p.type === "tool") return <ToolCallCard key={p.id} part={p} />;
         if (p.type === "text") {
@@ -236,7 +236,7 @@ function MessageItem({
         </span>
       )}
       {readAloud && !streaming && canReadAloud(message) && (
-        <ReadAloud read={readAloud.controls} message={message} language={readAloud.language} />
+        <ReadAloud read={readAloud.controls} message={message} language={readAloud.language} downloadCard={false} />
       )}
       {restoreAt < 0 && restore}
     </MessageContent>

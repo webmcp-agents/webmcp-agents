@@ -1,16 +1,21 @@
 ---
-description: "Reads the nearest <WebAgentsProvider>: its tool registry, runtime cursor controls and pathname."
+description: "Reads the nearest <WebAgentsProvider>: its tool registry, runtime cursor controls, pathname, the tools enabled right now and the agent server's manifest."
 ---
 
 # `useWebAgents`
 
-Reads the nearest [`<WebAgentsProvider>`](./web-agents-provider.md): its tool registry, runtime cursor controls and pathname. Reach for it when a component has to change the cursor (spotlight, yield) or list the catalog's tools. `useOptionalWebAgents` does the same but returns `null` outside a provider, for UI that also works without one.
+Reads the nearest [`<WebAgentsProvider>`](./web-agents-provider.md): its tool registry, runtime cursor controls, pathname, the tools enabled right now and the [agent server's](../../server/index.mdx) manifest. Reach for it when a component has to change the cursor (spotlight, yield), list the tools on the page, or show what the server offers. `useWebAgents({ optional: true })` returns `null` outside a provider, for UI that also works without one.
 
 ## Import
 
 ```ts
-import { useOptionalWebAgents, useWebAgents } from "@webmcp-agents/react";
-import type { WebAgentsContextValue, WebAgentsVisuals } from "@webmcp-agents/react";
+import { useWebAgents } from "@webmcp-agents/react";
+import type {
+  AgentServerManifest,
+  UseWebAgentsOptions,
+  WebAgentsValue,
+  WebAgentsVisuals,
+} from "@webmcp-agents/react";
 ```
 
 ## Example
@@ -22,17 +27,19 @@ A button that turns the spotlight on at runtime. It sits inside the provider; wi
 Where a component must also work without a provider, ask for the optional value:
 
 ```tsx
-const ctx = useOptionalWebAgents();
+const ctx = useWebAgents({ optional: true });
 ctx?.ensureVisuals(); // the provider installs its cursor lazily
 ```
 
 ## Options
 
-Neither hook takes arguments: they return the nearest provider's value.
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `optional` | `boolean` | `false` | Return `null` outside a provider instead of throwing: for UI that also works without one. `useOptionalWebAgents()`, the earlier spelling, still works and warns ([Migration](../../more/migration.mdx#use-optional-web-agents)). |
 
 ## Returns
 
-A `WebAgentsContextValue`. `useWebAgents` throws `"useWebAgents must be used inside <WebAgentsProvider>"` outside a provider; `useOptionalWebAgents` returns `null` there.
+A `WebAgentsValue`. Outside a provider `useWebAgents()` throws `"useWebAgents must be used inside <WebAgentsProvider>"`, and `useWebAgents({ optional: true })` returns `null`. It re-renders when the enabled tools or the manifest change.
 
 | Name | Type | Description |
 |---|---|---|
@@ -41,6 +48,10 @@ A `WebAgentsContextValue`. `useWebAgents` throws `"useWebAgents must be used ins
 | `pathname` | `string` | The pathname tools are matched against: the earlier-form `pathname` prop, else the browser's. |
 | `getContext()` | `() => unknown` | The latest earlier-form `context` prop, read when a tool runs. |
 | `ensureVisuals()` | `() => void` | Install the cursor now if it is not yet. A tool must register after it to be animated. |
+| `enabledTools` | `readonly string[]` | The ids of the catalog tools registered with WebMCP right now, sorted: the same array until the set changes, `[]` during server rendering. Replaces `useEnabledTools()` ([Migration](../../more/migration.mdx#use-enabled-tools)). |
+| `manifest` | `AgentServerManifest \| undefined` | What the agent server at the provider's `endpoint` offers: `agents`, `chat` (`enabled`, `models`, `default`), `transcription`, `speech`, `realtime`, `telemetry`, `session`. `undefined` while it loads, when it could not be read, and with `endpoint={false}`. |
+| `server` | `AgentServerClient \| null` | The agent server's client, which the chat and the voice engines use (its session, each route's URL). `null` with `endpoint={false}`. An app reads `manifest`. |
+| `endpointSet` | `boolean` | The provider was given its `endpoint`, rather than the default. |
 
 ## Notes
 
@@ -54,4 +65,4 @@ A `WebAgentsContextValue`. `useWebAgents` throws `"useWebAgents must be used ins
 - [`WebAgentsProvider`](./web-agents-provider.md)
 - [`installAgentVisuals`](../core/install-agent-visuals.md) (`AgentVisuals`, `SpotlightOptions`, `YieldOptions`)
 - [`createToolRegistry`](../core/create-tool-registry.md)
-- [`useEnabledTools`](./use-enabled-tools.md)
+- [The agent server](../../server/index.mdx), whose manifest this reads

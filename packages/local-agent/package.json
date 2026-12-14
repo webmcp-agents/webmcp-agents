@@ -38,7 +38,7 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@webmcp-agents/chat": "workspace:*",
-    "@webmcp-agents/core": "workspace:*",
+    "@webmcp-agents/core": "workspace:^",
     "tsdown": "^0.23.7"
   },
   "repository": {

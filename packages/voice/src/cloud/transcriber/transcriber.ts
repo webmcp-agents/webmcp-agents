@@ -11,14 +11,19 @@ import { createVoiceDetector, detectPhrases } from "../../vad/detector";
 import { createEnergyVad } from "../../vad/energy";
 import type { VadModel } from "../../vad/model";
 import { encodeWav } from "./wav";
-import { getEndpointInfo } from "../agent-server";
+import { voiceRoute } from "../agent-server";
 
 /** The header that carries the dictation's language (BCP 47) to the endpoint. */
 export const TRANSCRIPTION_LANGUAGE_HEADER = "x-web-agents-language";
 
 /** Options for {@link createCloudTranscriber}. */
 export interface CloudTranscriberOptions {
-  /** The app's transcription endpoint (`createTranscriptionHandler`). Default `"/api/transcribe"`. */
+  /**
+   * The app's transcription endpoint (`createTranscriptionHandler`). Default: the provider's `{endpoint}/transcribe`,
+   * else `"/api/transcribe"`.
+   *
+   * @deprecated Set the provider's `endpoint` once; every engine derives its URL from it.
+   */
   endpoint?: string;
   /** The `fetch` to use (a test's mock server). Default: the page's. */
   fetch?: typeof fetch;
@@ -74,8 +79,9 @@ async function failureOf(res: Response): Promise<VoiceError> {
  * <AgentChat transcriber={createCloudTranscriber({ endpoint: "/api/transcribe" })} />
  */
 export function createCloudTranscriber(options: CloudTranscriberOptions = {}): Transcriber {
-  const endpoint = options.endpoint ?? "/api/transcribe";
   const doFetch = (...args: Parameters<typeof fetch>) => (options.fetch ?? globalThis.fetch)(...args);
+  // the provider's `{endpoint}/transcribe`, else the engine's own `endpoint` (deprecated), else the older handler's path
+  const route = voiceRoute("transcribe", options.endpoint, "/api/transcribe", doFetch, "createCloudTranscriber");
   const headers = (): Record<string, string> => (typeof options.headers === "function" ? options.headers() : (options.headers ?? {}));
   const listeners = new Set<() => void>();
   let current: AdapterStatus = { state: "ready" };
@@ -92,7 +98,7 @@ export function createCloudTranscriber(options: CloudTranscriberOptions = {}): T
     if (checked) return;
     checked = true;
     try {
-      const res = await getEndpointInfo(doFetch, endpoint, { headers: headers(), credentials: "same-origin" });
+      const res = await route.info({ headers: headers(), credentials: "same-origin" });
       const info = (await res.json().catch(() => ({}))) as EndpointInfo;
       if (res.ok && info.enabled === false)
         set({ state: "unavailable", reason: "Transcription isn't set up on this site.", code: "voice_not_configured" });
@@ -108,7 +114,7 @@ export function createCloudTranscriber(options: CloudTranscriberOptions = {}): T
   const transcribe = async (audio: Float32Array, language: string, signal: AbortSignal): Promise<string> => {
     let res: Response;
     try {
-      res = await doFetch(endpoint, {
+      res = await route.send({
         method: "POST",
         // "auto" (`voiceLanguage="auto"`): no hint, the endpoint's model detects the language
         headers: {

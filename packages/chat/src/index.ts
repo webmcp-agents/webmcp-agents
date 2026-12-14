@@ -26,6 +26,8 @@ export type { CloudAdapterOptions } from "./adapter/cloud";
 export { turnstileHeaders } from "./adapter/turnstile";
 export type { TurnstileHeadersOptions } from "./adapter/turnstile";
 export { useAgentChat } from "./session/use-agent-chat";
+export type { ChatModelOptions, ModelName } from "./session/use-chat-adapters";
+export { warnDeprecated } from "./dev";
 export type { AgentChat as AgentChatState, AgentChatError, ToolPhase, UseAgentChatOptions } from "./session/use-agent-chat";
 export type { ConfirmControls, ConfirmProps, DeclineProps } from "./session/confirm-controls";
 // ---------- the UI catalog's shapes (types only: the components are in @webmcp-agents/chat/ui) ----------
@@ -58,16 +60,19 @@ export { adapterLabel } from "./components/AdapterSwitcher";
 // ---------- dictation: the microphone button and the helpers any voice control reuses ----------
 export { DictationDownload, MicButton, micButtonProps } from "./components/MicButton";
 export type { MicButtonProps } from "./components/MicButton";
+export type { MicButtonPropsOptions } from "./hooks/use-mic-button";
 // ---------- read-aloud: a reply's speaker button and its hook ----------
 export { ReadAloud, ReadAloudDownload, readAloudProps } from "./components/ReadAloud";
 export type { ReadAloudProps } from "./components/ReadAloud";
+export type { ReadAloudPropsOptions } from "./hooks/use-read-aloud";
 export { VoiceControl, VoiceModeDownload, voiceControlProps } from "./components/VoiceControl";
 export type { VoiceControlProps } from "./components/VoiceControl";
+export type { VoiceControlPropsOptions } from "./hooks/use-voice-control";
 // text selection: the replaceable button and chip, and what a custom chat needs to build its own (registry block)
 export { QuoteButton } from "./components/QuoteButton";
-export type { HoldSelectionProps, QuoteButtonProps } from "./components/QuoteButton";
+export type { HoldSelectionProps, QuoteButtonControls, QuoteButtonProps } from "./components/QuoteButton";
 export { QuoteChip, QuoteChips, quoteExcerpt, SentQuotes } from "./components/QuoteChip";
-export type { QuoteChipProps, QuoteChipsProps } from "./components/QuoteChip";
+export type { QuoteChipProps, QuoteChipsProps, QuotingControls } from "./components/QuoteChip";
 export { DEFAULT_QUOTE_SHORTCUT, libraryUIRects, NO_QUOTE_ATTR, placeQuoteButton, QUOTE_HIGHLIGHT, useTextSelection } from "./selection";
 export type {
   PendingQuote,
@@ -145,7 +150,7 @@ export { onAgentRun } from "./session/run-events";
 export type { AgentRunEvent, AgentRunListener, OnAgentRunOptions, RunRef, StepUsage, ToolRunsOn } from "./session/run-events";
 export { useWebAgent } from "./session/use-web-agent";
 export type { UseWebAgentOptions, WebAgentHandle, WebAgentStatus } from "./session/use-web-agent";
-export { useAgentSession } from "./session/use-agent-session";
+export { useAgentSession } from "./session/deprecated-session";
 export type { AgentSession, UseAgentSessionOptions } from "./session/use-agent-session";
 export type { OpenVoiceOptions, VoiceBridge } from "./session/voice-bridge";
 export { canRestoreTo, resumable, sessionReducer } from "./session/reducer";

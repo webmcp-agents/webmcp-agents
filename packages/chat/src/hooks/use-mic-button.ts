@@ -5,9 +5,10 @@
  */
 import { type CSSProperties, type RefObject, useRef } from "react";
 import { useChatContext } from "../customize/context";
+import { warnDeprecated } from "../dev";
 import type { MessageKey, Translate } from "../customize/types";
 import { unavailableReason } from "../lib/unavailable-reason";
-import { languageName } from "../voice/language";
+import { AUTO_LANGUAGE, languageName } from "../voice/language";
 import { useLevelMeter } from "../voice/level";
 import type { DictationControls, DictationState } from "../voice/use-dictation";
 
@@ -42,17 +43,55 @@ const LABELS: Record<DictationState, MessageKey> = {
   stopping: "voice.mic.stopping",
 };
 
+/** Options of `micButtonProps`. */
+export interface MicButtonPropsOptions {
+  /** The chat's translate function (`useAgentChat().t`, or the chat context's): the words and their language. */
+  t: Translate;
+  /** The page's language, for naming another one ("Arabic"). Default: `t.locale`. */
+  locale?: string;
+  /** The spoken language, for "doesn't support Arabic". Default: the dictation's own (`dictation.language`). */
+  language?: string;
+  /** The transcriber's name, for "Whisper base doesn't support Arabic". Default: `dictation.name`. */
+  name?: string;
+}
+
 /**
- * The props a microphone button gets from the dictation controls, worded in the page's language. `name`: the
- * transcriber's name, for "Whisper base doesn't support Arabic".
+ * The props a microphone button gets from the dictation controls, worded in the page's language: the same props
+ * `MicButton` uses.
+ *
+ * @example
+ * const props = micButtonProps(dictation, { t: chat.t });
  */
+export function micButtonProps(dictation: DictationControls, options: MicButtonPropsOptions): MicButtonProps;
+/**
+ * @deprecated Pass one options object: `micButtonProps(dictation, { t, locale, language, name })` (each but `t` read
+ * from the controls when left out).
+ */
+export function micButtonProps(dictation: DictationControls, t: Translate, locale: string, language: string, name?: string): MicButtonProps;
 export function micButtonProps(
   dictation: DictationControls,
-  t: Translate,
-  locale: string,
-  language: string,
-  name?: string,
+  options: MicButtonPropsOptions | Translate,
+  ...rest: [locale?: string, language?: string, name?: string]
 ): MicButtonProps {
+  if (typeof options === "function") {
+    warnDeprecated({
+      api: "micButtonProps(dictation, t, locale, language, name)",
+      use: "pass one options object, micButtonProps(dictation, { t }): the language and the model's name come from the controls",
+      anchor: "voice-props-helpers",
+    });
+    const [locale, language, name] = rest;
+    return wordMicButton(dictation, { t: options, locale, language, name });
+  }
+  return wordMicButton(dictation, options);
+}
+
+/** `micButtonProps` on its options object. */
+function wordMicButton(dictation: DictationControls, options: MicButtonPropsOptions): MicButtonProps {
+  const { t } = options;
+  const locale = options.locale ?? t.locale;
+  const own = options.language ?? dictation.language;
+  const language = !own || own === AUTO_LANGUAGE ? locale : own;
+  const name = options.name ?? dictation.name;
   const { state, error, status } = dictation;
   const unsupported = (): string =>
     t("voice.languageUnsupported", { model: name ?? t("voice.download.fallbackModel"), language: languageName(language, locale) });
@@ -92,9 +131,9 @@ export const LEVEL_RING_STYLE = {
 export interface UseMicButtonOptions {
   /** The dictation controls (`useDictation`). */
   dictation: DictationControls;
-  /** The spoken language (BCP 47), for "doesn't support Arabic". */
-  language: string;
-  /** The transcriber's name, when it has one. */
+  /** The spoken language (BCP 47), for "doesn't support Arabic". Default: the dictation's. */
+  language?: string;
+  /** The transcriber's name. Default: the dictation's (`dictation.name`). */
   name?: string;
 }
 
@@ -126,7 +165,7 @@ export interface MicButtonState {
 /** The microphone button's state and press, and its level meter (off when the app replaced the button). */
 export function useMicButton({ dictation, language, name }: UseMicButtonOptions): MicButtonState {
   const ctx = useChatContext();
-  const props = micButtonProps(dictation, ctx.t, ctx.locale, language, name);
+  const props = micButtonProps(dictation, { t: ctx.t, locale: ctx.locale, language, name });
   const meterRef = useRef<HTMLSpanElement>(null);
   const listening = props.state === "listening";
   useLevelMeter(meterRef, props.level, listening && !ctx.components.MicButton);

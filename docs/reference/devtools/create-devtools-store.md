@@ -109,7 +109,7 @@ await agent.list();
 ## See also
 
 - [Devtools](../../build/devtools.mdx), the page that teaches the panel
-- [`<WebAgentsDevtools>`](./web-agents-devtools.md): `useDevtoolsStore`, the React host
+- [`useDevtoolsStore`](./web-agents-devtools.md), the React host's store
 - [`installWebAgentsDevtools`](./install-web-agents-devtools.md)
 - [`webAgentsEventClient`](./event-client.md): posting snapshots to TanStack's bus
 - [`parseSchema`](./parse-schema.md): `SchemaNode`

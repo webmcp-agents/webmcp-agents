@@ -1,11 +1,14 @@
-import { AgentChat, createCloudAdapter } from "@webmcp-agents/chat";
+import { AgentChat } from "@webmcp-agents/chat";
+import { WebAgentsProvider } from "@webmcp-agents/react";
 
 import { shopper } from "../../packages/agents";
 
-// Nothing here knows the backend: the chat posts to the agent
-// server's chat route and reads its manifest beside it.
-const cloud = createCloudAdapter({ api: "/api/agents/chat" });
-
+// Nothing here knows the backend: the provider reads the agent
+// server's manifest at /api/agents, and the chat posts beside it.
 export function Assistant() {
-  return <AgentChat adapter={cloud} agent={shopper} />;
+  return (
+    <WebAgentsProvider>
+      <AgentChat agent={shopper} />
+    </WebAgentsProvider>
+  );
 }

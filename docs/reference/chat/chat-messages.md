@@ -216,7 +216,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `errors.voice_needs_webgpu` | "This speech model needs WebGPU, which this browser doesn't have." |
 | `errors.voice_unavailable` | "Speech recognition isn't available in this browser." |
 | `errors.voice_limit` | "That was too long to transcribe at once. Pause between sentences." |
-| `errors.voice_failed` | "Dictation failed. Try again." |
+| `errors.voice_failed` | "Voice failed. Try again." |
 | `errors.speech_language` | "No voice here can read this language aloud." |
 | `errors.speech_too_long` | "That passage is too long to read aloud at once." |
 | `errors.speech_failed` | "The reply couldn't be read aloud. Try again." |

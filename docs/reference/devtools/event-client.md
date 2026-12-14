@@ -45,7 +45,7 @@ Listen to agent events on the bus, and bridge a store you made yourself.
 
 ## Notes
 
-- Every devtools host ([`installWebAgentsDevtools`](./install-web-agents-devtools.md), [`<WebAgentsDevtools>`](./web-agents-devtools.md), the TanStack plugin) bridges its store automatically unless `eventClient: false`. Call `bridgeStoreToEventClient` yourself only for a store from `createDevtoolsStore`.
+- Every devtools host ([`installWebAgentsDevtools`](./install-web-agents-devtools.md) and the provider, the TanStack plugin) bridges its store automatically unless `eventClient: false`. Call `bridgeStoreToEventClient` yourself only for a store from `createDevtoolsStore`.
 - The client is a no-op outside development, like every TanStack event client.
 - State is posted at most once per animation frame because snapshots can be large.
 

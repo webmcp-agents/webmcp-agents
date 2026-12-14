@@ -7,7 +7,9 @@ description: "Read-aloud with a hosted voice: one sentence per request to your a
 A `Speaker` that reads the agent's replies aloud with a hosted voice (OpenAI, ElevenLabs, Deepgram, Mistral, Google),
 through your app's own speech endpoint, [`createSpeechHandler`](../chat/create-speech-handler.md). It posts one
 sentence at a time and requests the next while the first plays, so audio starts after the first sentence. The
-provider's key never reaches the browser. Pass it to [`<AgentChat speaker>`](../chat/agent-chat.md).
+provider's key never reaches the browser. Under a [`<WebAgentsProvider>`](../react/web-agents-provider.md) whose
+agent server enables speech (`voice: { speech: true }`), the chat creates one itself and posts to `{endpoint}/speech`;
+create it yourself to set its options, and pass it to [`<AgentChat speaker>`](../chat/agent-chat.md).
 
 ## Import
 
@@ -19,7 +21,8 @@ import type { AudioDecoder, CloudSpeakerOptions } from "@webmcp-agents/voice";
 ## Example
 
 ```tsx
-const speaker = createCloudSpeaker(); // POSTs to /api/speech
+// POSTs to the provider's {endpoint}/speech (/api/agents/speech)
+const speaker = createCloudSpeaker();
 <AgentChat agent={shopper} speaker={speaker} />;
 ```
 
@@ -27,7 +30,6 @@ A voice that speaks only English and Spanish, behind a session header:
 
 ```ts
 const speaker = createCloudSpeaker({
-  endpoint: "/api/tts",
   languages: ["en", "es"],
   headers: () => ({ "x-session": getSessionToken() }),
 });
@@ -39,7 +41,7 @@ const speaker = createCloudSpeaker({
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `endpoint` | `string` | `"/api/speech"` | The app's speech endpoint. |
+| `endpoint` | `string` | the provider's `{endpoint}/speech`, else `"/api/speech"` | Deprecated: set the provider's `endpoint` once, and every engine derives its URL from it ([Migration](../../more/migration.mdx#engine-endpoint)). The URL of an older speech handler of your own; still works and warns once in development. |
 | `languages` | `VoiceLanguages` | `"any"` | The languages the endpoint's voice speaks (primary subtags). Outside the list the speaker is `unavailable` (`speech_language`) rather than read with the wrong voice. |
 | `headers` | `HeadersInit \| () => HeadersInit \| Promise<HeadersInit>` | none | Headers for every request; a function is called per request. |
 | `fetch` | `typeof fetch` | the global `fetch` | The fetch to use. |
@@ -73,5 +75,6 @@ from a guard, `provider_auth`…).
 ## See also
 
 - [`createSpeechHandler`](../chat/create-speech-handler.md): the endpoint
+- [`createWebMCPAgentServer`](../chat/create-web-mcp-agent-server.md) (`voice.speech`): the agent server that serves it
 - [`createLocalSpeaker`](./create-local-speaker.md): an on-device voice
 - [Read aloud](../../more/read-aloud.mdx)

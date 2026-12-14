@@ -10,7 +10,7 @@ A chat launcher and a non-modal chat panel whose agent works the live page throu
 
 ```ts
 import { AgentChat } from "@webmcp-agents/chat";
-import type { AgentChatProps } from "@webmcp-agents/chat";
+import type { AgentChatProps, ModelName } from "@webmcp-agents/chat";
 import "@webmcp-agents/chat/chat.css";
 ```
 
@@ -18,25 +18,18 @@ import "@webmcp-agents/chat/chat.css";
 
 <include meta='title="components/page.tsx"'>/_examples/shared/reference/chat/agent-chat.tsx</include>
 
-With a cloud and an on-device adapter, the person picks in a switcher. Create the adapters once, at module scope:
+With the [agent server](./create-web-mcp-agent-server.md)'s models by name and an on-device model, the person picks in a switcher:
 
-```ts
-import { createCloudAdapter } from "@webmcp-agents/chat";
-import { createLocalAdapter } from "@webmcp-agents/local-agent";
-
-const adapters = [
-  createCloudAdapter(),
-  createLocalAdapter({ instructions: "Help with the store." }),
-];
-// <AgentChat adapters={adapters} agent={shopper} />
-```
+<include meta='title="components/assistant.tsx"'>/_examples/shared/reference/chat/agent-chat-models.tsx</include>
 
 ## Props
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `adapter` | `AgentAdapter` | one shared `createCloudAdapter()` | What runs the model. Left out (with no `adapters`), the panel uses one shared cloud adapter that POSTs to `/api/chat`, the same one [`agent.invoke`](./define-web-agent.md#agentinvoke) and [`useWebAgent`](./use-web-agent.md) use. |
-| `adapters` | `readonly AgentAdapter[]` | — | Several adapters (cloud, on-device…). The panel shows a switcher; the first is the default. An empty list falls back to the default adapter. |
+| `model` | `ModelName \| readonly ModelName[]` | the server's default model | A model of the [agent server](./create-web-mcp-agent-server.md) (the provider's `endpoint`) by name, `"fast"`, or several for a switcher whose first is selected. Requests carry the name, never a provider or a model id. A name the server's manifest does not list turns sending off, with the reason in the message box and one console error naming the server's models. `ModelName` is the server's names once the app registers its server's type (`Register`), else any string. |
+| `llm` | `AgentAdapter` | — | A model that runs on the device ([`createLocalLLM`](../local-agent/create-local-llm.md)), with the agent's own instructions. Alone, the chat runs on the device only; beside `model`, the switcher offers both (the server's models first). |
+| `adapter` | `AgentAdapter` | — | Deprecated: what runs the model. Use `model` and `llm` ([Migration](../../more/migration.mdx#chat-adapter)). Still works, and wins over both. |
+| `adapters` | `readonly AgentAdapter[]` | — | Deprecated: several adapters with a switcher. Give `model` a list and `llm` instead ([Migration](../../more/migration.mdx#chat-adapter)). |
 | `agent` | `WebAgent` | — | The page's agent ([`defineWebAgent`](./define-web-agent.md)): its instructions, the tools it may use, its sub-agents. Register the same definition on the server (`createChatHandler({ agents })`). A delegate call renders as "<Name> agent" with the sub-agent's cards nested inside. |
 | `title` | `string` | the catalog's `title` (`"Assistant"`) | Panel title. Also used in the launcher's label ("Open assistant"). Wins over `messages.title`. |
 | `defaultOpen` | `boolean` | `false` | Open on first render. |
@@ -56,9 +49,9 @@ const adapters = [
 | `styles` | `Partial<Record<ChatPart, CSSProperties>>` | — | Inline styles per part. |
 | `components` | `Partial<ChatComponents>` | — | Your own components in place of [parts](./chat-components.md) (`ToolCard`, `Composer`, `Icon`…). |
 | `ui` | `ChatCatalog \| ChatCatalogMap` | — | Components the model may show in the thread: questions the person answers there and cards, lists, tables, notices ([the UI catalog](./chat-ui-catalog.md), or a subset, plus your own from [`defineChatComponent`](./define-chat-component.md)). Each is offered to the model as a tool, through the agent's `tools` filter; a page tool with the same name wins. Without it, nothing is offered. See [Show UI in the chat](../../more/chat-ui-components.mdx). |
-| `transcriber` | `Transcriber` | — | Dictation: a microphone button in the composer puts the person's speech in the message box, at the caret, for them to send ([`createLocalTranscriber`](../voice/create-local-transcriber.md), [`createBrowserTranscriber`](../voice/create-browser-transcriber.md), [`createCloudTranscriber`](../voice/create-cloud-transcriber.md), or your own). The microphone is asked for only on the press. See [Voice input](../../more/voice-input.mdx). |
-| `speaker` | `Speaker` | — | Read-aloud: a speaker button on each finished reply reads its text aloud, one reply at a time, only when the person presses it; a second press, another reply's press, sending, a new conversation or closing stops it ([`createLocalSpeaker`](../voice/create-local-speaker.md), [`createCloudSpeaker`](../voice/create-cloud-speaker.md), or your own with `createPlayback`). See [Read replies aloud](../../more/read-aloud.mdx). |
-| `voice` | `VoiceEngine` | — | Voice mode: a voice button beside Send (not while the adapter is unavailable); the person talks with the agent and hears the replies while the page's tools run as for a typed message (cards, the confirm gate). Both sides' words are the conversation. [`createCascadeVoice`](../voice/create-cascade-voice.md) (a transcriber, this chat's agent, a speaker), [`createRealtimeVoice`](../voice/create-realtime-voice.md), or your own. The microphone is asked for only on the press; starting it stops dictation and read-aloud, which are not offered until it ends; Escape, the button again and closing the chat end it. See [Voice mode](../../more/voice-mode.mdx). |
+| `transcriber` | `Transcriber` | the agent server's, when its manifest enables transcription | Dictation: a microphone button in the composer puts the person's speech in the message box, at the caret, for them to send ([`createLocalTranscriber`](../voice/create-local-transcriber.md), [`createBrowserTranscriber`](../voice/create-browser-transcriber.md), [`createCloudTranscriber`](../voice/create-cloud-transcriber.md), or your own); an app's engine wins over the server's. The microphone is asked for only on the press. See [Voice input](../../more/voice-input.mdx). |
+| `speaker` | `Speaker` | the agent server's, when its manifest enables speech | Read-aloud: a speaker button on each finished reply reads its text aloud, one reply at a time, only when the person presses it; a second press, another reply's press, sending, a new conversation or closing stops it ([`createLocalSpeaker`](../voice/create-local-speaker.md), [`createCloudSpeaker`](../voice/create-cloud-speaker.md), or your own with `createPlayback`); an app's speaker wins over the server's. See [Read replies aloud](../../more/read-aloud.mdx). |
+| `voice` | `VoiceEngine` | the agent server's realtime voice, when its manifest enables it | Voice mode: a voice button beside Send (not while the adapter is unavailable); the person talks with the agent and hears the replies while the page's tools run as for a typed message (cards, the confirm gate). Both sides' words are the conversation. [`createCascadeVoice`](../voice/create-cascade-voice.md) (a transcriber, this chat's agent, a speaker), or your own; an app's engine wins over the server's. The microphone is asked for only on the press; starting it stops dictation and read-aloud, which are not offered until it ends; Escape, the button again and closing the chat end it. See [Voice mode](../../more/voice-mode.mdx). |
 | `voiceLanguage` | `string` | the chat's `locale` | The language dictation recognises, and read-aloud and voice mode speak (BCP 47). |
 | `textSelection` | `boolean \| TextSelectionOptions` | off | Let the person quote text they select on the page: a "Quote in chat" button at the end of the selection, `Alt+Shift+Q` (`{ shortcut }` changes it, `false` turns it off), chips above the message box, the passages marked on the page. Off: no listener at all. Sensitive fields, the chat itself and `[data-agent-no-quote]` are never quotable; off while voice mode runs. See [Quote the page](../../more/text-selection.mdx). |
 | `unstyled` | `boolean` | `false` | No library styling: no `wa-chat*` class and no theme variable; only the `data-wa-part` hooks, your classes and styles, and every role, label and key binding. Do not import `chat.css` then. |
@@ -157,9 +150,9 @@ A worked example, with the cursor: [Style the cursor and the chat](/build/style-
 
 - [Add the chat](../../build/add-the-chat.mdx), the page that teaches it
 - [`defineWebAgent`](./define-web-agent.md), the `agent` prop
-- [`createCloudAdapter`](./create-cloud-adapter.md) and [`createChatHandler`](./create-chat-handler.md), the two ends of `/api/chat`
+- [`createWebMCPAgentServer`](./create-web-mcp-agent-server.md), whose models `model` names, and [`createChatHandler`](./create-chat-handler.md), the `/api/chat` a page without it talks to
 - [`ChatTheme`](./chat-theme.md), [`ChatMessages`](./chat-messages.md), [Chat parts](./chat-parts.md) and [`ChatComponents`](./chat-components.md), to change how it looks and reads
 - [`useAgentSession`](./use-agent-session.md), to build your own chat UI
 - [`useWebAgent`](./use-web-agent.md), to run an agent with no chat on the page
 - [Adapter types](./adapter-types.md)
-- [`createLocalAdapter`](../local-agent/create-local-adapter.md)
+- [`createLocalLLM`](../local-agent/create-local-llm.md), an `llm`

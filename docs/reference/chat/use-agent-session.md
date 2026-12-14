@@ -1,8 +1,10 @@
 ---
-description: "A React hook for a conversation with one adapter about the current page, in the chat's own message shape."
+description: "Deprecated: a React hook for a conversation with one adapter about the current page, in the chat's own message shape."
 ---
 
 # `useAgentSession`
+
+> Deprecated: call [`useAgentChat()`](./use-agent-chat.md), which runs the same session (`chat.session`). It still works and warns once in development; see [Migration](../../more/migration.mdx#use-agent-session).
 
 A React hook for a conversation with one adapter about the current page, in the chat's own message shape. It is what `<AgentChat>` renders and what [`useAgentChat`](./use-agent-chat.md) wraps; reach for it to build a chat UI on the session logic directly.
 

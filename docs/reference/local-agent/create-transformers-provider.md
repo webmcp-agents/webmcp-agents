@@ -82,7 +82,7 @@ A model on WebGPU holds hundreds of MB of GPU memory, shared with the whole syst
 ## See also
 
 - [On-device agent](../../more/on-device-agent.mdx), the page that teaches it
-- [`createLocalAdapter`](./create-local-adapter.md)
+- [`createLocalLLM`](./create-local-llm.md)
 - [`/worker`](./worker.md)
 - [`createPromptApiProvider`](./create-prompt-api-provider.md)
 - [Provider types](./provider-types.md)

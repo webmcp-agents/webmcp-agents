@@ -20,5 +20,6 @@ export default defineMeta({
     "declarative-forms",
     "polyfill",
     "deploy",
+    "migration",
   ],
 });
