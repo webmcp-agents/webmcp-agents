@@ -1,5 +1,12 @@
 # @webmcp-agents/voice
 
+## 0.8.0
+
+### Patch Changes
+
+- Updated dependencies [[`74da2ac`](https://github.com/webmcp-agents/webmcp-agents/commit/74da2ac90cd049689ed4fe3171a9c71beebe0717)]:
+  - @webmcp-agents/chat@0.8.0
+
 ## 0.7.1
 
 ### Patch Changes
