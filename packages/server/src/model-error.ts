@@ -162,6 +162,44 @@ function describe(err: unknown, dev: boolean, suggestion?: string): ModelErrorDe
   };
 }
 
+/** The codes a voice endpoint passes on from a provider failure; anything else is `voice_failed`. */
+const VOICE_PROVIDER_CODES = ["provider_auth", "provider_limit", "rate_limited", "model_unavailable"] as const;
+
+/** A voice endpoint's answer to a failed provider call: what the page words, and the status that carries it. */
+export interface VoiceFailure {
+  /** `provider_auth` (the server's key was refused), `provider_limit`, `rate_limited`, `model_unavailable`, or `voice_failed`. */
+  code: (typeof VOICE_PROVIDER_CODES)[number] | "voice_failed";
+  /**
+   * 424 for a refused key, 429 for a limit, else 502. The realtime credential travels through the AI SDK's own
+   * fetch, which keeps only the status of a failed answer: a refused key needs a status of its own to reach the page.
+   */
+  status: number;
+  /** The server log's line: status, provider message and request id, masked by `redact`. */
+  log: string;
+}
+
+/**
+ * A provider failure that is not an `APICallError` but names its status in its text, as a realtime credential's does
+ * (`OpenAI realtime client secret request failed: 401 {…}`): rebuilt as one, so it is sorted like any other.
+ */
+function asApiCallError(err: unknown): unknown {
+  if (APICallError.isInstance(unwrap(err))) return err;
+  const text = err instanceof Error ? err.message : String(err);
+  const match = /\bfailed: (\d{3})\b\s*([\s\S]*)$/.exec(text);
+  if (!match) return err;
+  return new APICallError({ message: text, url: "", requestBodyValues: {}, statusCode: Number(match[1]), responseBody: match[2] ?? "" });
+}
+
+/** Sorts a voice provider's failure (a transcription, a speech call, a realtime credential) like the chat's. */
+export function voiceFailure(err: unknown, redact: Redactor = getRedactor()): VoiceFailure {
+  const described = describeModelError(asApiCallError(err), false, redact);
+  const code = (VOICE_PROVIDER_CODES as readonly string[]).includes(described.code)
+    ? (described.code as VoiceFailure["code"])
+    : "voice_failed";
+  const status = code === "provider_auth" ? 424 : code === "provider_limit" || code === "rate_limited" ? 429 : 502;
+  return { code, status, log: described.log };
+}
+
 /** Development unless NODE_ENV is "production": what decides whether a page sees detail (provider text, suggestions). */
 export function isDev(): boolean {
   return typeof process !== "undefined" && process.env?.NODE_ENV !== "production";

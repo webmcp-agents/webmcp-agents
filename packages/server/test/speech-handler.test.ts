@@ -254,7 +254,7 @@ describe("createSpeechHandler", () => {
       },
     });
     const res = await handler(post({ text: "Read this." }));
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(424);
     expect(await res.json()).toMatchObject({ error: "provider_auth" });
     expect(spans).toEqual([{ operation: "speech", model: "scripted/voice-1", provider: "scripted", characters: 10 }]);
     expect(String((ended[0] as Error).message)).not.toContain(key);

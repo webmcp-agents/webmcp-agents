@@ -57,6 +57,10 @@ async function failureOf(res: Response): Promise<VoiceError> {
     return voiceError("Transcription isn't set up on this site.", "voice_not_configured");
   if (error === "voice_too_long" || error === "voice_too_large" || res.status === 413)
     return voiceError(body?.message ?? "The phrase was over the endpoint's limit.", "voice_limit");
+  // a provider failure the server sorted: a refused key, an exhausted account, a model it lacks
+  if (error === "provider_auth" || error === "provider_limit" || error === "model_unavailable")
+    return voiceError(body?.message ?? `Transcription failed (${res.status}).`, error);
+  if (res.status === 424) return voiceError("The AI provider refused the server's key.", "provider_auth");
   if (res.status === 429) return voiceError("Too many transcription requests.", "rate_limited");
   if (res.status === 403) return voiceError("The transcription endpoint refused this page.", "voice_not_configured");
   return voiceError(body?.message ?? `Transcription failed (${res.status}).`, "voice_failed");

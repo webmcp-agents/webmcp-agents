@@ -152,6 +152,8 @@ class RealtimeError extends Error {
 /** The catalog code for an HTTP status from the endpoint. */
 function codeForStatus(status: number): ChatErrorCode {
   if (status === 503) return "voice_not_configured";
+  // the server's key was refused by the provider (the AI SDK keeps only the status of the credential's answer)
+  if (status === 424) return "provider_auth";
   if (status === 429) return "rate_limited";
   return "voice_failed";
 }

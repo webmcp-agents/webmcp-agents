@@ -1,4 +1,5 @@
 import { mockTranscriptionModel, transcriptionRequest, wavPhrase } from "../src/testing";
+import { APICallError } from "ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTranscriptionHandler, DEFAULT_TRANSCRIPTION_MODEL, readWavHeader, TRANSCRIPTION_LIMITS } from "../src/transcription-handler";
 
@@ -92,6 +93,23 @@ describe("createTranscriptionHandler", () => {
     expect(res.status).toBe(502);
     expect(await body(res)).toEqual({ error: "voice_failed" });
     expect(String(error.mock.calls[0]?.[0])).toMatch(/Provider overloaded.*req_42/);
+  });
+
+  it("answers a key the provider refuses as provider_auth (424), and its usage limit as provider_limit (429)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = (statusCode: number, responseBody: string) =>
+      ({
+        ...mockTranscriptionModel(),
+        async doGenerate() {
+          throw new APICallError({ message: "refused", url: "https://api.openai.com/v1/audio/transcriptions", requestBodyValues: {}, statusCode, responseBody });
+        },
+      }) as unknown as ReturnType<typeof mockTranscriptionModel>;
+    const refused = await createTranscriptionHandler({ model: failing(401, '{"error":{"code":"invalid_api_key"}}') })(transcriptionRequest());
+    expect(refused.status).toBe(424);
+    expect(await body(refused)).toEqual({ error: "provider_auth" });
+    const limited = await createTranscriptionHandler({ model: failing(429, '{"error":{"code":"insufficient_quota"}}') })(transcriptionRequest());
+    expect(limited.status).toBe(429);
+    expect(await body(limited)).toEqual({ error: "provider_limit" });
   });
 
   it("puts one span per phrase with sizes, never the audio or its text (R-RED-9)", async () => {

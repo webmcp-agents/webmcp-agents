@@ -15,6 +15,7 @@ import {
   resolveTranscriptionModel,
   voiceModelAvailability,
 } from "./models";
+import { voiceFailure } from "./model-error";
 import { isCrossSite } from "./validate";
 
 /** The header that carries the dictation's language (BCP 47); `createServerTranscriber` sets it. */
@@ -220,9 +221,10 @@ function languageOptions(language: string | undefined): Record<string, Record<st
  *
  * Refusals, as JSON `{ error }`: 403 `forbidden` (cross-site), 405, 415 `bad_request` (not `audio/wav`), 400
  * `bad_request` (not a PCM WAV, or empty), 413 `voice_too_large` / `voice_too_long`, 503 `voice_not_configured` (the
- * key or the provider's package is missing: the server log names it, the response never does, R-MODEL-19), 502
- * `voice_failed` (the provider failed: the log holds its message and request id, never audio or text, R-RED-9), and
- * whatever `guard` answers.
+ * key or the provider's package is missing: the server log names it, the response never does, R-MODEL-19), a
+ * provider failure (`voiceFailure`: 424 `provider_auth` when it refused the server's key, 429 `provider_limit` /
+ * `rate_limited`, else 502 `voice_failed` or `model_unavailable`; the log holds its message and request id, never
+ * audio or text, R-RED-9), and whatever `guard` answers.
  */
 export function createTranscriptionHandler(
   opts: TranscriptionHandlerOptions = {},
@@ -302,6 +304,7 @@ export function createTranscriptionHandler(
     // ---------- 4. the app's last word before a paid call (a budget) ----------
     const refused = await opts.beforeProvider?.(req, { model: modelId, bytes: audio.byteLength, durationMs: wav.durationMs, language });
     if (refused) return refused;
+    let original: unknown;
     const run = () =>
       transcribe({
         model,
@@ -310,6 +313,7 @@ export function createTranscriptionHandler(
         providerOptions: { ...languageOptions(language), ...opts.providerOptions } as never,
         telemetry: VOICE_CALL_TELEMETRY,
       }).catch((err: unknown) => {
+        original = err;
         // masked before the span records it
         throw maskedProviderError(err, env);
       });
@@ -330,7 +334,9 @@ export function createTranscriptionHandler(
       console.error(
         `[web-agents/transcription] ${modelId} failed: ${clean(String((err as Error)?.message ?? err))}${id ? ` (request id ${id})` : ""}`,
       );
-      return json({ error: "voice_failed" }, 502);
+      // the original error carries the status the code is read from (a refused key: provider_auth, 424)
+      const failure = voiceFailure(original ?? err, redactor());
+      return json({ error: failure.code }, failure.status);
     } finally {
       flush(host);
     }

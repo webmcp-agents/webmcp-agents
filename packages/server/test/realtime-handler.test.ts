@@ -169,9 +169,10 @@ describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
     try {
       const handler = createRealtimeCore({ model: "openai/gpt-realtime", env: { OPENAI_API_KEY: KEY } });
       const res = await handler(sessionRequest({ tools: [] }));
-      expect(res.status).toBe(502);
+      // a refused key reads as one in the page: its own status, since the AI SDK's fetch keeps only the status
+      expect(res.status).toBe(424);
       const text = await res.text();
-      expect(JSON.parse(text)).toEqual({ error: "voice_failed" });
+      expect(JSON.parse(text)).toEqual({ error: "provider_auth" });
       expect(text).not.toContain("Incorrect API key");
       const logged = error.mock.calls.map((c) => String(c[0])).join("\n");
       expect(logged).toContain("Incorrect API key provided");
@@ -313,7 +314,12 @@ describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
       );
     });
     const handler = createRealtimeCore({ model: { realtime, model: "gpt-realtime", provider: "openai" }, env: {} });
-    expect((await handler(sessionRequest({ tools: [] }))).status).toBe(502);
+    // a refused key reads as one in the page: 424 provider_auth, with nothing of the provider's text
+    const res = await handler(sessionRequest({ tools: [] }));
+    expect(res.status).toBe(424);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({ error: "provider_auth" });
+    expect(text).not.toContain(own);
     const logged = error.mock.calls.map((c) => String(c[0])).join("\n");
     expect(logged).toContain("status 401");
     expect(logged).toContain("code invalid_api_key");

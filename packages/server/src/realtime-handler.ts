@@ -28,6 +28,7 @@ import {
 } from "./models";
 import { buildSystemPrompt, DEFAULT_SYSTEM_PROMPT } from "./system-prompt";
 import { chatRequestSchema, isCrossSite, LIMITS, readCappedText, samePagePath } from "./validate";
+import { voiceFailure } from "./model-error";
 import { maskedProviderError } from "./transcription-handler";
 import { toToolSet } from "./web-agent";
 
@@ -252,9 +253,10 @@ function readRequest(body: unknown, url: URL): { agent?: unknown; tools: unknown
  *
  * Refusals, as JSON `{ error }`: 403 `forbidden` (cross-site), 405, 413 `request_too_large`, 400 `bad_request` (not
  * JSON, invalid tools, an unknown agent, no agent with `requireAgent`), 503 `voice_not_configured` (the key or the
- * provider's package is missing: the server log names it, the response never does), 502 `voice_failed` (the provider
- * refused to mint: the log holds its message with every key masked, the response holds nothing of it), 499 `aborted`,
- * and whatever `guard` answers.
+ * provider's package is missing: the server log names it, the response never does), the provider refusing to mint
+ * (`voiceFailure`: 424 `provider_auth` when it refused the server's key, 429 `provider_limit` / `rate_limited`, else
+ * 502 `voice_failed` or `model_unavailable`; the log holds its message with every key masked, the response holds
+ * nothing of it), 499 `aborted`, and whatever `guard` answers.
 
  *
  * The agent server builds it once from its `voice.realtime` option (with its hooks); never exported from the package.
@@ -433,7 +435,9 @@ export function createRealtimeCore(
       // A model from the env: its message, masked before any line holds it (some providers echo the key back).
       const detail = source ? statusAndCode(err) : maskedProviderError(err, env).message;
       log(`${modelId} could not mint a session credential: ${detail}${id ? ` (request id ${id})` : ""}`, "error", false);
-      return json({ error: "voice_failed" }, 502);
+      // a refused key reads as one in the page (424), not as "voice failed"
+      const failure = voiceFailure(err, redactor());
+      return json({ error: failure.code }, failure.status);
     }
   };
 }

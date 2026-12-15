@@ -404,6 +404,22 @@ describe("realtimeEngine (D34, R-VOICE-4, R-VOICE-8)", () => {
     expect(mics.opened[0]!.stopped).toBe(true);
   });
 
+  it("ends with provider_auth when the server's key is refused (the credential answered 424)", async () => {
+    const connections = scriptedConnections(false);
+    const mics = scriptedMicrophones();
+    const voice = realtimeEngine({
+      model: fakeModel(),
+      fetch: endpointInfo().fetch,
+      connection: connections.create,
+      openMicrophone: mics.open,
+    });
+    const session = voice.start(fakeContext().context);
+    await settle();
+    connections.last!.options.onError?.(new Error("Failed to fetch realtime setup: 424"));
+    connections.last!.status("error");
+    expect(await session.ended).toMatchObject({ reason: "error", code: "provider_auth" });
+  });
+
   it("reports not configured as its status once the endpoint says so", async () => {
     const voice = realtimeEngine({ model: fakeModel(), fetch: endpointInfo({ enabled: false }).fetch });
     expect(voice.status?.()).toEqual({ state: "ready" });

@@ -38,7 +38,7 @@ const code: ChatErrorCode | undefined = error?.code;
 | `session` | 401 `session_required` after the retry | "Couldn't start a chat session. Reload the page and try again." |
 | `unknown_model` | the page's `model` names no model in the server's manifest (sending is off, and the console lists the server's models), or the server answered 400 `model_not_allowed` | "This chat asks for a model the site doesn't offer." |
 | `busy` | any other 503 (and the server's `unavailable`); a model provider's 5xx mid-stream | "The assistant is busy. Try again in a moment." |
-| `provider_auth` | the model provider answered 401 or 403: it rejected the server's key | "The AI provider rejected the server's API key, so the assistant can't answer right now." |
+| `provider_auth` | the model provider answered 401 or 403: it rejected the server's key (in the chat, and in dictation, read-aloud and voice mode, whose endpoints answer it as 424) | "The AI provider rejected the server's API key, so the assistant can't answer right now." |
 | `model_unavailable` | the model provider does not offer the configured model: a 404, or a 400 "Unsupported model" / `model_not_found` (HUMAIN Node) | "The AI provider doesn't offer the model this site is set to use." |
 | `provider_limit` | the model provider account hit a usage cap or ran out of credits (402, `insufficient_quota`, Node's `weekly_cap_exceeded`…) | "The AI provider account has reached its usage limit, so the assistant can't answer right now." |
 | `request_too_large` | the model provider answered 413: the conversation is over its limits | "This conversation is too large for the AI provider. Start a new conversation or try again in a moment." |
@@ -55,7 +55,7 @@ const code: ChatErrorCode | undefined = error?.code;
 | `voice_unavailable` | the browser cannot run the voice engine at all | "Speech recognition isn't available in this browser." |
 | `voice_mode_unavailable` | the server offers voice mode and the page cannot load its realtime provider's package | "Voice mode isn't available on this page." |
 | `voice_limit` | a phrase was over the endpoint's limit (413) | "That was too long to transcribe at once. Pause between sentences." |
-| `voice_failed` | any other voice failure (the provider, the model) | "Voice failed. Try again." |
+| `voice_failed` | any other voice failure (the provider, the model); a refused key or a used-up account is `provider_auth` / `provider_limit` | "Voice failed. Try again." |
 | `speech_language` | no voice of the speaker speaks the reply's language (read-aloud) | "No voice here can read this language aloud." |
 | `speech_too_long` | the speech endpoint refused a text over its limit (413) | "That passage is too long to read aloud at once." |
 | `speech_failed` | read-aloud's synthesis failed (the voice would not load, no audio, audio that would not decode) | "The reply couldn't be read aloud. Try again." |
