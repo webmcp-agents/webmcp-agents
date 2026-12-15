@@ -9,6 +9,8 @@ import { modelContext, sleep } from "@webmcp-agents/core/testing";
 import { StrictMode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { useChatAdapters } from "../chat/session/use-chat-adapters";
+import type { AgentAdapter } from "@webmcp-agents/core/internal";
 import { useWebAgents, type WebAgentsValue } from "./context";
 import { WebAgentsProvider, type WebAgentsProviderProps } from "./provider";
 
@@ -60,6 +62,13 @@ function serve({ base = "/api/agents", challenge }: { base?: string; challenge?:
 let latest: WebAgentsValue | null = null;
 function Probe({ optional }: { optional?: boolean }) {
   latest = useWebAgents({ optional });
+  return null;
+}
+
+/** The adapters a chat under the provider would run on. */
+let chatAdapters: readonly AgentAdapter[] = [];
+function Chat() {
+  chatAdapters = useChatAdapters({});
   return null;
 }
 
@@ -152,6 +161,21 @@ describe("<WebAgentsProvider> and its agent server", () => {
     await sleep(50);
     expect(latest?.server).toBeNull();
     expect(latest?.manifest).toBeUndefined();
+    expect(server.seen).toEqual([]);
+    await screen.unmount();
+  });
+
+  it("leaves the chat off with endpoint={false}: no fallback to /api/agents", async () => {
+    const server = serve();
+    const screen = await render(
+      <WebAgentsProvider visuals={false} devtools={false} endpoint={false}>
+        <Chat />
+      </WebAgentsProvider>,
+    );
+    await sleep(50);
+    const adapters = chatAdapters;
+    expect(adapters).toHaveLength(1);
+    expect(adapters[0]!.status?.()).toMatchObject({ state: "unavailable", code: "chat_disabled" });
     expect(server.seen).toEqual([]);
     await screen.unmount();
   });

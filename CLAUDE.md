@@ -214,7 +214,7 @@ docs/                   the docs site's content (apps/docs renders it), ordered 
                         "How these docs are written"): (get-started)/ (index.mdx, installation/ with one page per framework),
                         build/ (the eleven-page path), concepts/, server/ (the agent server: overview, framework recipes, existing
                         backend + Vite proxy, access, server tools; code in _examples/server, framework stand-ins in its vendors/),
-                        security/ (locking /api/chat: sessions, tool allowlist, Turnstile, limits, remote skills),
+                        security/ (locking the agent server: sessions, tool allowlist, Turnstile, limits, remote skills),
                         more/ (incl. deploy.md), examples/, reference/<package>/<api>.md
                         (one file per public API, one template); _examples/ holds the code the pages show as real files that
                         type-check (`@webmcp-agents/docs-examples`), pulled in with <include>; framework-specific code sits in
@@ -262,8 +262,8 @@ tsconfig.base.json      shared compiler options (incl. customConditions)
   react). `<WebAgentsProvider devtools>` (default on) imports the devtools (`src/devtools`) inside
   `if (process.env.NODE_ENV === "development")` and installs it with its own `agents.visuals`; one panel per page,
   ref-counted, released with `deferRelease`. `createWebAgents` cannot (core is below devtools): a no-framework page
-  calls `installWebAgentsDevtools()` itself. Apps have no devtools code; `devtools={false}` + `<WebAgentsDevtools />`
-  places it by hand (the playground's `?tanstack`).
+  calls `installWebAgentsDevtools()` itself. Apps have no devtools code; `devtools={false}` + TanStack's
+  `webAgentsDevtoolsPlugin()` places it by hand (the playground's `?tanstack`).
 
 ---
 
@@ -548,7 +548,7 @@ mid-run (the cursor must vanish and the tool still complete).
   The layer's export timeout is 30 s (the OpenTelemetry default is 10 s); the docs say so.
 - Redaction and the chat CSS: `core/redact` is its own entry and the main entry may import only `isSensitiveControl` from it (size
   budgets). After changing `chat.css`, run `node apps/docs/scripts/generate-partials.mjs`: `pnpm check` fails on a stale token table.
-- Deploy the page and `/api/chat` together: a v0.7 page's `quote` part or `awaiting-answer` state is a 400 on a v0.6
+- Deploy the page and the agent server (`/api/agents`) together: a v0.7 page's `quote` part or `awaiting-answer` state is a 400 on a v0.6
   server (the request schema is a closed union).
 - A custom chat must put `data-web-agents-ui` on its root, or its Confirm button is a page click on nothing: core accepts
   a confirm/decline marker only inside library UI.

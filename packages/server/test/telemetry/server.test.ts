@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, type MockInstance, test, vi } 
 import { type Peer, peerLoaders } from "../../src/observability/peers";
 import { defineObservability, type Observability, otlp } from "../../src/observability";
 import { chatServer } from "./chat-server";
+import { createWebMCPAgentServer } from "../../src/agent-server";
 
 const REF = { conversation: "conv-1", run: "run-1", step: 1 };
 const TRACE_ID = "0af7651916cd43dd8448eb211c80319c";
@@ -588,6 +589,28 @@ describe("content only on opt-in, always redacted (R-EXP-5)", () => {
     configureRedaction({ patterns: { codename: { pattern: /Bluebird/g, label: "CODENAME" } } });
     await turn(observability, { message: "Project Bluebird" });
     expect(JSON.stringify(memory.getFinishedSpans().map((s) => s.attributes))).not.toContain("Bluebird");
+  });
+
+  test("the agent server's own redact applies to its spans; telemetry.redact wins", async () => {
+    const bluebird = { patterns: { codename: { pattern: /Bluebird/g, label: "CODENAME" } } };
+    for (const [own, kept] of [
+      [undefined, false],
+      [false, true],
+    ] as const) {
+      const memory = new InMemorySpanExporter();
+      const server = createWebMCPAgentServer({
+        models: { fast: mockModel([text("ok")]) },
+        session: false,
+        env: {},
+        redact: bluebird,
+        telemetry: { exporters: [memory], recordInputs: true, env: {}, ...(own === false && { redact: false }) },
+      });
+      const url = "http://localhost/api/agents/chat";
+      await readChatStream(await server.fetch(chatRequest({ messages: ["Project Bluebird"] }, { url })));
+      for (let i = 0; i < 50 && memory.getFinishedSpans().length === 0; i++) await new Promise((r) => setTimeout(r, 10));
+      const dump = JSON.stringify(memory.getFinishedSpans().map((s) => s.attributes));
+      expect(dump.includes("Bluebird")).toBe(kept);
+    }
   });
 
   test("recording on: an app's registered integration hears every event with content off (it cannot redact)", async () => {

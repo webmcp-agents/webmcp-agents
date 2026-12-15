@@ -70,7 +70,7 @@ export interface RealtimeFeatureOptions extends Omit<RealtimeHandlerOptions, Sha
  */
 export type AgentServerTelemetry = true | ObservabilityConfig | TelemetryLayer;
 
-/** An observability layer that also serves the browser's relay: what `defineObservability()` returns. */
+/** An observability layer that also serves the browser's relay: what the `telemetry` option builds. */
 interface TelemetryLayer extends ChatObservability, VoiceObservability {
   /** False when the layer's configuration resolves to off: the manifest then says telemetry is off. Default on. */
   readonly enabled?: boolean;
@@ -277,8 +277,8 @@ export function createWebMCPAgentServer<const M extends Readonly<Record<string, 
   options: AgentServerOptions<M> = {},
 ): WebMCPAgentServer<M> {
   const env = options.env ?? (typeof process === "undefined" ? {} : process.env);
-  const telemetry = telemetryLayer(options.telemetry, env);
   const own = options.redact === undefined || typeof options.redact === "function" ? options.redact : createRedactor(options.redact);
+  const telemetry = telemetryLayer(options.telemetry, env, own);
   const redactor = (): Redactor => own ?? getRedactor();
   const clean = (line: string): string => maskProviderKeys(redactor().text(line), env);
   const info = (line: string): void => console.info(`[webmcp-agents] ${clean(line)}`);
@@ -544,10 +544,17 @@ export function createWebMCPAgentServer<const M extends Readonly<Record<string, 
   return server;
 }
 
-/** The `telemetry` option as a layer: built from its configuration (with the server's `env`), or the layer given. */
-function telemetryLayer(option: AgentServerTelemetry | undefined, env: Record<string, string | undefined>): TelemetryLayer | undefined {
+/**
+ * The `telemetry` option as a layer: built from its configuration (with the server's `env`, and the server's own
+ * `redact` unless `telemetry.redact` says otherwise), or the layer given.
+ */
+function telemetryLayer(
+  option: AgentServerTelemetry | undefined,
+  env: Record<string, string | undefined>,
+  redact: Redactor | undefined,
+): TelemetryLayer | undefined {
   if (!option) return undefined;
   if (option !== true && typeof (option as Partial<TelemetryLayer>).relay === "function") return option as TelemetryLayer;
   const config = option === true ? {} : (option as ObservabilityConfig);
-  return defineObservability({ env, ...config });
+  return defineObservability({ env, ...(redact && { redact }), ...config });
 }

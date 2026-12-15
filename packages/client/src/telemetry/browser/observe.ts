@@ -25,8 +25,8 @@ const noop = Object.assign((): void => {}, { flush: async () => {} });
 
 /**
  * Send the page's agent runs to an OpenTelemetry backend: each run, tool call and on-device model step becomes a span
- * in the same trace as the server's model steps. By default spans are posted to the app's relay at `/api/telemetry`
- * (`observability.relay()`), so no backend key reaches the page; a page that already runs OpenTelemetry gets them in
+ * in the same trace as the server's model steps. By default spans are posted to the agent server's relay at
+ * `{endpoint}/telemetry` (its `telemetry` option), so no backend key reaches the page; a page that already runs OpenTelemetry gets them in
  * its own provider. Content (tool inputs, results) is left out unless `recordInputs` / `recordOutputs`, and
  * everything is redacted. Returns the function that stops observing (buffered spans are sent first), with `flush()`.
  *

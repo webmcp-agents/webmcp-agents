@@ -43,7 +43,7 @@ export const { GET, POST, OPTIONS } = createWebMCPAgentServer({
   session: turnstileSecret
     ? {
         challenge: {
-          public: { provider: "turnstile", siteKey: env.NEXT_PUBLIC_TURNSTILE_SITE_KEY },
+          public: { provider: "turnstile", siteKey: env.TURNSTILE_SITE_KEY },
           verify: (token, req) => verifyTurnstile(token, req, turnstileSecret),
         },
       }

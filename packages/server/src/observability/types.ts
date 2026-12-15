@@ -66,13 +66,13 @@ export interface ObservabilityConfig {
    * and Braintrust read), or `"both"`, each from its own tracer.
    */
   conventions?: "genai" | "legacy" | "both";
-  /** Record prompts and tool definitions on model spans, redacted. The handler's own `telemetry.recordInputs` wins. Default false. */
+  /** Record prompts and tool definitions on model spans, redacted. Default false. */
   recordInputs?: boolean;
-  /** Record the model's output on model spans, redacted. The handler's own `telemetry.recordOutputs` wins. Default false. */
+  /** Record the model's output on model spans, redacted. Default false. */
   recordOutputs?: boolean;
   /**
-   * Redaction of everything exported (server spans and relayed browser spans). Default: the process's redactor
-   * (`configureRedaction`, `createWebMCPAgentServer({ redact })`), read at each use. `false` only for local debugging.
+   * Redaction of everything exported (server spans and relayed browser spans). Default: the agent server's `redact`,
+   * else the process's redactor (`configureRedaction`), read at each use. `false` only for local debugging.
    */
   redact?: false | RedactOptions | Redactor;
   /**
@@ -91,7 +91,7 @@ export interface ObservabilityConfig {
   batchSize?: number;
   /** Also print each exported span to the console, redacted. Default `WEB_AGENTS_OTEL_DEBUG === "true"`. */
   debug?: boolean;
-  /** Where the `OTEL_*` variables are read. Default `process.env`. */
+  /** Where the `OTEL_*` variables are read. Default: the agent server's `env` (itself `process.env` by default). */
   env?: Record<string, string | undefined>;
 }
 

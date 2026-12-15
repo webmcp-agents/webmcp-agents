@@ -54,7 +54,7 @@ export interface ObserveAgentsOptions {
   /**
    * Where spans go. Default: the page's global tracer provider when one is registered (the OpenTelemetry Web SDK,
    * Sentry, Datadog RUM), else the agent server's `{endpoint}/telemetry` (the provider's `endpoint`; nothing is sent when
-   * its manifest says telemetry is off), else the app's relay at `"/api/telemetry"`. A string is the URL of a relay; an OTLP target
+   * its manifest says telemetry is off), else `"/api/telemetry"`, a relay the app serves itself. A string is the URL of a relay; an OTLP target
    * posts OTLP JSON straight to a collector (its headers end up in the page: never put a key there). `[]` sends
    * nothing and builds no span.
    */

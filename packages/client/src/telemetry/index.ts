@@ -1,6 +1,6 @@
 /**
  * @webmcp-agents/client/telemetry: the browser side. Observe the page's agent runs and send them, as OpenTelemetry spans, to
- * the app's relay (`/api/telemetry`) or to the page's own OpenTelemetry provider.
+ * the agent server's relay (`{endpoint}/telemetry`) or to the page's own OpenTelemetry provider.
  *
  *   import { observeAgents } from "@webmcp-agents/client/telemetry";
  *   observeAgents({ enabled: () => consent.analytics });
