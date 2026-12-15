@@ -12,7 +12,7 @@ import { getRegisteredWebTool, onAgentEvent, whenModelContext } from "@webmcp-ag
 import { getRedactor } from "@webmcp-agents/core/redact";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ChatCatalog, ChatCatalogInput, ChatUICall } from "../ui/types";
-import { type WebAgent } from "@webmcp-agents/core/agent";
+import type { WebAgent } from "@webmcp-agents/core/agent";
 import { selectTools } from "@webmcp-agents/core/internal";
 import { en } from "../customize/en";
 import { newId } from "@webmcp-agents/core/internal";
@@ -50,7 +50,7 @@ import {
 } from "./restore-journal";
 import { clearAppSnapshots, type ChatRestoreSnapshots, loadAppSnapshots, reapplyCheckpoint, saveAppSnapshots } from "./restore-snapshot";
 import { type ChatToolRegistry, createChatToolRegistry, offeredTools, warnDroppedChatTools } from "./chat-tools";
-import { registerCatalog, toCatalog, uiCallOf } from "./chat-ui";
+import { registerCatalog, spokenAnswerOutput, toCatalog, uiCallOf } from "./chat-ui";
 import { answerServerCall } from "./server-confirm";
 import { pagePath, type RunAgentResult, runAgent, toolsSettled } from "./run-agent";
 import { runId } from "./run-events";
@@ -683,6 +683,10 @@ export function useAgentSession(
           },
           runCall: (call, messageId) => voiceHost.current.runVoiceCall(call, messageId),
           sendTurn: (text, turn) => voiceHost.current.sendTurn(text, turn),
+          answerWaiting(text) {
+            const registry = voiceHost.current.chatTools;
+            for (const id of registry.waiting()) registry.answer(id, spokenAnswerOutput(text));
+          },
           page: pagePath,
         },
         options,

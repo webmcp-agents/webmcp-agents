@@ -84,6 +84,12 @@ export interface VoiceBridgeHost {
   sendTurn(text: string, turn: VoiceTurn): void;
   /** Where the page is now, for a transcribed user message (`AgentMessage.page`). */
   page(): string | undefined;
+  /**
+   * The person finished saying `text` in a hosted session: every question still waiting in the chat (a catalog
+   * `ask_*` call) is answered with their words, as a typed message answers it `cancel` (D13). Speaking is how a voice
+   * conversation answers; a question left waiting would hold the call, and the hosted model's next follow-up, for ever.
+   */
+  answerWaiting?(text: string): void;
 }
 
 const failed = (text: string): ToolOutput => ({ content: [{ type: "text", text }], isError: true });
@@ -251,6 +257,7 @@ export function createVoiceBridge(host: VoiceBridgeHost, options: OpenVoiceOptio
     user(text, { final = false } = {}) {
       if (closed) return;
       const words = text.trim();
+      if (final && words) host.answerWaiting?.(words);
       if (userId && !userFinal) {
         if (words) host.dispatch({ type: "voiceUser", id: userId, text: words });
         if (final) userFinal = true;

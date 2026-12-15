@@ -258,6 +258,7 @@ export const en: ChatMessages = {
       state: { connecting: "Connecting…", listening: "Listening", thinking: "Thinking…", speaking: "Speaking", muted: "Muted" },
       ended: {
         user: "Voice mode ended.",
+        agent: "Voice mode ended: the assistant ended the call.",
         idle: "Voice mode ended after a minute of silence.",
         "max-duration": "Voice mode ended: it reached its time limit.",
         disconnected: "Voice mode ended: the connection dropped.",

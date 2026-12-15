@@ -4,7 +4,7 @@
  *
  * The browser names an agent and lists the page's tools; the server validates the tools with the chat request's
  * schema, applies its allowlist and the agent's tool selection, writes the instructions from its own agent registry,
- * adds the two bridge tools, and asks the provider for a token with that session configuration. Instructions or system
+ * adds the bridge tools, and asks the provider for a token with that session configuration. Instructions or system
  * text in the request are ignored (R-VOICE-8). The response carries the token and the tools, never the provider's key
  * (R-MODEL-20).
  *
@@ -12,7 +12,7 @@
  */
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import { type Experimental_RealtimeFactory, type Experimental_RealtimeSessionConfig, experimental_getRealtimeToolDefinitions } from "ai";
-import { type WebAgent } from "@webmcp-agents/core/agent";
+import type { WebAgent } from "@webmcp-agents/core/agent";
 import { BRIDGE_INSTRUCTIONS, BRIDGE_TOOLS, flattenWebAgents, isDelegateTool, selectTools } from "@webmcp-agents/core/internal";
 import type { RealtimeModelId } from "@webmcp-agents/core/internal";
 import type { ToolDescriptor } from "@webmcp-agents/core/internal";
@@ -28,6 +28,7 @@ import {
 } from "./models";
 import { buildSystemPrompt, DEFAULT_SYSTEM_PROMPT } from "./system-prompt";
 import { chatRequestSchema, isCrossSite, LIMITS, readCappedText, samePagePath } from "./validate";
+import { voiceFailure } from "./model-error";
 import { maskedProviderError } from "./transcription-handler";
 import { toToolSet } from "./web-agent";
 
@@ -92,7 +93,7 @@ export interface RealtimeTokenResponse {
   url: string;
   /** When the credential stops being valid for connecting (Unix seconds), when the provider says. */
   expiresAt?: number;
-  /** The tool definitions the session gets: the page's allowed tools, then the two bridge tools. */
+  /** The tool definitions the session gets: the page's allowed tools, then the bridge tools. */
   tools: { type: "function"; name: string; description?: string; parameters: Record<string, unknown> }[];
   limits: { maxDurationMs: number; idleMs: number };
 }
@@ -103,6 +104,16 @@ export interface RealtimeTokenResponse {
  */
 const REALTIME_TRANSCRIPTION_PROMPT =
   "Transcribe what the person says, in the language they speak and in that language's own script. They keep to one language unless they clearly switch. Noise, breathing, echo and silence are not speech: write nothing for them.";
+
+/**
+ * The prompt with the page's language as the likely one. Detection alone heard a short English "yes" as Japanese
+ * "はい": a word or two is too little to tell languages apart. A hint, not a pin: a person who speaks another language
+ * is still transcribed in it (pinned to the page's locale, Arabic speech came back in Latin letters).
+ */
+function transcriptionPrompt(language: string | undefined): string {
+  if (!language) return REALTIME_TRANSCRIPTION_PROMPT;
+  return `${REALTIME_TRANSCRIPTION_PROMPT} The person most likely speaks the language whose code is "${language}" (the page's): read a short or unclear phrase as that language, unless it is clearly another.`;
+}
 
 /** Options for {@link createRealtimeCore}. */
 export interface RealtimeHandlerOptions {
@@ -195,7 +206,7 @@ export interface RealtimeRequestContext {
   model: string;
   /** The agent's id, when the request named one. */
   agent?: string;
-  /** How many tools the session gets, the two bridge tools included. */
+  /** How many tools the session gets, the bridge tools included. */
   tools: number;
 }
 
@@ -252,9 +263,10 @@ function readRequest(body: unknown, url: URL): { agent?: unknown; tools: unknown
  *
  * Refusals, as JSON `{ error }`: 403 `forbidden` (cross-site), 405, 413 `request_too_large`, 400 `bad_request` (not
  * JSON, invalid tools, an unknown agent, no agent with `requireAgent`), 503 `voice_not_configured` (the key or the
- * provider's package is missing: the server log names it, the response never does), 502 `voice_failed` (the provider
- * refused to mint: the log holds its message with every key masked, the response holds nothing of it), 499 `aborted`,
- * and whatever `guard` answers.
+ * provider's package is missing: the server log names it, the response never does), the provider refusing to mint
+ * (`voiceFailure`: 424 `provider_auth` when it refused the server's key, 429 `provider_limit` / `rate_limited`, else
+ * 502 `voice_failed` or `model_unavailable`; the log holds its message with every key masked, the response holds
+ * nothing of it), 499 `aborted`, and whatever `guard` answers.
 
  *
  * The agent server builds it once from its `voice.realtime` option (with its hooks); never exported from the package.
@@ -390,7 +402,7 @@ export function createRealtimeCore(
       // both sides' words become the chat's messages (R-VOICE-3); the language is the provider's to detect (the chat's
       // locale is the page's, not necessarily the person's: pinned to it, Arabic speech came back in Latin letters)
       inputAudioTranscription: {
-        ...(!opts.sessionConfig?.inputAudioTranscription?.language && { prompt: REALTIME_TRANSCRIPTION_PROMPT }),
+        ...(!opts.sessionConfig?.inputAudioTranscription?.language && { prompt: transcriptionPrompt(request.language) }),
         ...opts.sessionConfig?.inputAudioTranscription,
       },
       outputAudioTranscription: { ...opts.sessionConfig?.outputAudioTranscription },
@@ -433,7 +445,9 @@ export function createRealtimeCore(
       // A model from the env: its message, masked before any line holds it (some providers echo the key back).
       const detail = source ? statusAndCode(err) : maskedProviderError(err, env).message;
       log(`${modelId} could not mint a session credential: ${detail}${id ? ` (request id ${id})` : ""}`, "error", false);
-      return json({ error: "voice_failed" }, 502);
+      // a refused key reads as one in the page (424), not as "voice failed"
+      const failure = voiceFailure(err, redactor());
+      return json({ error: failure.code }, failure.status);
     }
   };
 }

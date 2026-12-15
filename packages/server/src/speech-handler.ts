@@ -96,7 +96,8 @@ const json = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 /** The HTTP status a provider failure is answered with, by its catalog code. */
-const STATUS: Record<string, number> = { rate_limited: 429, provider_limit: 429, request_too_large: 413, busy: 503 };
+// a refused key is 424, as on the other voice endpoints (voiceFailure)
+const STATUS: Record<string, number> = { provider_auth: 424, rate_limited: 429, provider_limit: 429, request_too_large: 413, busy: 503 };
 
 /**
  * The speech route for read-aloud's hosted voice (`createServerSpeaker` in `@webmcp-agents/client/voice`): what the agent

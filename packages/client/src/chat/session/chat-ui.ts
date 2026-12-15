@@ -55,6 +55,20 @@ export function answerOutput(outcome: ChatAnswerOutcome | "shown", value?: unkno
 }
 
 /**
+ * What a question waiting in the chat answers when the person said their answer out loud in voice mode instead of
+ * clicking it: their words, for the model to take as the answer. The card shows as dismissed (`outcome: "cancel"`).
+ * Without it the call waited for ever, and the hosted model never got another tool's follow-up (it asks once every
+ * call of its reply has a result).
+ */
+export function spokenAnswerOutput(words: string): ToolOutput {
+  const said = JSON.stringify(words.length > 500 ? `${words.slice(0, 500)}…` : words);
+  return {
+    content: [{ type: "text", text: `The user answered out loud instead of in the chat: ${said}. Take that as their answer.` }],
+    structuredContent: { outcome: "cancel" },
+  };
+}
+
+/**
  * A component as a tool the chat answers: its input is checked (`Error [invalid_input]: …` when wrong, nothing
  * renders), then a component that asks waits for the person (no timeout; cancelled → `outcome: "cancel"`), and one
  * that asks nothing answers "shown" at once. Not reserved: a page tool with the same name wins (D3, R-UI-7).

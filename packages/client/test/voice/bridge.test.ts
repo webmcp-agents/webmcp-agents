@@ -4,6 +4,7 @@ import {
   BRIDGE_LIMITS,
   BRIDGE_TOOLS,
   CALL_PAGE_TOOL,
+  END_CALL,
   PAGE_TOOLS,
   pageTools,
   resultForModel,
@@ -14,11 +15,20 @@ import { fakeContext } from "./voice-context";
 const textOf = (output: { content: { text?: string }[] }) => output.content.map((c) => c.text).join("\n");
 
 describe("the bridge tools (D35, R-VOICE-4)", () => {
-  it("defines page_tools and call_page_tool, and an instruction line naming both", () => {
-    expect(BRIDGE_TOOLS.map((t) => t.name)).toEqual([PAGE_TOOLS, CALL_PAGE_TOOL]);
+  it("defines page_tools, call_page_tool and end_call, and an instruction line naming each", () => {
+    expect(BRIDGE_TOOLS.map((t) => t.name)).toEqual([PAGE_TOOLS, CALL_PAGE_TOOL, END_CALL]);
     expect(BRIDGE_TOOLS[1]!.parameters).toMatchObject({ required: ["name"] });
     expect(BRIDGE_INSTRUCTIONS).toContain("page_tools");
     expect(BRIDGE_INSTRUCTIONS).toContain("call_page_tool");
+    expect(BRIDGE_INSTRUCTIONS).toContain("end_call");
+  });
+
+  it("never reaches end_call through call_page_tool, nor lists it", async () => {
+    const page = fakeContext({ tools: ["view_cart", END_CALL] });
+    expect(pageTools(page.context).map((t) => t.name)).toEqual(["view_cart"]);
+    const out = await runBridgeTool(page.context, { id: "c1", name: CALL_PAGE_TOOL, input: { name: END_CALL } });
+    expect(textOf(out)).toMatch(/^Error \[unavailable\]/);
+    expect(page.calls).toEqual([]);
   });
 
   it("reaches a tool registered after the session started", async () => {

@@ -310,9 +310,10 @@ export type VoiceState = "connecting" | "listening" | "thinking" | "speaking" | 
 /**
  * Why a session ended. `user`: the voice control again, or Escape. `closed`: the chat closed or unmounted. `idle`: no
  * speech from either side for the idle limit. `max-duration`: the session reached its maximum length (after the
- * current reply). `disconnected`: the connection dropped. `error`: it failed to start or failed during the session.
+ * current reply). `agent`: the agent hung up (the person said goodbye or asked it to end the call; hosted engines'
+ * `end_call`). `disconnected`: the connection dropped. `error`: it failed to start or failed during the session.
  */
-export type VoiceEndReason = "user" | "closed" | "idle" | "max-duration" | "disconnected" | "error";
+export type VoiceEndReason = "user" | "closed" | "agent" | "idle" | "max-duration" | "disconnected" | "error";
 
 /** How a session ended, for the chat's message (`code` picks its text; `error` is English, for logs). */
 export interface VoiceEnd {

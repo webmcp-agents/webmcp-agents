@@ -20,6 +20,7 @@ export {
   BRIDGE_LIMITS,
   BRIDGE_TOOLS,
   CALL_PAGE_TOOL,
+  END_CALL,
   PAGE_TOOLS,
   type BridgeToolDefinition,
 } from "@webmcp-agents/core/internal";
@@ -36,7 +37,7 @@ function jsonLength(value: unknown): number {
   }
 }
 
-/** Whether `name` is one of the two bridge tools. */
+/** Whether `name` is one of the bridge tools. */
 export const isBridgeTool = (name: string): boolean => BRIDGE_TOOL_NAMES.includes(name);
 
 /** The server's allowlist as the endpoint reports it: a tool's name, with the server's own descriptor when it pinned one. */

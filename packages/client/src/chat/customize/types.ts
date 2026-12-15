@@ -500,7 +500,15 @@ export interface ChatMessages {
       mute: string;
       unmute: string;
       state: { connecting: string; listening: string; thinking: string; speaking: string; muted: string };
-      ended: { user: string; idle: string; "max-duration": string; disconnected: string; error: Message<{ reason: string }> };
+      ended: {
+        user: string;
+        /** The agent ended the call (the person said goodbye or asked it to hang up). */
+        agent: string;
+        idle: string;
+        "max-duration": string;
+        disconnected: string;
+        error: Message<{ reason: string }>;
+      };
       needsClick: Message<{ tool: string; prompt: string }>;
       download: {
         offer: Message<{ models: string }>;

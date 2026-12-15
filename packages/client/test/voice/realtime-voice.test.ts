@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { MicrophoneError } from "../../src/voice/audio";
 import { BRIDGE_LIMITS, CALL_PAGE_TOOL, PAGE_TOOLS } from "../../src/voice/bridge";
 import { confirmationLine, realtimeEngine, TRANSCRIPT_WAIT_MS } from "../../src/voice/realtime";
-import { pcm16Levels, TOOL_FOLLOW_UP_MS } from "../../src/voice/realtime/realtime-voice";
+import { END_CALL } from "../../src/voice/bridge";
+import { END_CALL_WAIT_MS, pcm16Levels, TOOL_FOLLOW_UP_MS } from "../../src/voice/realtime/realtime-voice";
 import { endpointInfo, fakeModel, scriptedConnections, scriptedMicrophones, settle } from "./realtime-fakes";
 import { fakeContext } from "./voice-context";
 
@@ -404,6 +405,22 @@ describe("realtimeEngine (D34, R-VOICE-4, R-VOICE-8)", () => {
     expect(mics.opened[0]!.stopped).toBe(true);
   });
 
+  it("ends with provider_auth when the server's key is refused (the credential answered 424)", async () => {
+    const connections = scriptedConnections(false);
+    const mics = scriptedMicrophones();
+    const voice = realtimeEngine({
+      model: fakeModel(),
+      fetch: endpointInfo().fetch,
+      connection: connections.create,
+      openMicrophone: mics.open,
+    });
+    const session = voice.start(fakeContext().context);
+    await settle();
+    connections.last!.options.onError?.(new Error("Failed to fetch realtime setup: 424"));
+    connections.last!.status("error");
+    expect(await session.ended).toMatchObject({ reason: "error", code: "provider_auth" });
+  });
+
   it("reports not configured as its status once the endpoint says so", async () => {
     const voice = realtimeEngine({ model: fakeModel(), fetch: endpointInfo({ enabled: false }).fetch });
     expect(voice.status?.()).toEqual({ state: "ready" });
@@ -482,5 +499,101 @@ describe("a tool's follow-up", () => {
       vi.useRealTimers();
     }
     session.end();
+  });
+
+  it("asks for it when the tool answers after its reply ended and the SDK never asks (a call of that reply still waits)", async () => {
+    // the session from the report: a question waited in the chat, so the SDK never sent another follow-up, and the
+    // agent stopped after every tool until the person spoke again
+    let release!: () => void;
+    const page = fakeContext({
+      tools: ["go_to"],
+      run: () =>
+        new Promise((resolve) => {
+          release = () => resolve({ content: [{ type: "text", text: "On the checkout page." }] });
+        }),
+    });
+    const { session, conn } = await started(page);
+    vi.useFakeTimers();
+    try {
+      conn.emit(ev({ type: "response-created", responseId: "r1" }));
+      const call = conn.toolCall("go_to", { page: "checkout" }, "call_go");
+      // the reply that called it ends while the cursor still moves
+      conn.emit(ev({ type: "response-done", responseId: "r1", status: "completed" }));
+      await vi.advanceTimersByTimeAsync(TOOL_FOLLOW_UP_MS * 2);
+      expect(conn.responds).toBe(0);
+      release();
+      await call;
+      await vi.advanceTimersByTimeAsync(TOOL_FOLLOW_UP_MS);
+      expect(conn.responds).toBe(1);
+      // the follow-up starts: nothing more is asked
+      conn.emit(ev({ type: "response-created", responseId: "r2" }));
+      await vi.advanceTimersByTimeAsync(TOOL_FOLLOW_UP_MS * 2);
+      expect(conn.responds).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    session.end();
+  });
+
+  it("does not ask when the SDK's own follow-up starts in time", async () => {
+    const { session, conn } = await started();
+    vi.useFakeTimers();
+    try {
+      conn.emit(ev({ type: "response-created", responseId: "r1" }));
+      conn.emit(ev({ type: "response-done", responseId: "r1", status: "completed" }));
+      await conn.toolCall("view_cart", {}, "call_1");
+      conn.emit(ev({ type: "response-created", responseId: "r2" }));
+      await vi.advanceTimersByTimeAsync(TOOL_FOLLOW_UP_MS * 2);
+      expect(conn.responds).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+    session.end();
+  });
+});
+
+describe("end_call", () => {
+  it("hangs up once the goodbye has been said, with no result and no follow-up", async () => {
+    const { session, conn, page, mic } = await started();
+    conn.emit(ev({ type: "response-created", responseId: "r1" }));
+    conn.emit(ev({ type: "audio-transcript-delta", responseId: "r1", itemId: "o1", delta: "Goodbye!" }));
+    conn.playing(true);
+    expect(await conn.toolCall(END_CALL, {}, "call_end")).toBeUndefined();
+    await settle();
+    // never a page tool
+    expect(page.calls).toEqual([]);
+    expect(session.snapshot().state).not.toBe("ended");
+    conn.emit(ev({ type: "response-done", responseId: "r1", status: "completed" }));
+    expect(session.snapshot().state).not.toBe("ended");
+    conn.playing(false);
+    expect(session.snapshot()).toMatchObject({ state: "ended", end: { reason: "agent" } });
+    expect(await session.ended).toEqual({ reason: "agent" });
+    expect(mic.stopped).toBe(true);
+    expect(conn.disconnects).toBe(1);
+    expect(conn.responds).toBe(0);
+    expect(page.transcript).toContainEqual({ side: "agent", text: "Goodbye!" });
+  });
+
+  it("hangs up at once when nothing is being said, and at the latest after END_CALL_WAIT_MS", async () => {
+    const quiet = await started();
+    quiet.conn.emit(ev({ type: "response-created", responseId: "r1" }));
+    quiet.conn.emit(ev({ type: "response-done", responseId: "r1", status: "completed" }));
+    await quiet.conn.toolCall(END_CALL, {});
+    await settle();
+    expect(quiet.session.snapshot().end).toEqual({ reason: "agent" });
+
+    const stuck = await started();
+    vi.useFakeTimers();
+    try {
+      stuck.conn.emit(ev({ type: "response-created", responseId: "r1" }));
+      stuck.conn.playing(true);
+      await stuck.conn.toolCall(END_CALL, {});
+      await vi.advanceTimersByTimeAsync(END_CALL_WAIT_MS - 1);
+      expect(stuck.session.snapshot().state).not.toBe("ended");
+      await vi.advanceTimersByTimeAsync(1);
+      expect(stuck.session.snapshot().end).toEqual({ reason: "agent" });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

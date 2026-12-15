@@ -364,6 +364,7 @@ const EXPECTED: Record<string, EntryExports> = {
     reference: [
       "BRIDGE_TOOLS",
       "CALL_PAGE_TOOL",
+      "END_CALL",
       "PAGE_TOOLS",
       "capLimits",
       "createSessionBounds",

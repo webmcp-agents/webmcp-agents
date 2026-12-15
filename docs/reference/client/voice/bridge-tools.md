@@ -1,12 +1,13 @@
 ---
-description: "page_tools and call_page_tool: the two tools every hosted voice session gets, so it reaches the page's tools that appeared after it started."
+description: "page_tools, call_page_tool and end_call: the tools every hosted voice session gets, so it reaches the page's tools that appeared after it started and can hang up."
 ---
 
 # Bridge tools
 
 A hosted voice session's tool list is fixed when it starts, but the page's tools change as the page changes. Every
 hosted session (the agent server's realtime voice, or an engine of your own) therefore also gets two generic tools: `page_tools` lists the
-page's tools now, and `call_page_tool` calls one of them by name. Both paths, direct and bridged, run through the
+page's tools now, and `call_page_tool` calls one of them by name. A third, `end_call`, lets the agent hang up when the
+person says goodbye or asks it to end the call. Both paths, direct and bridged, run through the
 chat's `context.callTool`: the cursor, the card, the agent's tool selection and the confirm gate apply the same way,
 and a tool the page no longer has answers `Error [unavailable]`.
 
@@ -17,7 +18,7 @@ never import it.
 
 ```ts
 import {
-  BRIDGE_TOOLS, CALL_PAGE_TOOL, PAGE_TOOLS, resultForModel, runBridgeTool, textResult,
+  BRIDGE_TOOLS, CALL_PAGE_TOOL, END_CALL, PAGE_TOOLS, resultForModel, runBridgeTool, textResult,
   capLimits, createSessionBounds,
 } from "@webmcp-agents/client/voice/realtime";
 import type {
@@ -51,9 +52,10 @@ return resultForModel(output); // the text the model reads
 |---|---|---|
 | `page_tools` | none | `{ tools: [{ name, description, inputSchema }], omitted? }`, as JSON text and as `structuredContent`: `context.tools` without the bridge's names and sub-agent delegates, through the allowlist, a pinned tool with the server's descriptor, capped as the server caps a tool list (`omitted`: how many the caps left out). |
 | `call_page_tool` | `{ name: string, arguments?: object }` | That tool's own result, its card in the chat under the call's id. A bridge or delegate name, or one outside the allowlist, answers `Error [unavailable]`; no `name`, `Error [invalid_input]`. |
+| `end_call` | none | Nothing: the engine ends the session (`reason: "agent"`) once the reply under way has been said, 8 s at most. It never reaches the page, and `call_page_tool` refuses it. `runBridgeTool` does not handle it: an engine of your own checks the name first. |
 
-`BRIDGE_TOOLS` holds both definitions (`{ name, description, parameters }`, `parameters` a JSON Schema);
-`PAGE_TOOLS` and `CALL_PAGE_TOOL` are their names. The agent server's realtime sessions get the same definitions, and
+`BRIDGE_TOOLS` holds the three definitions (`{ name, description, parameters }`, `parameters` a JSON Schema);
+`PAGE_TOOLS`, `CALL_PAGE_TOOL` and `END_CALL` are their names. The agent server's realtime sessions get the same definitions, and
 their instructions end with one line on them: after a navigation, or for a tool not in its list, call `page_tools`,
 then `call_page_tool`. Give a session of your own the same line.
 

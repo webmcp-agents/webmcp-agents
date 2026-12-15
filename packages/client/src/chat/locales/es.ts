@@ -260,6 +260,7 @@ export const es = {
       state: { connecting: "Conectando…", listening: "Escuchando", thinking: "Pensando…", speaking: "Hablando", muted: "Silenciado" },
       ended: {
         user: "Terminó el modo de voz.",
+        agent: "Terminó el modo de voz: el asistente terminó la llamada.",
         idle: "El modo de voz terminó tras un minuto de silencio.",
         "max-duration": "El modo de voz terminó: llegó a su límite de tiempo.",
         disconnected: "El modo de voz terminó: se cortó la conexión.",
