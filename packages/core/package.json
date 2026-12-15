@@ -1,6 +1,6 @@
 {
   "name": "@webmcp-agents/core",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "type": "module",
   "description": "WebMCP agents' shared core: the visible cursor, tools, agent definitions, redaction, the polyfill and the test kit.",
   "license": "MIT",
