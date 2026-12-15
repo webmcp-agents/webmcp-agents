@@ -1,5 +1,18 @@
 # @webmcp-agents/client
 
+## 0.9.1
+
+### Patch Changes
+
+- [#26](https://github.com/webmcp-agents/webmcp-agents/pull/26) [`347828b`](https://github.com/webmcp-agents/webmcp-agents/commit/347828bc9abe9aee6c3455edbac0427e0d28823d) Thanks [@mustafaskyer](https://github.com/mustafaskyer)! - Realtime voice mode no longer stops after each tool. A question shown in the chat (`ask_choice` and the other `ask_*` components) is now answered by what the person says out loud; before, it waited for a click for ever, the AI SDK never asked the model to go on after a later tool, and the agent went quiet until the person spoke again. The engine also asks for the follow-up itself when a tool answers after its reply has ended. The agent can now hang up: hosted sessions get a third bridge tool, `end_call`, and voice mode ends (`reason: "agent"`) once the goodbye has been said.
+
+- [#26](https://github.com/webmcp-agents/webmcp-agents/pull/26) [`386eeb8`](https://github.com/webmcp-agents/webmcp-agents/commit/386eeb829585774dc2f512ca6a21f892c859dbec) Thanks [@mustafaskyer](https://github.com/mustafaskyer)! - Voice says why when the AI provider refuses the server's key. Dictation, read-aloud and voice mode used to end with
+  "Voice failed" for any provider failure; the voice endpoints now answer a refused key as `provider_auth` (424), a
+  used-up account as `provider_limit` (429), and the page shows the chat's own text for them ("The AI provider rejected
+  the server's API key…"). This includes the realtime credential, whose failure the AI SDK reports by status only.
+- Updated dependencies [[`3124d3b`](https://github.com/webmcp-agents/webmcp-agents/commit/3124d3b38d9b286074ed8b9fc862036e1dd3a4c4), [`347828b`](https://github.com/webmcp-agents/webmcp-agents/commit/347828bc9abe9aee6c3455edbac0427e0d28823d)]:
+  - @webmcp-agents/core@0.9.1
+
 ## 0.9.0
 
 ### Minor Changes

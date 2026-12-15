@@ -1,5 +1,20 @@
 # @webmcp-agents/core
 
+## 0.9.1
+
+### Patch Changes
+
+- [#25](https://github.com/webmcp-agents/webmcp-agents/pull/25) [`3124d3b`](https://github.com/webmcp-agents/webmcp-agents/commit/3124d3b38d9b286074ed8b9fc862036e1dd3a4c4) Thanks [@mustafaskyer](https://github.com/mustafaskyer)! - Fix two 0.9.0 upgrade problems.
+  
+  - `@webmcp-agents/server`: the optional telemetry peers (`@ai-sdk/otel`, `@opentelemetry/api`, `@opentelemetry/sdk-trace`
+    and the OTLP proto / gRPC exporters) no longer break `next build` (Turbopack or webpack) in an app that has not
+    installed them. Their `import()`s carry `webpackIgnore` / `turbopackIgnore` / `@vite-ignore`, so bundlers leave them to
+    Node at request time; an app with telemetry off needs no `resolveAlias` stubs.
+  - `webmcp-agents-migrate`: a `@webmcp-agents/core`, `client` or `server` dependency already in package.json below the
+    codemod's version now moves up to it (it left `core` at its old range).
+
+- [#26](https://github.com/webmcp-agents/webmcp-agents/pull/26) [`347828b`](https://github.com/webmcp-agents/webmcp-agents/commit/347828bc9abe9aee6c3455edbac0427e0d28823d) Thanks [@mustafaskyer](https://github.com/mustafaskyer)! - Realtime voice mode no longer stops after each tool. A question shown in the chat (`ask_choice` and the other `ask_*` components) is now answered by what the person says out loud; before, it waited for a click for ever, the AI SDK never asked the model to go on after a later tool, and the agent went quiet until the person spoke again. The engine also asks for the follow-up itself when a tool answers after its reply has ended. The agent can now hang up: hosted sessions get a third bridge tool, `end_call`, and voice mode ends (`reason: "agent"`) once the goodbye has been said.
+
 ## 0.9.0
 
 ### Minor Changes
