@@ -5,11 +5,10 @@ sidebar:
   label: Remote skills
 related:
   - /more/agent-skills
-  - /reference/chat/remote-skill
-  - /reference/chat/remote-skills
+  - /reference/server/remote-skills
 ---
 
-A [remote skill](/reference/chat/remote-skill) is text your chat server fetches from someone else's URL and hands to
+A remote skill is text your agent server fetches from someone else's URL and hands to
 the model as instructions. Whoever can change that file can change what your agent is told, without a deploy of
 yours. Treat it like a dependency.
 
@@ -32,16 +31,16 @@ Pin it: remoteSkill("https://…/SKILL.md", { integrity: "sha256-…" }).
 ```
 
 Read the file, then paste the line. When the publisher changes the skill, the pinned copy keeps working until you
-review the new text and update the digest. [`remoteSkills(origin)`](/reference/chat/remote-skills) pins each listed
+review the new text and update the digest. [`remoteSkills(origin)`](/reference/server/remote-skills) pins each listed
 skill by the digest the site's index gives: that trusts the index, so prefer `only` with the names you reviewed.
 
 ## Keep the list of origins short
 
 Only fetch from origins you would accept code from:
 
-- `https` only; a URL with credentials is refused. `http` throws when the handler is created.
+- `https` only; a URL with credentials is refused. `http` throws when the server is created.
 - Redirects are followed only within the same origin, at most three. A redirect to another origin abandons the fetch.
-- One fetch takes at most 5 s, a `SKILL.md` at most 64 KB, and a handler holds at most 32 skills, every source together: indexes fill what the other sources leave, in the order given.
+- One fetch takes at most 5 s, a `SKILL.md` at most 64 KB, and a server holds at most 32 skills, every source together: indexes fill what the other sources leave, in the order given.
 
 A skill that fails any check is left out of the list, the failure is logged with its URL, and requests still succeed.
 A failed revalidation keeps the last good copy and waits a whole `revalidate` interval before the next try, so an origin that is down is not asked every minute; a failed first fetch is retried after 60 s.

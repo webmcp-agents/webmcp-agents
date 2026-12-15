@@ -1,23 +1,17 @@
 ---
 title: Common tools
-description: "Seven ready-made tools from @webmcp-agents/tools: the time, the user's location, the current page, go to, go back, scroll to and set the theme. They go in your catalog beside your own."
+description: "Seven ready-made tools from @webmcp-agents/client/tools: the time, the user's location, the current page, go to, go back, scroll to and set the theme. They go in your catalog beside your own."
 sidebar:
   label: 5. Common tools
 ---
 
 Every site wants the same few tools: what day it is for this person, where they are, what page they are on, take them
-somewhere, switch the theme. **`@webmcp-agents/tools`** ships them ready-made. Each one is a factory that returns a
+somewhere, switch the theme. **`@webmcp-agents/client/tools`** ships them ready-made, in the package you already have. Each one is a factory that returns a
 catalog tool, so it sits in your catalog beside your own and is on everywhere.
 
 ## A complete example
 
-Install the package:
-
-```package-install
-npm install @webmcp-agents/tools
-```
-
-Then call the factories in your catalog. The highlighted lines are the common tools.
+They come with `@webmcp-agents/client`, which you installed with the provider. Call the factories in your catalog. The highlighted lines are the common tools.
 
 <View title="Vite">
 
@@ -48,13 +42,13 @@ imports can list them.
 
 | Tool | Factory | Answers or does |
 |---|---|---|
-| `get_time` | [`getTime`](/reference/tools/get-time) | The user's date, time, time zone and locale, and what "tomorrow", "this weekend", "next Friday" mean for them. |
-| `get_location` | [`getLocation`](/reference/tools/get-location) | Coordinates and time zone after the browser's permission prompt; city, region and country with a `lookup`. |
-| `get_page` | [`getPage`](/reference/tools/get-page) | Where the user is: title, path, query parameters, hash, language, selected text, headings. |
-| `go_to` | [`goTo`](/reference/tools/go-to) | Open one of the pages you list, by name. |
-| `go_back` | [`goBack`](/reference/tools/go-back) | Back one step in history. |
-| `scroll_to` | [`scrollTo`](/reference/tools/scroll-to) | Scroll to a heading or a piece of text and highlight it. |
-| `set_theme` | [`setTheme`](/reference/tools/set-theme) | Light, dark or system. |
+| `get_time` | [`getTime`](/reference/client/tools/get-time) | The user's date, time, time zone and locale, and what "tomorrow", "this weekend", "next Friday" mean for them. |
+| `get_location` | [`getLocation`](/reference/client/tools/get-location) | Coordinates and time zone after the browser's permission prompt; city, region and country with a `lookup`. |
+| `get_page` | [`getPage`](/reference/client/tools/get-page) | Where the user is: title, path, query parameters, hash, language, selected text, headings. |
+| `go_to` | [`goTo`](/reference/client/tools/go-to) | Open one of the pages you list, by name. |
+| `go_back` | [`goBack`](/reference/client/tools/go-back) | Back one step in history. |
+| `scroll_to` | [`scrollTo`](/reference/client/tools/scroll-to) | Scroll to a heading or a piece of text and highlight it. |
+| `set_theme` | [`setTheme`](/reference/client/tools/set-theme) | Light, dark or system. |
 
 ## Make them yours
 
@@ -132,4 +126,4 @@ To check a common tool in a test, see [Test a tool](/testing/test-a-tool).
 | `getPage` | `maxHeadings` |
 | `scrollTo` | `highlightMs` |
 
-Each factory's page lists its options and its answer: [`@webmcp-agents/tools`](/reference/tools).
+Each factory's page lists its options and its answer: [`@webmcp-agents/client/tools`](/reference/client).

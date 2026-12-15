@@ -1,4 +1,4 @@
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 

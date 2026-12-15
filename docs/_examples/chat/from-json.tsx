@@ -1,4 +1,7 @@
-import { AgentChat, type ChatCustomization } from "@webmcp-agents/chat";
+import {
+  AgentChat,
+  type ChatCustomization,
+} from "@webmcp-agents/client/chat";
 
 import { shopper } from "@/agents";
 import config from "./chat-config.json";

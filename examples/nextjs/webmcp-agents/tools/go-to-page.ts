@@ -9,7 +9,7 @@ const PAGES = { home: "/", cart: "/cart", checkout: "/checkout" } as const;
 const LINKS = { home: "Field Store", cart: /^Cart \(/ } as const;
 
 /**
- * Not `goTo` from @webmcp-agents/tools: checkout has no link in the header (it would load the page and lose the chat),
+ * Not `goTo` from @webmcp-agents/client/tools: checkout has no link in the header (it would load the page and lose the chat),
  * and it needs a cart with something in it.
  */
 export const goToPage = defineWebTool({

@@ -5,11 +5,11 @@ sidebar:
   label: "Collector and troubleshooting"
 related:
   - /observability/where-spans-go
-  - /observability/otlp
+  - /observability/telemetry-option
 ---
 
 To send the same traces to two backends (an LLM tool for the team that tunes prompts, and your APM for the on-call
-engineer), do not add a second exporter to the chat handler: each one adds a request at the end of every turn, and its
+engineer), do not add a second exporter to the agent server: each one adds a request at the end of every turn, and its
 keys live in your app. Point the app at one OpenTelemetry Collector instead, and let the Collector fan out. The keys
 then live in the Collector, and you can drop or rewrite attributes before anything leaves your network.
 
@@ -42,22 +42,23 @@ turn, the page's run span as the root, the server's model steps and the page's t
 
 ## Troubleshooting
 
-Set `WEB_AGENTS_OTEL_DEBUG=true` first: the layer then prints each exported span to the console, redacted.
+Set `WEB_AGENTS_OTEL_DEBUG=true` first: the server then prints each exported span to the console, redacted.
 
 <Accordion>
   <AccordionItem title="No span arrives, and nothing fails">
     With no `OTEL_EXPORTER_OTLP_*` variable, no `exporters`, no `spanProcessors` and no provider registered by the app,
-    the layer is off, and says so once in development ([Where spans go](/observability/where-spans-go)). Check that
+    telemetry is off, and says so once in development ([Where spans go](/observability/where-spans-go)). Check that
     `OTEL_SDK_DISABLED` is not `true` and `WEB_AGENTS_OTEL_ENABLED` is not `false`.
   </AccordionItem>
   <AccordionItem title="One error names a package">
     A protocol whose package is not installed turns that target off with one error naming it:
     `@opentelemetry/exporter-trace-otlp-proto` for `http/protobuf`, `@opentelemetry/exporter-trace-otlp-grpc` for
-    `grpc`. Without the three OpenTelemetry peers, the layer is off and says which to install.
+    `grpc`. Without the three OpenTelemetry peers, telemetry is off and says which to install.
   </AccordionItem>
   <AccordionItem title="The server's spans arrive, the page's do not">
-    The page posts to `/api/telemetry`. A relay that answers `404` makes the page stop sending: mount
-    [the relay](/observability/relay) there. A `403` means a cross-site request or one with no `Origin`.
+    The page posts to the agent server's `<endpoint>/telemetry`. A `404` there means the server has no `telemetry`
+    option, and makes the page stop sending ([the relay](/observability/relay)). A `401` means no session, a `403` a
+    cross-site request or one with no `Origin`.
   </AccordionItem>
   <AccordionItem title="`403` from the backend">
     For Datadog, the intake host does not match your site. For IBM Instana, the host is usually for another region than
@@ -114,7 +115,7 @@ Set `WEB_AGENTS_OTEL_DEBUG=true` first: the layer then prints each exported span
   <Card title="Test privacy and telemetry" href="/testing/privacy-and-telemetry" icon="flask-conical">
     Check the span tree, and that no secret reaches a span.
   </Card>
-  <Card title="Reference: @webmcp-agents/telemetry" href="/reference/telemetry" icon="book-open">
-    Every entry, function and type of the package.
+  <Card title="The telemetry APIs" href="/observability/apis" icon="book-open">
+    One page per API, from the `telemetry` option to the span names.
   </Card>
 </CardGroup>

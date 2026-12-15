@@ -1,4 +1,4 @@
-import { defineChatMessages } from "@webmcp-agents/chat";
+import { defineChatMessages } from "@webmcp-agents/client/chat";
 
 // Any subset of the catalog. A string may hold {placeholders}; a
 // function is there for what a template cannot say.

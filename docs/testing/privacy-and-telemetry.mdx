@@ -25,7 +25,7 @@ The test:
 object. Use it negated. A failure names the sink and the path where the value was found, and prints nothing else
 of the sink's content.
 
-`runs` and `spans` need `@webmcp-agents/chat` and `@webmcp-agents/telemetry` installed; both are experimental in 0.5.0.
+`runs` and `spans` come with the `test` of `@webmcp-agents/client/testing`.
 `spans.flush()` waits for the spans still buffered, so call it before you read them.
 
 ## The shape of a trace
@@ -36,10 +36,10 @@ The `spans` fixture observes every run of the test into memory, so you can check
 
 `toHaveSpan(name, attributes?)` finds a span by name (or a pattern) with at least these attributes. `toBeOneTrace`
 checks every span shares one trace id under one root. To include the server's `chat` spans, give a
-[`memoryExporter()`](/reference/testing/telemetry) to `defineObservability({ exporters })` too, and pass both arrays.
+[`memoryExporter()`](/reference/core/testing/telemetry) to the server's `telemetry: { exporters }` too, and pass both arrays.
 
 ## See also
 
 - [Redaction](/security/redaction), [Observability](/observability)
-- [`toContainSensitive`](/reference/testing/to-contain-sensitive), [`spans`](/reference/testing/spans),
-  [`toHaveSpan`](/reference/testing/to-have-span), [`toBeOneTrace`](/reference/testing/to-be-one-trace)
+- [`toContainSensitive`](/reference/core/testing/to-contain-sensitive), [`spans`](/reference/client/testing/spans),
+  [`toHaveSpan`](/reference/core/testing/to-have-span), [`toBeOneTrace`](/reference/core/testing/to-be-one-trace)

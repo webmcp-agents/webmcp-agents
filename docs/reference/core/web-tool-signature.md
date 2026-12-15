@@ -6,6 +6,8 @@ description: "Returns a string of what WebMCP sees of a tool."
 
 Returns a string of what WebMCP sees of a tool. When it changes, the tool must re-register; when it does not, it must not, because Chrome cancels the calls of a tool whose definition changes. Reach for it when you build your own registration on top of [`registerWebTool`](./register-web-tool.md).
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts
@@ -34,7 +36,7 @@ A `string`: `JSON.stringify` of `[id, title, description, jsonSchema, annotation
 
 - `execute` is not part of the signature: a new `execute` alone needs no re-registration. Neither are `match`, `fill` or `fields`: a registered tool reads them from its latest definition on every call.
 - A locator or selector `target` is part of the signature. A function `target` stringifies to `null`, so swapping one function `target` for another does not change the signature (the new one is read on the next call).
-- [`createToolRegistry`](./create-tool-registry.md) uses it in `update(catalog)`, and [`useWebTool`](../react/use-web-tool.md) uses it to decide when to re-register.
+- [`createToolRegistry`](./create-tool-registry.md) uses it in `update(catalog)`, and [`useWebTool`](../client/react/use-web-tool.md) uses it to decide when to re-register.
 
 ## See also
 

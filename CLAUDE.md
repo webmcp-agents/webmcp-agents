@@ -37,6 +37,7 @@ pnpm konsistent                            # structural conventions (konsistent.
 pnpm knip                                  # unused files, exports and dependencies (knip.json)
 pnpm --filter @webmcp-agents/core size        # core bundle budget (min+gz): visuals-only ≤ 10.55 KB, whole package ≤ 18.95 KB,
                                            # the /redact entry ≤ 2.9 KB (the polyfill chunk, loaded on demand, is reported, not counted)
+pnpm --filter @webmcp-agents/client size      # client budgets: /chat ≤ 153 KB, /ui on top of it ≤ 41.5 KB, /telemetry's observeAgents ≤ 3 KB
 pnpm typecheck | pnpm test | pnpm build    # via turbo
 pnpm lint / pnpm format                    # biome
 pnpm turbo run check-exports               # publint + are-the-types-wrong on every package (CI runs it)
@@ -52,6 +53,7 @@ pnpm --filter @webmcp-agents/docs dev         # the website on :4321 (landing at
                                            # `test` = blume validate (links), `typecheck` = tsc over the landing's components
 pnpm --filter @webmcp-agents/core exec vitest run --project core:unit      # node tests only
 pnpm --filter @webmcp-agents/core exec vitest run --project core:browser   # Chromium tests only
+pnpm --filter @webmcp-agents/client exec vitest run --project client:node  # the client's Node tests (client:browser, :voice, …)
 pnpm exec playwright install chromium      # once, for browser-mode tests
 ```
 
@@ -78,19 +80,20 @@ examples/ecommerce/     "Field Store" example (React Router 7): an app-wide cata
                         ui, cart-rules, chat-locale), lib/navigate.ts (the router's navigate for module tools), lib/chat-theme.ts (the themed
                         chat), the footer's Arabic toggle (RTL chat), a `sensitive` card number on checkout, e2e/ (Playwright);
                         checkout confirms in the chat too, the `ui` catalog (`ask_choice` for sizes) and `textSelection`;
-                        src/webmcp-agents/voice.ts (hosted dictation, read-aloud and realtime voice mode over /api/{transcribe,speech,realtime}:
-                        the dev plugin, api/*.ts on Vercel);
-                        skills/returns-policy (skillsFrom in vite.config.ts and api/chat.ts, `includeFiles` in vercel.json)
+                        hosted dictation, read-aloud and realtime voice mode from the server's manifest (`voice` over
+                        /api/agents/{transcribe,speech,realtime}, no engine in the page); api/agents/[...path].ts is the one agent server
+                        (createWebMCPAgentServer: limits, Turnstile `session.challenge`, server/check-stock.ts, a server tool
+                        with `display`), served in dev by `webMCPAgents({ entry })`; skills/returns-policy (`includeFiles` in vercel.json)
 examples/flights/       "Skyline" example: search in the URL, results tools with `match` on the results route, forms on React Hook
                         Form (traveler details on TanStack Form), confirm-gated booking; dictation (createBrowserTranscriber)
                         and read-aloud (createLocalSpeaker) in src/webmcp-agents/voice.ts; skills/baggage-allowance
 examples/nextjs/        "Field Store on Next.js" (App Router, port 5176): Server Components render pages, client components hold
-                        the tools, the chat is the registry's agent-chat block, lib/env.server.ts taints the key. tsconfig maps
+                        the tools, the chat is the registry's agent-chat block, the server's `onSecret` taints the keys. tsconfig maps
                         `@/components/ui/*` to examples/ui for the registry blocks. Consumes the packages' dist (predev builds
-                        them); app/layout.tsx imports @webmcp-agents/core/cursor.css. lib/observability.ts (defineObservability, off without OTEL_*)
-                        feeds app/api/chat and app/api/telemetry (the relay); <ObserveAgents> sits in app/providers.tsx.
+                        them); app/layout.tsx imports @webmcp-agents/core/cursor.css. lib/observability.ts (the server's `telemetry` option, off without OTEL_*)
+                        feeds the agent server, app/api/agents/[[...path]]/route.ts (chat, voice, the relay); <ObserveAgents> sits in app/providers.tsx.
                         skills/ (skillsFrom, traced into the function by `outputFileTracingIncludes`); voice in the block chat:
-                        webmcp-agents/voice/ (cloud transcriber, realtime voice) over app/api/{transcribe,speech,realtime}.
+                        dictation and realtime voice from the server's manifest, over /api/agents/{transcribe,realtime}.
 apps/docs/              @webmcp-agents/docs (private, port 4321): the one website, a Blume site. The docs are ../../docs, mounted
                         under /docs (`basePath`; edit content in docs/). The home page is the landing: pages/index.astro (its own
                         document, not Blume's PageLayout) hydrates components/landing/landing.tsx as one React island, styled by
@@ -117,9 +120,9 @@ registry/               the @webmcp-agents shadcn registry: registry.json + defa
                         useDictation), agent-conversation-bar (on useVoiceMode)); copies live in examples/nextjs/components/web-agents
                         and must stay identical (registry/test checks it). The registry has no browser project: block tests are
                         Node tests (SSR markup + the functions a block exports), with aliases in registry/vitest.config.ts
-packages/core/          @webmcp-agents/core: visuals (cursor.ts, motion.ts, visuals.ts), events.ts, user-yield.ts,
-                        webmcp.ts (global WebMCP types), cursor.css (shipped as @webmcp-agents/core/cursor.css; cursor-native.css, optional,
-                        holds Chrome's native-pseudo-class rules),
+packages/core/          @webmcp-agents/core (below client and server; imports neither): visuals (cursor.ts, motion.ts, visuals.ts),
+                        events.ts, user-yield.ts, webmcp.ts (global WebMCP types), cursor.css (shipped as @webmcp-agents/core/cursor.css;
+                        cursor-native.css, optional, holds Chrome's native-pseudo-class rules),
                         web-tool.ts (defineWebTool, tool.invoke, a call's Stage), locate.ts (controls by role + name, a parameter's
                         field), write.ts (writing a native control), web-agents.ts (createWebAgents, URL tracking, `match`,
                         inspectTools and currentAgentVisuals for the devtools; loads the polyfill), registry.ts, confirm.ts, deferred.ts (deferred
@@ -128,73 +131,69 @@ packages/core/          @webmcp-agents/core: visuals (cursor.ts, motion.ts, visu
                         declarative forms, its own chunk; exported as @webmcp-agents/core/polyfill and /polyfill/auto)
                         redact/ (@webmcp-agents/core/redact, its own entry: createRedactor, getRedactor/configureRedaction
                         on a globalThis slot (slot.ts), mask, isSensitiveControl (the only part visuals imports),
-                        toolSensitivity; the main entry never imports the redactor (size budget))
-packages/react/         @webmcp-agents/react: <WebAgentsProvider> (a wrapper over createWebAgents; installs the devtools in
-                        development, `devtools` prop), useWebTool({…}) → { invoke }, useEnableTools, useToolAnswer, JSX attr
-                        types. Depends on @webmcp-agents/devtools (a regular dependency)
-packages/polyfill/      @webmcp-agents/polyfill: deprecated, re-exports @webmcp-agents/core/polyfill (+ /auto)
-packages/chat/         @webmcp-agents/chat: <AgentChat> (components/: markup only, each consumes a hooks/use-<name>.ts that
+                        toolSensitivity; the main entry never imports the redactor (size budget)), agent-server/ (the browser's
+                        side of the agent server: manifest, session, routes).
+                        agent/ (/agent: defineWebAgent (instructions, tool subsets, sub-agents; isomorphic), model-ids.ts
+                        (type-only ModelId/KnownModelId and the per-feature ids), quote-format.ts (the `<quote>` blocks),
+                        language.ts; `agent.invoke` runs the client's loop through a globalThis slot the client fills:
+                        client/src/chat/session/agent-runner.ts).
+                        internal/ (/internal: what client and server share, not an app API: the chat's wire protocol (types.ts:
+                        AgentAdapter and the voice-free protocol types; wire.ts: AI SDK UI message stream; shared.ts; errors.ts:
+                        ChatErrorCode), run-types.ts, telemetry/ (semconv, types, util: VERSION read from package.json)).
+                        testing/ (the Vitest kit every package's tests use: /testing (test with fixtures in test.ts, callTool,
+                        mockTool, page helpers in helpers/, fake-user.ts: the `user` fixture), /testing/matchers (expect.extend
+                        + typed `Matchers`; one matcher per file in matchers/), /testing/setup (polyfill, reduced motion, ids,
+                        cleanup; guard.ts fails a test that leaves a call running or a tool registered), /testing/vitest
+                        (webAgentsProject), /testing/playwright, /testing/telemetry (memoryExporter), /testing/internal (the
+                        parts client/testing and server/testing build on: script steps, ids, peers, run records, the guard))
+packages/client/        @webmcp-agents/client (browser; depends on core, never imports server): one entry per feature.
+                        `.` (src/index.ts, headless: onAgentRun, the session reducer, the protocol and voice types),
+                        `/react` (src/react: <WebAgentsProvider> (a wrapper over createWebAgents; installs the devtools in
+                        development, `devtools` prop), useWebTool({…}) → { invoke }, useToolAnswer, JSX attr types),
+                        `/chat` (src/chat: <AgentChat> (components/: markup only, each consumes a hooks/use-<name>.ts that
                         holds its state, effects and session calls; Biome's noRestrictedImports enforces it), primitives/
                         (shadcn's React Aria components, vendored and edited: `wa:` classes on tokens; react-aria-components,
                         cva, tailwind-merge are devDependencies inlined into dist), styles/ (tokens.css: every --wa-chat-*
                         default; layout.css: the shell; chat.tailwind.css: the `wa` prefix and theme; chat.css generated,
-                        gitignored), scripts/build-css.mjs (Tailwind compile → dist/chat.css), themes/ (dga: its own entry),
-                        customize/ (parts, messages, theme types), size.mjs (min+gz budgets), AgentAdapter types, agent.ts (defineWebAgent: instructions,
-                        tool subsets, sub-agents; /agent entry, isomorphic), createCloudAdapter (adapter/cloud.ts: the model ↔ tool loop,
-                        adapter/wire.ts: AI SDK UI message stream), session/ (run-agent.ts: the one model ↔ tool run behind
-                        useAgentSession, useWebAgent and agent.invoke; reducer; nested delegate runs),
-                        /server (createChatHandler on an AI SDK ToolLoopAgent: server/web-agent.ts; server/models.ts resolves
-                        "<provider>/<model>" ids: PROVIDERS, one ProviderSpec per host (anthropic, openai, google, deepseek,
-                        xai, mistral, openrouter, humain, groq), maskProviderKeys, listModels/checkModel (the groq and
-                        humain model lists); model-ids.ts (type-only ModelId/KnownModelId, for /agent and /server);
-                        server/model-error.ts words a provider's failure), /vite (webAgentsChatDev), chat.css (compiled).
-                        types.ts also holds the voice contracts (Transcriber, Speaker, VoiceEngine; voice implements them).
-                        session/: chat-tools.ts (chat-answered tools: a call waits in `awaiting-answer` until the chat answers),
-                        chat-ui.ts (the `ui` catalog as chat tools), confirm-controls.ts (confirmProps/declineProps for a parked
-                        gate), voice-bridge.ts (a voice turn through runAgent). ui/ (/ui entry: defineChatComponent,
-                        createChatCatalog, the eight ask_*/show_* components; never reached from the main entry, check-build.mjs
-                        fails if a catalog id lands in dist/index.js). selection/ (text selection: watcher, capture, place,
-                        highlight `::highlight(wa-quote)`, useTextSelection); quote-format.ts (the `<quote>` blocks, isomorphic,
-                        re-exported from /agent so local-agent shares them). voice/ (useDictation, read-aloud/ useReadAloud,
-                        voice-mode/ useVoiceMode, consent and download state). server/skills/ (skillsFrom, defineSkill,
-                        remoteSkill(s), the load_skill/read_skill_file server tools), server/quotes.ts, and the voice handlers:
-                        transcription-handler.ts, speech-handler.ts, realtime-handler.ts (mints a provider credential; the
-                        session runs in the browser), elevenlabs-handler.ts + elevenlabs-setup.ts (setupElevenLabsAgent)
-packages/voice/         @webmcp-agents/voice (browser; depends on chat, chat never imports it): `.` (audio/ capture, 16 kHz
-                        resampler, worklet, playback, queue; vad/ energy + Silero over an injected kit; browser/ SpeechRecognition
-                        transcriber; cloud/transcriber and cloud/speaker (the app's endpoints; sentence splitting lives in
-                        local/speaker but is exported from `.`); cascade/ (createCascadeVoice)), `/local` (local/transcriber
-                        Whisper/Moonshine/Voxtral and local/speaker Supertonic 3, each in a `*.worker.ts`), `/realtime`
-                        (realtime/ createRealtimeVoice on the AI SDK's experimental realtime session, bridge/ the page-tool
-                        bridge), `/elevenlabs` (createElevenLabsVoice over `@elevenlabs/client`). Optional peers
-                        `@huggingface/transformers`, `onnxruntime-web`, `@elevenlabs/client`, each loaded only by its factory
-packages/local-agent/   @webmcp-agents/local-agent: createLocalAdapter (index.ts), loop.ts (shared on-device agent loop),
-                        tool-call-parser.ts, tools.ts (rank/compact/validate), providers/transformers (worker + engine +
-                        main-thread provider), providers/prompt-api (Chrome LanguageModel)
-packages/vercel-api/    @webmcp-agents/vercel-api (private): createVercelChatRoute for examples/*/api/chat.ts — origin, per-IP
-                        rate limit (Upstash or in-memory) and daily budget guards around the chat handler; voice.ts wraps the
-                        speech handlers the same way (createVercel{Transcription,Speech,Realtime,ElevenLabs}Route)
-packages/devtools/      @webmcp-agents/devtools: store.ts (tools, calls, settings), schema-form/ (JSON-Schema form), ui/ (React
-                        panel in a shadow root), vanilla.tsx (installWebAgentsDevtools), react.tsx (<WebAgentsDevtools />,
-                        TanStack plugin), event-client.ts, inspect.ts (a tool's resolved control, fields, match and flags in
-                        words, from core's inspectTools); window.agent.invoke (run is an alias). Never imports
-                        @webmcp-agents/react (react depends on devtools): the cursor comes from core's currentAgentVisuals()
-packages/tools/         @webmcp-agents/tools: one factory per common tool (get-time.ts, get-location.ts, get-page.ts, go-to.ts,
-                        go-back.ts, scroll-to.ts, set-theme.ts; calendar.ts is pure), each a defineWebTool tool, no framework
-packages/telemetry/     @webmcp-agents/telemetry (OpenTelemetry export; optional peers `@opentelemetry/*`, `@ai-sdk/otel`, loaded by literal
-                        `import()` on first use): `.` (browser: observeAgents, consoleExporter; browser/ engine, exporters, a bridge chunk
-                        to a page's own provider), `/server` (defineObservability, otlp, resolveTarget; server/ config (OTEL_* env), runtime,
-                        pipeline, relay), `/react` (<ObserveAgents>), shared/ (util.ts: VERSION read from package.json at build time, so a
-                        bump keeps it true), semconv.ts. Depends on chat and core; chat never imports it. The only package that may import
-                        `@opentelemetry/*` / `@ai-sdk/otel` (Biome `noRestrictedImports`)
-packages/testing/       @webmcp-agents/testing: the Vitest kit the repo's own tests use. `.` (test with fixtures in test.ts, callTool,
-                        mockTool, page helpers in helpers/), matchers.ts (expect.extend + typed `Matchers` augmentation; one
-                        matcher per file in matchers/), setup.ts (polyfill, reduced motion, ids, cleanup; guard.ts fails a test
-                        that leaves a call running or a tool registered), vitest.ts (webAgentsProject), chat/ (mockAdapter,
-                        mockChatServer, mockTranscriber, mockSpeaker, mockVoice, mockSpeechServer), fake-user.ts (the `user`
-                        fixture: confirmInChat, declineInChat, answer, select), server/ (mockModel, chatRequest, readChatStream,
-                        withSession; skills.ts: loadSkill, readSkillFile, skillMarkdown, mockSkillOrigin), playwright/, telemetry/
-                        (shell until phase 5). A devDependency of the root only (core ↔ testing would be a Turbo cycle)
+                        gitignored), customize/ (parts, messages, theme types), locales/ (ar, es: exported from /chat),
+                        adapter/server.ts (createServerChatAdapter: the model ↔ tool loop), session/ (run-agent.ts: the one
+                        model ↔ tool run behind useAgentChat, useWebAgent and agent.invoke; reducer; nested delegate runs;
+                        chat-tools.ts (chat-answered tools: a call waits in `awaiting-answer` until the chat answers),
+                        chat-ui.ts (the `ui` catalog as chat tools), confirm-controls.ts, voice-bridge.ts), voice-types.ts (the
+                        voice contracts: Transcriber, Speaker, VoiceEngine), selection/ (text selection: watcher, capture,
+                        place, highlight `::highlight(wa-quote)`, useTextSelection), voice/ (useDictation, read-aloud/
+                        useReadAloud, voice-mode/ useVoiceMode, consent and download state)), `/ui` (src/chat/ui:
+                        defineChatComponent, createChatCatalog, the eight ask_*/show_* components; never reached from
+                        dist/chat.js, scripts/check-build.mjs fails if a catalog id lands there), `/themes/dga`, `/chat.css`
+                        (scripts/build-css.mjs: Tailwind compile → dist/chat.css),
+                        `/voice` (src/voice: audio/ capture, 16 kHz resampler, worklet, playback, queue; vad/ energy + Silero
+                        over an injected kit; browser/ SpeechRecognition transcriber; server/transcriber and server/speaker;
+                        cascade/ (createCascadeVoice)), `/voice/local` (local/transcriber Whisper/Moonshine/Voxtral and
+                        local/speaker Supertonic 3, each in a `*.worker.ts`), `/voice/realtime` (realtime/ on the AI SDK's
+                        experimental realtime session, bridge/ the page-tool bridge),
+                        `/local` (src/local: createLocalLLM, loop.ts, tool-call-parser.ts, tools.ts, providers/transformers
+                        (local-llm.worker.ts, exported as /local/worker), providers/prompt-api),
+                        `/tools` (src/tools: one factory per common tool, each a defineWebTool tool, no framework),
+                        `/telemetry` (src/telemetry: observeAgents, <ObserveAgents>, consoleExporter, custom spans; browser/
+                        engine, exporters, a bridge chunk to a page's own provider; optional peer `@opentelemetry/api`),
+                        `/telemetry/semconv`, `/devtools` (src/devtools: store.ts, schema-form/, ui/ (React panel in a shadow
+                        root), vanilla.tsx (installWebAgentsDevtools), react.tsx (useDevtoolsStore, the TanStack plugin),
+                        event-client.ts, inspect.ts; window.agent.invoke (run is an alias); the cursor comes from core's
+                        currentAgentVisuals()), `/testing` (src/testing: core's `test` plus the `runs` and `spans` fixtures,
+                        mockAdapter, renderChat, recordRuns, mockTranscriber, mockSpeaker, mockVoice).
+                        Workers are `src/**/<name>.worker.ts` (basenames unique), each built as dist/<name>.worker.js.
+                        scripts/size.mjs (chat budgets) and scripts/size-telemetry.mjs (the telemetry entry's budget)
+packages/server/        @webmcp-agents/server (Node 22+, Bun, Deno, edge, `vite dev`; depends on core, never imports client):
+                        `.` (createWebMCPAgentServer over the internal chat core on an AI SDK ToolLoopAgent: web-agent.ts;
+                        models.ts resolves "<provider>/<model>" ids: PROVIDERS, one ProviderSpec per host (anthropic, openai,
+                        google, deepseek, xai, mistral, openrouter, humain, groq), maskProviderKeys, listModels and the
+                        internal checkModel (the groq and humain model lists); model-error.ts words a provider's failure;
+                        skills/ (skillsFrom, defineSkill, remoteSkill(s), the load_skill/read_skill_file server tools),
+                        quotes.ts, the voice handlers transcription-handler.ts, speech-handler.ts, realtime-handler.ts (mints a
+                        provider credential; the session runs in the browser); observability/ (the layer behind the
+                        `telemetry` option, internal: config (OTEL_* env), runtime, pipeline, relay)), `/vite` (webMCPAgents), `/testing`
+                        (mockModel, chatRequest, readChatStream, withSession, skills helpers, mockChatServer,
+                        mockSpeechServer). The only package that may import a provider SDK (`@ai-sdk/*`, `@openrouter/*`)
 capture/                the docs media harness: playwright.config.ts (webServer for the four apps; stills, mobile, clips
                         projects), *.capture.ts, encode.mjs (ffmpeg → docs/media, budgets: clips ≤ 1.5 MB, hero.gif ≤ 3 MB)
 brand/                  the brand's source files (README.md: the mark "W A ▸", colours, rules, and which site file is made from
@@ -203,17 +202,19 @@ brand/                  the brand's source files (README.md: the mark "W A ▸",
                         path constants in apps/docs/components/ui/opendesigns-logo.tsx: change them together
 docs/observability/     the telemetry docs and its only API pages: overview, installation/ (one six-step page per backend, like Get
                         started's one per framework; the backend picked there carries to every later page), then the APIs one numbered
-                        page each (option tables generated from packages/telemetry types), privacy, collector. Each backend fact is
+                        page each (option tables generated from the telemetry types in packages/client and packages/server), privacy, collector. Each backend fact is
                         read from the vendor's docs with the source linked; code in docs/_examples/observability/, whose
                         `vendors/*.d.ts` are type stand-ins for the vendor packages, mapped in the tsconfig `paths` AND in `knip.json`.
-                        docs/reference/telemetry/ holds only a README linking to these pages (old reference URLs redirect)
+                        docs/observability/apis/ holds only a README linking to these pages (old reference URLs redirect)
 docs/testing/           the ten testing pages (snippets are files in docs/_examples/testing/ that run in `pnpm check`)
 docs/more/chat-theming.mdx, chat-localization.mdx   theming (the token table is generated from chat.css) and localization
-apps/docs/scripts/generate-partials.mjs   writes docs/_partials/chat-tokens.mdx (from packages/chat chat.css) and testing-reference.mdx
-                        (from docs/reference/testing/*.md); run it after changing chat.css; `--check` runs in the docs app's `test`
+apps/docs/scripts/generate-partials.mjs   writes docs/_partials/chat-tokens.mdx (from packages/client src/chat/styles/tokens.css) and testing-reference.mdx
+                        (from docs/reference/core/*.md); run it after changing chat.css; `--check` runs in the docs app's `test`
 docs/                   the docs site's content (apps/docs renders it), ordered by framework and by step (docs/README.md
                         "How these docs are written"): (get-started)/ (index.mdx, installation/ with one page per framework),
-                        build/ (the eleven-page path), concepts/, security/ (locking /api/chat: sessions, tool allowlist, Turnstile, limits, remote skills),
+                        build/ (the eleven-page path), concepts/, server/ (the agent server: overview, framework recipes, existing
+                        backend + Vite proxy, access, server tools; code in _examples/server, framework stand-ins in its vendors/),
+                        security/ (locking the agent server: sessions, tool allowlist, Turnstile, limits, remote skills),
                         more/ (incl. deploy.md), examples/, reference/<package>/<api>.md
                         (one file per public API, one template); _examples/ holds the code the pages show as real files that
                         type-check (`@webmcp-agents/docs-examples`), pulled in with <include>; framework-specific code sits in
@@ -257,12 +258,12 @@ tsconfig.base.json      shared compiler options (incl. customConditions)
   missing, in production too; `false` never loads it. While it loads, `registerWebTool` queues registrations (in order;
   an unregister before then cancels) and createWebAgents installs the cursor before any of them register (the cursor
   binds to `document.modelContext` when it installs). Apps render on first paint: no "ready" gate, no polyfill import.
-- **The provider loads the devtools in development.** Dependency direction: react → devtools → core (never devtools →
-  react, or Turbo has a cycle). `<WebAgentsProvider devtools>` (default on) imports `@webmcp-agents/devtools` inside
+- **The provider loads the devtools in development.** Inside the client, react → devtools → core (devtools never imports
+  react). `<WebAgentsProvider devtools>` (default on) imports the devtools (`src/devtools`) inside
   `if (process.env.NODE_ENV === "development")` and installs it with its own `agents.visuals`; one panel per page,
   ref-counted, released with `deferRelease`. `createWebAgents` cannot (core is below devtools): a no-framework page
-  calls `installWebAgentsDevtools()` itself. Apps have no devtools code; `devtools={false}` + `<WebAgentsDevtools />`
-  places it by hand (the playground's `?tanstack`).
+  calls `installWebAgentsDevtools()` itself. Apps have no devtools code; `devtools={false}` + TanStack's
+  `webAgentsDevtoolsPlugin()` places it by hand (the playground's `?tanstack`).
 
 ---
 
@@ -293,7 +294,7 @@ tsconfig.base.json      shared compiler options (incl. customConditions)
 ### Tool descriptions
 - Every tool (imperative `description`, declarative `tooldescription`) says: what it does and answers, when to use
   it, what it needs first (another tool, or the page it lives on), and what comes next. Parameters say where a value
-  comes from, with an example. See `packages/react/README.md` "Writing tool descriptions".
+  comes from, with an example. See `packages/client/README.md` "Writing tool descriptions".
 
 ### Errors
 - A tool's failure is a readable result for the agent and the same text on the page, with an error code:
@@ -308,20 +309,22 @@ tsconfig.base.json      shared compiler options (incl. customConditions)
 - `*.test.ts`: Node environment, pure logic (motion, events, SSR import).
 - `*.browser.test.ts`: real Chromium via Vitest browser mode; use `userEvent` from `vitest/browser` for **trusted**
   input (required for yield tests); targets must sit inside the ~414 px-wide test viewport.
-- Every package's tests use `@webmcp-agents/testing` (no private helpers): `test` with fixtures (`tools`, `events`,
-  `user`, `mount`, `redactor`), the matchers (`toBeToolResult`, `toHaveParked`, `toHaveCalledTools`,
+- Every package's tests use the testing kit (no private helpers): `@webmcp-agents/core/testing` (`test` with fixtures
+  `tools`, `events`, `user`, `mount`, `redactor`), `@webmcp-agents/client/testing` (that `test` plus `runs` and `spans`,
+  `mockAdapter`, `renderChat`, voice mocks) and `@webmcp-agents/server/testing` (`mockModel`, `mockChatServer`). A package's
+  own tests import its own kit by relative path (`../../src/testing`); the matchers (`toBeToolResult`, `toHaveParked`, `toHaveCalledTools`,
   `toContainSensitive`…), `fixture`, `toolForm`, `echoForm`, `uniqueName`, `recordEvents`, `until`, and
   `mockAdapter` / `mockModel` for agents and the endpoint. Configs list `webAgentsProject("unit" | "browser", …)`.
-- The browser setup (`@webmcp-agents/testing/setup`) installs the polyfill, reduces motion (core keeps it: `motion:
+- The browser setup (`@webmcp-agents/core/testing/setup`) installs the polyfill, reduces motion (core keeps it: `motion:
   "full"`), resets ids, and after each test removes fixtures and React roots, then **fails the test** if a call it
   started is still running or a tool it registered is still registered. Unregister what a test registers (abort its
   signal, `unregisterTool`, or `tools.mock`). Visuals a test installs itself are its own to `destroy()`.
 - A test of a page *without* `document.modelContext` (the provider loading the polyfill, `polyfill: false`, a stand-in
-  "native" modelContext) runs in its own project whose only setup is `@webmcp-agents/testing/matchers`
-  (`*:no-webmcp` projects: core's `web-agents.polyfill` / `.native`, devtools' `store.late`, react's
-  `provider.polyfill`). Each browser test file gets a fresh page.
+  "native" modelContext) runs in its own project whose only setup is `@webmcp-agents/core/testing/matchers`
+  (`*:no-webmcp` projects: core's `web-agents.polyfill` / `.native`, the client's `devtools/store.late` and
+  `react/provider.polyfill`). Each browser test file gets a fresh page.
 - Example apps: `examples/*/e2e/*.spec.ts` (Playwright, desktop + Pixel 7, reduced motion so the cursor snaps) drive
-  tools through `window.agent` with `@webmcp-agents/testing/playwright` (`openApp`, `runTool`, `listTools`); a confirm
+  tools through `window.agent` with `@webmcp-agents/core/testing/playwright` (`openApp`, `runTool`, `listTools`); a confirm
   gate is asserted with `parkedOn` (`.agent-cursor.is-waiting` + `data-agent-active` on the control), then a real click
   on the page control or on the chat's Confirm (`user.confirmInChat(tool)` in Vitest).
   Apps typecheck twice: `tsconfig.json` (src, `vite/client`) and `tsconfig.node.json` (configs + e2e).
@@ -360,8 +363,8 @@ mid-run (the cursor must vanish and the tool still complete).
 - The provider's devtools check must stay literally `process.env.NODE_ENV === "development"` around the `import()`,
   inside the effect (not a helper, not `globalThis.process?.…`): bundlers replace that exact expression and only drop a
   branch, and its chunk, that is dead where the `import()` sits. It is wrapped in try/catch for pages without a bundler.
-  `packages/react` builds with tsdown `platform: "neutral"`: `"browser"` replaces `process.env.NODE_ENV` at library build
-  time. Under NODE_ENV "test" (Vitest, an app's tests) there is no panel; react's devtools test runs in its own Vitest
+  `packages/client` builds with tsdown `platform: "neutral"`: `"browser"` replaces `process.env.NODE_ENV` at library build
+  time. Under NODE_ENV "test" (Vitest, an app's tests) there is no panel; the client's `react/provider.devtools` test runs in its own Vitest
   project with `define` NODE_ENV "development" (`vitest.config.ts`).
 - The devtools hotkey (Alt+Shift+A) is a trusted keydown on the page, so pressing it makes the cursor yield like any
   other key; drive tools ~1 s later in scripted checks (input inside the panel itself never yields).
@@ -376,7 +379,7 @@ mid-run (the cursor must vanish and the tool still complete).
 - Many buttons with the same text need accessible names that say which (`aria-label="Add to cart: <name>"`, starting with the
   visible text), so a tool's `title` finds exactly one; a confirm-gated tool fails closed when its name matches several
   controls. Icon-only buttons need an `aria-label`.
-- `@webmcp-agents/chat` runs one model step per request; tools run in the browser between steps. After each tool call (and
+- The chat (`@webmcp-agents/client/chat`) runs one model step per request; tools run in the browser between steps. After each tool call (and
   before a run) the session waits for the page's tools to settle (`toolchange` quiet for ~150 ms), or a navigation's new
   tools miss the next request. Claude Opus 5.5 can't disable thinking: signed reasoning is kept in the history
   (`AgentPart` "reasoning") and sent back; `maxOutputTokens` must leave room for it.
@@ -433,12 +436,11 @@ mid-run (the cursor must vanish and the tool still complete).
 - Nothing gates rendering on the polyfill, so Next.js prerenders every page inside `<Providers>`: a client component that
   calls `useSearchParams()` needs a `<Suspense>` boundary (`examples/nextjs/app/cart/page.tsx`), or `next build` fails.
 - Playwright's `page.waitForFunction` does not await an async predicate (a Promise is truthy): wait for `window.agent`,
-  then `expect.poll(() => listTools(page))` for the tools (`openApp` in `@webmcp-agents/testing/playwright`). The tools register a few ms after
+  then `expect.poll(() => listTools(page))` for the tools (`openApp` in `@webmcp-agents/core/testing/playwright`). The tools register a few ms after
   `window.agent` exists in a browser without WebMCP, once the polyfill the provider loads is there.
 - `cursor.css` must stay free of unknown pseudo-classes (Turbopack fails the build on one): Chrome's native `:tool-form-active` / `:tool-submit-active` rules live only in the optional `cursor-native.css`, one rule each.
 - Agents: `defineWebAgent` is plain shared data; the browser sends only the agent **id** and the server reads
-  instructions from `createChatHandler({ agents })` (also `webAgentsChatDev({ agents })` in dev: dev `/api/chat` never
-  goes through `api/chat.ts`). Sub-agents are client-executed `delegate_to_<id>` tools run by the session on the same
+  instructions from `createWebMCPAgentServer({ agents })` (in dev, `webMCPAgents({ entry })` serves the same file). Sub-agents are client-executed `delegate_to_<id>` tools run by the session on the same
   adapter; never a server-side loop (page tools must run in the browser).
 - Model ids are `<provider>/<model>`; a provider's `@ai-sdk/*` package is an optional peer loaded with a literal
   `import()` only when its key is set; `openrouter/<vendor>/<model>` and `groq/<vendor>/<model>` ids split at the first
@@ -449,10 +451,10 @@ mid-run (the cursor must vanish and the tool still complete).
   `"low"`, so a value a model rejects would fail every turn.
 - One naming rule for model ids: the prefix, then the id exactly as the provider's own list shows it
   (`groq/openai/gpt-oss-120b`); the prefix ignores case, whitespace is trimmed, the model part is never altered. The
-  catalog check (`checkModel`, D15) explains, it never refuses: a miss is logged once with suggestions and the request
+  catalog check (internal `checkModel`, D15) explains, it never refuses: a miss is logged once with suggestions and the request
   still goes to the provider; production never awaits it and never shows a suggestion in a response. Tests that use a
   `groq/` or `humain/` id with a key stub `fetch` (the first request checks the model list). `KnownModelId`
-  (`packages/chat/src/model-ids.ts`) is hand-kept: refresh it when the docs' ids change.
+  (`packages/core/src/agent/model-ids.ts`) is hand-kept: refresh it when the docs' ids change.
 - A `groq/` or `humain/` model that cannot stream is simulated (`simulateStreamingMiddleware`, D16): known from the
   cached catalog (`streaming: false`; `resolveModel` reads the cache, never fetches), else the first 400
   `non_stream_required` reruns that step once through `doGenerate` and the id is remembered for the process. Its text
@@ -461,28 +463,29 @@ mid-run (the cursor must vanish and the tool still complete).
   `describeModelError`), parsed by `adapter/wire.ts` into the error part's `code`; in development only a second line,
   the error's `detail` (status, provider text, `Did you mean …?`), follows and the widget shows it under the text. A new
   code goes in `CHAT_ERROR_CODES`, `en`, `ar` and `es`.
-- `webAgentsChatDev` refuses to start `vite dev` when a `VITE_*` variable is named like a secret (`*_API_KEY`,
+- `webMCPAgents` refuses to start `vite dev` when a `VITE_*` variable is named like a secret (`*_API_KEY`,
   `*_SECRET`, `*_TOKEN`): Vite inlines every `VITE_` variable into the client bundle. Keys stay server-side, unprefixed.
 - The on-device model's "is it cached?" answer comes from transformers.js in the worker
   (`ModelRegistry.is_pipeline_cached`, per dtype and device), never from localStorage. A cached model loads with
   `AdapterStatus` `loading` (with `progress`), a real download with `downloading`: the chat words them differently.
-- `@webmcp-agents/local-agent` loads transformers.js only inside its worker (`new Worker(new URL("./worker.ts", …))` in
-  source; a tsdown plugin rewrites it to `./worker.js` in dist). Apps need `optimizeDeps.exclude` for the package and
+- `@webmcp-agents/client/local` loads transformers.js only inside its worker (`new Worker(new URL("./local-llm.worker.ts", …))`
+  in source; a tsdown plugin rewrites it to `dist/local-llm.worker.js`). Apps need `optimizeDeps.exclude` for the package and
   transformers, and `worker: { format: "es" }`. pnpm denies the install scripts of transformers' Node-only deps
   (`allowBuilds` in pnpm-workspace.yaml). Unit tests never download a model.
 - A `vitest.config.ts` imports the testing kit's config helper by relative path to its source
-  (`../testing/src/vitest.ts`, hence `allowImportingTsExtensions` in tsconfig.base): Vite loads configs with Node's
-  resolution, where the `@webmcp-agents/source` condition does not apply, and core's tests must run with the kit
-  unbuilt. Test files import `@webmcp-agents/testing` by name (source condition). `src/vitest.ts` has no relative
+  (`../core/src/testing/vitest.ts`, hence `allowImportingTsExtensions` in tsconfig.base): Vite loads configs with Node's
+  resolution, where the `@webmcp-agents/source` condition does not apply, and every package's tests must run with
+  nothing built. Test files import another package's kit by name (source condition), their own by relative path.
+  `src/testing/vitest.ts` has no relative
   imports, so it loads that way. Turbo's `test` never depends on `build` (docs-examples' does, on purpose).
 - Node-environment Vitest tests that import *another* workspace package at runtime need
   `ssr: { resolve: { conditions: ["@webmcp-agents/source", ...defaultServerConditions] } }`, else they load its stale `dist`.
-- Vercel's function bundler resolves `api/chat.ts` imports with default conditions (`dist`, not `src`): a package used
+- Vercel's function bundler resolves `api/agents/[...path].ts` imports with default conditions (`dist`, not `src`): a package used
   there must build what its `exports` name (tsdown `platform: "node"` emits `.mjs`; publint in the build catches it).
 - Library CSS is unlayered on purpose: an app's plain `button { color: inherit }` beats any `@layer` rule.
 - The chat's CSS is built, never hand-written: `scripts/build-css.mjs` (tsdown's `build:prepare` hook) compiles
   `styles/tokens.css` + `styles/layout.css` + the `wa:` utilities the sources use (`chat.tailwind.css`, `prefix(wa)`)
-  into `dist/chat.css` and the gitignored `src/styles/chat.css` (tests import it). Utilities are scoped
+  into `dist/chat.css` and the gitignored `src/chat/styles/chat.css` (tests import it). Utilities are scoped
   `:where(.wa-chat, .wa-chat *)`, so an app's one-class rule wins. The build fails on an `@layer`, or on a selector outside
   `.wa-chat`. Every value is a `--wa-chat-*` variable from tokens.css. A new token goes in tokens.css, `customize/types.ts`
   and the theme mapping, then run `generate-partials.mjs`. `unstyled` drops the `.wa-chat` root class, so every
@@ -503,7 +506,9 @@ mid-run (the cursor must vanish and the tool still complete).
   Aria's `Button` runs on press events, and a scripted `.click()` it re-fires is not trusted. Confirm and Decline are native
   `<button>`s (core's gate needs the person's trusted click), and so is anything else whose click must count as the
   person's.
-- Only `packages/chat/src/server/**` may import a provider SDK (`@ai-sdk/*`, `@openrouter/*`; Biome `noRestrictedImports` override).
+- Only `packages/server` may import a provider SDK (`@ai-sdk/*`, `@openrouter/*`; Biome `noRestrictedImports` override; the one
+  client exception is `src/chat/voice/realtime-provider.ts`). Client and server never import each other, and core imports
+  neither (Biome `noRestrictedImports`, by package name and by `client/src` / `server/src` path).
 - Example drawers/sheets are non-modal (`role="dialog"` + `inert` page), never `showModal()`: the top layer would hide
   the agent cursor and make the devtools inert.
 - Devtools browser tests pre-bundle React in `optimizeDeps.include`; a dependency discovered mid-run reloads Vite and
@@ -519,18 +524,18 @@ mid-run (the cursor must vanish and the tool still complete).
   (`redirects` in `blume.config.ts`, mirrored in `apps/docs/vercel.json`).
 - `pnpm konsistent` checks file layout, not style (`konsistent.json`): every `packages/*` has package.json, README.md, tsconfig.json,
   tsdown.config.ts, vitest.config.ts and src/index.ts; every example has `webmcp-agents/tools/index.ts` (the Next.js one also
-  `agents.ts`); every registry block has `<block>.tsx`; a `packages/chat/src/locales/<locale>.ts` and a
-  `packages/testing/src/matchers/<name>.ts` must export the camelCase of its file name; a package without
+  `agents.ts`); every registry block has `<block>.tsx`; a `packages/client/src/chat/locales/<locale>.ts` and a
+  `packages/core/src/testing/matchers/<name>.ts` must export the camelCase of its file name; a package without
   `docs/reference/<pkg>/README.md` is a warning. Fix a finding by adding the file or export, never by loosening the rule.
   `${x.toCamelCase()}` and a `haveFiles` path with `../` both work. `pnpm knip` fails on an unused file, export or dependency
   (`knip.json` lists each workspace's entries): delete the dead code or dependency, or add a real entry (a file the tool cannot
   see being loaded); never add an ignore for a finding. Deprecated alias exports kept for compatibility are the one `ignoreIssues`
   (`duplicates`) exception. Registry blocks' dependencies live in `registry/registry.json`, so `knip.json` ignores them.
   Knip's Vite plugin is off for `examples/*` (`vite.config.ts` is a plain entry instead): the plugin executes the config, which
-  imports `@webmcp-agents/chat/vite` from `dist`, and CI runs Knip before any build.
-- Telemetry (`packages/telemetry`, `packages/vercel-api`): Vite's SSR picks `@opentelemetry/api` 1.9.1's ESM build, whose imports
+  imports `@webmcp-agents/server/vite` from `dist`, and CI runs Knip before any build.
+- Telemetry (`packages/client/src/telemetry`, `packages/server/src/observability`): Vite's SSR picks `@opentelemetry/api` 1.9.1's ESM build, whose imports
   have no extension, so a Node test project that loads `@ai-sdk/otel` needs
-  `test: { server: { deps: { inline: [/@opentelemetry\/api/, /@ai-sdk\/otel/] } } }` (telemetry and vercel-api have it). A browser
+  `test: { server: { deps: { inline: [/@opentelemetry\/api/, /@ai-sdk\/otel/] } } }` (telemetry has it). A browser
   test that stubs `fetch` must pass every non-relay URL through to the real one. Never give `observeAgents` an exporter whose
   `flush()` calls back into the observer (infinite recursion; the testing kit's fixture wraps its exporter for that reason).
   AI SDK per-call telemetry integrations replace the ones registered with `registerTelemetry`, so the layer passes the app's
@@ -543,14 +548,14 @@ mid-run (the cursor must vanish and the tool still complete).
   The layer's export timeout is 30 s (the OpenTelemetry default is 10 s); the docs say so.
 - Redaction and the chat CSS: `core/redact` is its own entry and the main entry may import only `isSensitiveControl` from it (size
   budgets). After changing `chat.css`, run `node apps/docs/scripts/generate-partials.mjs`: `pnpm check` fails on a stale token table.
-- Deploy the page and `/api/chat` together: a v0.7 page's `quote` part or `awaiting-answer` state is a 400 on a v0.6
+- Deploy the page and the agent server (`/api/agents`) together: a v0.7 page's `quote` part or `awaiting-answer` state is a 400 on a v0.6
   server (the request schema is a closed union).
 - A custom chat must put `data-web-agents-ui` on its root, or its Confirm button is a page click on nothing: core accepts
   a confirm/decline marker only inside library UI.
 - Chat-answered tools (the `ui` catalog): the session sets `awaiting-answer`, never core. Sending a message (or Stop)
   while one waits answers it `cancel` and lets the run end without another model step (D13); a reload shows it
   `dismissed`. A page tool with a catalog id wins over the catalog's. Every `defineChatComponent` / `createChatCatalog`
-  call carries `/* @__PURE__ */`: `scripts/check-build.mjs` fails when a catalog id reaches `dist/index.js`.
+  call carries `/* @__PURE__ */`: `scripts/check-build.mjs` fails when a catalog id reaches `dist/chat.js` or `dist/index.js`.
 - Skills: `load_skill` / `read_skill_file` (`SERVER_TOOL_NAMES`) run on the server inside the same response, so the
   cloud adapter opens one assistant message per model step (`readParts`'s `nextMessage` on `start-step`); a skill load
   and its reply are two messages, as page-tool steps already were. A page tool with one of those names is dropped.
@@ -560,10 +565,10 @@ mid-run (the cursor must vanish and the tool still complete).
 - Text selection: the highlight is a page-level `::highlight(wa-quote)`, so `--wa-chat-color-quote-highlight` is set on
   `:root`, not on the chat. Opening the chat with a selection does not focus the composer (that would drop it); the
   quote button and shortcut are off while voice mode runs.
-- Voice: chat never imports `@webmcp-agents/voice`; the contracts in chat's `types.ts` carry optional
+- Voice: the chat (`src/chat`) never imports the voice entries (`src/voice`); the contracts in `src/chat/voice-types.ts` carry optional
   `Transcriber.openMicrophone` / `Speaker.createPlayback`, which voice's factories fill. Workers are
   `src/**/<name>.worker.ts` (basenames unique; each becomes a tsdown entry, `new URL("./<name>.worker.ts", …)` is
-  rewritten to `.js`); apps need `optimizeDeps.exclude` for `@webmcp-agents/voice` and transformers, and
+  rewritten to `.js`); apps need `optimizeDeps.exclude` for `@webmcp-agents/client` and transformers, and
   `worker: { format: "es" }`. The capture worklet loads from a `blob:` URL (a CSP must allow it). Unit and browser tests
   inject a pipeline kit and never download weights. One microphone, one speaker: while voice mode runs the chat hides
   dictation and read-aloud (starting it stops both).
@@ -574,6 +579,7 @@ mid-run (the cursor must vanish and the tool still complete).
   `xai/` realtime ids parse but report not enabled (xAI's client secret takes no session config). No provider binds a
   realtime session's length at mint: `maxDurationMs` / `idleMs` run in the page, and a Google credential is not
   single-use, so keep `expiresAfterSeconds` short. `ELEVENLABS_API_KEY`, `DEEPGRAM_API_KEY` are server-only.
-- ElevenLabs Agents run client tools in the page: a parked confirmation answers ElevenLabs at once with a note (the
-  agent says a click is needed) while the page call keeps waiting under the gate; its result follows as a contextual
-  update. The dev route is served only when `elevenlabs.agentId` or `ELEVENLABS_AGENT_ID` is set.
+- ElevenLabs is app code in examples/nextjs only (webmcp-agents/voice/elevenlabs.ts, app/api/elevenlabs/route.ts,
+  scripts/setup-elevenlabs.ts; `@elevenlabs/client` is the example's dependency). Its agent runs client tools in the
+  page: a parked confirmation answers ElevenLabs at once with a note while the page call keeps waiting under the gate.
+  The voice and the route exist only when `ELEVENLABS_AGENT_ID` is set.

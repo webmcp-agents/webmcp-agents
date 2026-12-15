@@ -33,7 +33,7 @@ field values back from an in-memory journal, then reapplies that turn's URL and 
 (`getSnapshot` / `applySnapshot`); without a snapshot it calls each tool's optional `revert` instead. It never goes
 past a confirmed action (a finished confirm-gated or destructive call: an order, a booking). Prefer snapshots for cart
 and route state; keep `revert` as a backup
-([`defineWebTool`](/reference/core/define-web-tool), [`session.restore`](/reference/chat/use-agent-session#restore)).
+([`defineWebTool`](/reference/core/define-web-tool), [`session.restore`](/reference/client/chat/use-agent-chat)).
 
 The one thing the cursor reads from a tool is a small description of the call, which `defineWebTool` keeps beside the
 tool: which control it acts on, and which field each parameter is typed into. Core builds it from the tool's `title`,
@@ -100,6 +100,13 @@ Install the visual layer before any tool registers (the provider and `createWebA
 the cursor can find: a `title` that names its button, or a `target`.
 :::
 
+## Where a tool runs
+
+A page tool runs in the browser, under the cursor: everything above is about it. A
+[server tool](/server/server-tools) (and a skill load) runs on the agent server, inside the same model step, and the
+cursor does not move for it. The chat labels each call `page` or `server`, and a run's `tool-start` and `tool-finish`
+events say which in `runsOn` ([`onAgentRun`](/reference/client/on-agent-run)).
+
 ## Limits
 
 - **What the cursor cannot type into, it only visits.** A custom select or a date picker has no text to type; show its
@@ -116,7 +123,7 @@ the cursor can find: a `title` that names its button, or a `target`.
 
 Every run emits events you can subscribe to, with no access to internals: `start`, `fill`, `park`, `result`, `error`,
 `cancel`, `yield` and `resume`. The [devtools](/build/devtools) timeline and the chat are built on exactly these events.
-In code, [`onAgentEvent`](/reference/core/on-agent-event); in React, [`useAgentEvents`](/reference/react/use-agent-events).
+In code, [`onAgentEvent`](/reference/core/on-agent-event); in React, [`useAgentEvents`](/reference/client/react/use-agent-events).
 
 ## Where to go next
 

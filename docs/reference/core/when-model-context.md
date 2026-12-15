@@ -6,6 +6,8 @@ description: "Calls a function once the page has document.modelContext: right aw
 
 Calls a function once the page has `document.modelContext`: right away when it has, else when the polyfill installs it. For UI that reads the page's tools and may start before the polyfill that the provider loads (the devtools and the chat use it).
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts

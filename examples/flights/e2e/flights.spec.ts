@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/testing/playwright";
+import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/core/testing/playwright";
 
 const RESULTS_URL = /\/flights\/lhr\/dxb\/oneway\/economy\/1\/0\/0\/\d{4}-\d{2}-\d{2}$/;
 const RESULTS_TOOLS = ["filter_results", "list_results", "select_flight", "sort_results"];

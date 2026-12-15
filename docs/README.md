@@ -8,12 +8,13 @@ The source of the docs site (`apps/docs`, built with [Blume](https://github.com/
 | [`(get-started)/`](<(get-started)>) | The docs home (`index.mdx`, opened by the "Get started" heading: its own sidebar row is hidden) and `installation/`: the card grid and one page per framework (Vite, Next.js, TanStack Start, Astro, No framework). The parentheses group the pages in the sidebar without a URL segment. |
 | [`build/`](build) | The path, in order: define a tool, tools with input, confirm before it runs, tools across your app, common tools, call a tool, define an agent, add the chat, call an agent, devtools |
 | [`concepts/`](concepts) | Framework-free: how it works, the agent cursor, tool lifecycle, errors, writing tool descriptions |
-| [`security/`](security) | Locking `/api/chat` to your page: overview, sessions, tool allowlist, Turnstile, limits and budgets, redaction |
-| [`testing/`](testing) | Testing what you build with `@webmcp-agents/testing`, one page per layer, in the order you would add tests |
+| [`server/`](server) | The agent server (`createWebMCPAgentServer`): overview, framework recipes, inside an existing backend (and the Vite proxy), access (sessions, challenge, limits), server tools |
+| [`security/`](security) | Locking the agent server to your page: overview, sessions, tool allowlist, Turnstile, limits and budgets, redaction |
+| [`testing/`](testing) | Testing what you build with the kits in `@webmcp-agents/core/testing`, `client/testing` and `server/testing`, one page per layer, in the order you would add tests |
 | [`observability/`](observability) | Agent runs as OpenTelemetry traces: the overview, Installation (one page per backend), the APIs one page each, privacy, the Collector |
 | [`more/`](more) | On-device agent, shadcn chat blocks, declarative forms (the alternative to the Build path), polyfill, deploy |
 | [`examples/`](examples) | The playground, Field Store, Skyline and Field Store on Next.js apps |
-| [`reference/`](reference/README.md) | One page per public API, per package (the "Reference" tab) |
+| [`reference/`](./reference/README.md) | One page per public API: one folder per package (`core`, `client`, `server`), a group per entry (the "Reference" tab) |
 | `_examples/` | The code the pages show, as real files that type-check (`@webmcp-agents/docs-examples`, part of `pnpm check`) |
 | `_partials/` | Prose shared by several pages (the framework cards, the backend cards) |
 
@@ -87,14 +88,18 @@ the ones it can.
   the first stage (`main.tsx`, `providers.tsx`).
 - **App modules that are the same everywhere** live in `shared/` too: `shared/tools/` (the catalog, `index.ts`, and
   one file per tool), `shared/lib/cart.ts` (the stand-in store), `shared/agents.ts`. A file a server reaches (the
-  catalog and the agents, imported by `/api/chat` and by `vite.config.ts`) imports with **relative** paths and takes
+  catalog and the agents, imported by the agent server and by `vite.config.ts`) imports with **relative** paths and takes
   `defineWebTool` from `@webmcp-agents/core`, never React: the Vite config and a Vercel function do not resolve the
   `@/` alias. Components import them as `@/tools`, `@/agents`, `@/lib/cart`, which falls back to `shared/`. The Vite
-  tsconfig sets `rootDirs: ["./src", "../shared"]` so `api/chat.ts` can import `../src/agents` as the reader writes it.
-- Server files: `vite/api/chat.ts`, `nextjs/app/api/chat/route.ts`, `tanstack-start/src/routes/api/chat.ts` (real
-  `@tanstack/react-start` types: `routeTree.gen.ts` imports it for the `server` route option), `astro/src/pages/api/chat.ts`
-  (the Astro tsconfig uses `astro/client` types for `astro:env/server`). The Vite, TanStack Start and Astro tsconfigs
-  include `node` types, because the chat's server entry reads `process`.
+  tsconfig sets `rootDirs: ["./src", "../shared"]` so `api/agents/catch-all.ts` can import `../../src/agents` as the reader writes it.
+- Server files (the agent server): `vite/api/agents/catch-all.ts`, `nextjs/app/api/agents/catch-all/route.ts`,
+  `tanstack-start/src/routes/api/agents/$.ts` (real `@tanstack/react-start` types: `routeTree.gen.ts` imports it for the
+  `server` route option), `astro/src/pages/api/agents/catch-all.ts`; `.secure.ts` and `.observed.ts` beside each are the
+  Security and Observability variants
+  (the Astro tsconfig uses `astro/client` types for `astro:env/server`). A catch-all route is named `catch-all` here,
+  never `[...path]`: the dev server turns `...` in an `<include>` path into `…` and the page shows "Include error";
+  the meta title keeps the reader's name (check-docs rule 11). The Vite, TanStack Start and Astro tsconfigs
+  include `node` types, because the server package reads `process`.
 - Example style: on the Build pages, shadcn/ui components and React Hook Form (Define a tool says once, at the top, that
   both are optional; each page installs exactly the components and libraries its own examples import, with a
   `package-install` fence before its first example), never plain HTML; on the installation pages and the No framework page, plain elements, since
@@ -151,6 +156,10 @@ every import and name declared, an include of a compiled file), **Options** (fun
 and requires a row per property. A description says what the option is for, not just what it is; the default is a
 value, `required`, or "not said" for a flag. Subsections (`###`) are allowed inside a section.
 
+The page of a Reference-tier export (a building block: TSDoc `@remarks Reference`, D22) says so in one line after the
+sentence under the title: "Reference tier: a building block. `<entry>` exports it for code that builds its own layer
+on the library; most apps never import it." A package's README lists its entries in that order, one table each.
+
 ### Links
 
 Pages link root-absolute as if mounted at `/` (`/build/add-the-chat`); Blume adds `/docs`. Reference pages link
@@ -171,12 +180,23 @@ first, what comes next; parameters say where a value comes from, with an example
 
 ### Security
 
-How to lock `/api/chat` to the page: an overview with the threat model, the complete locked-down route in four views
-(`_examples/<framework>/…/chat.secure.ts`, `route.secure.ts` in Next.js, and `shared/allowed-tools.ts`) and a go-live
-checklist, then one page per layer (sessions, tool allowlist, Turnstile, limits and budgets). Shared prose; a `<View>`
+How to lock the agent server (`/api/agents`) to the page: an overview with the threat model, the complete locked-down
+server in four views (`_examples/<framework>/…/api/agents/…secure.ts`, `route.secure.ts` in Next.js, and
+`shared/lib/verify-turnstile.ts`) and a go-live checklist, then one page per layer (sessions, tool allowlist, Turnstile, limits and budgets). Shared prose; a `<View>`
 block only where the code differs by framework. Each page says what its layer stops and what it doesn't. A change to
-`createChatHandler`'s `session` / `tools` / `requireAgent`, the cloud adapter's `sessionHeaders` or
-`@webmcp-agents/vercel-api`'s guards updates these pages with the reference.
+`createWebMCPAgentServer`'s `session` / `limits` / `guard` / `before`, or to an agent's `tools`, updates these pages and [Access](./server/access.mdx) with the reference.
+
+### Server
+
+One file, one call: the overview (`index.mdx`, the server in four views like a Build page, the routes, the request
+pipeline, models by name), then **Frameworks** (one `##` per framework; the code in `_examples/server/<framework>/`,
+sharing `_examples/server/lib/agent-server.ts`), **Existing backend** (a RelKit app under `_examples/server/backend/`,
+and the server as its own process behind a Vite proxy, `_examples/server/node/`), **Access** and **Server tools**. The
+frameworks this package does not install (Hono, Express, Fastify, NestJS, React Router, RelKit) resolve to stand-ins in
+`_examples/server/vendors/`, mapped in `_examples/server/tsconfig.json` AND `knip.json`, like the observability
+vendors; Bun's and Deno's globals are `vendors/runtimes.d.ts`. Each recipe says honestly what has been run. The Server
+tools page opens with the risk and the three defaults (authorize from `request`, `confirm: true` for effects, a `tools` list on every agent), shown in
+its first example.
 
 ### Testing
 
@@ -191,20 +211,24 @@ reader's file names (`tools/add-to-cart.ts`, `add-to-cart.test.ts`).
 
 The section is a path, in the order of `meta.ts` and with no numbers in the sidebar (only Build numbers its path):
 the overview (`index.mdx`, what you get and how it works, shaped like the docs home, handing off to Installation),
-**Installation**, then **The telemetry APIs** (`apis.mdx`, a map of cards), one page per API (`defineObservability`,
-where spans go, `otlp`, the relay, `relayThrough`, `appIntegrations`, `observeAgents`, `onAgentRun`, sampling,
-`metadataMapping`), privacy and redaction, span names and types, and the Collector and troubleshooting.
+**Installation**, then **The telemetry APIs** (`apis.mdx`, a map of cards), one page per API (the agent server's
+`telemetry` option, where spans go (OTLP targets included), the relay the server serves at `<endpoint>/telemetry`,
+`relayThrough`, `appIntegrations`, `observeAgents`, `onAgentRun`, custom events, sampling, `metadataMapping`), privacy
+and redaction, span names and types, and the Collector and troubleshooting. The server side is configuration, never
+an object: `lib/observability.ts` exports `telemetry` (an `ObservabilityConfig`, OTLP targets as plain objects in
+`exporters`), and the server file passes it as `createWebMCPAgentServer({ agents, telemetry })`.
 
-Each telemetry API has exactly one page, here: there are no `docs/reference/telemetry/<api>.md` pages.
-`reference/telemetry/README.md` stays as the package's entry in the Reference tab (konsistent wants it), one line per
-API linking to its page in this section; the old reference URLs redirect to those pages.
+Each telemetry API has exactly one page, here: there are no `docs/observability/apis/<api>.md` pages.
+The `client/telemetry` section of `reference/client/README.md` links to these pages; the old reference URLs redirect
+to them.
 
 **Installation** mirrors Get started's: `installation/` is a group (`display: "group"`, open) whose row opens
 `installation/index.mdx` (hidden from the list: the backend cards, `_partials/backends.mdx`, shared with the overview),
 then one page per backend. Every backend page is the same six `##` steps in `<div class="install-steps">` (numbered by
 `apps/docs/theme.css`; not Blume's `<Steps>`, whose body drops a code block's file name): **Install the packages**,
 **Set the environment**, **Add the server layer**, **Add the relay route**, **Observe the page**, **Check it in
-<backend>**. A step the backend has no use for says so and stays (Helicone's relay and observer). The routes are in the
+<backend>**. A step the backend has no use for says so and stays (Helicone's relay and observer). **Add the relay
+route** has no code on any page: the agent server serves the relay, so the step says there is nothing to add. The routes are in the
 four framework views inside the steps; the page opens with `<RememberBackend name="<title>" />` (it saves the backend,
 as `<RememberFramework>` saves the framework), a `:::note[Not run by us]` or `:::tip[Verified]` callout saying what we
 ran and when the vendor's docs were read, and ends with an `<Expandable>` of sources and what was not confirmed, then
@@ -214,7 +238,7 @@ the OTLP page, Phoenix on Arize's) shows a real trace still in its last step, ma
 four views) is the same on all sixteen pages: change it on every page at once.
 
 **An API page** has one skeleton: a paragraph (what it is, when to use it), `## Import` (on a page about an export),
-`## Example` (a real file; framework code only in the four views), `## Options` (`<AutoTypeTable>` on the real type in `packages/telemetry/src`, so the options
+`## Example` (a real file; framework code only in the four views), `## Options` (`<AutoTypeTable>` on the real type: `ObservabilityConfig` in `packages/server/src/observability/types.ts`, the browser's in `packages/client/src/telemetry/browser`, the shared ones in `packages/core/src/internal/telemetry/types.ts`, so the options
 come from the TSDoc; a `<TypeTable>` with one row on a page about one option), `## Returns` (on a page about an
 export), `## Your backend` where a backend
 changes something, `## Notes` (`<Accordion>` items, `:::warning` for warnings), `## Next` (the next page and one
@@ -234,7 +258,7 @@ A backend card's icon is the backend's Simple Icons mark (current release, CC0, 
 Simple Icons has one, else a Lucide name; never a drawn logo. The reference README (`.md`) cannot hold tabs: it links
 to these pages.
 
-`lib/observability.ts` is the layer's file everywhere (a Vite app has it under `src/`), so shared snippets keep that
+`lib/observability.ts` is the telemetry configuration's file everywhere (a Vite app has it under `src/`), so shared snippets keep that
 title. Experimental APIs say so once, in a `:::note[Experimental]` at the top of the page that introduces them. The old
 `/observability/backends/<id>` recipes redirect to `/observability/installation/<id>`.
 
@@ -271,7 +295,7 @@ page that teaches it. When an app's README changes, change its page.
 ### Add a page in ten minutes
 
 1. **Pick the section.** A step in the path goes in `build/`, a "why" in `concepts/`, an optional topic in `more/`, an
-   app in `examples/`, an API in `reference/<package>/`.
+   app in `examples/`, an API in `reference/<package>/` (or `reference/<package>/<entry>/` for an entry with a folder).
 2. **Create the file** with front matter (`title`, `description`, `sidebar.label` if the title is long) and list it in the
    folder's `meta.ts` `pages` (a reference page needs no entry: its folder's `meta.ts` sets only the package's title and order, and the page list builds itself).
 3. **Write it on the template** for that section (above). Code that is more than an excerpt goes in
@@ -302,3 +326,8 @@ page that teaches it. When an app's README changes, change its page.
    legacy or declarative.
 6. Every property of an exported option type has a row in its reference page's Options/Props table (migrated pages).
 7. `docs/_examples`: no line over 72 columns; a `nextjs/` copy equals its `shared/` counterpart plus `"use client"`.
+8. Every anchor a deprecation warning or `scripts/migration/map.json` links has its `[#anchor]` heading on
+   `more/migration.mdx`; the migration table (`_partials/migration-table.mdx`) is generated from that file by
+   `apps/docs/scripts/generate-partials.mjs` (`--check` fails when it is stale).
+9. No page and no `_examples` file names a 0.8 package (`@webmcp-agents/react`, `chat`, `voice`, `local-agent`,
+   `telemetry`, `devtools`, `tools`, `testing`, `polyfill`, `vercel-api`), except the migration page.

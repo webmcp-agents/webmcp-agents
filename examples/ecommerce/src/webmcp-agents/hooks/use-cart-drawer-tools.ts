@@ -4,7 +4,7 @@
  * about the cart closes it first (the drawer's job of the docs' "CloseDrawerForOtherTools"): the agent never works on
  * a page hidden behind it.
  */
-import { useAgentEvents, useWebTool } from "@webmcp-agents/react";
+import { useAgentEvents, useWebTool } from "@webmcp-agents/client/react";
 import { ui } from "../../store/ui";
 import { closeCart } from "../tools/close-cart";
 import { getCart } from "../tools/get-cart";

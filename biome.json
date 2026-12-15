@@ -60,7 +60,7 @@
   },
   "overrides": [
     {
-      "includes": ["examples/*/src/styles/app.css", "packages/chat/src/styles/chat.tailwind.css"],
+      "includes": ["examples/*/src/styles/app.css", "packages/client/src/chat/styles/chat.tailwind.css"],
       "css": {
         "parser": {
           "tailwindDirectives": true
@@ -74,7 +74,13 @@
       }
     },
     {
-      "includes": ["**", "!packages/telemetry/**", "!docs/_examples/observability/backends/**"],
+      "includes": [
+        "**",
+        "!packages/client/src/telemetry/**",
+        "!packages/client/test/telemetry/**",
+        "!packages/server/**",
+        "!docs/_examples/observability/backends/**"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -84,7 +90,7 @@
                 "patterns": [
                   {
                     "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
-                    "message": "OpenTelemetry stays in @webmcp-agents/telemetry: only packages/telemetry may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                    "message": "OpenTelemetry stays in the telemetry layer: only packages/client/src/telemetry and packages/server may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
                   }
                 ]
               }
@@ -94,7 +100,7 @@
       }
     },
     {
-      "includes": ["packages/*/src/**", "!packages/testing/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "includes": ["packages/core/src/**", "!packages/core/src/testing/**", "!**/*.test.ts", "!**/*.test.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -103,12 +109,28 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@webmcp-agents/testing", "@webmcp-agents/testing/*"],
-                    "message": "The testing kit is for tests only: runtime code never imports @webmcp-agents/testing (R-TEST-7)."
+                    "group": [
+                      "@webmcp-agents/core/testing",
+                      "@webmcp-agents/core/testing/*",
+                      "@webmcp-agents/client/testing",
+                      "@webmcp-agents/server/testing"
+                    ],
+                    "message": "The testing kits are for tests only: runtime code never imports a testing entry (R-TEST-7)."
                   },
                   {
                     "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
-                    "message": "OpenTelemetry stays in @webmcp-agents/telemetry: only packages/telemetry may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                    "message": "OpenTelemetry stays in the telemetry layer: only packages/client/src/telemetry and packages/server may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                  },
+                  {
+                    "group": [
+                      "@webmcp-agents/client",
+                      "@webmcp-agents/client/*",
+                      "@webmcp-agents/server",
+                      "@webmcp-agents/server/*",
+                      "**/client/src/**",
+                      "**/server/src/**"
+                    ],
+                    "message": "Core is below the client and the server: it imports neither (R-PKG-2)."
                   }
                 ]
               }
@@ -118,7 +140,7 @@
       }
     },
     {
-      "includes": ["packages/telemetry/src/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "includes": ["packages/core/src/testing/**", "!**/*.test.ts", "!**/*.test.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -127,8 +149,19 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@webmcp-agents/testing", "@webmcp-agents/testing/*"],
-                    "message": "The testing kit is for tests only: runtime code never imports @webmcp-agents/testing (R-TEST-7)."
+                    "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
+                    "message": "OpenTelemetry stays in the telemetry layer: only packages/client/src/telemetry and packages/server may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                  },
+                  {
+                    "group": [
+                      "@webmcp-agents/client",
+                      "@webmcp-agents/client/*",
+                      "@webmcp-agents/server",
+                      "@webmcp-agents/server/*",
+                      "**/client/src/**",
+                      "**/server/src/**"
+                    ],
+                    "message": "Core is below the client and the server: it imports neither (R-PKG-2)."
                   }
                 ]
               }
@@ -138,7 +171,14 @@
       }
     },
     {
-      "includes": ["packages/chat/src/**", "!packages/chat/src/server/**", "!packages/chat/src/vite/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "includes": [
+        "packages/client/src/**",
+        "!packages/client/src/telemetry/**",
+        "!packages/client/src/testing/**",
+        "!packages/client/src/chat/voice/realtime-provider.ts",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -146,21 +186,30 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": [
+                      "@webmcp-agents/core/testing",
+                      "@webmcp-agents/core/testing/*",
+                      "@webmcp-agents/client/testing",
+                      "@webmcp-agents/server/testing"
+                    ],
+                    "message": "The testing kits are for tests only: runtime code never imports a testing entry (R-TEST-7)."
+                  },
+                  {
+                    "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
+                    "message": "OpenTelemetry stays in the telemetry layer: only packages/client/src/telemetry and packages/server may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                  },
                   {
                     "group": ["@ai-sdk/*", "@openrouter/*"],
-                    "message": "Provider SDKs are server-only: import them from src/server/** only."
+                    "message": "Provider SDKs are server-only: import them in packages/server only."
                   },
                   {
                     "group": ["node:*"],
                     "message": "Client code runs in the browser: no Node built-ins."
                   },
                   {
-                    "group": ["@webmcp-agents/testing", "@webmcp-agents/testing/*"],
-                    "message": "The testing kit is for tests only: runtime code never imports @webmcp-agents/testing (R-TEST-7)."
-                  },
-                  {
-                    "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
-                    "message": "OpenTelemetry stays in @webmcp-agents/telemetry: only packages/telemetry may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                    "group": ["@webmcp-agents/server", "@webmcp-agents/server/*", "**/server/src/**"],
+                    "message": "The client never imports the server (R-PKG-3): what both need lives in @webmcp-agents/core."
                   }
                 ]
               }
@@ -170,7 +219,162 @@
       }
     },
     {
-      "includes": ["packages/chat/src/components/**", "packages/chat/src/ui/components/**", "packages/chat/src/primitives/**"],
+      "includes": ["packages/client/src/telemetry/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@webmcp-agents/core/testing",
+                      "@webmcp-agents/core/testing/*",
+                      "@webmcp-agents/client/testing",
+                      "@webmcp-agents/server/testing"
+                    ],
+                    "message": "The testing kits are for tests only: runtime code never imports a testing entry (R-TEST-7)."
+                  },
+                  {
+                    "group": ["@ai-sdk/*", "@openrouter/*"],
+                    "message": "Provider SDKs are server-only: import them in packages/server only."
+                  },
+                  {
+                    "group": ["node:*"],
+                    "message": "Client code runs in the browser: no Node built-ins."
+                  },
+                  {
+                    "group": ["@webmcp-agents/server", "@webmcp-agents/server/*", "**/server/src/**"],
+                    "message": "The client never imports the server (R-PKG-3): what both need lives in @webmcp-agents/core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/client/src/chat/voice/realtime-provider.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@webmcp-agents/core/testing",
+                      "@webmcp-agents/core/testing/*",
+                      "@webmcp-agents/client/testing",
+                      "@webmcp-agents/server/testing"
+                    ],
+                    "message": "The testing kits are for tests only: runtime code never imports a testing entry (R-TEST-7)."
+                  },
+                  {
+                    "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
+                    "message": "OpenTelemetry stays in the telemetry layer: only packages/client/src/telemetry and packages/server may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                  },
+                  {
+                    "group": ["node:*"],
+                    "message": "Client code runs in the browser: no Node built-ins."
+                  },
+                  {
+                    "group": ["@webmcp-agents/server", "@webmcp-agents/server/*", "**/server/src/**"],
+                    "message": "The client never imports the server (R-PKG-3): what both need lives in @webmcp-agents/core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/client/src/testing/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
+                    "message": "OpenTelemetry stays in the telemetry layer: only packages/client/src/telemetry and packages/server may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                  },
+                  {
+                    "group": ["@ai-sdk/*", "@openrouter/*"],
+                    "message": "Provider SDKs are server-only: import them in packages/server only."
+                  },
+                  {
+                    "group": ["@webmcp-agents/server", "@webmcp-agents/server/*", "**/server/src/**"],
+                    "message": "The client never imports the server (R-PKG-3): what both need lives in @webmcp-agents/core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/server/src/**", "!packages/server/src/testing/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@webmcp-agents/core/testing",
+                      "@webmcp-agents/core/testing/*",
+                      "@webmcp-agents/client/testing",
+                      "@webmcp-agents/server/testing"
+                    ],
+                    "message": "The testing kits are for tests only: runtime code never imports a testing entry (R-TEST-7)."
+                  },
+                  {
+                    "group": ["@webmcp-agents/client", "@webmcp-agents/client/*", "**/client/src/**"],
+                    "message": "The server never imports the client (R-PKG-3): what both need lives in @webmcp-agents/core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/server/src/testing/**", "!**/*.test.ts", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@webmcp-agents/client", "@webmcp-agents/client/*", "**/client/src/**"],
+                    "message": "The server never imports the client (R-PKG-3): what both need lives in @webmcp-agents/core."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/client/src/chat/components/**",
+        "packages/client/src/chat/ui/components/**",
+        "packages/client/src/chat/primitives/**"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -180,25 +384,34 @@
                 "paths": {
                   "react": {
                     "importNames": ["useState", "useEffect", "useLayoutEffect", "useRef", "useReducer", "useSyncExternalStore"],
-                    "message": "Design D7: a chat component is markup. State, effects and refs go in its hook, src/hooks/use-<name>.ts (catalog: src/ui/hooks/). Import hooks by name: React.useState is not caught. "
+                    "message": "Design D7: a chat component is markup. State, effects and refs go in its hook, src/chat/hooks/use-<name>.ts (catalog: src/chat/ui/hooks/). Import hooks by name: React.useState is not caught. "
                   }
                 },
                 "patterns": [
                   {
+                    "group": [
+                      "@webmcp-agents/core/testing",
+                      "@webmcp-agents/core/testing/*",
+                      "@webmcp-agents/client/testing",
+                      "@webmcp-agents/server/testing"
+                    ],
+                    "message": "The testing kits are for tests only: runtime code never imports a testing entry (R-TEST-7)."
+                  },
+                  {
+                    "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
+                    "message": "OpenTelemetry stays in the telemetry layer: only packages/client/src/telemetry and packages/server may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                  },
+                  {
                     "group": ["@ai-sdk/*", "@openrouter/*"],
-                    "message": "Provider SDKs are server-only: import them from src/server/** only."
+                    "message": "Provider SDKs are server-only: import them in packages/server only."
                   },
                   {
                     "group": ["node:*"],
                     "message": "Client code runs in the browser: no Node built-ins."
                   },
                   {
-                    "group": ["@webmcp-agents/testing", "@webmcp-agents/testing/*"],
-                    "message": "The testing kit is for tests only: runtime code never imports @webmcp-agents/testing (R-TEST-7)."
-                  },
-                  {
-                    "group": ["@opentelemetry/*", "@ai-sdk/otel", "@ai-sdk/otel/*"],
-                    "message": "OpenTelemetry stays in @webmcp-agents/telemetry: only packages/telemetry may import @opentelemetry/* or @ai-sdk/otel (design decision 5)."
+                    "group": ["@webmcp-agents/server", "@webmcp-agents/server/*", "**/server/src/**"],
+                    "message": "The client never imports the server (R-PKG-3): what both need lives in @webmcp-agents/core."
                   }
                 ]
               }

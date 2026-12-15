@@ -1,4 +1,4 @@
-import { usePathname } from "@webmcp-agents/react";
+import { usePathname } from "@webmcp-agents/client/react";
 import type { MouseEvent } from "react";
 
 /**

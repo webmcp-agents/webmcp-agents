@@ -4,7 +4,7 @@ description: "Defines a tool once for every place a tool runs: the browser (docu
 
 # `defineWebTool`
 
-Defines a tool once for every place a tool runs: the browser (`document.modelContext`), the devtools, the chat and a server agent. Use it for **catalog tools**, the ones that live in a module and go in [`<WebAgentsProvider tools>`](../react/web-agents-provider.md) or [`createWebAgents`](./create-web-agents.md); a tool that lives in a component passes the same definition to [`useWebTool`](../react/use-web-tool.md).
+Defines a tool once for every place a tool runs: the browser (`document.modelContext`), the devtools, the chat and a server agent. Use it for **catalog tools**, the ones that live in a module and go in [`<WebAgentsProvider tools>`](../client/react/web-agents-provider.md) or [`createWebAgents`](./create-web-agents.md); a tool that lives in a component passes the same definition to [`useWebTool`](../client/react/use-web-tool.md).
 
 ## Import
 
@@ -13,7 +13,7 @@ import { defineWebTool } from "@webmcp-agents/core";
 import type { WebTool, WebToolConfig, WebToolContext } from "@webmcp-agents/core";
 ```
 
-`@webmcp-agents/react` re-exports all of these, so a React app needs one import.
+`@webmcp-agents/client/react` re-exports all of these, so a React app needs one import.
 
 ## Example
 
@@ -39,12 +39,12 @@ const latest = await tools.listOrders.invoke({ limit: 1 });
 | `inputSchema` | `StandardSchemaV1 \| JSONSchema` | no input | The tool's parameters, as a Standard Schema (zod 4, valibot, arktype) or a JSON Schema object. It must describe an object. Input is validated against it before anything else happens, so bad input never moves the cursor and never reaches `execute`. |
 | `outputSchema` | `StandardSchemaV1` | — | What `execute` should return, checked in development by `run` only: a mismatch warns in the console, never throws. For catching a tool that answers the wrong shape in tests. |
 | `execute` | `(input, ctx: WebToolContext) => O \| Promise<O>` | required | The work. Its return value is the agent's answer (a string, or data that is serialised for it). Throw to fail the call: the agent reads the message as an error result with a [code](./tool-error.md). `ctx` is described under [What `execute` receives](#what-execute-receives). |
-| `revert` | `(input, ctx: WebToolContext & { output?: O }) => void \| Promise<void>` | — | Undo this call's page side effects (cart, navigation, booking) when the person [restores the chat](../chat/use-agent-session.md#restore) past it. Client-only: never sent to the model. Field fills are restored automatically; implement this for everything else. Omit on read-only tools, and on confirm-gated or `destructive` ones: the chat never restores past a finished call of those. Not called when the chat has `applySnapshot` (the snapshot restores the page instead). |
+| `revert` | `(input, ctx: WebToolContext & { output?: O }) => void \| Promise<void>` | — | Undo this call's page side effects (cart, navigation, booking) when the person [restores the chat](/reference/client/chat/use-agent-chat) past it. Client-only: never sent to the model. Field fills are restored automatically; implement this for everything else. Omit on read-only tools, and on confirm-gated or `destructive` ones: the chat never restores past a finished call of those. Not called when the chat has `applySnapshot` (the snapshot restores the page instead). |
 | `target` | `ToolTarget \| TargetFn<I>` | found by name | Which control on the page the tool acts on: where the cursor goes, and whose click confirms. Set it when the control's name is not the tool's title, or depends on the call. A [locator](./locate.md) `{ role?, name?, within? }`, a CSS selector, or a function of the call's input returning either or an `Element` (or a promise of one, for a control that is only on the page once something opens). See [Where the cursor goes](#where-the-cursor-goes). |
 | `fields` | `{ [parameter]?: FieldTarget }` | found by name | Where each parameter is typed, when its field is not named or labelled like it: a locator, the label's text, or `false` to never type that parameter (it still reaches `execute`). |
 | `fill` | `(values: I) => unknown` | — | Put the call's values on screen yourself, for widgets the cursor cannot type into (a custom select, a date picker): `fill: (values) => form.reset(values)`. Runs after the cursor typed what it could and before it clicks or parks. A returned promise is awaited; a throw fails the call. |
 | `requireConfirmation` | `boolean` | `false` | Make the call wait for the person's own click on the tool's control, or on Confirm on its card in the chat, before `execute` runs. For anything the person would regret: an order, a booking, a deletion. The cursor parks on the control instead of clicking it; only a trusted click counts (see [`CONFIRM_ATTR`](./confirm-attributes.md)). It needs exactly one matching control, or the call fails with [`ConfirmationUnavailableError`](./confirmation-unavailable-error.md) instead of running unconfirmed. |
-| `sensitive` | `SensitiveOption` (`string[]` or `{ input?, output?, hideFromModel? }`) | — | Fields whose values must not be shown, logged or exported. They are masked in the cursor's `fill` event and live region (and the field's previous value is withheld, so [restore](../chat/use-agent-session.md#restore) leaves it), the devtools log, the chat's tool card, logs and telemetry. `execute` still gets the real values, and [`onAgentEvent`](./on-agent-event.md) listeners still get `args` and `result`. A list names fields on both sides (`["passport"]`); the object form splits input from output, and `hideFromModel: true` also replaces the `output` fields with `"[REDACTED]"` in what the model receives and in the stored conversation. Schema properties marked `x-sensitive: true` or `format: "password"` count as listed in `input`. See [`redact`](./redact.md). |
+| `sensitive` | `SensitiveOption` (`string[]` or `{ input?, output?, hideFromModel? }`) | — | Fields whose values must not be shown, logged or exported. They are masked in the cursor's `fill` event and live region (and the field's previous value is withheld, so [restore](/reference/client/chat/use-agent-chat) leaves it), the devtools log, the chat's tool card, logs and telemetry. `execute` still gets the real values, and [`onAgentEvent`](./on-agent-event.md) listeners still get `args` and `result`. A list names fields on both sides (`["passport"]`); the object form splits input from output, and `hideFromModel: true` also replaces the `output` fields with `"[REDACTED]"` in what the model receives and in the stored conversation. Schema properties marked `x-sensitive: true` or `format: "password"` count as listed in `input`. See [`redact`](./redact/redact.md). |
 | `match` | `string \| readonly string[] \| RegExp` | on every page | Where a catalog tool is on: a path pattern (`/orders`, `/product/:slug`, `/flights/*`), several, or a RegExp tested against the path. Read by [`createWebAgents`](./create-web-agents.md) and `<WebAgentsProvider>`, which follow the browser's URL themselves; ignored by `useWebTool`, whose tool is on while its component is. See [`matchPath`](./match-path.md). |
 | `readOnly` | `boolean` | not said | The tool only reads. Safe to call at any time. Becomes the WebMCP annotation `readOnlyHint`. |
 | `destructive` | `boolean` | not said | The tool deletes or overwrites something that is hard to undo. Becomes `destructiveHint`. |
@@ -125,9 +125,9 @@ A frozen `WebTool<I, O>`: every config field, plus
 ## See also
 
 - [Define a tool](../../build/define-a-tool.mdx), the page that teaches it
-- [`useWebTool`](../react/use-web-tool.md), the same definition in a component
+- [`useWebTool`](../client/react/use-web-tool.md), the same definition in a component
 - [`locate`](./locate.md), the finder behind `target` and `fields`
-- [`createWebAgents`](./create-web-agents.md) and [`<WebAgentsProvider>`](../react/web-agents-provider.md), where catalog tools go
+- [`createWebAgents`](./create-web-agents.md) and [`<WebAgentsProvider>`](../client/react/web-agents-provider.md), where catalog tools go
 - [`registerWebTool`](./register-web-tool.md) and [`toModelContextTool`](./to-model-context-tool.md), the registration underneath
 - [`WebToolError`](./web-tool-error.md) and [tool error codes](./tool-error.md)
 - [`webToolSignature`](./web-tool-signature.md), what makes a tool re-register

@@ -1,14 +1,14 @@
 import {
-  createChatHandler,
+  createWebMCPAgentServer,
   defineSkill,
-} from "@webmcp-agents/chat/server";
+} from "@webmcp-agents/server";
 import {
   chatRequest,
   loadSkill,
   mockModel,
   readChatStream,
   text,
-} from "@webmcp-agents/testing/server";
+} from "@webmcp-agents/server/testing";
 import { expect, test } from "vitest";
 
 const returns = defineSkill({
@@ -22,9 +22,13 @@ test("a load and the reply come back in one response", async () => {
     loadSkill("returns-policy"),
     text("30 days."),
   ]);
-  const handler = createChatHandler({ model, skills: [returns] });
+  const server = createWebMCPAgentServer({
+    models: { default: model },
+    skills: [returns],
+    session: false,
+  });
 
-  const res = await handler(
+  const res = await server.fetch(
     chatRequest({ messages: ["Can I return it?"] }),
   );
   const raw = await res.clone().text();

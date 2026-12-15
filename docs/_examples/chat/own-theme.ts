@@ -1,4 +1,7 @@
-import { defineChatTheme, extendChatTheme } from "@webmcp-agents/chat";
+import {
+  defineChatTheme,
+  extendChatTheme,
+} from "@webmcp-agents/client/chat";
 
 // A theme of your own, with the keys a preset sets: colors and
 // their states, shape, spacing, sizes, type. Pass it as `theme`.

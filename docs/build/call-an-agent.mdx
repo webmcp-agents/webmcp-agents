@@ -130,13 +130,13 @@ const { text, steps } = await shopper.invoke("Where is my last order?", {
 
 </View>
 
-Both need the `/api/chat` route from [Add the chat](/build/add-the-chat), but not the widget: by default an agent runs
-on the same shared adapter, which talks to that route. Both run in the browser, on a page inside your provider, so
+Both need the [agent server](/server) from [Add the chat](/build/add-the-chat), but not the widget: by default an
+agent runs on the same model as the chat, through that server. Both run in the browser, on a page inside your provider, so
 the agent sees the page's tools.
 
 ## What `useWebAgent` gives you
 
-`useWebAgent(agent, { adapter? })` returns:
+`useWebAgent(agent, { model?, llm? })` returns:
 
 | | |
 |---|---|
@@ -151,18 +151,19 @@ Each `invoke` is a fresh conversation: the agent remembers nothing from the last
 
 ## What `agent.invoke` gives you
 
-`agent.invoke(text, { adapter?, signal?, onStep? })` is the same run with no component around it. It resolves to `{ text, steps, messages }`: the answer, every tool call it made, and the whole conversation. Unlike the
+`agent.invoke(text, { model?, llm?, signal?, onStep? })` is the same run with no component around it. It resolves to `{ text, steps, messages }`: the answer, every tool call it made, and the whole conversation. Unlike the
 hook, it **rejects**: with the adapter's message and `code` when the run fails, with an `AbortError` when its `signal`
 aborts, for an empty message, and on the server. `invoke` runs in the browser, because the agent's tools are the
-page's; on the server, register the agent with `createChatHandler({ agents })` instead.
+page's; on the server, register the agent with `createWebMCPAgentServer({ agents })` instead.
 
 The agent file stays plain data that a server can import: `invoke` loads the browser loop on its first call.
 
 ## Another model for one call
 
-Both take an `adapter`. Pass [`createLocalAdapter()`](/more/on-device-agent) to run the same agent on a model in the
-browser, with no server and no key, or a `createCloudAdapter({ … })` of your own. Create an adapter once, at module
-scope, not on every render.
+`useWebAgent` takes the chat's `model` and `llm`: `{ model: "fast" }` names one of the agent server's models, and
+`{ llm: local }` runs the same agent on a model in the browser, with no server and no key
+([`createLocalLLM`](/more/on-device-agent)). `agent.invoke` takes the same two options. Create the
+on-device model once, at module scope, not on every render.
 
 ## Try it
 
@@ -177,9 +178,9 @@ To run an agent in a test with a scripted model, see [Test an agent](/testing/te
 
 | Option | Where | What it is for |
 |---|---|---|
-| `adapter` | both | What runs the model. Default: one shared cloud adapter that talks to `/api/chat`. |
+| `model`, `llm` | `useWebAgent`, `agent.invoke` | A server model by name, or an on-device model (`createLocalLLM()`). Default: the server's default model. |
 | `signal` | `agent.invoke` | Stop the run: the model, the tool in flight, any sub-agent. |
 | `onStep(step)` | `agent.invoke` | Called when a tool call starts, parks on the person's confirmation, or ends. |
 
-Reference: [`useWebAgent`](/reference/chat/use-web-agent) and [`defineWebAgent`](/reference/chat/define-web-agent)
+Reference: [`useWebAgent`](/reference/client/chat/use-web-agent) and [`defineWebAgent`](/reference/core/agent/define-web-agent)
 (the agent's `invoke`).

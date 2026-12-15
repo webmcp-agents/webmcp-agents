@@ -33,7 +33,7 @@ Nothing (`void`). It emits `{ type: "park", tool, prompt }` to every [`onAgentEv
 
 ## Notes
 
-- Use it for waits beyond a confirm the browser already pauses on: a tool with `requireConfirmation` and a declarative form without `toolautosubmit` already emit `park`. `get_location` from `@webmcp-agents/tools` uses it while the browser asks for permission.
+- Use it for waits beyond a confirm the browser already pauses on: a tool with `requireConfirmation` and a declarative form without `toolautosubmit` already emit `park`. `get_location` from `@webmcp-agents/client/tools` uses it while the browser asks for permission.
 - It only says the tool waits; the waiting itself is your code (an await on the person's choice).
 - If the person does not answer, finish with a [`WebToolError`](./web-tool-error.md) of code `needs_user` so the agent knows to ask them.
 

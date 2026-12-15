@@ -1,30 +1,28 @@
 ---
 title: The telemetry APIs
-description: "What you have after installation, one page per API: the server's layer and its options, the relay, the page's observer and the run events."
+description: "What you have after installation, one page per API: the agent server's telemetry option, the relay, the page's observer and the run events."
 sidebar:
   label: "The telemetry APIs"
 related:
   - /observability/installation
-  - /reference/telemetry
+  - /observability/telemetry-option
 ---
 
-Installation wires three pieces: the layer on the server, the relay route, and the observer on the page. Each has a
+Installation wires three pieces: the `telemetry` option on the agent server, the relay it serves, and the observer
+on the page. Each has a
 page of its own below, in the order you would reach for them, and each opens on the backend you picked during
 installation wherever a backend changes something. Most apps never need more than the defaults; read on when you want
 to change where spans go, what they record, or how many turns are kept.
 
 <CardGroup cols={2}>
-  <Card title="defineObservability" href="/observability/define-observability" icon="server">
-    The server's layer: the chat handler records model steps with it.
+  <Card title="The telemetry option" href="/observability/telemetry-option" icon="server">
+    The agent server's telemetry: every model step and voice request as spans.
   </Card>
   <Card title="Where spans go" href="/observability/where-spans-go" icon="route">
-    The five rules that pick a destination, and the `OTEL_*` environment.
-  </Card>
-  <Card title="otlp" href="/observability/otlp" icon="send">
-    One OTLP destination in code: a URL, a protocol, headers.
+    The five rules that pick a destination, the `OTEL_*` environment, OTLP targets in code.
   </Card>
   <Card title="The relay" href="/observability/relay" icon="arrow-right-left">
-    `/api/telemetry`: the page's spans in, checked and redacted.
+    `<endpoint>/telemetry`: the page's spans in, checked and redacted.
   </Card>
   <Card title="relayThrough" href="/observability/relay-through" icon="git-fork">
     The page's spans when your app has its own provider.
@@ -39,7 +37,7 @@ to change where spans go, what they record, or how many turns are kept.
     The run events for your own analytics, no backend.
   </Card>
   <Card title="Custom events" href="/observability/custom-events" icon="sparkles">
-    Your own events and spans in the run's trace, page and server.
+    Your own events and spans in the run's trace, from the page (and `@opentelemetry/api` on the server).
   </Card>
   <Card title="Sampling" href="/observability/sampling" icon="percent">
     Keep a share of turns, or decide per turn.
@@ -60,9 +58,9 @@ to change where spans go, what they record, or how many turns are kept.
 
 ## Where each one lives
 
-- `@webmcp-agents/telemetry/server`: `defineObservability`, `otlp`, and the layer's `relay`, `event` and `span`.
-  Server only.
-- `@webmcp-agents/telemetry`: `observeAgents`, `consoleExporter`, `recordAgentEvent` and `withAgentSpan`, for the
-  page.
-- `@webmcp-agents/telemetry/react`: `<ObserveAgents>`, the same observer as a component.
-- `@webmcp-agents/chat`: `onAgentRun`, the run events both sides are built on.
+- `@webmcp-agents/server`: `createWebMCPAgentServer({ telemetry })`, and the option's types (`ObservabilityConfig`,
+  `OtlpTarget`, `Sampling`). Server only.
+- `@webmcp-agents/client/telemetry`: `observeAgents`, `<ObserveAgents>`, `consoleExporter`, `recordAgentEvent` and
+  `withAgentSpan`, for the page.
+- `@webmcp-agents/client/telemetry/semconv`: the span and attribute names, as constants.
+- `@webmcp-agents/client`: `onAgentRun`, the run events both sides are built on.

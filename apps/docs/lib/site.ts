@@ -3,7 +3,7 @@ export const REPO = "https://github.com/webmcp-agents/webmcp-agents";
 export const DOCS = "/docs";
 export const DEMOS = "/demos";
 export const QUICKSTART = `${DOCS}/installation`;
-export const INSTALL_COMMAND = "pnpm add @webmcp-agents/core @webmcp-agents/react @webmcp-agents/chat";
+export const INSTALL_COMMAND = "pnpm add @webmcp-agents/core @webmcp-agents/client";
 
 /** The docs pages a tool (`open_docs`) can open by name: the ones a visitor asks for first. Paths are under DOCS. */
 export const DOCS_PAGES = {

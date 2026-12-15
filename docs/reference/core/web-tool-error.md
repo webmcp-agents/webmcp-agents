@@ -36,7 +36,7 @@ An `Error` subclass with `name` `"WebToolError"` and the readonly property `code
 ## Notes
 
 - [`errorResult`](./error-result.md) uses the error's `code` over its own default, so the code survives [`toModelContextTool`](./to-model-context-tool.md) and reaches the agent.
-- [`useWebTool`](../react/use-web-tool.md) and [`defineWebTool`](./define-web-tool.md)'s `invoke` reject with a `WebToolError` carrying the agent's code, so your own UI can branch on `error.code`.
+- [`useWebTool`](../client/react/use-web-tool.md) and [`defineWebTool`](./define-web-tool.md)'s `invoke` reject with a `WebToolError` carrying the agent's code, so your own UI can branch on `error.code`.
 - An abort (`AbortError`) is never wrapped: a cancelled call stays a cancellation.
 
 ## See also

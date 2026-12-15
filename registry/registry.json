@@ -8,7 +8,7 @@
       "type": "registry:component",
       "title": "Agent tool",
       "description": "A WebMCP tool call as a Trace line: running, parked on the page for the person's click, done, failed or cancelled, with its input and output.",
-      "dependencies": ["@webmcp-agents/chat", "ai"],
+      "dependencies": ["@webmcp-agents/client", "ai"],
       "registryDependencies": ["trace", "code-block", "item", "button"],
       "files": [
         {
@@ -38,7 +38,7 @@
       "type": "registry:component",
       "title": "Agent subagent",
       "description": "A sub-agent's run behind a delegate_to_<id> call: its tool calls and its answer, nested under the call.",
-      "dependencies": ["@webmcp-agents/chat", "ai", "streamdown"],
+      "dependencies": ["@webmcp-agents/client", "ai", "streamdown"],
       "registryDependencies": ["trace", "badge", "./agent-tool.json"],
       "files": [
         {
@@ -53,7 +53,7 @@
       "type": "registry:component",
       "title": "Agent model selector",
       "description": "Two menus: which assistant answers (cloud, on-device), and which local model runs, with each model's size and whether it is already on the device.",
-      "dependencies": ["@webmcp-agents/chat", "lucide-react"],
+      "dependencies": ["@webmcp-agents/client", "lucide-react"],
       "registryDependencies": ["dropdown-menu", "input-group"],
       "files": [
         {
@@ -68,7 +68,7 @@
       "type": "registry:component",
       "title": "Agent UI",
       "description": "The chat's UI catalog on shadcn/ui: questions (a choice, a form, a confirmation) and cards, lists, tables and notices the model shows in the thread, answered back to the model.",
-      "dependencies": ["@webmcp-agents/chat"],
+      "dependencies": ["@webmcp-agents/client"],
       "registryDependencies": ["button", "card", "field", "input", "native-select", "table", "alert"],
       "files": [
         {
@@ -83,7 +83,7 @@
       "type": "registry:component",
       "title": "Agent live waveform",
       "description": "A live input level as bars: the chat's microphone level while the person speaks, a slow wave while the agent works; still under reduced motion. Ported from ElevenLabs UI (MIT).",
-      "dependencies": ["@webmcp-agents/chat", "cn"],
+      "dependencies": ["@webmcp-agents/client", "cn"],
       "registryDependencies": [],
       "files": [
         {
@@ -113,7 +113,7 @@
       "type": "registry:component",
       "title": "Agent bar visualizer",
       "description": "Voice mode's state as a row of bars: connecting, listening, thinking, speaking, driven by useVoiceMode. Ported from ElevenLabs UI (MIT).",
-      "dependencies": ["@webmcp-agents/chat", "cn"],
+      "dependencies": ["@webmcp-agents/client", "cn"],
       "registryDependencies": [],
       "files": [
         {
@@ -128,7 +128,7 @@
       "type": "registry:component",
       "title": "Agent voice button",
       "description": "A button with a live level inside it: idle, recording, processing, then a check or a cross, driven by the chat's dictation. Ported from ElevenLabs UI (MIT).",
-      "dependencies": ["@webmcp-agents/chat", "cn", "lucide-react"],
+      "dependencies": ["@webmcp-agents/client", "cn", "lucide-react"],
       "registryDependencies": ["button", "./agent-live-waveform.json"],
       "files": [
         {
@@ -143,7 +143,7 @@
       "type": "registry:component",
       "title": "Agent mic selector",
       "description": "Which microphone the chat listens to: the audio inputs, mute and a level preview, without opening a microphone itself. Ported from ElevenLabs UI (MIT).",
-      "dependencies": ["@webmcp-agents/chat", "cn", "lucide-react"],
+      "dependencies": ["@webmcp-agents/client", "cn", "lucide-react"],
       "registryDependencies": ["button", "dropdown-menu", "./agent-live-waveform.json"],
       "files": [
         {
@@ -158,7 +158,7 @@
       "type": "registry:component",
       "title": "Agent speech input",
       "description": "Dictation for a message box, driven by a Transcriber through the chat's useDictation: record, the live level, discard, the download offer. Ported from ElevenLabs UI (MIT).",
-      "dependencies": ["@webmcp-agents/chat", "cn", "lucide-react"],
+      "dependencies": ["@webmcp-agents/client", "cn", "lucide-react"],
       "registryDependencies": ["button", "item", "./agent-live-waveform.json"],
       "files": [
         {
@@ -173,7 +173,7 @@
       "type": "registry:component",
       "title": "Agent conversation bar",
       "description": "Voice mode in one bar, driven by a VoiceEngine through the chat's useVoiceMode: the level, the state in words, mute, start and end. Ported from ElevenLabs UI (MIT).",
-      "dependencies": ["@webmcp-agents/chat", "cn", "lucide-react"],
+      "dependencies": ["@webmcp-agents/client", "cn", "lucide-react"],
       "registryDependencies": ["button", "card", "./agent-live-waveform.json", "./agent-speech-input.json"],
       "files": [
         {
@@ -188,7 +188,7 @@
       "type": "registry:block",
       "title": "Agent chat",
       "description": "A chat whose assistant works the live page through its WebMCP tools, rendered with shadcn/ui's AI patterns: Message Scroller, Message, Prompt Input, Tool, Subagent, Reasoning, Suggestion, Model Selector.",
-      "dependencies": ["@webmcp-agents/chat", "@webmcp-agents/react", "ai", "streamdown", "lucide-react"],
+      "dependencies": ["@webmcp-agents/client", "ai", "streamdown", "lucide-react"],
       "registryDependencies": [
         "message-scroller",
         "message",

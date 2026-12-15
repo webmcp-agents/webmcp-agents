@@ -1,6 +1,6 @@
 "use client";
 
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import type { ReactNode } from "react";
 
 import { tools } from "@/tools";

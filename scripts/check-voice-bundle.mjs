@@ -6,11 +6,11 @@
 //
 // Build the app first (`pnpm --filter @webmcp-agents/example-ecommerce build`). Plain Node, no dependency. It fails when:
 // - a chunk the page itself loads (its entry scripts and everything they import, outside a local-agent worker) holds
-//   transformers.js or onnxruntime-web. `@webmcp-agents/local-agent` loads transformers.js inside its own worker
+//   transformers.js or onnxruntime-web. `@webmcp-agents/client/local` loads transformers.js inside its own worker
 //   (named "web-agents-local-model"), which is the one place they may be, and only when the app uses that adapter;
-// - any chunk holds a worker or the model code of `@webmcp-agents/voice` (its worker names, file names, model repos);
-// - any chunk holds a catalog component (`ask_*` / `show_*` of `@webmcp-agents/chat/ui`) the app's source did not import.
-// It also refuses to judge an app whose source imports `@webmcp-agents/voice`: the check is for a page without voice.
+// - any chunk holds a worker or the model code of `@webmcp-agents/client/voice` (its worker names, file names, model repos);
+// - any chunk holds a catalog component (`ask_*` / `show_*` of `@webmcp-agents/client/ui`) the app's source did not import.
+// It also refuses to judge an app whose source imports `@webmcp-agents/client/voice`: the check is for a page without voice.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 
@@ -45,7 +45,7 @@ const imported = new Set();
 for (const file of sources) {
   const code = readFileSync(file, "utf8");
   if (/from\s*["']@webmcp-agents\/voice(?:\/[^"']*)?["']|import\(\s*["']@webmcp-agents\/voice/.test(code)) {
-    console.error(`check-voice-bundle: ${rel(file)} imports @webmcp-agents/voice; this check is for an app without voice.`);
+    console.error(`check-voice-bundle: ${rel(file)} imports @webmcp-agents/client/voice; this check is for an app without voice.`);
     process.exit(2);
   }
   for (const m of code.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']@webmcp-agents\/chat\/ui["']/g)) {
@@ -125,10 +125,10 @@ for (const file of files) {
       if (hit) problems.push(`${name} (loaded by the page, not by a local-agent worker) holds ${what} (${hit[0]})`);
     }
   }
-  if (/(?:transcriber|speaker)\.worker/.test(basename(file))) problems.push(`${name} is a worker of @webmcp-agents/voice`);
+  if (/(?:transcriber|speaker)\.worker/.test(basename(file))) problems.push(`${name} is a worker of @webmcp-agents/client/voice`);
   for (const [what, re] of VOICE) {
     const hit = text.match(re);
-    if (hit) problems.push(`${name} holds ${what} of @webmcp-agents/voice (${hit[0]})`);
+    if (hit) problems.push(`${name} holds ${what} of @webmcp-agents/client/voice (${hit[0]})`);
   }
   const stray = new Set([...text.matchAll(CATALOG)].map((m) => m[1]).filter((id) => !imported.has(id)));
   if (stray.size) problems.push(`${name} holds catalog components the app did not import: ${[...stray].join(", ")}`);

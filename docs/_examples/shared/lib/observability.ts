@@ -1,8 +1,8 @@
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import type { ObservabilityConfig } from "@webmcp-agents/server";
 
-// One layer for the server: the chat handler exports each model
-// step, the relay forwards the page's spans. Where spans go is the
-// standard OTEL_* environment (or nothing: then it is off).
-export const observability = defineObservability({
+// The agent server's telemetry: it exports each model step and
+// relays the page's spans at <endpoint>/telemetry. Where spans go
+// is the standard OTEL_* environment (or nothing: then it is off).
+export const telemetry: ObservabilityConfig = {
   serviceName: "field-store",
-});
+};

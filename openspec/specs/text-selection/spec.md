@@ -65,7 +65,7 @@ A keyboard shortcut SHALL add the current selection as a quote. It SHALL default
 
 ### Requirement: R-SEL-4 Quotes are chips the person controls
 
-The composer SHALL show each pending quote as a chip with a remove button. A message SHALL carry at most 8 quotes of at most 2,000 characters each; longer text SHALL be cut at the limit and marked as shortened.
+The composer SHALL show each pending quote as a chip with a remove button, rendered by `QuoteChips quoting={…}` from the controls `useTextSelection` returns; sent quotes SHALL render with the same `QuoteChips` and `sent`, without remove buttons (`SentQuotes` merges into it). A message SHALL carry at most 8 quotes of at most 2,000 characters each; longer text SHALL be cut at the limit and marked as shortened.
 
 #### Scenario: Several quotes
 
@@ -91,6 +91,11 @@ The composer SHALL show each pending quote as a chip with a remove button. A mes
 
 - **WHEN** the person quotes text that is already a pending chip
 - **THEN** no second chip is added
+
+#### Scenario: Sent quotes
+
+- **WHEN** a sent message with two quotes renders `<QuoteChips quotes={message.quotes} sent />`
+- **THEN** both quotes show, with no remove button
 
 ### Requirement: R-SEL-5 Quotes are sent apart from the person's words
 

@@ -21,6 +21,8 @@ export const isCheckbox = (f: FieldControl): f is HTMLInputElement =>
  * Set `value` on a control and tell the page: the prototype's setter (React tracks the element's own), then `input`
  * and `change`. With `press`, a checkbox or radio is toggled by a click instead, and only when its state differs:
  * React listens to `click` for those, and a radio is only ever turned on.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
 export function writeControl(f: FieldControl, value: FieldValue, press = false): void {
   if (!isCheckbox(f)) Object.getOwnPropertyDescriptor(Object.getPrototypeOf(f), "value")?.set?.call(f, String(value));

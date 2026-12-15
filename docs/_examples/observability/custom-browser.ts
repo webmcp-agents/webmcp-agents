@@ -1,7 +1,7 @@
 import {
   recordAgentEvent,
   withAgentSpan,
-} from "@webmcp-agents/telemetry";
+} from "@webmcp-agents/client/telemetry";
 
 // Something the page saw happen during the run: an event on the
 // run's invoke_agent span.

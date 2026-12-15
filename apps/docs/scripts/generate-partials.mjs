@@ -2,9 +2,9 @@
 /**
  * Writes the docs partials that are read off the code, so no one types them by hand:
  *
- * - docs/_partials/chat-tokens.mdx: every `--wa-chat-*` token of packages/chat/src/styles/tokens.css, its light and dark
+ * - docs/_partials/chat-tokens.mdx: every `--wa-chat-*` token of packages/client/src/chat/styles/tokens.css, its light and dark
  *   default and the 0.4.0 name it replaces (the chat theming page and the `ChatTheme` reference include it);
- * - docs/_partials/testing-reference.mdx: every page of docs/reference/testing with its one-line description (the
+ * - docs/_partials/testing-reference.mdx: every page of docs/reference/core with its one-line description (the
  *   testing CI page includes it).
  *
  *   node scripts/generate-partials.mjs          # write them
@@ -40,7 +40,7 @@ function splitVar(value) {
 }
 
 function chatTokens() {
-  const css = readFileSync(join(repo, "packages/chat/src/styles/tokens.css"), "utf8");
+  const css = readFileSync(join(repo, "packages/client/src/chat/styles/tokens.css"), "utf8");
   const root = block(css, ".wa-chat");
   const dark = block(css, '[data-theme="dark"] .wa-chat,\n.wa-chat[data-theme="dark"]');
   const shown = (v) => `\`${v.replace(/\|/g, "\\|")}\``;
@@ -72,20 +72,72 @@ function chatTokens() {
 
 // ---------- 2. testing reference ----------
 
+/** The testing entries' reference folders, in the order the table lists them. */
+const TESTING_DIRS = ["core", "client", "server"];
+
 function testingReference() {
-  const dir = join(repo, "docs/reference/testing");
   const rows = [];
-  for (const file of readdirSync(dir)
-    .filter((f) => f.endsWith(".md") && f !== "README.md")
-    .sort()) {
-    const text = readFileSync(join(dir, file), "utf8");
-    const heading = text.match(/^# (.+)$/m)?.[1] ?? file;
-    // a heading that is a phrase ("Page helpers") reads as words, not code
-    const title = /^`[^`]* [^`]*`$/.test(heading) ? heading.slice(1, -1) : heading;
-    const description = text.match(/^description:\s*"?(.*?)"?\s*$/m)?.[1] ?? "";
-    rows.push(`| [${title}](/reference/testing/${file.replace(/\.md$/, "")}) | ${description.replace(/\|/g, "\\|")} |`);
+  for (const pkg of TESTING_DIRS) {
+    const dir = join(repo, "docs/reference", pkg, "testing");
+    for (const file of readdirSync(dir)
+      .filter((f) => f.endsWith(".md") && f !== "README.md")
+      .sort()) {
+      const text = readFileSync(join(dir, file), "utf8");
+      const heading = text.match(/^# (.+)$/m)?.[1] ?? file;
+      // a heading that is a phrase ("Page helpers") reads as words, not code
+      const title = /^`[^`]* [^`]*`$/.test(heading) ? heading.slice(1, -1) : heading;
+      const description = text.match(/^description:\s*"?(.*?)"?\s*$/m)?.[1] ?? "";
+      const route = `/reference/${pkg}/testing/${file.replace(/\.md$/, "")}`;
+      rows.push(`| [${title}](${route}) | \`@webmcp-agents/${pkg}\` | ${description.replace(/\|/g, "\\|")} |`);
+    }
   }
-  return `${HEADER}| API | What it is |\n|---|---|\n${rows.join("\n")}\n`;
+  return `${HEADER}| API | Package | What it is |\n|---|---|---|\n${rows.join("\n")}\n`;
+}
+
+// ---------- 3. migration table ----------
+
+/** Text for an MDX table cell: no pipes, no JSX braces or tags. */
+const cell = (text) =>
+  text
+    .replace(/\|/g, "\\|")
+    .replace(/[{}]/g, (c) => `\\${c}`)
+    .replace(/</g, "&lt;");
+
+/** The old package of an entry: `@webmcp-agents/chat/server` → `@webmcp-agents/chat`. */
+const packageOf = (entry) => entry.split("/").slice(0, 2).join("/");
+
+function migrationTable() {
+  const map = JSON.parse(readFileSync(join(repo, "scripts/migration/map.json"), "utf8"));
+  const byPackage = new Map();
+  for (const row of map.rows) {
+    const pkg = packageOf(row.from);
+    if (!byPackage.has(pkg)) byPackage.set(pkg, []);
+    byPackage.get(pkg).push(row);
+  }
+  const sections = [];
+  for (const pkg of [...byPackage.keys()].sort()) {
+    const rows = byPackage
+      .get(pkg)
+      .slice()
+      .sort((a, b) => a.from.localeCompare(b.from) || a.name.localeCompare(b.name));
+    const lines = rows.map((row) => {
+      const name = `\`${row.name}\`${row.type ? " (type)" : ""}`;
+      let now;
+      if (row.status === "removed") now = `Removed: ${cell(row.use.replace(/^nothing: /, ""))}${row.docs ? ` ([how](#${row.docs}))` : ""}`;
+      else {
+        const as = row.status === "renamed" ? `\`${row.newName}\` from ` : "";
+        now = `${as}\`${row.to}\``;
+        if (row.or) now += `; \`${row.or.to}\` when the test uses ${row.or.whenUses.map((u) => `\`${u}\``).join(" or ")}`;
+      }
+      return `| ${name} | \`${row.from}\` | ${now} |`;
+    });
+    const entries = Object.entries(map.modules).filter(([from]) => packageOf(from) === pkg);
+    const entryLine = entries.length
+      ? `\n\n${entries.map(([from, to]) => `\`${from}\` → ${to ? `\`${to}\`` : "removed"}`).join(", ")}.`
+      : "";
+    sections.push(`### \`${pkg}\`${entryLine}\n\n| Export | 0.8 entry | 0.9 |\n|---|---|---|\n${lines.join("\n")}`);
+  }
+  return `${HEADER}${sections.join("\n\n")}\n`;
 }
 
 // ---------- write or check ----------
@@ -93,6 +145,7 @@ function testingReference() {
 const outputs = [
   [join(repo, "docs/_partials/chat-tokens.mdx"), chatTokens()],
   [join(repo, "docs/_partials/testing-reference.mdx"), testingReference()],
+  [join(repo, "docs/_partials/migration-table.mdx"), migrationTable()],
 ];
 let stale = 0;
 for (const [path, text] of outputs) {

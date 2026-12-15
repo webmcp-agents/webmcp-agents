@@ -10,13 +10,8 @@ TypeScript types for the preview WebMCP surface (`document.modelContext`): what 
 
 ```ts
 import type {
-  JSONSchema,
-  ModelContext,
-  ModelContextExecuteOptions,
-  ModelContextTool,
-  ModelContextToolInfo,
-  ModelContextToolResult,
-  ToolEvent,
+  JSONSchema, ModelContext, ModelContextExecuteOptions, ModelContextTool, ModelContextToolInfo,
+  ModelContextToolResult, ToolEvent,
 } from "@webmcp-agents/core";
 ```
 

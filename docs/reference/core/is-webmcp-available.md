@@ -6,6 +6,8 @@ description: "Returns true when the page has document.modelContext, from native 
 
 Returns `true` when the page has `document.modelContext`, from native WebMCP or the polyfill. Use it to decide whether to show tool-related UI.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts
@@ -14,7 +16,7 @@ import { isWebMCPAvailable } from "@webmcp-agents/core";
 
 ## Example
 
-Show a hint only where an agent could use the page. `@webmcp-agents/react` reads it the same way in `useWebTool`.
+Show a hint only where an agent could use the page. `@webmcp-agents/client/react` reads it the same way in `useWebTool`.
 
 ```ts
 import { isWebMCPAvailable } from "@webmcp-agents/core";

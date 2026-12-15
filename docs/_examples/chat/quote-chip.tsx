@@ -1,4 +1,7 @@
-import { AgentChat, type ChatComponents } from "@webmcp-agents/chat";
+import {
+  AgentChat,
+  type ChatComponents,
+} from "@webmcp-agents/client/chat";
 
 // Your own chip. `remove` is there on the composer's chips only, not on
 // a sent message's quotes; `removeLabel` names the quote it removes.

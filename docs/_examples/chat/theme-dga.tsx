@@ -1,5 +1,5 @@
-import { AgentChat } from "@webmcp-agents/chat";
-import { dga } from "@webmcp-agents/chat/themes/dga";
+import { AgentChat } from "@webmcp-agents/client/chat";
+import { dga } from "@webmcp-agents/client/themes/dga";
 
 import { shopper } from "@/agents";
 

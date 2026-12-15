@@ -16,7 +16,7 @@
  * | open_faq               | open-faq.ts              | opens an FAQ question and answers it                   | yes  |       |
  * | copy_step_code         | copy-step-code.ts        | presses a step's copy button, answers the code         | yes  |       |
  * | copy_install_command   | copy-install-command.ts  | presses the install command's copy button              | yes  | yes   |
- * | toggle_theme           | toggle-theme.ts          | `setTheme` from @webmcp-agents/tools: the theme button | yes  | yes   |
+ * | toggle_theme           | toggle-theme.ts          | `setTheme` from @webmcp-agents/client/tools: the theme button | yes  | yes   |
  * | open_github            | open-github.ts           | parks on the GitHub link until the person clicks (header) | yes | yes  |
  *
  * (header): not in a catalog. The header's links fold into a menu when the bar is narrow or compacted on scroll, so

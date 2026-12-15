@@ -22,7 +22,7 @@ npm create vite@latest
 
 ## Install the packages
 
-The agent cursor, then the devtools panel for development. Without React, nothing installs the panel for you, and it
+The agent cursor, then the devtools panel for development (`@webmcp-agents/client/devtools`). Without React, nothing installs the panel for you, and it
 draws itself with React, so React comes along as a development dependency. Browsers without WebMCP need nothing more:
 `createWebAgents` loads a polyfill for them.
 
@@ -31,7 +31,7 @@ npm install @webmcp-agents/core
 ```
 
 ```package-install
-npm install -D @webmcp-agents/devtools react react-dom
+npm install -D @webmcp-agents/client react react-dom
 ```
 
 ## Add the styles

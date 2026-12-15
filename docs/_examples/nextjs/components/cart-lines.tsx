@@ -1,6 +1,6 @@
 "use client";
 
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";

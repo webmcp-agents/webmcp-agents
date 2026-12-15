@@ -1,5 +1,5 @@
 /**
- * go_to_page, everywhere. Not `goTo` from @webmcp-agents/tools: checkout has no link to click (a full page load would
+ * go_to_page, everywhere. Not `goTo` from @webmcp-agents/client/tools: checkout has no link to click (a full page load would
  * lose the chat) and needs a cart with something in it. The cursor clicks the header's link for the page: the logo
  * for home, "All products"; checkout runs unseen.
  */

@@ -1,0 +1,77 @@
+---
+title: Inside an existing backend
+description: "When your app already has a backend, the agent server lives there: agents in a shared package, server tools that call the backend's own functions, one route, and a Vite proxy in development."
+sidebar:
+  label: Existing backend
+related:
+  - /server/frameworks
+  - /server/server-tools
+---
+
+When the web app already has a backend of its own, the agent server goes in that backend, beside the code it calls.
+The web app keeps nothing backend-specific: the chat posts to `/api/agents/chat` wherever it is served. This page
+builds that with [RelKit](https://relkit.dev) as the backend; the shape is the same for Express, NestJS or any
+framework on [Frameworks](/server/frameworks). The packages depend on no backend framework.
+
+## A complete example
+
+A monorepo with three parts:
+
+```text
+packages/agents/   the agents: imported by the web app and the backend
+apps/api/          the backend: the agent server, its tools, one route
+apps/web/          the Vite app: the page's tools and the chat
+```
+
+**The agents** are plain data, so both sides import the same list. The page needs the ids and the tool lists; the
+server reads the instructions from its own copy:
+
+<include meta='title="packages/agents/index.ts"'>/_examples/server/backend/packages/agents/index.ts</include>
+
+**A server tool** calls the backend's own function with the model's input. The function validates it and answers as it
+would for any caller; no backend code reaches the browser:
+
+<include meta='title="apps/api/src/agents/check-stock.ts"'>/_examples/server/backend/api/src/agents/check-stock.ts</include>
+
+**The server** registers the agents and the tool:
+
+<include meta='title="apps/api/src/agents/server.ts"'>/_examples/server/backend/api/src/agents/server.ts</include>
+
+**One raw route** serves every feature, the manifest included:
+
+<include meta='title="apps/api/src/routes/api/agents/[[...parts]]/route.ts"'>/_examples/server/backend/api/src/routes/api/agents/catch-all/route.ts</include>
+
+**The web app** needs no URL: the provider finds the server at `/api/agents`:
+
+<include meta='title="apps/web/src/assistant.tsx"'>/_examples/server/backend/web/src/assistant.tsx</include>
+
+## Development: a Vite proxy
+
+Run the backend's own dev server (`bun run dev` in `apps/api`, on port 3000) beside `vite dev`, and let Vite forward
+`/api` to it. The page and the server then share one origin, as they do in production behind one domain, so the session
+cookie and `limits.origin: "same"` work unchanged:
+
+<include meta='title="apps/web/vite.config.ts"'>/_examples/server/backend/web/vite.config.ts</include>
+
+No webmcp-agents Vite plugin is needed: the backend serves the route. Its keys live in the backend's environment
+(`apps/api/.env`), never in the web app's.
+
+## The server as its own process
+
+With no backend yet, a Vite app can run the server file as a process of its own instead of using the
+[`webMCPAgents`](/reference/server/web-mcp-agents) plugin. Node runs TypeScript as it is (22.18 and later), so
+`node --watch` restarts it on every edit:
+
+<include meta='title="server.ts"'>/_examples/server/node/server.ts</include>
+
+Node needs the `.ts` extension on relative imports when it runs TypeScript itself. Then proxy `/api` to it:
+
+<include meta='title="vite.config.ts"'>/_examples/server/node/vite.config.ts</include>
+
+The same server file can be the production server as it is, on any host that runs Node.
+
+## In production
+
+Serve the web app and the backend under one domain (a reverse proxy, or the backend serving the built web app), so
+`/api/agents` is on the page's own origin. The server refuses a browser's request from another origin, and its session
+cookie is `SameSite=Strict`: keep them on one.

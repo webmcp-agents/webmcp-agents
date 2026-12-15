@@ -6,7 +6,7 @@ sidebar:
 related:
   - /observability/privacy
   - /observability/where-spans-go
-  - /observability/define-observability
+  - /observability/telemetry-option
 ---
 
 `sampling` decides which turns are exported. Keep a share of them when the volume costs too much, or decide per turn:
@@ -35,16 +35,16 @@ with `OTEL_TRACES_SAMPLER_ARG=0.1` and write no code.
   }}
 />
 
-<AutoTypeTable path="../../packages/telemetry/src/shared/types.ts" name="SamplingContext" />
+<AutoTypeTable path="../../packages/core/src/internal/telemetry/types.ts" name="SamplingContext" />
 
 The table above is what a `custom` sampler receives. Every other option is on
-[defineObservability](/observability/define-observability#options).
+[the `telemetry` option](/observability/telemetry-option#options).
 
 ## Notes
 
 <Accordion>
   <AccordionItem title="The default comes from the environment">
-    With no `sampling`, the layer reads `OTEL_TRACES_SAMPLER` (and `OTEL_TRACES_SAMPLER_ARG`), else keeps every turn.
+    With no `sampling`, the server reads `OTEL_TRACES_SAMPLER` (and `OTEL_TRACES_SAMPLER_ARG`), else keeps every turn.
   </AccordionItem>
   <AccordionItem title="The page's own sampling">
     `observeAgents` takes a `sampling` too, decided when each run starts. The page's consent belongs in its `enabled`

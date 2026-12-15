@@ -3,7 +3,7 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "More",
   icon: "layers",
-  order: 7,
+  order: 8,
   pages: [
     "ask-the-person",
     "chat-ui-components",
@@ -20,5 +20,6 @@ export default defineMeta({
     "declarative-forms",
     "polyfill",
     "deploy",
+    "migration",
   ],
 });

@@ -1,5 +1,5 @@
 import "@webmcp-agents/core/cursor.css";
-import "@webmcp-agents/chat/chat.css";
+import "@webmcp-agents/client/chat.css";
 // after cursor.css: the store's --agent tokens win
 import "./styles/app.css";
 import { StrictMode } from "react";

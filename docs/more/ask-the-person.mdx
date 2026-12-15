@@ -29,7 +29,7 @@ only the page can take (a browser permission prompt, a declarative form paused o
 
 The buttons are native buttons, reachable by keyboard after "Show on page" (Enter or Space answers), their accessible names say the action and the prompt
 ("Confirm Place order: Click "Place order" to confirm"), and the wait is announced once to screen readers. Their words
-are in the [message catalog](/reference/chat/chat-messages) (`tool.confirm`, `tool.decline`, `tool.confirmLabel`,
+are in the [message catalog](/reference/client/chat/chat-messages) (`tool.confirm`, `tool.decline`, `tool.confirmLabel`,
 `tool.declineLabel`, `live.waitingToConfirm`), in English, Arabic and Spanish.
 
 ## Only the person's click counts
@@ -64,7 +64,7 @@ button of your own; leave out any `onClick`.
 
 <include meta='title="chat.tsx"'>/_examples/chat/confirm-tool-card.tsx</include>
 
-A chat built on [`useAgentChat`](/reference/chat/use-agent-chat) gets the same two props from `toolPhase(part)`; put
+A chat built on [`useAgentChat`](/reference/client/chat/use-agent-chat) gets the same two props from `toolPhase(part)`; put
 `data-web-agents-ui` on its root, since the markers count only inside library UI. The registry's `agent-tool` block
 renders them on its own buttons ([Use your shadcn components](/more/shadcn-chat-blocks)).
 
@@ -77,7 +77,7 @@ renders them on its own buttons ([Use your shadcn components](/more/shadcn-chat-
 ## Answer a question in the chat
 
 Not every question is about a tool. To ask the person something (which shipping, a delivery date, yes or no), give
-the chat the [UI catalog](/reference/chat/chat-ui-catalog). The model calls `ask_choice`, `ask_form` or
+the chat the [UI catalog](/reference/client/ui/chat-ui-catalog). The model calls `ask_choice`, `ask_form` or
 `ask_confirmation` like any tool; the chat shows the question in the thread, and the person's answer is the call's
 result.
 

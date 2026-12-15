@@ -12,11 +12,11 @@ backend. Your framework, picked in [Get started](/installation), picks the route
 
 ## The six steps
 
-1. **Install the packages**: the telemetry layer, its OpenTelemetry packages, and the backend's own package where it
-   has one.
+1. **Install the packages**: the OpenTelemetry packages the agent server's telemetry loads, and the backend's own
+   package where it has one.
 2. **Set the environment**: the backend's URL and key, as the standard `OTEL_*` variables or the backend's own.
-3. **Add the server layer**: `lib/observability.ts`, passed to the chat route.
-4. **Add the relay route**: `/api/telemetry`, where the page posts its spans, with a per-IP limit.
+3. **Add the server layer**: `lib/observability.ts`, passed to the agent server as its `telemetry` option.
+4. **Add the relay route**: nothing to add, the agent server serves it at `<endpoint>/telemetry`.
 5. **Observe the page**: one component next to the chat.
 6. **Check it in the backend**: one message, one trace.
 

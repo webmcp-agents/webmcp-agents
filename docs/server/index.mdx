@@ -1,0 +1,195 @@
+---
+title: The agent server
+description: "One file, one call: createWebMCPAgentServer serves the chat, voice and the telemetry relay from one route, with sessions and limits, in any framework."
+sidebar:
+  label: Overview
+related:
+  - /server/frameworks
+  - /server/access
+  - /server/server-tools
+---
+
+Everything the page's agents need from your backend is one file and one call. `createWebMCPAgentServer` serves the
+chat, dictation, read-aloud, realtime voice and the telemetry relay from one route, `/api/agents`, with sessions on and
+your limits applied to every feature. The page sends an agent's id and a model's name; the server holds the
+instructions, the tool allowlist, the keys and the models.
+
+Coming from 0.8? See [Migration](/more/migration#create-chat-handler).
+
+## A complete example
+
+The server file, and the one line that tells the chat where it is. Keys stay in the server's environment
+(`ANTHROPIC_API_KEY`, and `WEB_AGENTS_SESSION_SECRET` in production), never with a public prefix (`VITE_`,
+`NEXT_PUBLIC_`, `PUBLIC_`).
+
+<View title="Vite">
+
+On Vercel, a catch-all function in `api/` is the server in production:
+
+<include meta='title="api/agents/[...path].ts"'>/_examples/vite/api/agents/catch-all.ts</include>
+
+In development the plugin serves that same file from the dev server, and reloads it on every edit:
+
+```ts vite.config.ts
+import { webMCPAgents } from "@webmcp-agents/server/vite"; // [!code highlight]
+
+// In defineConfig({ … }):
+plugins: [
+  react(),
+  webMCPAgents({ entry: "./api/agents/[...path].ts" }), // [!code highlight]
+],
+```
+
+It reads the keys from your `.env` files (`.env.local` included) into the server's `process.env`, never a `VITE_`
+variable, and refuses to start when a `VITE_` variable is named like a secret. The playground, Field Store and Skyline
+run this setup.
+
+Off Vercel, run the same file in your Node server ([`toNodeHandler`](/server/frameworks#express)) or as its
+own process behind a proxy ([Vite proxy](/server/existing-backend#development-a-vite-proxy)).
+
+</View>
+
+<View title="Next.js">
+
+An optional catch-all route handler, in development and in production:
+
+<include meta='title="app/api/agents/[[...path]]/route.ts"'>/_examples/nextjs/app/api/agents/catch-all/route.ts</include>
+
+To keep every key out of client components, pass `onSecret` and taint each value it gets with React's
+`experimental_taintUniqueValue`, as `examples/nextjs` does. Run by [Field Store on Next.js](/examples/nextjs).
+
+</View>
+
+<View title="TanStack Start">
+
+A splat server route, in development and in production:
+
+<include meta='title="src/routes/api/agents/$.ts"'>/_examples/tanstack-start/src/routes/api/agents/$.ts</include>
+
+Type-checked against `@tanstack/react-start` 1.169, not run: no example app runs TanStack Start.
+
+</View>
+
+<View title="Astro">
+
+A rest-parameter endpoint. Astro reads secrets with `getSecret`, so the server gets its keys through `env`:
+
+<include meta='title="src/pages/api/agents/[...path].ts"'>/_examples/astro/src/pages/api/agents/catch-all.ts</include>
+
+Type-checked against Astro 7, not run: no example app runs Astro.
+
+</View>
+
+On the page, the provider finds the server at `/api/agents` by itself: it reads the manifest once per mount, which
+also starts the session, and every feature the manifest turns on is offered. The chat posts to `/api/agents/chat`,
+dictation to `/transcribe`, read-aloud to `/speech`, voice mode to `/realtime` and the telemetry relay to
+`/telemetry`, with no URL in your code. Mounted elsewhere, tell the provider once:
+
+```tsx
+<WebAgentsProvider tools={tools} endpoint="/assistant">
+  <AgentChat agent={shopper} model="fast" />
+</WebAgentsProvider>
+```
+
+`model` names one of the server's `models` (below); leave it out for the default. Where nothing answers at the
+endpoint, the server's features are off and the chat says it isn't configured.
+
+`endpoint={false}` means there is no agent server: nothing is requested, and the chat is off and says "Chat isn't
+configured on this site." unless it has an `llm`, which then runs on the device only
+([On-device agent](/more/on-device-agent)).
+
+## The routes
+
+One server, mounted at any path (the base path below). It routes by method and by the path's last segment, so it needs
+no option to know where it lives.
+
+| Request | What it does | On when |
+|---|---|---|
+| `GET <base>` | The manifest: what the server offers, as JSON. Starts the visitor's session. | always |
+| `POST <base>/chat` | One model step of the chat | `agents` or `models` is set |
+| `POST <base>/transcribe` | One spoken phrase to text (dictation) | `voice.transcription` |
+| `POST <base>/speech` | A reply's audio (read-aloud) | `voice.speech` |
+| `POST <base>/realtime` | A short-lived credential for voice mode | `voice.realtime` |
+| `POST <base>/telemetry` | The page's spans, relayed through your telemetry layer | `telemetry` |
+| `OPTIONS` anywhere | Preflight: `204` (only a cross-origin page sends one) | always |
+
+The manifest is what the provider reads, and what [`useWebAgents().manifest`](/reference/client/react/use-web-agents)
+returns:
+
+```json
+{
+  "version": 1,
+  "agents": ["shopper"],
+  "chat": { "enabled": true, "models": ["smart", "fast"], "default": "smart" },
+  "transcription": { "enabled": false },
+  "speech": { "enabled": false },
+  "realtime": { "enabled": false },
+  "telemetry": { "enabled": false },
+  "session": { "required": true }
+}
+```
+
+A feature that is off answers `404`, and the manifest says `enabled: false` for it. A model or voice feature whose key
+is missing is off too: the server log names the variable once, and the manifest never does.
+
+A mount path that itself ends in a feature name (`/assistant/chat`, `/v1/speech`) is not supported: the server would
+read its own base path as that feature.
+
+## What every request goes through
+
+The cheapest refusal comes first, so a flood never reaches the parser, the model or your budget:
+
+1. **Origin.** Cross-site browser requests are always `403`. With `limits.origin: "same"`, a `POST` whose `Origin`
+   isn't the server's own is `403` too.
+2. **`guard`.** Your own rule, for anything `limits` does not cover.
+3. **Session.** A `POST` without a valid session cookie is `401 session_required` (the chat starts one and retries).
+4. **Limits.** Per visitor, per session and for the site ([Access](/server/access)).
+5. **The body.** Size, shape and the agent's id are checked: an unknown agent is `400`.
+6. **`before`.** Right before a paid provider call, for per-feature budgets.
+7. **The feature.**
+
+## Models by name
+
+`models` names the models the page may ask for; the first is the default. The page sends a name (`"fast"`), never a
+provider or a model id, and a name the server does not have is `400 model_not_allowed`. The chat picks one with
+`model="fast"`, or offers a switcher with a list, `model={["smart", "fast"]}`; a name the manifest does not list turns
+sending off and says so once in the console, before the first message. An agent's own `model` is a name too, checked
+when the server starts.
+
+```ts
+models: {
+  smart: { provider: "anthropic", model: "claude-opus-5-5" },
+  fast: { provider: "openai", model: "gpt-5.5", maxOutputTokens: 4096 },
+},
+```
+
+A misspelt provider throws when the server starts, with the closest name. `maxOutputTokens` caps that model's output
+per step (default 8192): a public demo keeps its cost down there. Without `models`, the one model is
+`WEB_AGENTS_MODEL`, else Claude Opus. `manifest: { models: false }` keeps the names out of the public manifest.
+
+## Options
+
+The ones you'll use most; every option is on [`createWebMCPAgentServer`](/reference/server/create-web-mcp-agent-server).
+
+| Option | What it is for |
+|---|---|
+| `agents` | The agents the page may name: their instructions and tool lists live here, not in the request |
+| `models` | The models by name, the first the default |
+| `tools` | [Server tools](/server/server-tools): code that runs here, named by id in an agent's `tools` |
+| `skills` | [Agent skills](/more/agent-skills) the agents may load |
+| `voice` | `{ transcription, speech, realtime }`: `true` for the defaults, or each feature's options |
+| `session` | On by default; `{ secret, ttl, maxAge, challenge }`, or `false` ([Access](/server/access)) |
+| `limits` | `{ origin, perMinute, perDay, perSession, daily, store }` ([Access](/server/access)) |
+| `telemetry` | `true` or the layer's settings ([the `telemetry` option](/observability/telemetry-option)): spans for every route, and the relay |
+| `guard`, `before` | Your own refusals: before the session check, and before each provider call |
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Mount it in your framework" href="/server/frameworks" icon="plug">
+    Express, Fastify, NestJS, Hono, Bun, Deno, Workers, React Router, RelKit.
+  </Card>
+  <Card title="Access" href="/server/access" icon="shield">
+    Sessions, a bot check and limits.
+  </Card>
+</CardGroup>

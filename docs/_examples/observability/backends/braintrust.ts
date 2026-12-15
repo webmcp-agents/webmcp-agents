@@ -1,9 +1,9 @@
 import { BraintrustSpanProcessor } from "@braintrust/otel";
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import type { ObservabilityConfig } from "@webmcp-agents/server";
 
 // BRAINTRUST_API_KEY comes from the environment.
-export const observability = defineObservability({
+export const telemetry: ObservabilityConfig = {
   spanProcessors: [
     new BraintrustSpanProcessor({ parent: "project_name:field-store" }),
   ],
-});
+};

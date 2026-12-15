@@ -1,4 +1,4 @@
-import { callTool, expect, test } from "@webmcp-agents/testing";
+import { callTool, expect, test } from "@webmcp-agents/core/testing";
 
 import { addToCart } from "./app/add-to-cart";
 

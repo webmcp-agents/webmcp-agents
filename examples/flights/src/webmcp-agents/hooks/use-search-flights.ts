@@ -11,7 +11,7 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { errorText } from "@webmcp-agents/core";
-import { useWebTool, WebToolError } from "@webmcp-agents/react";
+import { useWebTool, WebToolError } from "@webmcp-agents/client/react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";

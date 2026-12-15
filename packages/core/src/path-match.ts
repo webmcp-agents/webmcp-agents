@@ -28,7 +28,11 @@ function compile(pattern: string): RegExp {
   return new RegExp(`^${source || "/"}$`);
 }
 
-/** True if `pathname` matches `pattern` (see the module comment for the syntax). */
+/**
+ * True if `pathname` matches `pattern` (see the module comment for the syntax).
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function matchPath(pattern: string, pathname: string): boolean {
   if (pattern === "*") return true;
   let re = compiled.get(pattern);

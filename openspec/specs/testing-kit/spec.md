@@ -8,8 +8,9 @@ itself with the same kit.
 ## Requirements
 
 ### Requirement: R-TEST-1 The kit is built on Vitest
-`@webmcp-agents/testing` SHALL be built on Vitest: fixtures through `test.extend`, matchers through `expect.extend`
-with types, and mocks as `vi.fn`. Vitest 4 or later SHALL be its one required peer; every other peer SHALL be optional.
+The testing kit (`core/testing`, `client/testing`, `server/testing`) SHALL be built on Vitest: fixtures through
+`test.extend`, matchers through `expect.extend` with types, and mocks as `vi.fn`. Vitest 4 or later SHALL be its one
+required peer; every other peer SHALL be optional.
 
 #### Scenario: Fixtures arrive by destructuring
 - **WHEN** a test written with the kit's `test` destructures `tools`, `events`, `user` and `mount`
@@ -28,7 +29,7 @@ with types, and mocks as `vi.fn`. Vitest 4 or later SHALL be its one required pe
 - **THEN** the returned mock answers `toHaveBeenCalledWith` and accepts `mockResolvedValueOnce`
 
 #### Scenario: A missing optional peer
-- **WHEN** a test imports the chat entry and `@webmcp-agents/chat` is not installed
+- **WHEN** a test imports `client/testing` and React is not installed
 - **THEN** the import fails with one sentence naming the package to install
 
 ### Requirement: R-TEST-2 A browser test needs no manual setup or cleanup
@@ -137,15 +138,16 @@ compiling or stops passing SHALL fail the check.
 - **THEN** it is included from the example file, not typed into the page
 
 ### Requirement: R-TEST-7 No runtime package imports the kit
-No runtime package SHALL import `@webmcp-agents/testing`. Bundle budgets SHALL be unchanged by its existence.
+No runtime entry SHALL import a testing entry (`core/testing`, `client/testing`, `server/testing`). Bundle budgets
+SHALL be unchanged by the testing entries' existence.
 
 #### Scenario: An import slips in
-- **WHEN** a source file of a runtime package imports from `@webmcp-agents/testing`
+- **WHEN** a runtime source file imports from a testing entry
 - **THEN** the lint step fails and names the file
 
 #### Scenario: Budgets
-- **WHEN** the size scripts run after the kit is added
-- **THEN** every runtime package's measurement is within its existing budget
+- **WHEN** the size scripts run
+- **THEN** every runtime entry's measurement is within its budget and includes no testing code
 
 ### Requirement: R-TEST-8 Voice is testable without a microphone, a speaker or a model
 
@@ -203,3 +205,17 @@ The kit SHALL let a test serve the chat endpoint with skills, and the transcript
 
 - **WHEN** a test serves a skill from a stubbed origin
 - **THEN** it can assert the fetch count, the integrity check and the fallback to the earlier copy
+
+### Requirement: R-TEST-11 The kit is split by where the code under test runs
+The kit SHALL be three entries (O1): `core/testing` (`test`, `fakeUser`, `mockTool`, `callTool`, `fixture`, the
+matchers), `client/testing` (`renderChat`, `recordRuns`, `mockVoice`, `mockSpeaker`) and `server/testing`
+(`mockModel` and its script steps). A server test SHALL need no browser dependency, and core's tests SHALL run without
+any package having been built.
+
+#### Scenario: A server test
+- **WHEN** a Node test imports `mockModel` from `@webmcp-agents/server/testing` and drives `createWebMCPAgentServer`
+- **THEN** it runs with no React, DOM or Playwright installed
+
+#### Scenario: No build cycle
+- **WHEN** `pnpm turbo run test` runs from a clean checkout
+- **THEN** core's tests run without any package having been built first

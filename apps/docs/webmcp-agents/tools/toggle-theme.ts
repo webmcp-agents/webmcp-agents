@@ -1,4 +1,4 @@
-import { setTheme } from "@webmcp-agents/tools";
+import { setTheme } from "@webmcp-agents/client/tools";
 import { applyTheme, currentTheme } from "@/lib/theme";
 
 /** toggle_theme: the common `set_theme`, under the name the page has always used: it presses the theme button in the header. */

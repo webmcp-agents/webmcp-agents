@@ -7,8 +7,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { placeQuoteButton, QUOTE_HIGHLIGHT, type QuoteOffer } from "@webmcp-agents/chat";
-import { mockAdapter, text } from "@webmcp-agents/testing/chat";
+import { placeQuoteButton, QUOTE_HIGHLIGHT, type QuoteOffer } from "@webmcp-agents/client/chat";
+import { mockAdapter, text } from "@webmcp-agents/client/testing";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -20,7 +20,7 @@ const code = readFileSync(join(here, "..", "default", "agent-chat", "agent-chat.
 /** The open block's markup, with or without `textSelection`. */
 const markup = (textSelection?: boolean) =>
   renderToStaticMarkup(
-    createElement(AgentChatBlock, { adapter: mockAdapter([text("ok")]), defaultOpen: true, storageKey: false, textSelection }),
+    createElement(AgentChatBlock, { llm: mockAdapter([text("ok")]), defaultOpen: true, storageKey: false, textSelection }),
   );
 
 describe("agent-chat block: textSelection", () => {

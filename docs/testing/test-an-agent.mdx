@@ -32,11 +32,11 @@ page, and its result goes back to the "model". Only the model's choices are fixe
 - `toHaveBeenOfferedTools(...)` on the adapter: what the model was shown. Use it to check an agent's `tools` subset,
   or that a tool on another page was not offered.
 
-The `runs` fixture records the run events of every run in the test ([`onAgentRun`](/reference/chat/on-agent-run)),
+The `runs` fixture (on the `test` of `@webmcp-agents/client/testing`) records the run events of every run in the test ([`onAgentRun`](/reference/client/on-agent-run)),
 and the same matchers read it, which helps when the run is started by the chat rather than by your test.
 
 ## See also
 
-- [`mockAdapter`](/reference/testing/mock-adapter), [`runs`](/reference/testing/runs)
-- [`toHaveCalledTools`](/reference/testing/to-have-called-tools),
-  [`toHaveBeenOfferedTools`](/reference/testing/to-have-been-offered-tools)
+- [`mockAdapter`](/reference/client/testing/mock-adapter), [`runs`](/reference/client/testing/runs)
+- [`toHaveCalledTools`](/reference/core/testing/to-have-called-tools),
+  [`toHaveBeenOfferedTools`](/reference/core/testing/to-have-been-offered-tools)

@@ -1,9 +1,9 @@
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import type { ObservabilityConfig } from "@webmcp-agents/server";
 
 // Nothing to pass: Sentry's provider is found and used.
-export const observability = defineObservability({
+export const telemetry: ObservabilityConfig = {
   // Sentry groups AI spans into conversations by this key.
   metadataMapping: {
     "webmcp.conversation.id": "gen_ai.conversation.id",
   },
-});
+};

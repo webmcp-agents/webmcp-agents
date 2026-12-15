@@ -13,14 +13,12 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.110",
+    "@elevenlabs/client": "^1.38.0",
     "@hookform/resolvers": "^7.0.3",
-    "@webmcp-agents/chat": "workspace:*",
+    "@webmcp-agents/client": "workspace:*",
     "@webmcp-agents/core": "workspace:*",
     "@webmcp-agents/examples-ui": "workspace:*",
-    "@webmcp-agents/react": "workspace:*",
-    "@webmcp-agents/telemetry": "workspace:*",
-    "@webmcp-agents/vercel-api": "workspace:*",
-    "@webmcp-agents/voice": "workspace:*",
+    "@webmcp-agents/server": "workspace:*",
     "ai": "^7.0.163",
     "cn": "^0.5.2",
     "lucide-react": "^1.70.0",
@@ -28,7 +26,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.91.0",
-    "server-only": "^0.0.1",
     "streamdown": "latest",
     "zod": "^4.6.7"
   },
@@ -38,7 +35,6 @@
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@webmcp-agents/testing": "workspace:*",
     "tailwindcss": "^4",
     "typescript": "~6.0.3"
   },

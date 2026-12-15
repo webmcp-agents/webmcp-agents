@@ -1,5 +1,5 @@
-import { expect, test, uniqueName } from "@webmcp-agents/testing";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { expect, test, uniqueName } from "@webmcp-agents/core/testing";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 
 import { QuantityForm } from "./app/quantity-form";
 

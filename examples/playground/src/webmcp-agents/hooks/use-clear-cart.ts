@@ -3,7 +3,7 @@
  * button by the tool's title ("Clear cart"), parks on it, and `clear` runs only after the person's own click
  * (`requireConfirmation`). On only while there is something to clear.
  */
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { useCart } from "../../hooks/use-cart";
 import { cart } from "../../store/cart";
 

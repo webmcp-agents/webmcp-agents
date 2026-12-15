@@ -11,13 +11,8 @@ your JSX for the cursor: no attribute, no ref, no id.
 
 :::note[shadcn/ui and React Hook Form are optional]
 The Build examples use [shadcn/ui](https://ui.shadcn.com) components and React Hook Form, because that is how most
-React apps are built today. Each page says which components its examples use; this one uses only the button:
-
-```package-install
-npx shadcn@latest add button
-```
-
-Any component library, or plain elements, works the same: the cursor finds a control by its role and name.
+React apps are built today. This page uses only shadcn's `Button`; a plain `<button>` works the same. Any component
+library, or plain elements, works: the cursor finds a control by its role and name.
 :::
 
 ## A complete example
@@ -225,5 +220,5 @@ To check a tool in a test instead, see [Test a tool](/testing/test-a-tool).
 | `requireConfirmation` | Wait for the person's own click. [Confirm before it runs](/build/confirm-before-it-runs). |
 | `readOnly`, `destructive`, `repeatable`, `external` | Say what kind of tool it is, in plain words. Agents read them as WebMCP annotations. |
 
-Every option, with its type and default: [`useWebTool`](/reference/react/use-web-tool) and
+Every option, with its type and default: [`useWebTool`](/reference/client/react/use-web-tool) and
 [`defineWebTool`](/reference/core/define-web-tool).

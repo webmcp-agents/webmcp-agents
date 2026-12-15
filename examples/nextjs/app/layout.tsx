@@ -15,7 +15,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geist.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <Providers>{children}</Providers>
+        {/* ElevenLabs voice mode only when the server names an ElevenLabs agent (app/api/elevenlabs answers 404 without one) */}
+        <Providers elevenLabs={Boolean(process.env.ELEVENLABS_AGENT_ID?.trim())}>{children}</Providers>
       </body>
     </html>
   );

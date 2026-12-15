@@ -6,6 +6,8 @@ description: "Tests a pathname against a route pattern."
 
 Tests a pathname against a route pattern. It powers route-scoped tools: a tool's `match: "/orders"` (see [`defineWebTool`](./define-web-tool.md)) turns it on while its pattern matches, in [`createWebAgents`](./create-web-agents.md) and `<WebAgentsProvider>`. A `match` may be a pattern, several, or a RegExp; only the string patterns use `matchPath`. Call it yourself to test a pattern before you rely on it.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts

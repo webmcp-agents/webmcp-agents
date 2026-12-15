@@ -4,7 +4,9 @@ description: "Calls a listener whenever the page's URL changes without a page lo
 
 # `watchPathname`
 
-Calls a listener whenever the page's URL changes without a page load. It is what [`createWebAgents`](./create-web-agents.md) and [`usePathname`](../react/use-pathname.md) are built on, so nothing in your app has to be wired to a router. Reach for it when your own code must react to navigation.
+Calls a listener whenever the page's URL changes without a page load. It is what [`createWebAgents`](./create-web-agents.md) and [`usePathname`](../client/react/use-pathname.md) are built on, so nothing in your app has to be wired to a router. Reach for it when your own code must react to navigation.
+
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
 
 ## Import
 
@@ -40,5 +42,5 @@ An unsubscribe function: `() => void`. When the last watcher leaves, everything 
 
 - [Tools across your app](../../build/tools-across-your-app.mdx), the `match` that follows the URL
 - [`createWebAgents`](./create-web-agents.md), which watches for you
-- [`usePathname`](../react/use-pathname.md), the same in React
+- [`usePathname`](../client/react/use-pathname.md), the same in React
 - [`matchPath`](./match-path.md), testing a path against a pattern

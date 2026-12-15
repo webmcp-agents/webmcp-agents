@@ -67,16 +67,19 @@ Promo code `WELCOME10` takes 10% off; shipping is free from $100.
 on the page. [Define an agent](/build/define-an-agent) teaches both shapes.
 
 The store's returns policy is a skill, not part of the instructions: `skills/returns-policy/SKILL.md`, read by
-`skillsFrom` in `vite.config.ts` (the dev plugin) and in `api/chat.ts` (the deployed route, with the folder shipped by
-`includeFiles` in `vercel.json`). Ask "can I return a mug?" and the chat shows the skill being loaded before the answer
+`skillsFrom` in `api/agents/[...path].ts` (the [agent server](/server), which the Vite plugin serves in development,
+with the folder shipped by `includeFiles` in `vercel.json`). Ask "can I return a mug?" and the chat shows the skill being loaded before the answer
 ([Agent skills](/more/agent-skills)).
 
 ## The chat: themed, in Arabic, and masked
 
+- **Opened from the header.** The chat has no launcher in the corner (`launcher={false}` in `src/root.tsx`): the header's
+  **Ask** button opens and closes it through `useChatPanel()` (`src/hooks/use-header.ts`), and Escape gives focus back to it
+  ([`useChatPanel`](/reference/client/chat/use-chat-panel)).
 - **Themed.** `src/lib/chat-theme.ts` is a `defineChatTheme({ light, dark })` in the shop's green, passed as `theme` to `<AgentChat>`
   ([Theme the chat](/more/chat-theming)).
 - **Arabic, right to left.** The footer's **العربية** button switches the assistant to `locale="ar"` with
-  `messages={ar}` from `@webmcp-agents/chat/locales/ar`: the panel gets `dir="rtl"` and the launcher, header and composer
+  `messages={ar}` from `@webmcp-agents/client/chat`: the panel gets `dir="rtl"` and its header and composer
   speak Arabic, while the shop stays as it is. The choice is a small store (`src/store/chat-locale.ts`) read by
   `useChatLocale()` ([Localize the chat](/more/chat-localization)).
 - **A secret field.** The checkout form has an optional card number, and `checkout` declares `sensitive: ["cardNumber"]`.
@@ -89,14 +92,14 @@ The store's returns policy is a skill, not part of the instructions: `skills/ret
 `src/webmcp-agents/voice.ts` makes the three pieces once per page and `<AgentChat>` takes them as `transcriber`, `speaker`
 and `voice`. All three are hosted, and none holds a key:
 
-- **Dictation** (the microphone in the composer) posts one phrase at a time to `/api/transcribe`.
-- **Read-aloud** (the speaker button on a finished reply) asks `/api/speech` for the audio.
-- **Voice mode** (the voice button in the composer) is a realtime session whose credential `/api/realtime` mints, with
-  the `shopper` agent's instructions and the same tool allowlist as `/api/chat`. Tools still run in the page, and
+- **Dictation** (the microphone in the composer) posts one phrase at a time to `/api/agents/transcribe`.
+- **Read-aloud** (the speaker button on a finished reply) asks `/api/agents/speech` for the audio.
+- **Voice mode** (the voice button in the composer) is a realtime session whose credential `/api/agents/realtime`
+  mints, with the `shopper` agent's instructions and its tool list. Tools still run in the page, and
   checkout still waits for the person's click.
 
-In development the Vite plugin serves the three endpoints beside `/api/chat`; on Vercel they are `api/transcribe.ts`,
-`api/speech.ts` and `api/realtime.ts`, each guarded and budgeted like the chat. `OPENAI_API_KEY` in `.env.local` turns
+All three are routes of the agent server (`voice: { transcription: true, speech: true, realtime: true }` in
+`api/agents/[...path].ts`), behind the same session and limits as the chat. `OPENAI_API_KEY` in `.env.local` turns
 all three on with the default models; `WEB_AGENTS_TRANSCRIPTION_MODEL`, `WEB_AGENTS_SPEECH_MODEL` and
 `WEB_AGENTS_REALTIME_MODEL` pick others (`groq/whisper-large-v3-turbo` runs dictation on a Groq key). Without a key a
 voice button says voice isn't set up ([Voice mode](/more/voice-mode)).
@@ -121,11 +124,11 @@ voice button says voice isn't set up ([Voice mode](/more/voice-mode)).
   the agent has its answer, so there is no grace period to write ([Tool lifecycle](/concepts/tool-lifecycle)).
 - **A non-modal drawer.** The cart drawer is a `role="dialog"` panel with the page behind it `inert`, not `showModal()`: the
   top layer would hide the cursor. `useCartDrawerTools` also listens to agent events and closes it when a tool that is not
-  about the cart starts ([`useAgentEvents`](/reference/react/use-agent-events)).
+  about the cart starts ([`useAgentEvents`](/reference/client/react/use-agent-events)).
 - **Typechecked twice.** `tsconfig.json` covers `src/` (with `vite/client` types), `tsconfig.node.json` covers `api/`,
   `vite.config.ts` and the e2e tests (with `node` types). `src/webmcp-agents/agents.ts` is in both, which is fine: it imports nothing
   environment-specific.
 - **Descriptions that chain.** Each tool says what it needs first and what comes next; read `src/webmcp-agents/tools` next to
   [Writing tool descriptions](/concepts/tool-descriptions).
-- **`go_to_page` stays the store's own tool** rather than `goTo` from [`@webmcp-agents/tools`](/build/common-tools): checkout
+- **`go_to_page` stays the store's own tool** rather than `goTo` from [`@webmcp-agents/client/tools`](/build/common-tools): checkout
   has no link to click and needs a cart with something in it.

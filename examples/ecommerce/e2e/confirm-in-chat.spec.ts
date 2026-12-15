@@ -1,12 +1,13 @@
 /**
- * Checkout confirmed, and declined, from the chat's card with a real click (R-HITL-1, R-HITL-3). `/api/chat` is
+ * Checkout confirmed, and declined, from the chat's card with a real click (R-HITL-1, R-HITL-3). `/api/agents/chat` is
  * answered here, not by a model: the first request gets a `checkout` call, the next (with the call's result) one line
  * of text. The order is placed by the tool's `execute` alone; the page's Place order button is never clicked.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/testing/playwright";
+import { manifestWith } from "./manifest";
+import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/core/testing/playwright";
 // `window.agent`'s type: the devtools the provider installs in development declare it
-import type {} from "@webmcp-agents/react";
+import type {} from "@webmcp-agents/client/react";
 
 const CONTACT = {
   email: "mustafa@mail.test",
@@ -20,10 +21,11 @@ const CONTACT = {
 /** One AI SDK UI message stream (server-sent events) of `chunks`. */
 const stream = (chunks: object[]): string => [...chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`), "data: [DONE]\n\n"].join("");
 
-/** Answer `/api/chat`: ready on GET; a `checkout` call, then text. Returns the POST bodies it saw. */
+/** Answer `/api/agents/chat`: ready on GET; a `checkout` call, then text. Returns the POST bodies it saw. */
 async function scriptedChat(page: Page): Promise<string[]> {
   const posts: string[] = [];
-  await page.route("**/api/chat", async (route) => {
+  await manifestWith(page);
+  await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     if (req.method() !== "POST") {
       await route.fulfill({ json: { enabled: true, model: "anthropic/claude-opus-5-5", provider: "anthropic" } });
@@ -69,7 +71,7 @@ async function parkedInChat(page: Page) {
   await expect.poll(() => listTools(page)).toContain("checkout");
 
   const chat = page.locator('div.wa-chat[data-wa-part="root"]');
-  if (!(await chat.getByRole("textbox").isVisible())) await chat.getByRole("button", { name: /^Open/ }).click();
+  if (!(await chat.getByRole("textbox").isVisible())) await page.getByRole("button", { name: "Ask", exact: true }).click();
   await chat.getByRole("textbox").fill("Place my order");
   await chat.getByRole("textbox").press("Enter");
 

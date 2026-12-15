@@ -1,0 +1,95 @@
+---
+title: Access
+description: "Who may use the agent server: a session cookie on by default, an optional bot check for new sessions, and limits per visitor, per session and for the site, counted in a store you choose."
+related:
+  - /server
+  - /security
+  - /reference/server/limit-store
+---
+
+The agent server spends model tokens on your keys, at a public URL. Besides each agent's tool list
+([Tool allowlist](/security/tool-allowlist)), three options decide who may use it: `session`
+(on by default), its `challenge` (a bot check before a session starts) and `limits`. Each is refused before the request
+body is read, so a refusal costs nothing.
+
+## A complete example
+
+<include meta='title="agent-server.ts"'>/_examples/server/access/server.ts</include>
+
+## Sessions
+
+The manifest request (`GET <base>`, which the chat makes before it shows itself) sets a random, signed session cookie.
+Every `POST` without a valid one is `401 session_required`; the chat then starts a session and sends again, once.
+
+- **The cookie can't be read or sent elsewhere.** It is `HttpOnly`, `SameSite=Strict`, scoped to the server's base path,
+  and `Secure` over https.
+- **The server stores nothing.** The cookie is signed with HMAC-SHA256 under `WEB_AGENTS_SESSION_SECRET` (at least 32
+  characters), so any instance with the same secret checks it.
+- **Production needs the secret.** Without it the server throws at start-up when `NODE_ENV` is `production`; in
+  development it uses a random key for the process (the Vite plugin sets one that survives an edit of the server file).
+
+`ttl` is how long a session lives without a request (default 30 minutes); `maxAge` is when it stops being extended
+(default a day). A server tool's sealed results are sealed with the same secret. `session: false` turns sessions off.
+See [Chat sessions](/security/sessions) for the threat model; it applies here unchanged.
+
+## A bot check for new sessions
+
+A session is cheap to start: a script can `GET` the manifest in a loop. `session.challenge` makes starting one need a
+token from a bot check of your choice. The library names no vendor:
+
+- `public` goes to the browser in the manifest (`session.challenge`): what the page needs to produce a token, such as a
+  site key.
+- `verify(token, req)` runs on the server with the token the page sent in the `x-web-agents-challenge` header of its
+  manifest request. `true` starts the session; no header, `false` or a throw starts none.
+
+Your bot check's server side is a few lines of your code:
+
+<include meta='title="verify-token.ts"'>/_examples/server/access/verify-token.ts</include>
+
+On the page, the provider's `challenge` gets the token. It receives the `public` part and returns a token (or a
+promise of one), and runs only when the server asks:
+
+```tsx
+<WebAgentsProvider
+  tools={tools}
+  challenge={({ siteKey }) => getToken(String(siteKey))}
+>
+```
+
+Once this tab has seen the server ask, it runs before the manifest's `GET`, so the session starts in one request.
+[Turnstile](/security/turnstile) shows a complete `challenge` for Cloudflare Turnstile.
+
+## Limits
+
+Every limit is off until you set it. Each counts requests in fixed windows and answers `429 rate_limited` with
+`Retry-After` once a window is full:
+
+| Limit | Counts | Key |
+|---|---|---|
+| `origin: "same"` | Not a count. Cross-site browser requests are always `403`; with this, a `POST` whose `Origin` isn't the server's own is `403` too | |
+| `perMinute` | Requests per visitor per minute | `perMinute:<visitor>` |
+| `perDay` | Requests per visitor per day | `perDay:<visitor>` |
+| `perSession` | Requests per session, over its life | `perSession:<session id>` |
+| `daily` | Requests per day across every visitor: the site's budget | `daily:site` |
+
+The visitor is the first `X-Forwarded-For` address, else `X-Real-IP`. Each model step is one request, so a turn of
+four or five steps is five or six: leave room for it in `perMinute`. The telemetry relay never counts.
+
+## Count across instances: `LimitStore`
+
+By default the counts live in the server's memory, one set per instance. A serverless host runs many instances, and a
+restart resets them, so a real limit needs a shared store. A [`LimitStore`](/reference/server/limit-store) is one method
+over your own database or key-value store:
+
+<include meta='title="limit-store.ts"'>/_examples/server/access/limit-store.ts</include>
+
+A store that throws lets requests through (logged once), so an outage of the store never takes the chat down. Keep
+a spend limit at your model provider as the last guard: it is the one limit nothing can get past.
+
+## Rules of your own: `guard` and `before`
+
+`guard` runs on every request after the origin check, before the session: a blocked network, an auth check. `before`
+runs right before each paid provider call, with the feature and the session: a budget per feature. Either returns a
+`Response` to send instead, or nothing to go on.
+
+<include meta='title="agent-server.ts"'>/_examples/server/access/hooks.ts</include>

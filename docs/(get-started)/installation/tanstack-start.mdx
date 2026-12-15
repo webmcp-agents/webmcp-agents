@@ -24,11 +24,12 @@ npx @tanstack/cli@latest create
 
 ## Install the packages
 
-The agent cursor and the React bindings. Nothing else: the provider loads a WebMCP polyfill where the browser has
-none, and the devtools panel in development.
+`@webmcp-agents/core` (the agent cursor and your tools) and `@webmcp-agents/client` (the React provider, later the
+chat). Nothing else: the provider loads a WebMCP polyfill where the browser has none, and the devtools panel in
+development. The server package, `@webmcp-agents/server`, comes with [the chat](/build/add-the-chat).
 
 ```package-install
-npm install @webmcp-agents/core @webmcp-agents/react
+npm install @webmcp-agents/core @webmcp-agents/client
 ```
 
 ## Add the styles

@@ -1,11 +1,11 @@
-import { AgentChat } from "@webmcp-agents/chat";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { AgentChat } from "@webmcp-agents/client/chat";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import "./index.css";
 import "@webmcp-agents/core/cursor.css";
-import "@webmcp-agents/chat/chat.css";
+import "@webmcp-agents/client/chat.css";
 import { shopper } from "@/agents";
 import { tools } from "@/tools";
 import { App } from "./App";

@@ -1,15 +1,12 @@
 import {
-  createChatHandler,
+  createWebMCPAgentServer,
   skillsFrom,
-} from "@webmcp-agents/chat/server";
+} from "@webmcp-agents/server";
 
 import { support } from "./support-agent";
 
-const handler = createChatHandler({
+export const { GET, POST, OPTIONS } = createWebMCPAgentServer({
   agents: [support],
   // skills/returns-policy/SKILL.md (and its references/ folder)
   skills: skillsFrom("skills"),
 });
-
-export const GET = handler;
-export const POST = handler;

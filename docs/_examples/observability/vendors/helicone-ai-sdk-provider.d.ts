@@ -6,4 +6,4 @@
 import type { LanguageModel } from "ai";
 export declare function createHelicone(options: {
   apiKey?: string;
-}): (model: string) => LanguageModel;
+}): (model: string) => Exclude<LanguageModel, string>;

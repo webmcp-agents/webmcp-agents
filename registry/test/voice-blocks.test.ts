@@ -7,8 +7,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createTranslator, type DictationControls, READY, type VoiceModeControls, type VoicePrepare } from "@webmcp-agents/chat";
-import { mockTranscriber, mockVoice } from "@webmcp-agents/testing/chat";
+import { createTranslator, type DictationControls, type VoiceModeControls, type VoicePrepare } from "@webmcp-agents/client/chat";
+import { mockTranscriber, mockVoice } from "@webmcp-agents/client/testing";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -40,7 +40,7 @@ const source = (block: string): string => readFileSync(join(here, "..", "default
 const t = createTranslator();
 
 const noPrepare: VoicePrepare = {
-  status: READY,
+  status: { state: "ready" },
   card: null,
   bytes: undefined,
   ensure: () => "ready",
@@ -64,6 +64,11 @@ function dictation(over: Partial<DictationControls> = {}, transcriber = mockTran
     languageSupported: true,
     download: noPrepare,
     announcement: null,
+    transcriber,
+    language: "en",
+    name: undefined,
+    models: [],
+    meterRef: { current: null },
     ...over,
   };
   return { controls, calls };
@@ -86,6 +91,11 @@ function voiceMode(over: Partial<VoiceModeControls> = {}, engine = mockVoice()) 
     download: noPrepare,
     downloads: engine.downloads?.() ?? [],
     announcement: null,
+    engine,
+    language: "en",
+    name: undefined,
+    models: [],
+    meterRef: { current: null },
     ...over,
   };
   return { controls, calls };
@@ -109,8 +119,9 @@ describe("no microphone or audio code of their own", () => {
 
   it("the speech input and the conversation bar run on the chat's hooks, and the chat block wires both", () => {
     const chat = readFileSync(join(here, "..", "default", "agent-chat", "agent-chat.tsx"), "utf8");
-    expect(chat).toMatch(/useDictation\(\{ transcriber,/);
-    expect(chat).toMatch(/useVoiceMode\(\{ engine: voice, session: chat\.session/);
+    // the chat's server offers them when the app passes no engine (voice from the manifest)
+    expect(chat).toMatch(/useDictation\(\{ chat, transcriber,/);
+    expect(chat).toMatch(/useVoiceMode\(\{ chat, engine: voice,/);
     expect(chat).toContain("exclusiveVoiceToggle(voiceMode, dictation)");
     expect(chat).toMatch(/canDictate = dictation\.available && dictationAllowed\(voiceMode\)/);
   });

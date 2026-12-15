@@ -3,7 +3,7 @@
 // so the recipes type-check without installing it (tsconfig and
 // knip.json map the name here). Read from its docs and published
 // package on 2026-11-25.
-import type { SpanProcessor } from "@webmcp-agents/telemetry/server";
+import type { SpanProcessor } from "@webmcp-agents/server";
 export declare class BraintrustSpanProcessor implements SpanProcessor {
   constructor(options?: { apiKey?: string; parent?: string });
   onStart: SpanProcessor["onStart"];

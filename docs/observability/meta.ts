@@ -6,14 +6,13 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Observability",
   icon: "activity",
-  order: 5,
+  order: 6,
   pages: [
     "index",
     "installation",
     "apis",
-    "define-observability",
+    "telemetry-option",
     "where-spans-go",
-    "otlp",
     "relay",
     "relay-through",
     "app-integrations",

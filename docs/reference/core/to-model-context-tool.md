@@ -6,6 +6,8 @@ description: "Adapts a WebTool to the ModelContextTool shape that document.model
 
 Adapts a [`WebTool`](./define-web-tool.md) to the `ModelContextTool` shape that `document.modelContext.registerTool` takes: it validates input, runs the confirmation gate and turns failures into readable `isError` results. [`registerWebTool`](./register-web-tool.md) uses it; call it directly when you register with WebMCP yourself.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts

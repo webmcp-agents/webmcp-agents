@@ -1,9 +1,9 @@
 import { getSecret } from "astro:env/server";
-import { defineObservability } from "@webmcp-agents/telemetry/server";
+import type { ObservabilityConfig } from "@webmcp-agents/server";
 
-// One layer for the server. getSecret reads .env.local in
+// The agent server's telemetry. getSecret reads .env.local in
 // development and the server's environment in production.
-export const observability = defineObservability({
+export const telemetry: ObservabilityConfig = {
   serviceName: "field-store",
   env: {
     OTEL_EXPORTER_OTLP_ENDPOINT: getSecret(
@@ -11,4 +11,4 @@ export const observability = defineObservability({
     ),
     OTEL_EXPORTER_OTLP_HEADERS: getSecret("OTEL_EXPORTER_OTLP_HEADERS"),
   },
-});
+};

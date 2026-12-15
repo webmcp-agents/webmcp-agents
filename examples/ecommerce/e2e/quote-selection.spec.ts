@@ -1,22 +1,24 @@
 /**
- * Quote a product description into the chat (R-SEL-2, R-SEL-5, task 4.13). `/api/chat` is answered here, not by a
+ * Quote a product description into the chat (R-SEL-2, R-SEL-5, task 4.13). `/api/agents/chat` is answered here, not by a
  * model: the test reads the request the chat sent and checks the quote travelled as its own part, before the text,
  * with the product page as its source. The selection is the person's own: a triple click on the description.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { openApp } from "@webmcp-agents/testing/playwright";
+import { manifestWith } from "./manifest";
+import { openApp } from "@webmcp-agents/core/testing/playwright";
 // `window.agent`'s type: the devtools the provider installs in development declare it
-import type {} from "@webmcp-agents/react";
+import type {} from "@webmcp-agents/client/react";
 
 const DESCRIPTION = "Waxed canvas with an inside pocket, big enough for a laptop and lunch.";
 
 /** One AI SDK UI message stream (server-sent events) of `chunks`. */
 const stream = (chunks: object[]): string => [...chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`), "data: [DONE]\n\n"].join("");
 
-/** Answer `/api/chat`: ready on GET, one line of text on POST. Returns the POST bodies it saw. */
+/** Answer `/api/agents/chat`: ready on GET, one line of text on POST. Returns the POST bodies it saw. */
 async function scriptedChat(page: Page): Promise<unknown[]> {
   const posts: unknown[] = [];
-  await page.route("**/api/chat", async (route) => {
+  await manifestWith(page);
+  await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     if (req.method() !== "POST") {
       await route.fulfill({ json: { enabled: true, model: "anthropic/claude-opus-5-5", provider: "anthropic" } });
@@ -40,14 +42,20 @@ async function scriptedChat(page: Page): Promise<unknown[]> {
   return posts;
 }
 
+/** The agent server's manifest with voice mode on, as with an OpenAI key set: the composer offers it beside Send. */
+async function voiceModeOn(page: Page): Promise<void> {
+  await manifestWith(page, { realtime: { enabled: true, provider: "openai" } });
+}
+
 test("select a product description, quote it, and ask about it", async ({ page, isMobile }) => {
   // on a phone the open panel covers the page; the touch placement is covered by the chat's browser tests
   test.skip(isMobile, "the open chat covers the description on a phone");
   const posts = await scriptedChat(page);
+  await voiceModeOn(page);
   await openApp(page, "/product/canvas-tote");
 
   const chat = page.locator('div.wa-chat[data-wa-part="root"]');
-  if (!(await chat.getByRole("textbox").isVisible())) await chat.getByRole("button", { name: /^Open/ }).click();
+  if (!(await chat.getByRole("textbox").isVisible())) await page.getByRole("button", { name: "Ask", exact: true }).click();
 
   // the person's own selection of the description
   const description = page.getByText(DESCRIPTION);
@@ -91,7 +99,7 @@ test("the chat's own text is never offered", async ({ page }) => {
   await scriptedChat(page);
   await openApp(page, "/product/canvas-tote");
   const chat = page.locator('div.wa-chat[data-wa-part="root"]');
-  if (!(await chat.getByRole("textbox").isVisible())) await chat.getByRole("button", { name: /^Open/ }).click();
+  if (!(await chat.getByRole("textbox").isVisible())) await page.getByRole("button", { name: "Ask", exact: true }).click();
 
   // the chat's empty-state text
   await chat.locator('[data-wa-part="emptyHint"]').click({ clickCount: 3 });

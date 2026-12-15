@@ -4,7 +4,11 @@
  * once, with the same rules the polyfill applies to imperative tools.
  */
 
-/** A string becomes text, an object becomes JSON text, an MCP result passes through, nothing becomes no content. */
+/**
+ * A string becomes text, an object becomes JSON text, an MCP result passes through, nothing becomes no content.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function toToolResult(value: unknown): ModelContextToolResult {
   if (value && typeof value === "object" && Array.isArray((value as ModelContextToolResult).content))
     return value as ModelContextToolResult;
@@ -24,7 +28,11 @@ export function toToolResult(value: unknown): ModelContextToolResult {
  */
 export type ToolErrorCode = "cancelled" | "interrupted" | "timeout" | "unavailable" | "invalid_input" | "needs_user" | "failed";
 
-/** Whether calling again (after checking the page or fixing the input) can succeed without asking the user. */
+/**
+ * Whether calling again (after checking the page or fixing the input) can succeed without asking the user.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const RETRYABLE: Readonly<Record<ToolErrorCode, boolean>> = {
   cancelled: false,
   interrupted: true,
@@ -38,7 +46,11 @@ export const RETRYABLE: Readonly<Record<ToolErrorCode, boolean>> = {
 const CODED = /^Error \[([a-z_]+)\]:\s*/;
 const isCode = (code: unknown): code is ToolErrorCode => typeof code === "string" && Object.hasOwn(RETRYABLE, code);
 
-/** True for a failure's text: `Error: …` or `Error [code]: …` (declarative forms can't set `isError`, so they say it). */
+/**
+ * True for a failure's text: `Error: …` or `Error [code]: …` (declarative forms can't set `isError`, so they say it).
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const isErrorText = (text: string): boolean => /^Error(?: \[[a-z_]+\])?:/.test(text);
 
 /**
@@ -54,7 +66,11 @@ export function toolError(code: ToolErrorCode, message: string): ModelContextToo
   };
 }
 
-/** The code of a failed result: from `structuredContent`, else from an `Error [code]:` text. Undefined when it has none. */
+/**
+ * The code of a failed result: from `structuredContent`, else from an `Error [code]:` text. Undefined when it has none.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function toolErrorCode(result: ModelContextToolResult | null | undefined): ToolErrorCode | undefined {
   const fromData = (result?.structuredContent?.error as { code?: unknown } | undefined)?.code;
   if (isCode(fromData)) return fromData;
@@ -73,15 +89,27 @@ export class WebToolError extends Error {
   }
 }
 
-/** A failure the agent can read and recover from, rather than a throw it can't see. A WebToolError's code, else `code`. */
+/**
+ * A failure the agent can read and recover from, rather than a throw it can't see. A WebToolError's code, else `code`.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function errorResult(err: unknown, code: ToolErrorCode = "failed"): ModelContextToolResult {
   return toolError(err instanceof WebToolError ? err.code : code, errorText(err));
 }
 
-/** `err.message` for errors, `String(err)` for anything else thrown. */
+/**
+ * `err.message` for errors, `String(err)` for anything else thrown.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-/** Cancellation must propagate as a rejection, never turn into an `isError` result. */
+/**
+ * Cancellation must propagate as a rejection, never turn into an `isError` result.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export const isAbortError = (err: unknown): boolean => (err as { name?: unknown } | null)?.name === "AbortError";
 
 /** The rejection for a call cancelled by its signal (the signal's own reason when it is an AbortError). */

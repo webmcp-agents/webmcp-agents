@@ -178,8 +178,8 @@ left out, it is all of them. It filters the catalog, not the tools components ow
 >
 ```
 
-Catalog files use `defineWebTool` from `@webmcp-agents/core`, the same function `@webmcp-agents/react` re-exports: an
-agent lists catalog tools by reference, and your `/api/chat` route imports the agent on the server
+Catalog files use `defineWebTool` from `@webmcp-agents/core`, the same function `@webmcp-agents/client/react` re-exports: an
+agent lists catalog tools by reference, and your agent server imports the agent on the server
 ([Add the chat](/build/add-the-chat)), so a file it reaches imports no React.
 
 ## Try it
@@ -204,5 +204,5 @@ To check in a test which tools a page has, see [Test a tool on the page](/testin
 | `<WebAgentsProvider>` | `availableTools` | The tools an agent may use now, by reference. Default: all of them. |
 | `useWebTool` | `enabled` (second argument) | Switch a component's tool by state. |
 
-Every option: [`defineWebTool`](/reference/core/define-web-tool), [`<WebAgentsProvider>`](/reference/react/web-agents-provider)
+Every option: [`defineWebTool`](/reference/core/define-web-tool), [`<WebAgentsProvider>`](/reference/client/react/web-agents-provider)
 and [`matchPath`](/reference/core/match-path) for the pattern syntax.

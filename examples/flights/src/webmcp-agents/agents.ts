@@ -4,7 +4,7 @@
  * catalog's tools are listed by reference (tools/index.ts has no React, so the server can import it); the forms' own
  * tools (`useWebTool` in a hook, webmcp-agents/hooks/) by their ids.
  */
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 import { tools } from "./tools";
 
 export const concierge = defineWebAgent({
@@ -30,5 +30,6 @@ export const concierge = defineWebAgent({
   ],
 });
 
-// What /api/chat serves (api/chat.ts, and the Vite dev plugin in vite.config.ts): the top-level agents.
+// What the agent server serves (api/agents/[...path].ts): the top-level agents. Each one's `tools` list is the
+// server's allowlist: a tool not listed never reaches the model.
 export const agents = [concierge];

@@ -6,7 +6,7 @@ import {
   goTo,
   scrollTo,
   setTheme,
-} from "@webmcp-agents/tools";
+} from "@webmcp-agents/client/tools";
 
 import { getCart } from "../../tools/get-cart";
 import { listOrders } from "../../tools/list-orders";

@@ -11,7 +11,7 @@
  *
  * The code is yours: restyle or rearrange it like any shadcn component.
  */
-import { type ChatUICall, createTranslator, type Translate } from "@webmcp-agents/chat";
+import { type ChatUICall, createTranslator, type Translate } from "@webmcp-agents/client/chat";
 import {
   type AskChoiceInput,
   type AskConfirmationInput,
@@ -25,7 +25,7 @@ import {
   type ShowTableInput,
   formFieldDefault,
   safeUrl,
-} from "@webmcp-agents/chat/ui";
+} from "@webmcp-agents/client/ui";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";

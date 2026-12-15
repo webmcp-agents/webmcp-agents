@@ -2,16 +2,16 @@
 /**
  * Dictation for a message box on shadcn/ui: a record button (microphone, then stop), the live level and the state in
  * words while listening, a discard button, the failure said in the page's language, and the transcriber's download
- * offer. Driven by the chat's `useDictation` over any `Transcriber` (`createLocalTranscriber`,
- * `createBrowserTranscriber`, `createCloudTranscriber` from `@webmcp-agents/voice`), so the chat's rules hold here too:
+ * offer. Driven by the chat's `useDictation` over the agent server's transcription or any `Transcriber`
+ * (`createLocalTranscriber`, `createBrowserTranscriber` from `@webmcp-agents/client/voice`), so the chat's rules hold here too:
  * the microphone is asked for only in the press and released every way out (stop, Escape, the chat closing,
  * unmounting), nothing is downloaded without the person's click, and a language the transcriber lacks disables the
  * button with the reason. This block has no microphone code of its own.
  *
  * @example
- * const dictation = useDictation({ transcriber, language: t.locale, value, setValue, inputRef });
- * <AgentSpeechInput dictation={dictation} language={t.locale} t={t} />
- * <AgentVoiceDownload prepare={dictation.download} title={…} privacy={…} t={t} />
+ * const dictation = useDictation({ chat, value, setValue, inputRef });
+ * <AgentSpeechInput dictation={dictation} t={chat.t} />
+ * <AgentVoiceDownload prepare={dictation.download} title={…} privacy={…} t={chat.t} />
  *
  * Ported from ElevenLabs UI (https://github.com/elevenlabs/ui), `apps/www/registry/elevenlabs-ui/ui/speech-input.tsx`
  * at commit e104e48c52abe19479b613ee1e6009daa8384847: `useScribe` (ElevenLabs' realtime transcription) became the
@@ -44,7 +44,7 @@ import {
   micButtonProps,
   type Translate,
   type VoicePrepare,
-} from "@webmcp-agents/chat";
+} from "@webmcp-agents/client/chat";
 import { cn } from "cn";
 import { MicIcon, SquareIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -78,9 +78,9 @@ export function pressMic(state: DictationControls["state"], toggle: () => void):
 export interface AgentSpeechInputProps {
   /** The chat's dictation (`useDictation(...)`): this block only shows and presses it. */
   dictation: DictationControls;
-  /** The language dictation recognises (BCP 47), for the "doesn't support" sentence. Default: `t.locale`. */
+  /** The language dictation recognises (BCP 47), for the "doesn't support" sentence. Default: the dictation's. */
   language?: string;
-  /** The transcriber's or its selected model's name, for that sentence. Default: the catalog's fallback. */
+  /** The transcriber's or its selected model's name, for that sentence. Default: the dictation's (`dictation.name`). */
   name?: string;
   /** The chat's translate function (`useAgentChat().t`). Default: English. */
   t?: Translate;
@@ -100,7 +100,7 @@ export function AgentSpeechInput({
   className,
   classNames = {},
 }: AgentSpeechInputProps) {
-  const props = micButtonProps(dictation, t, t.locale, language ?? t.locale, name);
+  const props = micButtonProps(dictation, { t, language, name });
   if (!dictation.available) return null;
   const { state } = props;
   const listening = state === "listening";

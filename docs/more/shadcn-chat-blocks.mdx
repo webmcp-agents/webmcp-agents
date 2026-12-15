@@ -6,7 +6,7 @@ sidebar:
 related:
   - /build/add-the-chat
   - /examples/nextjs
-  - /reference/chat/use-agent-chat
+  - /reference/client/chat/use-agent-chat
   - /more/voice-input
   - /more/voice-mode
 ---
@@ -20,7 +20,7 @@ The split is the one AI Elements itself uses:
 
 | Part | Where it lives | What it is |
 |---|---|---|
-| **`useAgentChat()`** | `@webmcp-agents/chat` | The headless core: the conversation as AI SDK `UIMessage`s, a `useChat`-shaped API (`sendMessage`, `stop`, `regenerate`, `status`), the adapter switcher, the local models, the suggestions, and `toolPhase(part)` for what WebMCP Agents adds to a plain tool call. Fixes reach you through the package. |
+| **`useAgentChat()`** | `@webmcp-agents/client/chat` | The headless core: the conversation as AI SDK `UIMessage`s, a `useChat`-shaped API (`sendMessage`, `stop`, `regenerate`, `status`), the model switcher, the local models, the suggestions, and `toolPhase(part)` for what WebMCP Agents adds to a plain tool call. Fixes reach you through the package. |
 | **The blocks** | the `@webmcp-agents` registry | Source files composed of shadcn primitives. They are yours to restyle or rearrange. |
 
 ## Install
@@ -37,7 +37,7 @@ npx shadcn@latest add @webmcp-agents/agent-chat
 ```
 
 ```package-install
-npm install @webmcp-agents/chat @webmcp-agents/react ai streamdown
+npm install @webmcp-agents/client ai streamdown
 ```
 
 Or add the block from its URL directly, without registering the registry:
@@ -56,7 +56,9 @@ import { shopper } from "@/agents";
 </WebAgentsProvider>
 ```
 
-The chat still needs `/api/chat` ([Add the chat](/build/add-the-chat)); nothing changes server-side.
+It takes `useAgentChat`'s options: `model` names the [agent server's](/server) models (a list for the switcher), and
+`llm` adds an [on-device model](/more/on-device-agent). The server is the same as for `<AgentChat>`: the agent server at
+`/api/agents` ([Add the chat](/build/add-the-chat)); nothing changes server-side.
 
 ## What each block shows
 
@@ -66,7 +68,7 @@ The chat still needs `/api/chat` ([Add the chat](/build/add-the-chat)); nothing 
 | `agent-tool` | Tool (Trace + Code Block) | One tool call: "Running add to cart…", "Ran add to cart", "Failed to run…", "Cancelled…", with input and output. A call **parked on its confirmation** (an order waiting for the person's click) renders as an Item that says "Waiting for your confirmation: Click "Place order" to confirm", with Confirm and Decline buttons. They spread `toolPhase(part).confirmProps` / `declineProps` and have no handler: core accepts only the person's own click on them inside the chat block's `data-web-agents-ui` root, so a script can never confirm for the person. |
 | `agent-subagent` | Subagent (Trace + Badge) | A `delegate_to_<id>` call: the sub-agent's own tool calls nested under it, then its answer. |
 | `agent-reasoning` | Reasoning (Trace) | "Thinking" while it streams, "Thought" after, the text inside. |
-| `agent-model-selector` | Model Selector (Dropdown Menu) | Which assistant answers (Claude cloud, On-device), and which local model (with size and "on this device"). |
+| `agent-model-selector` | Model Selector (Dropdown Menu) | Which model answers (the server's models by name, On-device), and which local model (with size and "on this device"). |
 | `agent-ui` | Card, Field, Native Select, Table, Alert | The [UI catalog](/more/chat-ui-components): a question the agent asks (`ask_choice`, `ask_form`, `ask_confirmation`) and the cards, lists, tables and notices it shows, read from `toolPhase(part).ui`. Pass `ui={catalog}` (or a subset) to `AgentChatBlock`; your own components render through their `render`. Props: `call` (the `ChatUICall`), `t` (the chat's translate function, default English), `className`. |
 
 ## Voice blocks
@@ -98,31 +100,29 @@ npx shadcn@latest add @webmcp-agents/agent-live-waveform @webmcp-agents/agent-wa
 ```
 
 ```package-install
-npm install @webmcp-agents/voice cn
+npm install cn
 ```
 
-The chat block takes the voice pieces as props, the same ones `<AgentChat>` takes. `transcriber` puts the speech input
-and the mic selector (the input dictation and voice mode open) in the composer, `voice` puts the conversation bar above it, and `voiceLanguage` sets their language (default: the
-chat's `locale`):
+The chat block offers what the agent server's manifest turns on, with no prop: dictation (the speech input and the
+mic selector in the composer) when the server has `voice.transcription`, and voice mode (the conversation bar above it)
+when it has `voice.realtime`. `voiceLanguage` sets their language (default: the chat's `locale`). An engine of your own
+wins over the server's, the same props `<AgentChat>` takes:
 
 ```tsx
-import { createCloudTranscriber } from "@webmcp-agents/voice";
-import { createRealtimeVoice } from "@webmcp-agents/voice/realtime";
-import { openai } from "@ai-sdk/openai";
+import { createBrowserTranscriber } from "@webmcp-agents/client/voice";
 
-const transcriber = createCloudTranscriber({ endpoint: "/api/transcribe" });
-const voice = createRealtimeVoice({ model: openai.experimental_realtime("gpt-realtime"), endpoint: "/api/realtime" });
+const transcriber = createBrowserTranscriber(); // the browser's own
 
-<AgentChatBlock agent={shopper} transcriber={transcriber} voice={voice} />;
+<AgentChatBlock agent={shopper} transcriber={transcriber} />;
 ```
 
 Starting voice mode stops a dictation under way (its words stay in the box) and hides the record button until voice
-mode ends. Outside the chat block, call the hooks yourself and hand the blocks what they return:
+mode ends. Outside the chat block, call the hooks with the chat and hand the blocks what they return:
 
 ```tsx
 const chat = useAgentChat({ agent });
-const dictation = useDictation({ transcriber, language: chat.t.locale, value, setValue, inputRef });
-const voiceMode = useVoiceMode({ engine: voice, session: chat.session, language: chat.t.locale, translate: chat.t });
+const dictation = useDictation({ chat, value, setValue, inputRef });
+const voiceMode = useVoiceMode({ chat });
 
 <AgentSpeechInput dictation={dictation} t={chat.t} />
 <AgentConversationBar voice={voiceMode} onToggle={exclusiveVoiceToggle(voiceMode, dictation)} t={chat.t} />
@@ -137,8 +137,8 @@ confirmations happen on the page. **Context** (tokens used) waits for usage data
 
 ## Build your own with `useAgentChat`
 
-`useAgentChat({ adapters, agent })` returns what a `useChat` consumer expects, plus what a plain `UIMessage` cannot say.
-[Its reference page](/reference/chat/use-agent-chat) has a complete component; this is the shape.
+`useAgentChat({ agent, model, llm })` returns what a `useChat` consumer expects, plus what a plain `UIMessage` cannot say.
+[Its reference page](/reference/client/chat/use-agent-chat) has a complete component; this is the shape.
 
 | You get | What it is |
 |---|---|
@@ -146,7 +146,8 @@ confirmations happen on the page. **Context** (tokens used) waits for usage data
 | `status` | `"ready"`, `"submitted"`, `"streaming"` or `"error"`. |
 | `sendMessage`, `stop`, `regenerate`, `clear`, `restore`, `canRestore` | Drive it. `regenerate` resumes an interrupted turn; `restore(messageId)` rewinds to before that user message (the restore icon under the bubble, shown where `canRestore(messageId)` is true: never before a confirmed order or booking; returns the text for the composer). |
 | `toolPhase(part)` | What `UIMessage` cannot say about a tool part: `{ phase, prompt?, agent? }`. |
-| `adapters`, `adapter`, `selectAdapter`, `adapterStatus`, `prepare` | The adapter switcher and the adapter's state; `prepare` starts an on-device model's download from the person's click. |
+| `adapters`, `adapter`, `selectAdapter`, `adapterStatus`, `prepare` | The switcher over `model` and `llm`, and the selected one's state; `prepare` starts an on-device model's download from the person's click. |
+| `server`, `session`, `t` | What the voice hooks take as `chat`: the agent server's manifest, the conversation, the chat's words. |
 | `models`, `selectModel`, `suggestions`, `tools` | The local models, the starter prompts, and the tools the model sees. |
 
 Every AI SDK component that reads `UIMessage` parts works as is. The two things `UIMessage` cannot say come from
@@ -161,4 +162,4 @@ If your project has the old `components/ai-elements/*` files, they keep working;
 
 ## Reference
 
-[`useAgentChat`](/reference/chat/use-agent-chat), [`<AgentChat>`](/reference/chat/agent-chat) (the built-in widget).
+[`useAgentChat`](/reference/client/chat/use-agent-chat), [`<AgentChat>`](/reference/client/chat/agent-chat) (the built-in widget).

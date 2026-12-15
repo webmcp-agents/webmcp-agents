@@ -1,0 +1,82 @@
+---
+title: The three packages
+description: "core, client and server: one question, where does the code run, picks the package, and each package's entries keep a bundle to what it imports."
+related:
+  - /concepts/how-it-works
+  - /server
+  - /more/migration
+---
+
+WebMCP Agents is three packages. One question picks the package for a file: **where does this code run?** In the
+browser, it imports `@webmcp-agents/client`. On the server, `@webmcp-agents/server`. What both sides read (a tool's
+definition, an agent's definition, the model id types) lives in `@webmcp-agents/core`, which the other two depend on.
+
+```mermaid
+flowchart LR
+  client["@webmcp-agents/client<br/>the page: provider, chat, voice, devtools"] --> core["@webmcp-agents/core<br/>tools, agents, cursor, polyfill, test kit base"]
+  server["@webmcp-agents/server<br/>the agent server: models, keys, skills"] --> core
+```
+
+`client` and `server` never import each other: a page bundle never pulls in a provider SDK, and a server never pulls
+in React. A file both sides import, like your agents and your tool catalog, imports only from `core`.
+
+## Install
+
+A React app with the chat installs all three. You import `core` directly (`core/agent`, `cursor.css`), so list it in
+your own dependencies even though `client` and `server` depend on it: install `core` alongside whichever packages you
+import from directly.
+
+```package-install
+npm install @webmcp-agents/core @webmcp-agents/client @webmcp-agents/server
+```
+
+A page with no chat needs `core` and `client`; a page with no framework, `core` (and `client` as a dev dependency for
+the devtools panel); a server with no page code, `core` and `server`.
+
+## The entries
+
+Each package is split into entries, so an app's bundle holds only what it imports. An entry's main APIs are what
+most apps use; its building blocks (marked "Reference tier" on their reference pages) are for code that builds its
+own layer on the library.
+
+### `@webmcp-agents/core`
+
+| Entry | What it holds |
+|---|---|
+| `@webmcp-agents/core` | `defineWebTool`, `createWebAgents`, `registerWebTool`, `executeTool`, `locate`, `onAgentEvent`, `toolError`, the cursor and the WebMCP types |
+| `@webmcp-agents/core/agent` | `defineWebAgent` and the model id types: no React, no DOM, so a server file imports it |
+| `@webmcp-agents/core/redact` | `createRedactor`, `configureRedaction`, `mask`: what is masked before it leaves the page or the server |
+| `@webmcp-agents/core/polyfill`, `/polyfill/auto` | `installWebMCPPolyfill`: `document.modelContext` where the browser has none (the provider loads it for you) |
+| `@webmcp-agents/core/testing` | The Vitest kit: `test` with fixtures, `callTool`, `mockTool`, `fakeUser`; `/matchers`, `/setup`, `/vitest`, `/playwright`, `/telemetry` beside it |
+| `@webmcp-agents/core/cursor.css` | The cursor's stylesheet (`cursor-native.css` adds Chrome's native states) |
+| `@webmcp-agents/core/agent-server`, `/internal` | Used by `client` and `server`; not an app API |
+
+### `@webmcp-agents/client`
+
+| Entry | What it holds |
+|---|---|
+| `@webmcp-agents/client` | `onAgentRun`, the adapter and voice contracts (types), and the building blocks a custom adapter uses (`callModelContextTool`, `listToolDescriptors`, `redactToolCall`) |
+| `@webmcp-agents/client/react` | `<WebAgentsProvider>`, `useWebTool`, `useWebAgents`, `useAgentEvents`, `usePathname` |
+| `@webmcp-agents/client/chat` | `<AgentChat>`, `useAgentChat`, `useWebAgent`, themes and messages, the voice and quote controls and their hooks |
+| `@webmcp-agents/client/ui` | The chat's components for tools: `askChoice`, `askForm`, `showCard`, `catalog`, `defineChatComponent` |
+| `@webmcp-agents/client/tools` | Ready-made tools: `getTime`, `getLocation`, `getPage`, `goTo`, `goBack`, `scrollTo`, `setTheme` |
+| `@webmcp-agents/client/voice`, `/voice/local` | Speech engines: `createCascadeVoice`, the browser and server transcribers and speaker; the on-device ones |
+| `@webmcp-agents/client/voice/realtime` | Voice mode's engine and its page-tool bridge (`page_tools`, `call_page_tool`) |
+| `@webmcp-agents/client/local` | `createLocalLLM`: a model that runs in the browser |
+| `@webmcp-agents/client/local/worker` | The transformers.js worker `createLocalLLM` runs the model in |
+| `@webmcp-agents/client/telemetry` | `observeAgents`, `<ObserveAgents>`: the page's agent runs as OpenTelemetry spans |
+| `@webmcp-agents/client/telemetry/semconv` | The span names and attribute keys, for queries and custom spans |
+| `@webmcp-agents/client/devtools` | `installWebAgentsDevtools`, `webAgentsDevtoolsPlugin` (the provider installs the panel in development) |
+| `@webmcp-agents/client/testing` | `renderChat`, `recordRuns`, `mockAdapter`, the voice mocks |
+| `@webmcp-agents/client/themes/dga`, `/chat.css` | A ready theme, and the chat's stylesheet |
+
+### `@webmcp-agents/server`
+
+| Entry | What it holds |
+|---|---|
+| `@webmcp-agents/server` | `createWebMCPAgentServer` (chat, voice, skills, server tools, telemetry, sessions and limits in one route), `defineServerTool`, `skillsFrom`, `defineSkill`, `remoteSkills`, `toNodeHandler`, `listModels` |
+| `@webmcp-agents/server/vite` | `webMCPAgents`: the server file served by `vite dev` |
+| `@webmcp-agents/server/testing` | `mockModel`, `chatRequest`, `readChatStream`, the skill and speech mocks |
+
+Every API has its page in the [Reference](/reference). Coming from 0.8's ten packages (`core` and nine others), the
+[migration guide](/more/migration) has a codemod and a table of where each export went.

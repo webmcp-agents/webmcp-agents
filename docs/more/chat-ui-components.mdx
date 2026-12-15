@@ -3,8 +3,8 @@ title: Show UI in the chat
 description: "Let the agent ask questions and show cards, lists, tables and notices in the chat's thread, from a catalog of components you choose, and add your own."
 related:
   - /more/ask-the-person
-  - /reference/chat/chat-ui-catalog
-  - /reference/chat/define-chat-component
+  - /reference/client/ui/chat-ui-catalog
+  - /reference/client/ui/define-chat-component
 ---
 
 Text is not always the clearest answer. With a UI catalog, the agent can show a product as a card, compare options in
@@ -22,23 +22,23 @@ Pass the catalog to `<AgentChat>`. Without `ui`, the model is offered none of th
 <include meta='title="chat.tsx"'>/_examples/chat/ui-subset.tsx</include>
 
 The components go through the agent's `tools` filter like page tools, and count toward the request's tool limit. A
-page tool with the same name wins. Nothing from `@webmcp-agents/chat/ui` is in your bundle unless you import it.
+page tool with the same name wins. Nothing from `@webmcp-agents/client/ui` is in your bundle unless you import it.
 
 ## The built-in components
 
 Three ask, and wait for the person:
 
-- [`ask_confirmation`](/reference/chat/ask-confirmation): a yes-or-no question with two buttons.
-- [`ask_choice`](/reference/chat/ask-choice): one option, or several, from a list.
-- [`ask_form`](/reference/chat/ask-form): a few fields (text, number, yes/no, choice, date, email).
+- [`ask_confirmation`](/reference/client/ui/ask-confirmation): a yes-or-no question with two buttons.
+- [`ask_choice`](/reference/client/ui/ask-choice): one option, or several, from a list.
+- [`ask_form`](/reference/client/ui/ask-form): a few fields (text, number, yes/no, choice, date, email).
 
 Five show, and answer at once:
 
-- [`show_list`](/reference/chat/show-list): items with links and thumbnails (with `selectable`, it asks for a pick).
-- [`show_card`](/reference/chat/show-card): one thing, with an image, facts and up to four actions (with actions, it
+- [`show_list`](/reference/client/ui/show-list): items with links and thumbnails (with `selectable`, it asks for a pick).
+- [`show_card`](/reference/client/ui/show-card): one thing, with an image, facts and up to four actions (with actions, it
   asks which).
-- [`show_table`](/reference/chat/show-table), [`show_details`](/reference/chat/show-details) and
-  [`show_notice`](/reference/chat/show-notice).
+- [`show_table`](/reference/client/ui/show-table), [`show_details`](/reference/client/ui/show-details) and
+  [`show_notice`](/reference/client/ui/show-notice).
 
 ## What the agent gets back
 
@@ -63,13 +63,13 @@ built-ins.
 <include meta='title="chat.tsx"'>/_examples/chat/ui-custom.tsx</include>
 
 `answer` ends the call; only the first answer counts, and only while the call waits. Put `data-answer` on the controls
-that answer, so `user.answer` finds them in tests. See [`defineChatComponent`](/reference/chat/define-chat-component).
+that answer, so `user.answer` finds them in tests. See [`defineChatComponent`](/reference/client/ui/define-chat-component).
 
 ## Style and words
 
 The components use the chat's theme tokens, so a [theme](/more/chat-theming) styles them too. Every element carries a
-`ui*` [part](/reference/chat/chat-parts) for `classNames`, `styles` and CSS; `components.UIComponent` wraps each one
-([`ChatComponents`](/reference/chat/chat-components)). Their words are the catalog's `ui.*` entries, in English, Arabic
+`ui*` [part](/reference/client/chat/chat-parts) for `classNames`, `styles` and CSS; `components.UIComponent` wraps each one
+([`ChatComponents`](/reference/client/chat/chat-components)). Their words are the catalog's `ui.*` entries, in English, Arabic
 and Spanish ([localization](/more/chat-localization)).
 
 On shadcn/ui, the registry's `agent-ui` block renders the same components with your primitives

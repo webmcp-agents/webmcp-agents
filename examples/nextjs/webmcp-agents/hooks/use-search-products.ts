@@ -4,7 +4,7 @@
  * there and presses Search. Searching only reads, so there is nothing to confirm.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { z } from "zod";
 import { productLine, searchProducts } from "@/lib/catalog";

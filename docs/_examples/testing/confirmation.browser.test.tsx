@@ -1,5 +1,5 @@
-import { expect, test } from "@webmcp-agents/testing";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+import { expect, test } from "@webmcp-agents/core/testing";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 
 import { Checkout } from "./app/checkout";
 import { orders } from "./app/orders";

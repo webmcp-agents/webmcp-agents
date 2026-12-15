@@ -4,7 +4,7 @@ import {
   getTime,
   goTo,
   setTheme,
-} from "@webmcp-agents/tools";
+} from "@webmcp-agents/client/tools";
 
 import { getCart } from "./get-cart";
 import { listOrders } from "./list-orders";

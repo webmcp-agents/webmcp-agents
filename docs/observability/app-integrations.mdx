@@ -1,17 +1,17 @@
 ---
 title: appIntegrations
-description: "One chat span per model step when your app registered @ai-sdk/otel itself: the layer leaves the app's integration out of the chat's calls, or keeps both."
+description: "One chat span per model step when your app registered @ai-sdk/otel itself: the agent server leaves the app's integration out of the chat's calls, or keeps both."
 sidebar:
   label: "appIntegrations"
 related:
   - /observability/where-spans-go
   - /observability/privacy
-  - /observability/define-observability
+  - /observability/telemetry-option
 ---
 
 `appIntegrations` matters only when your app registered the AI SDK's OpenTelemetry integration itself
-(`registerTelemetry(new OpenTelemetry())` from `@ai-sdk/otel`) and its spans go to the same provider as the layer's.
-Both would then record every model step of the chat, so a backend would show each step twice. By default the layer
+(`registerTelemetry(new OpenTelemetry())` from `@ai-sdk/otel`) and its spans go to the same provider as the server's.
+Both would then record every model step of the chat, so a backend would show each step twice. By default the server
 leaves the app's integration out of the chat's own calls, and says so once.
 
 ## Example
@@ -33,14 +33,14 @@ To keep both, for example while you compare them:
   }}
 />
 
-Every other option is on [defineObservability](/observability/define-observability#options).
+Every other option is on [the `telemetry` option](/observability/telemetry-option#options).
 
 ## Notes
 
 <Accordion>
   <AccordionItem title="When the app's integration is always kept">
-    Other integrations the app registered always run. So does the app's `@ai-sdk/otel` one on a request the layer does
-    not sample, and whenever the layer builds its own provider (`exporters`, `spanProcessors`, or the environment
+    Other integrations the app registered always run. So does the app's `@ai-sdk/otel` one on a request the server does
+    not sample, and whenever the server builds its own provider (`exporters`, `spanProcessors`, or the environment
     alone).
   </AccordionItem>
   <AccordionItem title="An integration with another provider's tracer">

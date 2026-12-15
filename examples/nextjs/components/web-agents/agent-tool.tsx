@@ -7,7 +7,8 @@
  * accessible name), and core itself accepts only the person's trusted click on such a marker inside library UI (the
  * chat block's `data-web-agents-ui` root). A script's click, or the agent, can never confirm on the person's behalf.
  */
-import { createTranslator, redactToolCall, type ToolPhase, type Translate } from "@webmcp-agents/chat";
+import { createTranslator, type ToolPhase, type Translate } from "@webmcp-agents/client/chat";
+import { redactToolCall } from "@webmcp-agents/client";
 import type { UIMessage } from "ai";
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
 import { Button } from "@/components/ui/button";

@@ -1,6 +1,6 @@
 ---
 title: Log model calls in Helicone
-description: "Helicone logs every model call as the chat's model, beside the telemetry layer rather than instead of it: the same six steps, two of them skipped."
+description: "Helicone logs every model call as the chat's model, beside the agent server's telemetry rather than instead of it: the same six steps, two of them skipped."
 # The page ends with its own "Next" card; the sidebar neighbours would say something else.
 pagination: false
 sidebar:
@@ -36,15 +36,15 @@ HELICONE_API_KEY=…
 
 ## Add the server layer
 
-Give the chat handler a Helicone model, in place of the model it had:
+Give the agent server a Helicone model, in place of the model it had:
 
-<include meta='title="api/chat.ts"'>/_examples/observability/backends/helicone.ts</include>
+<include meta='title="api/agents/[...path].ts"'>/_examples/observability/backends/helicone.ts</include>
 
 The older proxy form (`createOpenAI({ baseURL: "https://oai.helicone.ai/v1", headers: { "Helicone-Auth": … } })` with `Helicone-Session-Id` headers) is still maintained but no longer developed.
 
 ## Add the relay route
 
-Helicone takes no spans from the page, so there is no relay for it. Skip this step, or keep it when you also send spans to a backend: pick that backend in [Installation](/observability/installation) and follow its step 4.
+Helicone takes no spans from the page, so there is nothing to add. When you also send spans to a backend, the agent server serves the relay at `<endpoint>/telemetry` as soon as it has a `telemetry` option: pick that backend in [Installation](/observability/installation) and follow its steps 1, 2, 3 and 5.
 
 ## Observe the page
 

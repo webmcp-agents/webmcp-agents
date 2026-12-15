@@ -397,17 +397,17 @@
       "statusCode": 301
     },
     {
-      "destination": "/docs/observability/define-observability",
+      "destination": "/docs/observability/telemetry-option",
       "source": "/docs/reference/telemetry/define-observability",
       "statusCode": 301
     },
     {
-      "destination": "/docs/observability/define-observability.md",
+      "destination": "/docs/observability/telemetry-option.md",
       "source": "/docs/reference/telemetry/define-observability.md",
       "statusCode": 301
     },
     {
-      "destination": "/docs/observability/define-observability.mdx",
+      "destination": "/docs/observability/telemetry-option.mdx",
       "source": "/docs/reference/telemetry/define-observability.mdx",
       "statusCode": 301
     },
@@ -457,17 +457,17 @@
       "statusCode": 301
     },
     {
-      "destination": "/docs/observability/otlp",
+      "destination": "/docs/observability/where-spans-go#otlp-targets",
       "source": "/docs/reference/telemetry/otlp",
       "statusCode": 301
     },
     {
-      "destination": "/docs/observability/otlp.md",
+      "destination": "/docs/observability/where-spans-go.md#otlp-targets",
       "source": "/docs/reference/telemetry/otlp.md",
       "statusCode": 301
     },
     {
-      "destination": "/docs/observability/otlp.mdx",
+      "destination": "/docs/observability/where-spans-go.mdx#otlp-targets",
       "source": "/docs/reference/telemetry/otlp.mdx",
       "statusCode": 301
     },
@@ -529,6 +529,2721 @@
     {
       "destination": "/docs/observability/spans.mdx",
       "source": "/docs/reference/telemetry/types.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-transcriber",
+      "source": "/docs/reference/voice/create-cloud-transcriber",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-transcriber.md",
+      "source": "/docs/reference/voice/create-cloud-transcriber.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-transcriber.mdx",
+      "source": "/docs/reference/voice/create-cloud-transcriber.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-speaker",
+      "source": "/docs/reference/voice/create-cloud-speaker",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-speaker.md",
+      "source": "/docs/reference/voice/create-cloud-speaker.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-speaker.mdx",
+      "source": "/docs/reference/voice/create-cloud-speaker.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/telemetry-option",
+      "source": "/docs/observability/define-observability",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/telemetry-option.md",
+      "source": "/docs/observability/define-observability.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/telemetry-option.mdx",
+      "source": "/docs/observability/define-observability.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/where-spans-go#otlp-targets",
+      "source": "/docs/observability/otlp",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/where-spans-go.md#otlp-targets",
+      "source": "/docs/observability/otlp.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/where-spans-go.mdx#otlp-targets",
+      "source": "/docs/observability/otlp.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client",
+      "source": "/docs/reference/chat",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.md",
+      "source": "/docs/reference/chat.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.mdx",
+      "source": "/docs/reference/chat.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/adapter-label",
+      "source": "/docs/reference/chat/adapter-label",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/adapter-label.md",
+      "source": "/docs/reference/chat/adapter-label.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/adapter-label.mdx",
+      "source": "/docs/reference/chat/adapter-label.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/adapter-types",
+      "source": "/docs/reference/chat/adapter-types",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/adapter-types.md",
+      "source": "/docs/reference/chat/adapter-types.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/adapter-types.mdx",
+      "source": "/docs/reference/chat/adapter-types.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/agent-chat",
+      "source": "/docs/reference/chat/agent-chat",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/agent-chat.md",
+      "source": "/docs/reference/chat/agent-chat.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/agent-chat.mdx",
+      "source": "/docs/reference/chat/agent-chat.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-choice",
+      "source": "/docs/reference/chat/ask-choice",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-choice.md",
+      "source": "/docs/reference/chat/ask-choice.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-choice.mdx",
+      "source": "/docs/reference/chat/ask-choice.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-confirmation",
+      "source": "/docs/reference/chat/ask-confirmation",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-confirmation.md",
+      "source": "/docs/reference/chat/ask-confirmation.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-confirmation.mdx",
+      "source": "/docs/reference/chat/ask-confirmation.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-form",
+      "source": "/docs/reference/chat/ask-form",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-form.md",
+      "source": "/docs/reference/chat/ask-form.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/ask-form.mdx",
+      "source": "/docs/reference/chat/ask-form.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/call-model-context-tool",
+      "source": "/docs/reference/chat/call-model-context-tool",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/call-model-context-tool.md",
+      "source": "/docs/reference/chat/call-model-context-tool.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/call-model-context-tool.mdx",
+      "source": "/docs/reference/chat/call-model-context-tool.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-components",
+      "source": "/docs/reference/chat/chat-components",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-components.md",
+      "source": "/docs/reference/chat/chat-components.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-components.mdx",
+      "source": "/docs/reference/chat/chat-components.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-error-codes",
+      "source": "/docs/reference/chat/chat-error-codes",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-error-codes.md",
+      "source": "/docs/reference/chat/chat-error-codes.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-error-codes.mdx",
+      "source": "/docs/reference/chat/chat-error-codes.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-messages",
+      "source": "/docs/reference/chat/chat-messages",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-messages.md",
+      "source": "/docs/reference/chat/chat-messages.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-messages.mdx",
+      "source": "/docs/reference/chat/chat-messages.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-parts",
+      "source": "/docs/reference/chat/chat-parts",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-parts.md",
+      "source": "/docs/reference/chat/chat-parts.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-parts.mdx",
+      "source": "/docs/reference/chat/chat-parts.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server",
+      "source": "/docs/reference/chat/chat-request-schema",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server.md",
+      "source": "/docs/reference/chat/chat-request-schema.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server.mdx",
+      "source": "/docs/reference/chat/chat-request-schema.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-theme",
+      "source": "/docs/reference/chat/chat-theme",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-theme.md",
+      "source": "/docs/reference/chat/chat-theme.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/chat-theme.mdx",
+      "source": "/docs/reference/chat/chat-theme.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/chat-ui-catalog",
+      "source": "/docs/reference/chat/chat-ui-catalog",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/chat-ui-catalog.md",
+      "source": "/docs/reference/chat/chat-ui-catalog.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/chat-ui-catalog.mdx",
+      "source": "/docs/reference/chat/chat-ui-catalog.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#create-chat-handler",
+      "source": "/docs/reference/chat/create-chat-handler",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#create-chat-handler",
+      "source": "/docs/reference/chat/create-chat-handler.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#create-chat-handler",
+      "source": "/docs/reference/chat/create-chat-handler.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#chat-adapter",
+      "source": "/docs/reference/chat/create-cloud-adapter",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#chat-adapter",
+      "source": "/docs/reference/chat/create-cloud-adapter.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#chat-adapter",
+      "source": "/docs/reference/chat/create-cloud-adapter.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#elevenlabs",
+      "source": "/docs/reference/chat/create-eleven-labs-handler",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#elevenlabs",
+      "source": "/docs/reference/chat/create-eleven-labs-handler.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#elevenlabs",
+      "source": "/docs/reference/chat/create-eleven-labs-handler.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#create-chat-handler",
+      "source": "/docs/reference/chat/create-realtime-handler",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#create-chat-handler",
+      "source": "/docs/reference/chat/create-realtime-handler.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#create-chat-handler",
+      "source": "/docs/reference/chat/create-realtime-handler.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#create-chat-handler",
+      "source": "/docs/reference/chat/create-speech-handler",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#create-chat-handler",
+      "source": "/docs/reference/chat/create-speech-handler.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#create-chat-handler",
+      "source": "/docs/reference/chat/create-speech-handler.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#create-chat-handler",
+      "source": "/docs/reference/chat/create-transcription-handler",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#create-chat-handler",
+      "source": "/docs/reference/chat/create-transcription-handler.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#create-chat-handler",
+      "source": "/docs/reference/chat/create-transcription-handler.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/create-translator",
+      "source": "/docs/reference/chat/create-translator",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/create-translator.md",
+      "source": "/docs/reference/chat/create-translator.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/create-translator.mdx",
+      "source": "/docs/reference/chat/create-translator.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server",
+      "source": "/docs/reference/chat/create-web-mcp-agent-server",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server.md",
+      "source": "/docs/reference/chat/create-web-mcp-agent-server.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server.mdx",
+      "source": "/docs/reference/chat/create-web-mcp-agent-server.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/define-chat-component",
+      "source": "/docs/reference/chat/define-chat-component",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/define-chat-component.md",
+      "source": "/docs/reference/chat/define-chat-component.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/define-chat-component.mdx",
+      "source": "/docs/reference/chat/define-chat-component.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/define-chat-messages",
+      "source": "/docs/reference/chat/define-chat-messages",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/define-chat-messages.md",
+      "source": "/docs/reference/chat/define-chat-messages.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/define-chat-messages.mdx",
+      "source": "/docs/reference/chat/define-chat-messages.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/define-chat-theme",
+      "source": "/docs/reference/chat/define-chat-theme",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/define-chat-theme.md",
+      "source": "/docs/reference/chat/define-chat-theme.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/define-chat-theme.mdx",
+      "source": "/docs/reference/chat/define-chat-theme.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/define-server-tool",
+      "source": "/docs/reference/chat/define-server-tool",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/define-server-tool.md",
+      "source": "/docs/reference/chat/define-server-tool.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/define-server-tool.mdx",
+      "source": "/docs/reference/chat/define-server-tool.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/define-skill",
+      "source": "/docs/reference/chat/define-skill",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/define-skill.md",
+      "source": "/docs/reference/chat/define-skill.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/define-skill.mdx",
+      "source": "/docs/reference/chat/define-skill.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/agent/define-web-agent",
+      "source": "/docs/reference/chat/define-web-agent",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/agent/define-web-agent.md",
+      "source": "/docs/reference/chat/define-web-agent.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/agent/define-web-agent.mdx",
+      "source": "/docs/reference/chat/define-web-agent.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/dga",
+      "source": "/docs/reference/chat/dga",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/dga.md",
+      "source": "/docs/reference/chat/dga.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/dga.mdx",
+      "source": "/docs/reference/chat/dga.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/extend-chat-theme",
+      "source": "/docs/reference/chat/extend-chat-theme",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/extend-chat-theme.md",
+      "source": "/docs/reference/chat/extend-chat-theme.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/extend-chat-theme.mdx",
+      "source": "/docs/reference/chat/extend-chat-theme.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/limit-store",
+      "source": "/docs/reference/chat/limit-store",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/limit-store.md",
+      "source": "/docs/reference/chat/limit-store.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/limit-store.mdx",
+      "source": "/docs/reference/chat/limit-store.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/list-tool-descriptors",
+      "source": "/docs/reference/chat/list-tool-descriptors",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/list-tool-descriptors.md",
+      "source": "/docs/reference/chat/list-tool-descriptors.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/list-tool-descriptors.mdx",
+      "source": "/docs/reference/chat/list-tool-descriptors.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/locales",
+      "source": "/docs/reference/chat/locales",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/locales.md",
+      "source": "/docs/reference/chat/locales.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/locales.mdx",
+      "source": "/docs/reference/chat/locales.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/mic-button",
+      "source": "/docs/reference/chat/mic-button",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/mic-button.md",
+      "source": "/docs/reference/chat/mic-button.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/mic-button.mdx",
+      "source": "/docs/reference/chat/mic-button.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/on-agent-run",
+      "source": "/docs/reference/chat/on-agent-run",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/on-agent-run.md",
+      "source": "/docs/reference/chat/on-agent-run.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/on-agent-run.mdx",
+      "source": "/docs/reference/chat/on-agent-run.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-text-selection",
+      "source": "/docs/reference/chat/quote-blocks",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-text-selection.md",
+      "source": "/docs/reference/chat/quote-blocks.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-text-selection.mdx",
+      "source": "/docs/reference/chat/quote-blocks.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/quote-button",
+      "source": "/docs/reference/chat/quote-button",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/quote-button.md",
+      "source": "/docs/reference/chat/quote-button.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/quote-button.mdx",
+      "source": "/docs/reference/chat/quote-button.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/quote-chip",
+      "source": "/docs/reference/chat/quote-chip",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/quote-chip.md",
+      "source": "/docs/reference/chat/quote-chip.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/quote-chip.mdx",
+      "source": "/docs/reference/chat/quote-chip.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/read-aloud",
+      "source": "/docs/reference/chat/read-aloud",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/read-aloud.md",
+      "source": "/docs/reference/chat/read-aloud.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/read-aloud.mdx",
+      "source": "/docs/reference/chat/read-aloud.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/redact-tool-call",
+      "source": "/docs/reference/chat/redact-tool-call",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/redact-tool-call.md",
+      "source": "/docs/reference/chat/redact-tool-call.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/redact-tool-call.mdx",
+      "source": "/docs/reference/chat/redact-tool-call.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/remote-skills",
+      "source": "/docs/reference/chat/remote-skill",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/remote-skills.md",
+      "source": "/docs/reference/chat/remote-skill.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/remote-skills.mdx",
+      "source": "/docs/reference/chat/remote-skill.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/remote-skills",
+      "source": "/docs/reference/chat/remote-skills",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/remote-skills.md",
+      "source": "/docs/reference/chat/remote-skills.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/remote-skills.mdx",
+      "source": "/docs/reference/chat/remote-skills.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#model-helpers",
+      "source": "/docs/reference/chat/resolve-model",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#model-helpers",
+      "source": "/docs/reference/chat/resolve-model.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#model-helpers",
+      "source": "/docs/reference/chat/resolve-model.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#internals",
+      "source": "/docs/reference/chat/session-reducer",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#internals",
+      "source": "/docs/reference/chat/session-reducer.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#internals",
+      "source": "/docs/reference/chat/session-reducer.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#elevenlabs",
+      "source": "/docs/reference/chat/setup-eleven-labs-agent",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#elevenlabs",
+      "source": "/docs/reference/chat/setup-eleven-labs-agent.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#elevenlabs",
+      "source": "/docs/reference/chat/setup-eleven-labs-agent.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-card",
+      "source": "/docs/reference/chat/show-card",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-card.md",
+      "source": "/docs/reference/chat/show-card.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-card.mdx",
+      "source": "/docs/reference/chat/show-card.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-details",
+      "source": "/docs/reference/chat/show-details",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-details.md",
+      "source": "/docs/reference/chat/show-details.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-details.mdx",
+      "source": "/docs/reference/chat/show-details.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-list",
+      "source": "/docs/reference/chat/show-list",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-list.md",
+      "source": "/docs/reference/chat/show-list.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-list.mdx",
+      "source": "/docs/reference/chat/show-list.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-notice",
+      "source": "/docs/reference/chat/show-notice",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-notice.md",
+      "source": "/docs/reference/chat/show-notice.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-notice.mdx",
+      "source": "/docs/reference/chat/show-notice.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-table",
+      "source": "/docs/reference/chat/show-table",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-table.md",
+      "source": "/docs/reference/chat/show-table.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/ui/show-table.mdx",
+      "source": "/docs/reference/chat/show-table.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/skills-from",
+      "source": "/docs/reference/chat/skills-from",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/skills-from.md",
+      "source": "/docs/reference/chat/skills-from.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/skills-from.mdx",
+      "source": "/docs/reference/chat/skills-from.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/agent/define-web-agent",
+      "source": "/docs/reference/chat/system-prompt",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/agent/define-web-agent.md",
+      "source": "/docs/reference/chat/system-prompt.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/agent/define-web-agent.mdx",
+      "source": "/docs/reference/chat/system-prompt.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/theme-to-css-vars",
+      "source": "/docs/reference/chat/theme-to-css-vars",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/theme-to-css-vars.md",
+      "source": "/docs/reference/chat/theme-to-css-vars.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/theme-to-css-vars.mdx",
+      "source": "/docs/reference/chat/theme-to-css-vars.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/to-node-handler",
+      "source": "/docs/reference/chat/to-node-handler",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/to-node-handler.md",
+      "source": "/docs/reference/chat/to-node-handler.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/to-node-handler.mdx",
+      "source": "/docs/reference/chat/to-node-handler.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server",
+      "source": "/docs/reference/chat/to-tool-loop-agent",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server.md",
+      "source": "/docs/reference/chat/to-tool-loop-agent.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/create-web-mcp-agent-server.mdx",
+      "source": "/docs/reference/chat/to-tool-loop-agent.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-agent-chat",
+      "source": "/docs/reference/chat/use-agent-chat",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-agent-chat.md",
+      "source": "/docs/reference/chat/use-agent-chat.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-agent-chat.mdx",
+      "source": "/docs/reference/chat/use-agent-chat.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#use-agent-session",
+      "source": "/docs/reference/chat/use-agent-session",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#use-agent-session",
+      "source": "/docs/reference/chat/use-agent-session.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#use-agent-session",
+      "source": "/docs/reference/chat/use-agent-session.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-dictation",
+      "source": "/docs/reference/chat/use-dictation",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-dictation.md",
+      "source": "/docs/reference/chat/use-dictation.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-dictation.mdx",
+      "source": "/docs/reference/chat/use-dictation.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-read-aloud",
+      "source": "/docs/reference/chat/use-read-aloud",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-read-aloud.md",
+      "source": "/docs/reference/chat/use-read-aloud.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-read-aloud.mdx",
+      "source": "/docs/reference/chat/use-read-aloud.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-text-selection",
+      "source": "/docs/reference/chat/use-text-selection",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-text-selection.md",
+      "source": "/docs/reference/chat/use-text-selection.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-text-selection.mdx",
+      "source": "/docs/reference/chat/use-text-selection.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-voice-mode",
+      "source": "/docs/reference/chat/use-voice-mode",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-voice-mode.md",
+      "source": "/docs/reference/chat/use-voice-mode.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-voice-mode.mdx",
+      "source": "/docs/reference/chat/use-voice-mode.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-web-agent",
+      "source": "/docs/reference/chat/use-web-agent",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-web-agent.md",
+      "source": "/docs/reference/chat/use-web-agent.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/use-web-agent.mdx",
+      "source": "/docs/reference/chat/use-web-agent.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/voice-control",
+      "source": "/docs/reference/chat/voice-control",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/voice-control.md",
+      "source": "/docs/reference/chat/voice-control.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/voice-control.mdx",
+      "source": "/docs/reference/chat/voice-control.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/voice-helpers",
+      "source": "/docs/reference/chat/voice-helpers",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/voice-helpers.md",
+      "source": "/docs/reference/chat/voice-helpers.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/chat/voice-helpers.mdx",
+      "source": "/docs/reference/chat/voice-helpers.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice-types",
+      "source": "/docs/reference/chat/voice-types",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice-types.md",
+      "source": "/docs/reference/chat/voice-types.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice-types.mdx",
+      "source": "/docs/reference/chat/voice-types.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#web-agents-chat-dev",
+      "source": "/docs/reference/chat/web-agents-chat-dev",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#web-agents-chat-dev",
+      "source": "/docs/reference/chat/web-agents-chat-dev.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#web-agents-chat-dev",
+      "source": "/docs/reference/chat/web-agents-chat-dev.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/web-mcp-agents",
+      "source": "/docs/reference/chat/web-mcp-agents",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/web-mcp-agents.md",
+      "source": "/docs/reference/chat/web-mcp-agents.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/web-mcp-agents.mdx",
+      "source": "/docs/reference/chat/web-mcp-agents.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/configure-redaction",
+      "source": "/docs/reference/core/configure-redaction",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/configure-redaction.md",
+      "source": "/docs/reference/core/configure-redaction.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/configure-redaction.mdx",
+      "source": "/docs/reference/core/configure-redaction.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/create-redactor",
+      "source": "/docs/reference/core/create-redactor",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/create-redactor.md",
+      "source": "/docs/reference/core/create-redactor.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/create-redactor.mdx",
+      "source": "/docs/reference/core/create-redactor.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/get-redactor",
+      "source": "/docs/reference/core/get-redactor",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/get-redactor.md",
+      "source": "/docs/reference/core/get-redactor.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/get-redactor.mdx",
+      "source": "/docs/reference/core/get-redactor.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/is-sensitive-control",
+      "source": "/docs/reference/core/is-sensitive-control",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/is-sensitive-control.md",
+      "source": "/docs/reference/core/is-sensitive-control.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/is-sensitive-control.mdx",
+      "source": "/docs/reference/core/is-sensitive-control.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/mask",
+      "source": "/docs/reference/core/mask",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/mask.md",
+      "source": "/docs/reference/core/mask.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/mask.mdx",
+      "source": "/docs/reference/core/mask.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/redact",
+      "source": "/docs/reference/core/redact",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/redact.md",
+      "source": "/docs/reference/core/redact.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/redact.mdx",
+      "source": "/docs/reference/core/redact.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/tool-sensitivity",
+      "source": "/docs/reference/core/tool-sensitivity",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/tool-sensitivity.md",
+      "source": "/docs/reference/core/tool-sensitivity.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/redact/tool-sensitivity.mdx",
+      "source": "/docs/reference/core/tool-sensitivity.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client",
+      "source": "/docs/reference/devtools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.md",
+      "source": "/docs/reference/devtools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.mdx",
+      "source": "/docs/reference/devtools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#internals",
+      "source": "/docs/reference/devtools/copy-as-code",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#internals",
+      "source": "/docs/reference/devtools/copy-as-code.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#internals",
+      "source": "/docs/reference/devtools/copy-as-code.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/create-devtools-store",
+      "source": "/docs/reference/devtools/create-devtools-store",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/create-devtools-store.md",
+      "source": "/docs/reference/devtools/create-devtools-store.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/create-devtools-store.mdx",
+      "source": "/docs/reference/devtools/create-devtools-store.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#internals",
+      "source": "/docs/reference/devtools/event-client",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#internals",
+      "source": "/docs/reference/devtools/event-client.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#internals",
+      "source": "/docs/reference/devtools/event-client.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#install-agent-console",
+      "source": "/docs/reference/devtools/install-agent-console",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#install-agent-console",
+      "source": "/docs/reference/devtools/install-agent-console.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#install-agent-console",
+      "source": "/docs/reference/devtools/install-agent-console.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/install-web-agents-devtools",
+      "source": "/docs/reference/devtools/install-web-agents-devtools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/install-web-agents-devtools.md",
+      "source": "/docs/reference/devtools/install-web-agents-devtools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/install-web-agents-devtools.mdx",
+      "source": "/docs/reference/devtools/install-web-agents-devtools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#internals",
+      "source": "/docs/reference/devtools/parse-schema",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#internals",
+      "source": "/docs/reference/devtools/parse-schema.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#internals",
+      "source": "/docs/reference/devtools/parse-schema.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/schema-form",
+      "source": "/docs/reference/devtools/schema-form",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/schema-form.md",
+      "source": "/docs/reference/devtools/schema-form.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/schema-form.mdx",
+      "source": "/docs/reference/devtools/schema-form.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#web-agents-devtools",
+      "source": "/docs/reference/devtools/web-agents-devtools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#web-agents-devtools",
+      "source": "/docs/reference/devtools/web-agents-devtools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#web-agents-devtools",
+      "source": "/docs/reference/devtools/web-agents-devtools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/web-agents-devtools-plugin",
+      "source": "/docs/reference/devtools/web-agents-devtools-plugin",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/web-agents-devtools-plugin.md",
+      "source": "/docs/reference/devtools/web-agents-devtools-plugin.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/devtools/web-agents-devtools-plugin.mdx",
+      "source": "/docs/reference/devtools/web-agents-devtools-plugin.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client",
+      "source": "/docs/reference/local-agent",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.md",
+      "source": "/docs/reference/local-agent.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.mdx",
+      "source": "/docs/reference/local-agent.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#create-local-adapter",
+      "source": "/docs/reference/local-agent/create-local-adapter",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#create-local-adapter",
+      "source": "/docs/reference/local-agent/create-local-adapter.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#create-local-adapter",
+      "source": "/docs/reference/local-agent/create-local-adapter.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm",
+      "source": "/docs/reference/local-agent/create-local-llm",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm.md",
+      "source": "/docs/reference/local-agent/create-local-llm.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm.mdx",
+      "source": "/docs/reference/local-agent/create-local-llm.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm",
+      "source": "/docs/reference/local-agent/create-prompt-api-provider",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm.md",
+      "source": "/docs/reference/local-agent/create-prompt-api-provider.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm.mdx",
+      "source": "/docs/reference/local-agent/create-prompt-api-provider.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm",
+      "source": "/docs/reference/local-agent/create-transformers-provider",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm.md",
+      "source": "/docs/reference/local-agent/create-transformers-provider.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm.mdx",
+      "source": "/docs/reference/local-agent/create-transformers-provider.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/detect-local-providers",
+      "source": "/docs/reference/local-agent/detect-local-providers",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/detect-local-providers.md",
+      "source": "/docs/reference/local-agent/detect-local-providers.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/detect-local-providers.mdx",
+      "source": "/docs/reference/local-agent/detect-local-providers.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/provider-types",
+      "source": "/docs/reference/local-agent/provider-types",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/provider-types.md",
+      "source": "/docs/reference/local-agent/provider-types.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/provider-types.mdx",
+      "source": "/docs/reference/local-agent/provider-types.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm",
+      "source": "/docs/reference/local-agent/run-local-agent",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm.md",
+      "source": "/docs/reference/local-agent/run-local-agent.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/create-local-llm.mdx",
+      "source": "/docs/reference/local-agent/run-local-agent.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#internals",
+      "source": "/docs/reference/local-agent/tool-call-parser",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#internals",
+      "source": "/docs/reference/local-agent/tool-call-parser.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#internals",
+      "source": "/docs/reference/local-agent/tool-call-parser.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#internals",
+      "source": "/docs/reference/local-agent/tools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#internals",
+      "source": "/docs/reference/local-agent/tools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#internals",
+      "source": "/docs/reference/local-agent/tools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/worker",
+      "source": "/docs/reference/local-agent/worker",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/worker.md",
+      "source": "/docs/reference/local-agent/worker.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/local/worker.mdx",
+      "source": "/docs/reference/local-agent/worker.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core",
+      "source": "/docs/reference/polyfill",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core.md",
+      "source": "/docs/reference/polyfill.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core.mdx",
+      "source": "/docs/reference/polyfill.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/auto",
+      "source": "/docs/reference/polyfill/auto",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/auto.md",
+      "source": "/docs/reference/polyfill/auto.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/auto.mdx",
+      "source": "/docs/reference/polyfill/auto.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/install-webmcp-polyfill",
+      "source": "/docs/reference/polyfill/install-webmcp-polyfill",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/install-webmcp-polyfill.md",
+      "source": "/docs/reference/polyfill/install-webmcp-polyfill.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/install-webmcp-polyfill.mdx",
+      "source": "/docs/reference/polyfill/install-webmcp-polyfill.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/polyfill-model-context",
+      "source": "/docs/reference/polyfill/polyfill-model-context",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/polyfill-model-context.md",
+      "source": "/docs/reference/polyfill/polyfill-model-context.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/polyfill/polyfill-model-context.mdx",
+      "source": "/docs/reference/polyfill/polyfill-model-context.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client",
+      "source": "/docs/reference/react",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.md",
+      "source": "/docs/reference/react.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.mdx",
+      "source": "/docs/reference/react.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/jsx-attributes",
+      "source": "/docs/reference/react/jsx-attributes",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/jsx-attributes.md",
+      "source": "/docs/reference/react/jsx-attributes.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/jsx-attributes.mdx",
+      "source": "/docs/reference/react/jsx-attributes.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-agent-events",
+      "source": "/docs/reference/react/use-agent-events",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-agent-events.md",
+      "source": "/docs/reference/react/use-agent-events.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-agent-events.mdx",
+      "source": "/docs/reference/react/use-agent-events.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#use-enable-tools",
+      "source": "/docs/reference/react/use-enable-tools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#use-enable-tools",
+      "source": "/docs/reference/react/use-enable-tools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#use-enable-tools",
+      "source": "/docs/reference/react/use-enable-tools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#use-enabled-tools",
+      "source": "/docs/reference/react/use-enabled-tools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#use-enabled-tools",
+      "source": "/docs/reference/react/use-enabled-tools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#use-enabled-tools",
+      "source": "/docs/reference/react/use-enabled-tools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-pathname",
+      "source": "/docs/reference/react/use-pathname",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-pathname.md",
+      "source": "/docs/reference/react/use-pathname.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-pathname.mdx",
+      "source": "/docs/reference/react/use-pathname.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-tool-answer",
+      "source": "/docs/reference/react/use-tool-answer",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-tool-answer.md",
+      "source": "/docs/reference/react/use-tool-answer.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-tool-answer.mdx",
+      "source": "/docs/reference/react/use-tool-answer.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-web-agents",
+      "source": "/docs/reference/react/use-web-agents",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-web-agents.md",
+      "source": "/docs/reference/react/use-web-agents.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-web-agents.mdx",
+      "source": "/docs/reference/react/use-web-agents.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-web-tool",
+      "source": "/docs/reference/react/use-web-tool",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-web-tool.md",
+      "source": "/docs/reference/react/use-web-tool.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/use-web-tool.mdx",
+      "source": "/docs/reference/react/use-web-tool.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/web-agents-provider",
+      "source": "/docs/reference/react/web-agents-provider",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/web-agents-provider.md",
+      "source": "/docs/reference/react/web-agents-provider.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/react/web-agents-provider.mdx",
+      "source": "/docs/reference/react/web-agents-provider.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/apis",
+      "source": "/docs/reference/telemetry",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/apis.md",
+      "source": "/docs/reference/telemetry.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/observability/apis.mdx",
+      "source": "/docs/reference/telemetry.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core",
+      "source": "/docs/reference/testing",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core.md",
+      "source": "/docs/reference/testing.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core.mdx",
+      "source": "/docs/reference/testing.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/call-tool",
+      "source": "/docs/reference/testing/call-tool",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/call-tool.md",
+      "source": "/docs/reference/testing/call-tool.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/call-tool.mdx",
+      "source": "/docs/reference/testing/call-tool.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/events",
+      "source": "/docs/reference/testing/events",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/events.md",
+      "source": "/docs/reference/testing/events.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/events.mdx",
+      "source": "/docs/reference/testing/events.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/helpers",
+      "source": "/docs/reference/testing/helpers",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/helpers.md",
+      "source": "/docs/reference/testing/helpers.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/helpers.mdx",
+      "source": "/docs/reference/testing/helpers.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/mock-adapter",
+      "source": "/docs/reference/testing/mock-adapter",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/mock-adapter.md",
+      "source": "/docs/reference/testing/mock-adapter.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/mock-adapter.mdx",
+      "source": "/docs/reference/testing/mock-adapter.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/mock-chat-server",
+      "source": "/docs/reference/testing/mock-chat-server",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/mock-chat-server.md",
+      "source": "/docs/reference/testing/mock-chat-server.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/mock-chat-server.mdx",
+      "source": "/docs/reference/testing/mock-chat-server.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/mock-model",
+      "source": "/docs/reference/testing/mock-model",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/mock-model.md",
+      "source": "/docs/reference/testing/mock-model.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/mock-model.mdx",
+      "source": "/docs/reference/testing/mock-model.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/mock-tool",
+      "source": "/docs/reference/testing/mock-tool",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/mock-tool.md",
+      "source": "/docs/reference/testing/mock-tool.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/mock-tool.mdx",
+      "source": "/docs/reference/testing/mock-tool.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/mount",
+      "source": "/docs/reference/testing/mount",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/mount.md",
+      "source": "/docs/reference/testing/mount.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/mount.mdx",
+      "source": "/docs/reference/testing/mount.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/playwright",
+      "source": "/docs/reference/testing/playwright",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/playwright.md",
+      "source": "/docs/reference/testing/playwright.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/playwright.mdx",
+      "source": "/docs/reference/testing/playwright.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/redactor",
+      "source": "/docs/reference/testing/redactor",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/redactor.md",
+      "source": "/docs/reference/testing/redactor.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/redactor.mdx",
+      "source": "/docs/reference/testing/redactor.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/render-chat",
+      "source": "/docs/reference/testing/render-chat",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/render-chat.md",
+      "source": "/docs/reference/testing/render-chat.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/render-chat.mdx",
+      "source": "/docs/reference/testing/render-chat.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/runs",
+      "source": "/docs/reference/testing/runs",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/runs.md",
+      "source": "/docs/reference/testing/runs.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/runs.mdx",
+      "source": "/docs/reference/testing/runs.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/server-requests",
+      "source": "/docs/reference/testing/server-requests",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/server-requests.md",
+      "source": "/docs/reference/testing/server-requests.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/server-requests.mdx",
+      "source": "/docs/reference/testing/server-requests.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/setup",
+      "source": "/docs/reference/testing/setup",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/setup.md",
+      "source": "/docs/reference/testing/setup.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/setup.mdx",
+      "source": "/docs/reference/testing/setup.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/skills",
+      "source": "/docs/reference/testing/skills",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/skills.md",
+      "source": "/docs/reference/testing/skills.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/server/testing/skills.mdx",
+      "source": "/docs/reference/testing/skills.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/spans",
+      "source": "/docs/reference/testing/spans",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/spans.md",
+      "source": "/docs/reference/testing/spans.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/spans.mdx",
+      "source": "/docs/reference/testing/spans.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/telemetry",
+      "source": "/docs/reference/testing/telemetry",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/telemetry.md",
+      "source": "/docs/reference/testing/telemetry.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/telemetry.mdx",
+      "source": "/docs/reference/testing/telemetry.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/test",
+      "source": "/docs/reference/testing/test",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/test.md",
+      "source": "/docs/reference/testing/test.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/test.mdx",
+      "source": "/docs/reference/testing/test.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-one-trace",
+      "source": "/docs/reference/testing/to-be-one-trace",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-one-trace.md",
+      "source": "/docs/reference/testing/to-be-one-trace.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-one-trace.mdx",
+      "source": "/docs/reference/testing/to-be-one-trace.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-tool-error",
+      "source": "/docs/reference/testing/to-be-tool-error",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-tool-error.md",
+      "source": "/docs/reference/testing/to-be-tool-error.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-tool-error.mdx",
+      "source": "/docs/reference/testing/to-be-tool-error.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-tool-result",
+      "source": "/docs/reference/testing/to-be-tool-result",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-tool-result.md",
+      "source": "/docs/reference/testing/to-be-tool-result.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-be-tool-result.mdx",
+      "source": "/docs/reference/testing/to-be-tool-result.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-contain-sensitive",
+      "source": "/docs/reference/testing/to-contain-sensitive",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-contain-sensitive.md",
+      "source": "/docs/reference/testing/to-contain-sensitive.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-contain-sensitive.mdx",
+      "source": "/docs/reference/testing/to-contain-sensitive.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-answered",
+      "source": "/docs/reference/testing/to-have-answered",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-answered.md",
+      "source": "/docs/reference/testing/to-have-answered.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-answered.mdx",
+      "source": "/docs/reference/testing/to-have-answered.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-been-offered-tools",
+      "source": "/docs/reference/testing/to-have-been-offered-tools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-been-offered-tools.md",
+      "source": "/docs/reference/testing/to-have-been-offered-tools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-been-offered-tools.mdx",
+      "source": "/docs/reference/testing/to-have-been-offered-tools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-called-tool",
+      "source": "/docs/reference/testing/to-have-called-tool",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-called-tool.md",
+      "source": "/docs/reference/testing/to-have-called-tool.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-called-tool.mdx",
+      "source": "/docs/reference/testing/to-have-called-tool.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-called-tools",
+      "source": "/docs/reference/testing/to-have-called-tools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-called-tools.md",
+      "source": "/docs/reference/testing/to-have-called-tools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-called-tools.mdx",
+      "source": "/docs/reference/testing/to-have-called-tools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-event-order",
+      "source": "/docs/reference/testing/to-have-event-order",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-event-order.md",
+      "source": "/docs/reference/testing/to-have-event-order.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-event-order.mdx",
+      "source": "/docs/reference/testing/to-have-event-order.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-filled",
+      "source": "/docs/reference/testing/to-have-filled",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-filled.md",
+      "source": "/docs/reference/testing/to-have-filled.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-filled.mdx",
+      "source": "/docs/reference/testing/to-have-filled.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-finished-with",
+      "source": "/docs/reference/testing/to-have-finished-with",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-finished-with.md",
+      "source": "/docs/reference/testing/to-have-finished-with.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-finished-with.mdx",
+      "source": "/docs/reference/testing/to-have-finished-with.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-no-hardcoded-text",
+      "source": "/docs/reference/testing/to-have-no-hardcoded-text",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-no-hardcoded-text.md",
+      "source": "/docs/reference/testing/to-have-no-hardcoded-text.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-no-hardcoded-text.mdx",
+      "source": "/docs/reference/testing/to-have-no-hardcoded-text.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-parked",
+      "source": "/docs/reference/testing/to-have-parked",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-parked.md",
+      "source": "/docs/reference/testing/to-have-parked.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-parked.mdx",
+      "source": "/docs/reference/testing/to-have-parked.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-quote",
+      "source": "/docs/reference/testing/to-have-quote",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-quote.md",
+      "source": "/docs/reference/testing/to-have-quote.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-quote.mdx",
+      "source": "/docs/reference/testing/to-have-quote.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-span",
+      "source": "/docs/reference/testing/to-have-span",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-span.md",
+      "source": "/docs/reference/testing/to-have-span.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-span.mdx",
+      "source": "/docs/reference/testing/to-have-span.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-started",
+      "source": "/docs/reference/testing/to-have-started",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-started.md",
+      "source": "/docs/reference/testing/to-have-started.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-started.mdx",
+      "source": "/docs/reference/testing/to-have-started.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-structured-content",
+      "source": "/docs/reference/testing/to-have-structured-content",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-structured-content.md",
+      "source": "/docs/reference/testing/to-have-structured-content.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-structured-content.mdx",
+      "source": "/docs/reference/testing/to-have-structured-content.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-yielded",
+      "source": "/docs/reference/testing/to-have-yielded",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-yielded.md",
+      "source": "/docs/reference/testing/to-have-yielded.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/to-have-yielded.mdx",
+      "source": "/docs/reference/testing/to-have-yielded.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/tools",
+      "source": "/docs/reference/testing/tools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/tools.md",
+      "source": "/docs/reference/testing/tools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/tools.mdx",
+      "source": "/docs/reference/testing/tools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/user",
+      "source": "/docs/reference/testing/user",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/user.md",
+      "source": "/docs/reference/testing/user.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/user.mdx",
+      "source": "/docs/reference/testing/user.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/voice-mocks",
+      "source": "/docs/reference/testing/voice-mocks",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/voice-mocks.md",
+      "source": "/docs/reference/testing/voice-mocks.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/testing/voice-mocks.mdx",
+      "source": "/docs/reference/testing/voice-mocks.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/web-agents-project",
+      "source": "/docs/reference/testing/web-agents-project",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/web-agents-project.md",
+      "source": "/docs/reference/testing/web-agents-project.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/core/testing/web-agents-project.mdx",
+      "source": "/docs/reference/testing/web-agents-project.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client",
+      "source": "/docs/reference/tools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.md",
+      "source": "/docs/reference/tools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.mdx",
+      "source": "/docs/reference/tools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/calendar",
+      "source": "/docs/reference/tools/calendar",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/calendar.md",
+      "source": "/docs/reference/tools/calendar.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/calendar.mdx",
+      "source": "/docs/reference/tools/calendar.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-location",
+      "source": "/docs/reference/tools/get-location",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-location.md",
+      "source": "/docs/reference/tools/get-location.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-location.mdx",
+      "source": "/docs/reference/tools/get-location.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-page",
+      "source": "/docs/reference/tools/get-page",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-page.md",
+      "source": "/docs/reference/tools/get-page.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-page.mdx",
+      "source": "/docs/reference/tools/get-page.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-time",
+      "source": "/docs/reference/tools/get-time",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-time.md",
+      "source": "/docs/reference/tools/get-time.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/get-time.mdx",
+      "source": "/docs/reference/tools/get-time.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/go-back",
+      "source": "/docs/reference/tools/go-back",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/go-back.md",
+      "source": "/docs/reference/tools/go-back.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/go-back.mdx",
+      "source": "/docs/reference/tools/go-back.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/go-to",
+      "source": "/docs/reference/tools/go-to",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/go-to.md",
+      "source": "/docs/reference/tools/go-to.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/go-to.mdx",
+      "source": "/docs/reference/tools/go-to.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/scroll-to",
+      "source": "/docs/reference/tools/scroll-to",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/scroll-to.md",
+      "source": "/docs/reference/tools/scroll-to.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/scroll-to.mdx",
+      "source": "/docs/reference/tools/scroll-to.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/set-theme",
+      "source": "/docs/reference/tools/set-theme",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/set-theme.md",
+      "source": "/docs/reference/tools/set-theme.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/tools/set-theme.mdx",
+      "source": "/docs/reference/tools/set-theme.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client",
+      "source": "/docs/reference/voice",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.md",
+      "source": "/docs/reference/voice.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client.mdx",
+      "source": "/docs/reference/voice.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/bridge-tools",
+      "source": "/docs/reference/voice/bridge-tools",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/bridge-tools.md",
+      "source": "/docs/reference/voice/bridge-tools.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/bridge-tools.mdx",
+      "source": "/docs/reference/voice/bridge-tools.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-browser-transcriber",
+      "source": "/docs/reference/voice/create-browser-transcriber",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-browser-transcriber.md",
+      "source": "/docs/reference/voice/create-browser-transcriber.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-browser-transcriber.mdx",
+      "source": "/docs/reference/voice/create-browser-transcriber.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-cascade-voice",
+      "source": "/docs/reference/voice/create-cascade-voice",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-cascade-voice.md",
+      "source": "/docs/reference/voice/create-cascade-voice.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-cascade-voice.mdx",
+      "source": "/docs/reference/voice/create-cascade-voice.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#elevenlabs",
+      "source": "/docs/reference/voice/create-eleven-labs-voice",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#elevenlabs",
+      "source": "/docs/reference/voice/create-eleven-labs-voice.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#elevenlabs",
+      "source": "/docs/reference/voice/create-eleven-labs-voice.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-local-speaker",
+      "source": "/docs/reference/voice/create-local-speaker",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-local-speaker.md",
+      "source": "/docs/reference/voice/create-local-speaker.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-local-speaker.mdx",
+      "source": "/docs/reference/voice/create-local-speaker.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-local-transcriber",
+      "source": "/docs/reference/voice/create-local-transcriber",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-local-transcriber.md",
+      "source": "/docs/reference/voice/create-local-transcriber.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-local-transcriber.mdx",
+      "source": "/docs/reference/voice/create-local-transcriber.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-playback",
+      "source": "/docs/reference/voice/create-playback",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-playback.md",
+      "source": "/docs/reference/voice/create-playback.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-playback.mdx",
+      "source": "/docs/reference/voice/create-playback.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration#create-realtime-voice",
+      "source": "/docs/reference/voice/create-realtime-voice",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.md#create-realtime-voice",
+      "source": "/docs/reference/voice/create-realtime-voice.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/more/migration.mdx#create-realtime-voice",
+      "source": "/docs/reference/voice/create-realtime-voice.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-speaker",
+      "source": "/docs/reference/voice/create-server-speaker",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-speaker.md",
+      "source": "/docs/reference/voice/create-server-speaker.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-speaker.mdx",
+      "source": "/docs/reference/voice/create-server-speaker.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-transcriber",
+      "source": "/docs/reference/voice/create-server-transcriber",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-transcriber.md",
+      "source": "/docs/reference/voice/create-server-transcriber.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/create-server-transcriber.mdx",
+      "source": "/docs/reference/voice/create-server-transcriber.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/open-microphone",
+      "source": "/docs/reference/voice/open-microphone",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/open-microphone.md",
+      "source": "/docs/reference/voice/open-microphone.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/open-microphone.mdx",
+      "source": "/docs/reference/voice/open-microphone.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/speak-sentences",
+      "source": "/docs/reference/voice/speak-sentences",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/speak-sentences.md",
+      "source": "/docs/reference/voice/speak-sentences.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/speak-sentences.mdx",
+      "source": "/docs/reference/voice/speak-sentences.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/split-sentences",
+      "source": "/docs/reference/voice/split-sentences",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/split-sentences.md",
+      "source": "/docs/reference/voice/split-sentences.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/split-sentences.mdx",
+      "source": "/docs/reference/voice/split-sentences.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice-types",
+      "source": "/docs/reference/voice/transcriber-engine",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice-types.md",
+      "source": "/docs/reference/voice/transcriber-engine.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice-types.mdx",
+      "source": "/docs/reference/voice/transcriber-engine.mdx",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/voice-detector",
+      "source": "/docs/reference/voice/voice-detector",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/voice-detector.md",
+      "source": "/docs/reference/voice/voice-detector.md",
+      "statusCode": 301
+    },
+    {
+      "destination": "/docs/reference/client/voice/voice-detector.mdx",
+      "source": "/docs/reference/voice/voice-detector.mdx",
       "statusCode": 301
     }
   ],

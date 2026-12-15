@@ -1,12 +1,12 @@
 /**
- * The store's skill (skills/returns-policy) through the real /api/chat (R-SKILL-1, R-SKILL-4, 5.13): a returns question
+ * The store's skill (skills/returns-policy) through the real /api/agents/chat (R-SKILL-1, R-SKILL-4, 5.13): a returns question
  * makes the model call `load_skill`, the server answers it in the same response, and the browser gets only the stub,
  * never the skill's text. Needs a live model: skipped without a provider key in examples/nextjs/.env.local.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { openApp } from "@webmcp-agents/testing/playwright";
+import { openApp } from "@webmcp-agents/core/testing/playwright";
 
 const envFile = join(import.meta.dirname, "..", ".env.local");
 const hasKey = existsSync(envFile) && /^[A-Z_]*_API_KEY=\S+/m.test(readFileSync(envFile, "utf8"));
@@ -19,8 +19,8 @@ test("a returns question loads the returns-policy skill on the server, in one re
   await openApp(page, "/");
   // the page's own fetch: the GET starts the chat session (an httpOnly cookie), the POST carries it, same origin
   const chunks = await page.evaluate(async (): Promise<Chunk[]> => {
-    await fetch("/api/chat");
-    const res = await fetch("/api/chat", {
+    await fetch("/api/agents");
+    const res = await fetch("/api/agents/chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({

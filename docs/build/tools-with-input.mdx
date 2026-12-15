@@ -11,12 +11,8 @@ function the form already submits to. There is no `form` option, no adapter and 
 
 ## A complete example
 
-shadcn/ui's `Form` on React Hook Form, with one zod schema for the agent's call and the person's submit. To follow
-along, add the components this page uses (`form` brings React Hook Form, its zod resolver and zod with it):
-
-```package-install
-npx shadcn@latest add form input select label
-```
+shadcn/ui's `Form` on React Hook Form, with one zod schema for the agent's call and the person's submit. Any form
+library, or a plain `<form>`, works the same: the cursor types into each field by its `name` or label.
 
 <View title="Vite">
 
@@ -188,4 +184,4 @@ To check in a test that the cursor types into the right fields, see [Test a tool
 | `target` | Which button the cursor presses, when the `title` does not name it. |
 | `execute` | The action, shared with the form's submit. Its return value is the answer. |
 
-Every option: [`useWebTool`](/reference/react/use-web-tool) and [`defineWebTool`](/reference/core/define-web-tool).
+Every option: [`useWebTool`](/reference/client/react/use-web-tool) and [`defineWebTool`](/reference/core/define-web-tool).

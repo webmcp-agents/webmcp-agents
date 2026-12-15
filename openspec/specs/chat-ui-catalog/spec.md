@@ -151,16 +151,21 @@ An app SHALL be able to define a component with an id, a description for the mod
 
 ### Requirement: R-UI-8 Catalog tools follow the agent's and the server's tool rules
 
-Catalog tools SHALL pass through the agent's `tools` selection and the server's tool allowlist like page tools, and SHALL count toward the request's tool limit.
-
-#### Scenario: An agent that lists its tools
-
-- **WHEN** the page's agent lists `get_cart` and `ask_choice`, and the app passes the whole built-in catalog
-- **THEN** the model is offered `get_cart` and `ask_choice` only
+Chat UI components SHALL be allowed by what the app passes to the chat's `ui`, not by the agent's `tools`: every component in `ui` SHALL be allowed for every agent, and an agent MAY narrow them with an optional `ui: [...]` of component ids. The server SHALL take no separate allowlist for them. Catalog tools SHALL count toward the request's tool limit.
 
 #### Scenario: The server allowlist
 
-- **WHEN** the chat server's allowlist does not include `show_table`
+- **WHEN** `<AgentChat agent={shopper} ui={[askChoice, showCard]} />` and `shopper` has no `ui`
+- **THEN** the model is offered `ask_choice` and `show_card` without either being listed in `shopper`'s `tools`, and the server has no allowlist of its own for them
+
+#### Scenario: An agent that lists its tools
+
+- **WHEN** `shopper` has `tools: [tools.openProduct, "add_to_cart"]` and `ui: ["ask_choice"]`, and the chat has `ui={[askChoice, showCard]}`
+- **THEN** the model is offered `open_product`, `add_to_cart` and `ask_choice`, and not `show_card`
+
+#### Scenario: A component the chat does not have
+
+- **WHEN** an agent's `ui` names `show_table` and the chat's `ui` does not include it
 - **THEN** `show_table` is not offered to the model
 
 ### Requirement: R-UI-9 Components render text and safe links only

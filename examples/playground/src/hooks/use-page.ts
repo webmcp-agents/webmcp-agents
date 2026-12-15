@@ -1,4 +1,4 @@
-import { usePathname } from "@webmcp-agents/react";
+import { usePathname } from "@webmcp-agents/client/react";
 
 /** The playground's two pages. */
 export type Page = "shop" | "orders";

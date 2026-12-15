@@ -1,10 +1,10 @@
-import { expect, test } from "@webmcp-agents/testing";
+import { expect, test } from "@webmcp-agents/core/testing";
 import {
   mockAdapter,
   text,
   toolCall,
-} from "@webmcp-agents/testing/chat";
-import { WebAgentsProvider } from "@webmcp-agents/react";
+} from "@webmcp-agents/client/testing";
+import { WebAgentsProvider } from "@webmcp-agents/client/react";
 
 import { Store, storeAgent } from "./app/store";
 
@@ -22,7 +22,7 @@ test("reorders the last purchase", async ({ tools, mount }) => {
   ]);
 
   const run = await storeAgent.invoke("Reorder my last purchase.", {
-    adapter,
+    llm: adapter,
   });
 
   expect(run).toHaveCalledTools(["track_last_order", "add_to_cart"]);

@@ -8,10 +8,11 @@ export or an unused dependency fails locally and on a pull request instead of wa
 
 ### Requirement: R-TOOL-1 The check fails on dead code and on a broken convention
 `pnpm check` SHALL fail on an unused file, an unused export, an unused dependency, and on a broken structural
-convention. A real finding SHALL be fixed or removed; it SHALL NOT be silenced by an ignore entry.
+convention, with `knip.json` and `konsistent.json` describing the three packages (`core`, `client`, `server`) and
+their entries. A real finding SHALL be fixed or removed; it SHALL NOT be silenced by an ignore entry.
 
 #### Scenario: A locale file that does not export itself
-- **WHEN** `packages/chat/src/locales/fr.ts` is added and does not export `fr`
+- **WHEN** a chat locale file `fr.ts` is added and does not export `fr`
 - **THEN** `pnpm konsistent` exits non-zero and names the file and the missing export
 
 #### Scenario: An export nothing uses
@@ -25,6 +26,10 @@ convention. A real finding SHALL be fixed or removed; it SHALL NOT be silenced b
 #### Scenario: A package missing a required file
 - **WHEN** a directory under `packages/` has no `README.md`, `tsdown.config.ts`, `vitest.config.ts` or `src/index.ts`
 - **THEN** `pnpm konsistent` exits non-zero and names the directory and the missing file
+
+#### Scenario: An entry knip does not know
+- **WHEN** a package gains an entry in its `exports` that `knip.json` does not list
+- **THEN** `pnpm knip` reports that entry's exports as unused
 
 #### Scenario: A clean tree
 - **WHEN** `pnpm check` runs on the repository with no finding

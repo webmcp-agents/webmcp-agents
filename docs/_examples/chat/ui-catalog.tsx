@@ -1,5 +1,5 @@
-import { AgentChat } from "@webmcp-agents/chat";
-import { catalog } from "@webmcp-agents/chat/ui";
+import { AgentChat } from "@webmcp-agents/client/chat";
+import { catalog } from "@webmcp-agents/client/ui";
 
 // Every built-in component: the agent can ask a question and
 // show cards, lists, tables and notices in the thread.

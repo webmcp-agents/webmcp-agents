@@ -1,4 +1,4 @@
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 
 // Names only: the skills live on the server. The handler checks each
 // name when it is created.

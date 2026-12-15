@@ -15,19 +15,19 @@ Turbopack) with **shadcn/ui** (Tailwind v4). It exists to show five things the V
 - **Server Components render the pages**; only the tools that live in a component and the chat are client components (they need the DOM).
 - **The chat is a shadcn block** (`agent-chat` from the `@webmcp-agents` registry), built on `useAgentChat` and
   shadcn/ui's AI patterns: Message Scroller, Tool (Trace), Subagent, Reasoning, Prompt Input, Model Selector.
-- **The key never reaches the client**: it lives in a `server-only` module and is tainted with React's
-  `experimental_taintUniqueValue`, so a Server Component can't pass it to a client component by accident.
-- **A skill on the server.** `skills/returns-policy/SKILL.md` holds the returns policy; `app/api/chat/route.ts` reads
+- **The key never reaches the client**: the agent server's `onSecret` hands every key value it reads to React's
+  `experimental_taintUniqueValue`, so a Server Component can't pass one to a client component by accident.
+- **A skill on the server.** `skills/returns-policy/SKILL.md` holds the returns policy; `app/api/agents/[[...path]]/route.ts` reads
   the folder with `skillsFrom` and `next.config.ts` traces it into the function
   ([Agent skills](/more/agent-skills)).
-- **Observability that is off until you point it somewhere.** `lib/observability.ts` is one `defineObservability()`;
-  the chat route exports each model step through it, `app/api/telemetry/route.ts` relays the page's spans
+- **Observability that is off until you point it somewhere.** `lib/observability.ts` is the agent server's `telemetry`
+  setting; the server exports each model step and relays the page's spans at `/api/agents/telemetry`
   (`<ObserveAgents>` in `providers.tsx`) through the same layer. With no `OTEL_*` variable nothing is exported and the app
   behaves as it did without it ([Observability](/observability)).
 - **Voice in the shadcn chat.** The block chat has dictation in the composer (the `agent-speech-input` block, a cloud
-  transcriber posting to `/api/transcribe`) with the `agent-mic-selector` block beside it to pick the microphone,
+  transcriber posting to `/api/agents/transcribe`) with the `agent-mic-selector` block beside it to pick the microphone,
   and voice mode above it (the `agent-conversation-bar` block, a hosted
-  realtime session minted by `/api/realtime`). Both run on the chat's hooks, and the keys stay on the server like the
+  realtime session minted by `/api/agents/realtime`). Both run on the chat's hooks, and the keys stay on the server like the
   chat's ([Voice mode](/more/voice-mode)).
 
 ![Field Store on Next.js: the store front, server-rendered, with the shadcn chat block](../media/examples/nextjs.png)
@@ -55,17 +55,16 @@ devtools panel is on **Alt+Shift+A**, and `window.agent.invoke("open_product", {
     - page.tsx (home, a Server Component; `?q=` is what `search_products` navigates to)
     - product/[slug]/page.tsx (Server Component + the client `add_to_cart` form)
     - cart/, checkout/ (client views; checkout holds `apply_promo` and the confirm-gated `checkout`)
-    - api/chat/route.ts (`createVercelChatRoute({ app, agents, model, observability })`, the example's guarded route)
-    - api/telemetry/route.ts (`createVercelTelemetryRoute({ app, observability })`: the page's spans, behind the chat's origin rule and a per-IP limit, sent where the server's go)
-    - api/transcribe/route.ts, api/speech/route.ts (`createVercelTranscriptionRoute`, `createVercelSpeechRoute`: dictation's and speech's endpoints, guarded and budgeted like the chat)
-    - api/realtime/route.ts (`createVercelRealtimeRoute({ app, agents, tools })`: mints one realtime session's credential with the same agent and allowlist as /api/chat)
+    - api/elevenlabs/route.ts (the ElevenLabs conversation token; 404 unless `ELEVENLABS_AGENT_ID` is set)
+    - api/agents/[[...path]]/route.ts (`createWebMCPAgentServer`: the manifest, the chat, dictation, speech, voice mode and the telemetry relay, with sessions, limits and Turnstile)
   - webmcp-agents/
     - agents.ts (`shopper` with the `checkout` sub-agent: shared by the client and the route)
     - tools/ (index.ts: the catalog, plain modules, one file per tool)
     - hooks/ (the forms' tools: `useWebTool` with shadcn's `Form` and React Hook Form; the forms' UI is in components/)
     - voice/index.ts (the chat's `transcriber` and `voice`: no key, no microphone until a press)
-  - lib/env.server.ts (`server-only` + taint, the speech providers' keys included)
-  - lib/observability.ts (`defineObservability()`, shared by the two routes)
+    - voice/elevenlabs.ts (`createElevenLabsVoice`: an ElevenLabs agent as the chat's voice, app code)
+  - scripts/setup-elevenlabs.ts (registers the two bridge tools on your ElevenLabs agent, once)
+  - lib/observability.ts (the agent server's `telemetry` option)
   - lib/catalog.ts, lib/cart-store.ts (the cart, no React), hooks/use-cart.ts (`useCart()`), lib/navigate.ts
   - components/web-agents/ (the installed registry blocks: agent-chat, agent-tool, agent-subagent, agent-reasoning, agent-model-selector, agent-ui, agent-speech-input, agent-conversation-bar, agent-live-waveform)
 </FileTree>
@@ -85,8 +84,7 @@ devtools panel is on **Alt+Shift+A**, and `window.agent.invoke("open_product", {
 catalog tools, by id for the two a component owns). In the chat the delegate call shows as a Subagent trace with the
 nested tool lines inside ([Define an agent](/build/define-an-agent)).
 
-The chat route is the example's guarded one, from the private `@webmcp-agents/vercel-api` package; in your own app it is
-`createChatHandler` ([Add the chat](/build/add-the-chat)).
+The chat, voice and the relay are one [agent server](/server) route, `app/api/agents/[[...path]]/route.ts`.
 
 To see the spans, run a local Collector with the debug config ([Several backends with a Collector](/observability/collector)), set
 `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` in `.env.local` and send a message: the run, each step and each tool
@@ -111,24 +109,41 @@ call arrive as a trace.
     for your click; saying "yes" never confirms it.
   </Step>
   <Step title="See that the key stays put">
-    View source: no key. The route answers `GET /api/chat` with `{ enabled, model, provider, agents }` and nothing
-    else. Pass `env.apiKey` from `lib/env.server.ts` as a prop to a client component: React throws, because the
-    key is tainted.
+    View source: no key. The server's manifest, `GET /api/agents`, lists features, agents and model names, and nothing
+    else. Pass `process.env.ANTHROPIC_API_KEY` as a prop to a client component: React throws, because the
+    route tainted it.
   </Step>
 </Steps>
+
+## ElevenLabs voice
+
+The example can run voice mode on an ElevenLabs agent instead of the agent server's realtime voice. It is app code, not
+a package API: `webmcp-agents/voice/elevenlabs.ts` is a `VoiceEngine` over `@elevenlabs/client` (the example's own
+dependency, loaded only when voice mode starts), `app/api/elevenlabs/route.ts` answers a conversation token so the API
+key stays on the server, and `scripts/setup-elevenlabs.ts` registers the two
+[bridge tools](/reference/client/voice/bridge-tools) on the agent. The chat offers it only when `ELEVENLABS_AGENT_ID` is set:
+
+```bash
+# in examples/nextjs, once (and again after upgrading; a second run changes nothing)
+ELEVENLABS_API_KEY=… ELEVENLABS_AGENT_ID=… node scripts/setup-elevenlabs.ts
+# then put both in examples/nextjs/.env.local
+```
+
+See [Voice mode](/more/voice-mode#elevenlabs-agents) for what applies to an ElevenLabs agent, and
+[Limits](/security/limits#elevenlabs-voice) for its bounds.
 
 ## Patterns worth copying
 
 - **`next.config.ts` turns the taint APIs on** (`experimental: { taint: true }`): React's taint APIs exist only behind that flag.
-- **Voice without a key in the page**: `/api/realtime` mints a short-lived credential per session and the browser
-  talks to the provider with it; `/api/transcribe` takes one phrase of audio at a time. Both are guarded, rate limited and
-  budgeted like `/api/chat` ([Limits](/security/limits)). `e2e/voice.spec.ts` drives both buttons with Chromium's fake
+- **Voice without a key in the page**: `/api/agents/realtime` mints a short-lived credential per session and the browser
+  talks to the provider with it; `/api/agents/transcribe` takes one phrase of audio at a time. Both are behind the
+  server's session and limits ([Access](/server/access)). `e2e/voice.spec.ts` drives both buttons with Chromium's fake
   microphone and stubbed endpoints.
-- **`server-only` + taint** for every model key that is set, the AI Gateway's included (`lib/env.server.ts`); the route handler reads `process.env` itself
-  ([Add the chat](/build/add-the-chat#the-key)).
-- **A locked-down route** (`app/api/chat/route.ts`): chat sessions, the tool allowlist (`allowedTools` in
-  `webmcp-agents/tools/index.ts`), an agent required, and Turnstile when `TURNSTILE_SECRET_KEY` and
-  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` are set ([Secure the chat](/security)).
+- **Taint every key** with the agent server's `onSecret` (`taintUniqueValue(…, process, value)`): it is called once
+  for each key value the server reads, the session secret included ([`createWebMCPAgentServer`](/reference/server/create-web-mcp-agent-server)).
+- **A locked-down route** (`app/api/agents/[[...path]]/route.ts`): sessions, each agent's tool list, limits, and a
+  Turnstile `session.challenge` when `TURNSTILE_SECRET_KEY` and `TURNSTILE_SITE_KEY` are set
+  ([Access](/server/access)).
 - **Consume the built packages** (`dist`), not the `@webmcp-agents/source` condition: Turbopack has no custom export
   conditions, and this is the published shape anyway. `predev` builds the dependencies.
 - **The cursor stylesheet is a plain import** in `app/layout.tsx` (`import "@webmcp-agents/core/cursor.css"`), the
@@ -149,4 +164,4 @@ call arrive as a trace.
 
 [Install in a Next.js app](/installation/nextjs) is the same setup for your own project. [Use your shadcn
 components](/more/shadcn-chat-blocks) covers the chat blocks, [Define an agent](/build/define-an-agent) the `shopper` and its
-`checkout` sub-agent, and [`useAgentChat`](/reference/chat/use-agent-chat) the hook underneath.
+`checkout` sub-agent, and [`useAgentChat`](/reference/client/chat/use-agent-chat) the hook underneath.

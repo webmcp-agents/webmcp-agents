@@ -6,6 +6,8 @@ description: "Decides which catalog tools are registered with WebMCP right now."
 
 Decides which catalog tools are registered with WebMCP right now. Every part of the app that wants a tool on (a route, a mounted component, the app shell) enables it and gets a disposer; a tool stays registered while anyone holds it. [`createWebAgents`](./create-web-agents.md) (and so `<WebAgentsProvider>`) builds on it and exposes it as `registry`: most apps never create one, they give tools a `match` instead.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts

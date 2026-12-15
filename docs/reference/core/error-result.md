@@ -6,15 +6,13 @@ description: "Small helpers for tool results and failures."
 
 Small helpers for tool results and failures. `errorResult` turns a caught error into a coded `isError` result the agent can read and recover from; the others normalise return values, read error text, and tell cancellation apart from failure. Reach for them when you write the glue between your own code and `document.modelContext`; a tool made with `defineWebTool` already does all of this.
 
+Reference tier: a building block. `@webmcp-agents/core` exports it for code that builds its own layer on the library; most apps never import it.
+
 ## Import
 
 ```ts
 import {
-  errorResult,
-  errorText,
-  isAbortError,
-  isErrorText,
-  toToolResult,
+  errorResult, errorText, isAbortError, isErrorText, toToolResult,
 } from "@webmcp-agents/core";
 ```
 
@@ -59,7 +57,7 @@ Each helper takes only positional arguments.
 
 ## Notes
 
-- `isErrorText` exists because declarative forms cannot set `isError`, so they answer with `Error: …` text. `@webmcp-agents/devtools` treats a result as failed when `isError` is set or `isErrorText` matches its text.
+- `isErrorText` exists because declarative forms cannot set `isError`, so they answer with `Error: …` text. `@webmcp-agents/client/devtools` treats a result as failed when `isError` is set or `isErrorText` matches its text.
 - `toToolResult` applies the same rules the polyfill applies to imperative tools.
 - Cancellation must propagate as a rejection: check `isAbortError` before turning an error into a result.
 

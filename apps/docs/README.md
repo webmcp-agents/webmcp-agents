@@ -71,7 +71,7 @@ catalogs in `webmcp-agents/tools/index.ts`), registered with the project's packa
 `<WebAgentsProvider tools={tools}>`, which loads the polyfill where the browser has no WebMCP, and the devtools in
 development). Nothing on the page is marked for the cursor: a tool finds its control by name (its `title`, or a locator `target` such as
 `{ role: "link", name: "GitHub" }`), or is handed the element (a clip's frame, the row of tools). `toggle_theme` is the
-common `setTheme()` from `@webmcp-agents/tools`, under the page's own name.
+common `setTheme()` from `@webmcp-agents/client/tools`, under the page's own name.
 
 | Tool | Acts on | |
 |---|---|---|

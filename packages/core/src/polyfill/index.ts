@@ -8,6 +8,7 @@
  *   confirmation pause (mirrored as data-tool-form-active / data-tool-submit-active
  *   since a polyfill can't define CSS pseudo-classes)
  *   SubmitEvent.agentInvoked + respondWith(promise)
+ *   a form removed by its own submit stays registered until that call has answered (no `useToolAnswer` needed)
  *
  * It installs nothing when the browser already provides document.modelContext. `createWebAgents` and
  * `<WebAgentsProvider>` load it themselves when it is needed (`loadWebMCPPolyfill`); install it by hand only for a
@@ -42,9 +43,17 @@ function normalize(r: unknown): ModelContextToolResult {
   return { content: [{ type: "text", text: typeof r === "string" ? r : JSON.stringify(r) }] };
 }
 
+/** Time for the browser to deliver a settled answer before a form's tool may go (core's `RESPONSE_GRACE_MS`, inlined). */
+const RESPONSE_GRACE_MS = 500;
+
 /** A paused form left the page before the user confirmed: Chrome cancels such a call, so the polyfill does too. */
 class FormGoneError extends Error {}
 
+/**
+ * The `document.modelContext` the polyfill installs where the browser has none.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export class PolyfillModelContext extends EventTarget implements ModelContext {
   // biome-ignore lint/suspicious/noExplicitAny: a tool may declare any argument type; registration must accept them all
   #tools = new Map<string, ModelContextTool<any>>();
@@ -159,10 +168,31 @@ export function installWebMCPPolyfill(): ModelContext | undefined {
    * tool down with it.
    */
   const owners = new Map<string, HTMLFormElement>();
+  /**
+   * Each form's calls: a form its own submit removes stays registered until that call has answered, and for the
+   * browser's grace after (D21). Chrome cancels a call whose tool changes; this is `deferRelease` with a `CallTracker`
+   * (what `useWebTool` releases through), inlined: the polyfill's chunk shares no module with the main entry.
+   */
+  const calls = new WeakMap<HTMLFormElement, { running: number; settledAt: number }>();
+  const busy = (form: HTMLFormElement): boolean => {
+    const c = calls.get(form);
+    return !!c && (c.running > 0 || Date.now() - c.settledAt < RESPONSE_GRACE_MS);
+  };
+  /** A release waiting for a call, by tool name: a form registering that name again cancels it. */
+  const pending = new Map<string, ReturnType<typeof setTimeout>>();
   const release = (name: string, form: HTMLFormElement): void => {
     if (owners.get(name) !== form) return;
-    owners.delete(name);
-    mc.unregisterTool(name);
+    const check = (): void => {
+      if (busy(form)) {
+        pending.set(name, setTimeout(check, 50));
+        return;
+      }
+      pending.delete(name);
+      if (owners.get(name) !== form) return;
+      owners.delete(name);
+      mc.unregisterTool(name);
+    };
+    check();
   };
 
   const schemaFor = (form: HTMLFormElement): JSONSchema => {
@@ -199,12 +229,17 @@ export function installWebMCPPolyfill(): ModelContext | undefined {
     if (previous) release(previous, form);
     registeredForms.set(form, name);
     owners.set(name, form);
+    clearTimeout(pending.get(name));
+    pending.delete(name);
+    const count = calls.get(form) ?? { running: 0, settledAt: Number.NEGATIVE_INFINITY };
+    calls.set(form, count);
 
     mc.registerTool({
       name,
       description: form.getAttribute("tooldescription") ?? "",
       inputSchema: schemaFor(form),
       async execute(args: Record<string, unknown>, { signal }: ModelContextExecuteOptions) {
+        count.running++;
         form.setAttribute("data-tool-form-active", "");
         try {
           for (const [key, value] of Object.entries(args)) {
@@ -261,6 +296,8 @@ export function installWebMCPPolyfill(): ModelContext | undefined {
           form.dispatchEvent(ev);
           return response ? await response : "Form submitted.";
         } finally {
+          count.running--;
+          count.settledAt = Date.now();
           form.removeAttribute("data-tool-form-active");
         }
       },

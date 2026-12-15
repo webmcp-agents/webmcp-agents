@@ -1,14 +1,13 @@
 /**
  * Skyline's catalog: the provider's `tools` (`<WebAgentsProvider tools={tools}>` in src/root.tsx). Plain modules with
  * no React: they read the booking store (src/store/booking.ts) and navigate with the router (src/lib/navigate.ts), so
- * the provider passes them nothing, and agents.ts, which lists them, is read on the server (api/chat.ts, the Vite dev
- * plugin).
+ * the provider passes them nothing, and agents.ts, which lists them, is read on the server (api/agents/[...path].ts).
  *
  * Every tool of the app, and when it is on:
  *
  * | Tool                  | Where                                                       | On                         |
  * |-----------------------|-------------------------------------------------------------|----------------------------|
- * | get_time              | @webmcp-agents/tools `getTime` (this catalog)               | everywhere                 |
+ * | get_time              | @webmcp-agents/client/tools `getTime` (this catalog)               | everywhere                 |
  * | get_location          | tools/get-location.ts (this catalog)                        | everywhere                 |
  * | get_booking           | tools/get-booking.ts (this catalog)                         | everywhere                 |
  * | filter_results        | tools/filter-results.ts (this catalog, `match`)             | a results page             |
@@ -22,7 +21,7 @@
  * The three form tools' hooks are called by the forms that render their fields (src/components/search-flights-form.tsx,
  * traveler-details-form.tsx, book-flight-form.tsx).
  */
-import { getTime } from "@webmcp-agents/tools";
+import { getTime } from "@webmcp-agents/client/tools";
 import { filterResults } from "./filter-results";
 import { getBooking } from "./get-booking";
 import { getLocation } from "./get-location";
@@ -45,10 +44,3 @@ export const tools = {
   listResults,
   selectFlight,
 };
-
-/**
- * What /api/chat lets the model see (api/chat.ts, the Vite dev plugin): the catalog, pinned (the server sends the
- * model these descriptions, whatever a request says), and the forms' inline tools by id. A tool not listed here
- * never reaches the model.
- */
-export const allowedTools = [...Object.values(tools), "search_flights", "fill_traveler_details", "book_flight"];

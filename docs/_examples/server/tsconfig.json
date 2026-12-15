@@ -1,0 +1,23 @@
+{
+  // The agent server pages' code (docs/server/): the framework
+  // recipes, server tools, the existing-backend app and the proxy.
+  // Frameworks this package does not install resolve to the
+  // stand-ins in vendors/ (mapped here AND in knip.json), so a recipe
+  // type-checks without them.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "jsx": "react-jsx",
+    "paths": {
+      "hono": ["./vendors/hono.d.ts"],
+      "express": ["./vendors/express.d.ts"],
+      "fastify": ["./vendors/fastify.d.ts"],
+      "@nestjs/common": ["./vendors/nestjs-common.d.ts"],
+      "@nestjs/core": ["./vendors/nestjs-core.d.ts"],
+      "react-router": ["./vendors/react-router.d.ts"],
+      "relkit": ["./vendors/relkit.d.ts"],
+      "relkit/routes": ["./vendors/relkit-routes.d.ts"]
+    }
+  },
+  "include": ["."]
+}

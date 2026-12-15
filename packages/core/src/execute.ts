@@ -25,7 +25,11 @@ const WRONG_SHAPE = {
   string: /not an object|invalid input object/i,
 } as const;
 
-/** Chrome resolves to a JSON string; the polyfill to `{ content, isError }`. Either way, an MCP result. */
+/**
+ * Chrome resolves to a JSON string; the polyfill to `{ content, isError }`. Either way, an MCP result.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
 export function normalizeToolResult(res: ModelContextToolResult | string): ModelContextToolResult {
   if (typeof res !== "string") return res;
   try {

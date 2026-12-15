@@ -4,7 +4,7 @@
  * are listed by reference (tools/index.ts has no React, so the route can import it); the checkout page's own tools
  * (`useWebTool` in webmcp-agents/hooks/) by their ids.
  */
-import { defineWebAgent } from "@webmcp-agents/chat/agent";
+import { defineWebAgent } from "@webmcp-agents/core/agent";
 import { tools } from "@/webmcp-agents/tools";
 
 export const checkout = defineWebAgent({
@@ -29,6 +29,7 @@ export const shopper = defineWebAgent({
     "add_to_cart only exists on a product's page: open_product first. Sizes are S, M, L; if the product has sizes and the user didn't say one, ask.",
     "get_cart reads the cart. When the user wants to buy, hand the whole purchase (promo code included) to the checkout agent; it reports back to you.",
   ],
-  tools: (tools) => tools.filter((t) => t.name !== "checkout" && t.name !== "apply_promo"),
+  // checkout and promo codes belong to the checkout agent; each list is the server's allowlist
+  tools: [...Object.values(tools), "search_products", "add_to_cart"],
   agents: [checkout],
 });

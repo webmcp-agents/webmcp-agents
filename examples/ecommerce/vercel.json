@@ -7,12 +7,16 @@
   "ignoreCommand": "npx turbo-ignore --fallback=HEAD^1",
   "rewrites": [
     {
+      "source": "/api/agents",
+      "destination": "/api/agents/manifest"
+    },
+    {
       "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
   ],
   "functions": {
-    "api/chat.ts": {
+    "api/agents/[...path].ts": {
       "maxDuration": 60,
       "includeFiles": "skills/**"
     }

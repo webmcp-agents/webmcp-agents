@@ -2,7 +2,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
-import type {} from "@webmcp-agents/devtools";
+import type {} from "@webmcp-agents/client/devtools";
 
 export const OUT = join(import.meta.dirname, "out");
 
@@ -34,8 +34,10 @@ export async function still(page: Page, info: TestInfo, name: string, options: {
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-/** Open the chat panel (bottom corner launcher). */
+/** Open the chat panel: the header's "Ask" button where the app has one (the Field Store), else the corner launcher. */
 export async function openChat(page: Page): Promise<void> {
-  await page.locator(".wa-chat__launcher").click();
+  const ask = page.getByRole("button", { name: "Ask", exact: true });
+  if (await ask.count()) await ask.click();
+  else await page.locator(".wa-chat__launcher").click();
   await page.locator(".wa-chat__panel[data-state=open]").waitFor();
 }

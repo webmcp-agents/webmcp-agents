@@ -1,11 +1,11 @@
-import { expect, test } from "@webmcp-agents/testing";
+import { expect, test } from "@webmcp-agents/core/testing";
 import {
   mockAdapter,
   renderChat,
   text,
   toolCall,
-} from "@webmcp-agents/testing/chat";
-import { askChoice } from "@webmcp-agents/chat/ui";
+} from "@webmcp-agents/client/testing";
+import { askChoice } from "@webmcp-agents/client/ui";
 import { userEvent } from "vitest/browser";
 
 const shipping = {

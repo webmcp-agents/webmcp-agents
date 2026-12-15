@@ -1,6 +1,6 @@
 import { userEvent } from "vitest/browser";
 import { afterEach, describe, expect, it } from "vitest";
-import { fixture as mount, uniqueName as unique } from "@webmcp-agents/testing";
+import { fixture as mount, uniqueName as unique } from "../testing";
 import { installWebMCPPolyfill } from "./index";
 
 const mc = installWebMCPPolyfill() as ModelContext;

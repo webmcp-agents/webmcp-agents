@@ -1,4 +1,4 @@
-import { useWebTool } from "@webmcp-agents/react";
+import { useWebTool } from "@webmcp-agents/client/react";
 import { useHeader } from "@/hooks/use-header";
 import { openDocs, openDocsFromMenu, openGithub, openGithubFromMenu } from "../tools";
 

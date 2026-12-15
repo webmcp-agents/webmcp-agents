@@ -1,21 +1,21 @@
 ---
 title: Chat sessions
-description: The page's first request to /api/chat gets a random, signed, httpOnly cookie; every POST must carry it. A bare script gets 401, and every request belongs to a session you can count and limit.
+description: The page's first request to the agent server gets a random, signed, httpOnly cookie; every POST must carry it. A bare script gets 401, and every request belongs to a session you can count and limit.
 sidebar:
   label: Sessions
 related:
   - /security/turnstile
   - /security/limits
-  - /reference/chat/create-chat-handler
+  - /reference/server/create-web-mcp-agent-server
 ---
 
-A chat session is a random id the server gives the page in a cookie, and checks on every message. Turn it on with one
-option on your route; the page needs no change.
+A session is a random id the agent server gives the page in a cookie, and checks on every message. It is on by
+default; the `session` option tunes it, and the page needs no change.
 
 ```ts
-const handler = createChatHandler({
+const server = createWebMCPAgentServer({
   agents,
-  session: true, // or { ttl, maxAge, cookie, verify, turnstile }
+  session: { ttl: 30 * 60, maxAge: 24 * 60 * 60 }, // false turns it off
 });
 ```
 
@@ -24,23 +24,24 @@ const handler = createChatHandler({
 ```mermaid
 sequenceDiagram
   participant Page
-  participant Route as /api/chat
-  Page->>Route: GET (is chat on?)
-  Route-->>Page: enabled, plus Set-Cookie: session
-  Page->>Route: POST message (cookie sent by the browser)
+  participant Route as /api/agents
+  Page->>Route: GET the manifest
+  Route-->>Page: the features, plus Set-Cookie: session
+  Page->>Route: POST /chat (cookie sent by the browser)
   Route-->>Page: the model's reply
   Note over Page,Route: later, the session expired
-  Page->>Route: POST message
+  Page->>Route: POST /chat
   Route-->>Page: 401 session_required
   Page->>Route: GET (starts a new session)
-  Page->>Route: POST message again
+  Page->>Route: POST /chat again
 ```
 
-- **The chat already makes that GET.** It asks whether chat is configured before it shows itself, so the cookie is
-  there before the first message. A message sent before that (or after the session expired) gets `401
+- **The chat already makes that GET.** It reads the server's manifest (which features are on) before it shows itself,
+  so the cookie is there before the first message. A message sent before that (or after the session expired) gets `401
   session_required`, and the chat starts a session and sends it again, once.
 - **The cookie can't be read or sent elsewhere.** It is `HttpOnly` (no script on the page reads it), `SameSite=Strict`
-  (no other site's page sends it), scoped to the route's path, and `Secure` over https.
+  (no other site's page sends it), scoped to the server's base path (one session covers chat, voice and every other
+  feature), and `Secure` over https.
 - **The server stores nothing.** The cookie is `v1.<id>.<expires>.<born>.<signature>`: 128 random bits, signed with
   HMAC-SHA256 under your secret. Any instance with the same secret checks it.
 - **A refusal costs nothing.** The cookie is checked before the request body is read, so a flood without one never
@@ -55,10 +56,11 @@ never with a public prefix (`VITE_`, `NEXT_PUBLIC_`, `PUBLIC_`):
 openssl rand -base64 32
 ```
 
-Without it, each server process makes up its own. That is fine for one dev server, and wrong for a deployment: a
-serverless host runs many instances, a cookie from one fails on the next, and the chat keeps starting new sessions.
-`@webmcp-agents/vercel-api` refuses to turn chat on in a Vercel production or preview deployment without it. To rotate
-it, set a new value and redeploy: open sessions end, and every page starts a new one on its next message.
+Without it, a development server makes up a key for the process and says so once (the Vite plugin keeps one across
+edits of the server file). A deployment can't work that way: a serverless host runs many instances, and a cookie from
+one would fail on the next. So the server refuses to start without it when `NODE_ENV` is `production`. To rotate it,
+set a new value and redeploy: open sessions end, and every page starts a new one on its next message. A
+[server tool](/server/server-tools)'s sealed results use the same secret.
 
 ## How long a session lives
 
@@ -67,48 +69,49 @@ it, set a new value and redeploy: open sessions end, and every page starts a new
 | `ttl` | 1800 s | Without a request for this long, the session ends. Each message past half of it renews the cookie (same id). |
 | `maxAge` | 86400 s | After this, a session is not renewed: the page starts a new one, with a new id. |
 | `cookie` | `web_agents_session` | The cookie's name. |
+| `secret` | `WEB_AGENTS_SESSION_SECRET` | The signing key, if you read it from somewhere else. |
+| `challenge` | none | A bot check before a session starts: [Turnstile](/security/turnstile). |
 
 ## Limit each session
 
-Every request now has a session id, handed to `beforeModel`. Count requests per session there, after the request is
-validated, so malformed ones never use the allowance:
+Every request now has a session id, so a session can have an allowance of its own. `limits.perSession` counts every
+request of a session over its life, and answers `429` past it:
 
 ```ts
-const handler = createChatHandler({
-  session: true,
-  beforeModel: async (req, { session }) => {
-    const ok = await limiter.limit(`session:${session}`); // your store
-    return ok ? undefined : new Response("Too many requests", { status: 429 });
-  },
+const server = createWebMCPAgentServer({
+  agents,
+  limits: { perSession: 150 },
 });
 ```
 
-`@webmcp-agents/vercel-api` does this for you: 150 requests per session per day (`RATE_LIMIT_PER_SESSION`). See
-[Limits and budgets](/security/limits).
+For a budget of your own, `before` gets the session id right before each paid call (`before: (req, { feature,
+session }) => …`). See [Limits and budgets](/security/limits).
 
 ## What it stops, and what it doesn't
 
 - **Stops:** a bare `curl -X POST`, scripts that don't keep cookies, other sites' pages, unbounded use of one session.
 - **Doesn't stop:** a script that does `GET` first and keeps the cookie. Starting a session is free until something
-  makes it cost: that is [Turnstile](/security/turnstile), or your own check in `verify`.
+  makes it cost: that is [Turnstile](/security/turnstile), or your own check in `session.challenge`.
 
 ## Edge cases
 
 - **Several tabs** share one cookie, so one session and one allowance.
 - **Cookies blocked** (some privacy modes): the chat can't keep a session and says "Couldn't start a chat session.
   Reload the page and try again."
-- **An endpoint on another origin** (`api: "https://api.example.com/chat"`): `SameSite=Strict` keeps the cookie off
-  cross-site requests. Serve the route from the page's own origin, or under the same site.
+- **A server on another origin** (`https://api.example.com/agents`): `SameSite=Strict` keeps the cookie off
+  cross-site requests. Serve the agent server from the page's own origin, or under the same site (a
+  [Vite proxy](/server/existing-backend) does it in development).
 - **Plain http on a LAN address**: the cookie is set without `Secure`, so it works in development; browsers treat
   `localhost` as secure anyway.
-- **`agent.invoke` and other adapters** share the browser's cookie, so they work once the page has a session.
+- **`agent.invoke`, dictation, read-aloud and voice mode** share the browser's cookie, so they work once the page has a
+  session.
 
 ## Try it
 
-With the route running, a POST without the cookie is refused:
+With the server running, a POST without the cookie is refused:
 
 ```bash
-curl -s -X POST http://localhost:5173/api/chat -H 'content-type: application/json' -d '{}'
+curl -s -X POST http://localhost:5173/api/agents/chat -H 'content-type: application/json' -d '{}'
 # {"error":"session_required",…}
 ```
 

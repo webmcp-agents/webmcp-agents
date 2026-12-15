@@ -22,7 +22,7 @@ default, so the value you set wins without any specificity games.
 <include meta='title="chat.css"'>/_examples/chat/theme.css</include>
 
 To style one element, select its part, and its state where it has one (`data-state`, `data-role`, `data-open`,
-`data-busy`). The parts are listed on [Chat parts](/reference/chat/chat-parts).
+`data-busy`). The parts are listed on [Chat parts](/reference/client/chat/chat-parts).
 
 A variable set here applies in light and in dark. To give dark its own value, use the condition the chat uses for
 dark (`prefers-color-scheme: dark`, or `data-theme="dark"` on the chat or an ancestor), or use a theme object with
@@ -91,6 +91,9 @@ the chat some other way:
 `Icon` and `Restore`. Each receives `partProps` (spread them on your root element to keep the part's attribute, classes and
 styles), the merged `messages`, the translate function `t`, and the part's own data.
 
+To open the chat from a control elsewhere on the page instead (a header button, a menu item), drop the launcher with
+`launcher={false}` and call [`useChatPanel()`](/reference/client/chat/use-chat-panel): `open`, `setOpen` and `toggle`.
+
 Thoughts and tool calls are rows of one trace. Replace the smallest piece you need:
 
 - `Reasoning` replaces the thoughts row. It gets `text`, `streaming` (still thinking) and `durationMs` (how long it
@@ -104,12 +107,12 @@ Thoughts and tool calls are rows of one trace. Replace the smallest piece you ne
 <include meta='title="chat.tsx"'>/_examples/chat/tool-card.tsx</include>
 
 Define the component outside the one that renders the chat, so React does not see a new component on every render.
-Every prop is on [`ChatComponents`](/reference/chat/chat-components).
+Every prop is on [`ChatComponents`](/reference/client/chat/chat-components).
 
 ### No library CSS at all
 
 `unstyled` renders the same markup with no class and no variable: only the `data-wa-part` attributes and your own
-classes. Do not import `@webmcp-agents/chat/chat.css` then.
+classes. Do not import `@webmcp-agents/client/chat.css` then.
 
 <include meta='title="chat.tsx"'>/_examples/chat/unstyled.tsx</include>
 

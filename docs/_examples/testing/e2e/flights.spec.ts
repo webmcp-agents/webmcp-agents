@@ -5,7 +5,7 @@ import {
   openApp,
   parkedOn,
   runTool,
-} from "@webmcp-agents/testing/playwright";
+} from "@webmcp-agents/core/testing/playwright";
 
 test.use({ reducedMotion: "reduce" });
 

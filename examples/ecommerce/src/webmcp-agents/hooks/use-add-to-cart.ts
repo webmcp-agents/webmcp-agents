@@ -14,8 +14,8 @@
  * the agent's tool clock the person is being asked.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
-import { errorText } from "@webmcp-agents/core";
-import { useWebTool, WebToolError, waitingForUser } from "@webmcp-agents/react";
+import { useWebTool, WebToolError } from "@webmcp-agents/client/react";
+import { errorText, waitingForUser } from "@webmcp-agents/core";
 import { type BaseSyntheticEvent, useEffect, useState } from "react";
 import { type UseFormReturn, useForm } from "react-hook-form";
 import { z } from "zod";

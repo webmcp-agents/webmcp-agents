@@ -175,7 +175,7 @@ The provider's request id SHALL be logged, never shown.
 
 ### Requirement: R-MODEL-9 Provider keys never leave the server
 
-Provider keys SHALL never leave the server.
+Provider keys SHALL never leave the server. The server SHALL call its `onSecret(value)` hook with each key value it reads, so a framework can taint it without app code that rebuilds model or key logic.
 
 #### Scenario: A provider echoes the key
 
@@ -185,17 +185,17 @@ Provider keys SHALL never leave the server.
 #### Scenario: Vite dev
 
 - **WHEN** `HUMAIN_NODE_API_KEY` or `GROQ_API_KEY` is in `.env.local`
-- **THEN** the dev handler receives it; a `VITE_HUMAIN_NODE_API_KEY` or `VITE_GROQ_API_KEY` stops `vite dev` with the existing secret-guard error
+- **THEN** the server file run by the Vite plugin receives it; a `VITE_HUMAIN_NODE_API_KEY` or `VITE_GROQ_API_KEY` stops `vite dev` with the existing secret-guard error
 
 #### Scenario: The client bundle
 
-- **WHEN** the package is built
-- **THEN** `dist/index.js` contains no `@ai-sdk/` import and neither base URL
+- **WHEN** the packages are built
+- **THEN** no `client` entry contains an `@ai-sdk/` import other than the realtime provider packages it loads on demand, and no provider base URL
 
 #### Scenario: The Next.js example
 
-- **WHEN** `WEB_AGENTS_MODEL` names a `humain/` or `groq/` id and that key is set
-- **THEN** the key's value is tainted, so passing it to a client component is a runtime error
+- **WHEN** a server model uses `humain` or `groq` and that key is set, and the server has `onSecret: (value) => taint(…, process, value)`
+- **THEN** the key's value is tainted, so passing it to a client component is a runtime error, and the example has no `env.server.ts`
 
 ### Requirement: R-MODEL-10 Existing providers behave as before
 
@@ -227,16 +227,16 @@ The system SHALL accept `<provider>/<id as the provider lists it>` for every pro
 
 ### Requirement: R-MODEL-12 Editors suggest known ids
 
-Every public option and function that takes a model id string SHALL be typed `ModelId`, a union of known ids and any other string.
+Every public option that takes a model id SHALL be typed so editors suggest known ids: the `model` of each entry in the server's `models` SHALL complete the `KnownModelId` members for its `provider`, and accept any other string.
 
 #### Scenario: Completion
 
-- **WHEN** a developer types the `model` string in `createChatHandler`, `defineWebAgent` or `createVercelChatRoute` in a TypeScript-aware editor
-- **THEN** the completion list holds the `KnownModelId` members, including the four `groq/` production ids
+- **WHEN** a developer types `models: { fast: { provider: "groq", model: "" } }` in `createWebMCPAgentServer` in a TypeScript-aware editor
+- **THEN** the completion list holds the `KnownModelId` members for `groq`, including the four production ids
 
 #### Scenario: An id that is not listed
 
-- **WHEN** the string is any other value, such as a `humain/` id
+- **WHEN** the string is any other value, such as a `humain` id
 - **THEN** it type-checks
 
 #### Scenario: No provider package installed
@@ -284,8 +284,8 @@ For providers with a catalog (`groq` and `humain` in this change), the system SH
 
 #### Scenario: A near miss
 
-- **WHEN** `checkModel("groq/llama-3.3-70b", env)` is called and the list holds `llama-3.3-70b-versatile`
-- **THEN** `status` is `"unknown"` and `suggestions[0]` is `groq/llama-3.3-70b-versatile`
+- **WHEN** the server checks `groq/llama-3.3-70b` and the list holds `llama-3.3-70b-versatile`
+- **THEN** the result is unknown and the first suggestion is `groq/llama-3.3-70b-versatile`
 
 #### Scenario: A missing vendor segment
 
@@ -295,31 +295,31 @@ For providers with a catalog (`groq` and `humain` in this change), the system SH
 #### Scenario: A listed id
 
 - **WHEN** the id is in the list
-- **THEN** `status` is `"ok"` and `suggestions` is empty
+- **THEN** the result is ok with no suggestions
 
 #### Scenario: A capability mismatch on HUMAIN
 
 - **WHEN** the listed model reports no function calling, no streaming, no Chat Completions format, or an output cap below the configured `maxOutputTokens`
-- **THEN** `problems` holds one sentence per mismatch, and `status` stays `"ok"`
+- **THEN** one sentence per mismatch is reported, and the result stays ok
 
 #### Scenario: No catalog, no key, or a failed fetch
 
 - **WHEN** the provider has no `models` function, the key is missing, or the fetch fails or exceeds its timeout
-- **THEN** `status` is `"unverified"`, nothing is printed, and nothing throws
+- **THEN** the result is unverified, nothing is printed, and nothing throws
 
 #### Scenario: Vite dev start
 
-- **WHEN** `vite dev` starts with `webAgentsChatDev` and an id whose check is `unknown` or has problems
-- **THEN** the terminal shows one warning naming the id, up to three suggestions and each problem
+- **WHEN** `vite dev` starts with the `webMCPAgents` plugin and a server model whose check is unknown or has problems
+- **THEN** the terminal shows one warning naming the model, up to three suggestions and each problem
 
 #### Scenario: First use on the server
 
-- **WHEN** the handler first resolves an id with a given key
-- **THEN** the check runs once; an `unknown` result or a problem is logged once; later requests with that id and key do not fetch or log again within the cache lifetime
+- **WHEN** the server first resolves an id with a given key
+- **THEN** the check runs once; an unknown result or a problem is logged once; later requests with that id and key do not fetch or log again within the cache lifetime
 
 #### Scenario: The request still goes out
 
-- **WHEN** the check says `unknown`
+- **WHEN** the check says unknown
 - **THEN** the model call is made anyway and the provider's answer decides the outcome
 
 #### Scenario: The suggestion in the chat, in development

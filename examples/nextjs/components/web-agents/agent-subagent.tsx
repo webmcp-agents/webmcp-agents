@@ -3,7 +3,8 @@
  * A sub-agent's run as shadcn/ui's Subagent pattern: the `delegate_to_<id>` call is the outer Trace line; inside it,
  * the sub-agent's own tool calls (each an AgentTool) and its answer. `phase.agent` comes from `useAgentChat().toolPhase`.
  */
-import { createTranslator, redactToolCall, type ToolPhase, type Translate } from "@webmcp-agents/chat";
+import { createTranslator, type ToolPhase, type Translate } from "@webmcp-agents/client/chat";
+import { redactToolCall } from "@webmcp-agents/client";
 import type { UIMessage } from "ai";
 import { Streamdown } from "streamdown";
 import { Badge } from "@/components/ui/badge";

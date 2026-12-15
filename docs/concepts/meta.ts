@@ -4,5 +4,5 @@ export default defineMeta({
   title: "Concepts",
   icon: "lightbulb",
   order: 3,
-  pages: ["how-it-works", "agent-cursor", "tool-lifecycle", "errors", "tool-descriptions"],
+  pages: ["how-it-works", "packages", "agent-cursor", "tool-lifecycle", "errors", "tool-descriptions"],
 });

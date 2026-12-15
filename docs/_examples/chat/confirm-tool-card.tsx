@@ -1,4 +1,7 @@
-import { AgentChat, type ChatComponents } from "@webmcp-agents/chat";
+import {
+  AgentChat,
+  type ChatComponents,
+} from "@webmcp-agents/client/chat";
 
 import { shopper } from "@/agents";
 

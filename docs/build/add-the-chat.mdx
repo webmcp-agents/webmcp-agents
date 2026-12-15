@@ -6,43 +6,52 @@ sidebar:
 ---
 
 `<AgentChat>` is a chat widget whose agent works the **live page** through its tools. The model runs on your server,
-behind a route at `/api/chat`, with the API key there: Claude by default, or any model the Vercel AI SDK reaches. Every
-tool call runs **in the browser**, so the cursor plays exactly as it does for any agent, and anything gated on a click
-waits for the person.
+in [the agent server](/server) at `/api/agents`, with the API key there: Claude by default, or any model the Vercel AI
+SDK reaches. Every tool call runs **in the browser**, so the cursor plays exactly as it does for any agent, and
+anything gated on a click waits for the person.
 
 ## A complete example
 
-Install the chat, and the AI SDK package of your model's provider (server side only):
+The chat comes with `@webmcp-agents/client`; the server is `@webmcp-agents/server`, with the AI SDK package of your
+model's provider (server side only). Install `core` beside them, since you import it directly:
 
 ```package-install
-npm install @webmcp-agents/chat
+npm install @webmcp-agents/core @webmcp-agents/client @webmcp-agents/server
 ```
 
 ```package-install
 npm install @ai-sdk/anthropic
 ```
 
-Then two pieces: the widget inside your provider, and the `/api/chat` route. The highlighted lines are the ones you
-add.
+Then three pieces: the chat's stylesheet (`@webmcp-agents/client/chat.css`), the widget inside your provider, and the
+agent server's route. The highlighted lines are the ones you add.
 
 <View title="Vite">
 
 <include meta='title="src/main.tsx" {1,8-9,17-22}'>/_examples/vite/src/main.chat.tsx</include>
 
-In development, the Vite plugin serves `/api/chat` from the dev server. Add it to the config you have:
+In production the server is a function of your host's. On Vercel, a catch-all file in `api/` is one:
+
+<include meta='title="api/agents/[...path].ts"'>/_examples/vite/api/agents/catch-all.ts</include>
+
+In development the Vite plugin serves that same file from the dev server. Add it to the config you have:
 
 ```ts vite.config.ts
-import { webAgentsChatDev } from "@webmcp-agents/chat/vite"; // [!code highlight]
-import { agents } from "./src/agents"; // [!code highlight]
+import { webMCPAgents } from "@webmcp-agents/server/vite"; // [!code highlight]
 
 // In defineConfig({ … }):
-plugins: [react(), tailwindcss(), webAgentsChatDev({ agents })], // [!code highlight]
+plugins: [
+  react(),
+  tailwindcss(),
+  webMCPAgents({ entry: "./api/agents/[...path].ts" }), // [!code highlight]
+],
 ```
 
-It reads the key from `.env.local` on the server side, and refuses to start when a `VITE_` variable is named like a
-secret. In production, `/api/chat` is a function of your host's. On Vercel, a file in `api/` is one:
+It reads the key from your `.env` files (`.env.local` included) into the server's `process.env`, never a `VITE_`
+variable, and refuses to start when a `VITE_` variable is named like a secret.
 
-<include meta='title="api/chat.ts"'>/_examples/vite/api/chat.ts</include>
+Off Vercel, run the same file in your Node server ([`toNodeHandler`](/server/frameworks#express)) or as its own process
+behind a proxy ([Vite proxy](/server/existing-backend#development-a-vite-proxy)).
 
 </View>
 
@@ -50,14 +59,13 @@ secret. In production, `/api/chat` is a function of your host's. On Vercel, a fi
 
 <include meta='title="app/providers.tsx" {3,7-8,11,17-22}'>/_examples/nextjs/app/providers.chat.tsx</include>
 
-`/api/chat` is a route handler, in development and in production:
+The server is an optional catch-all route handler, in development and in production:
 
-<include meta='title="app/api/chat/route.ts"'>/_examples/nextjs/app/api/chat/route.ts</include>
+<include meta='title="app/api/agents/[[...path]]/route.ts"'>/_examples/nextjs/app/api/agents/catch-all/route.ts</include>
 
-To make sure the key can never reach a client component, read it in a module that starts with
-`import "server-only"` and taint it with React's `experimental_taintUniqueValue`, as `examples/nextjs/lib/env.server.ts`
-does ([Field Store on Next.js](/examples/nextjs)). The taint APIs are behind a flag: set `experimental: { taint: true }` in
-`next.config.ts`.
+To make sure the key can never reach a client component, pass the server `onSecret` and taint each value with React's
+`experimental_taintUniqueValue`, as `examples/nextjs` does ([Field Store on Next.js](/examples/nextjs)). The taint APIs
+are behind a flag: set `experimental: { taint: true }` in `next.config.ts`.
 
 </View>
 
@@ -65,16 +73,12 @@ does ([Field Store on Next.js](/examples/nextjs)). The taint APIs are behind a f
 
 <include meta='title="src/components/providers.tsx" {1,5-6,9,15-20}'>/_examples/tanstack-start/src/components/providers.chat.tsx</include>
 
-`/api/chat` is a server route, in development and in production:
+The server is a splat server route, in development and in production:
 
-<include meta='title="src/routes/api/chat.ts"'>/_examples/tanstack-start/src/routes/api/chat.ts</include>
+<include meta='title="src/routes/api/agents/$.ts"'>/_examples/tanstack-start/src/routes/api/agents/$.ts</include>
 
 No example app runs TanStack Start: this route is type-checked against `@tanstack/react-start` 1.169, not run. The
 server-route API has moved between Start releases, so check it against the version you install.
-
-Start's dev server serves the route, so no Vite plugin is needed for it. You can still add `webAgentsChatDev()` for its
-secret guard (it refuses to start when a `VITE_` variable is named like a secret); give its `path` option something
-unused, so it never shadows the real route.
 
 </View>
 
@@ -82,16 +86,19 @@ unused, so it never shadows the real route.
 
 <include meta='title="src/components/providers.tsx" {1,5-6,9,15-20}'>/_examples/astro/src/components/providers.chat.tsx</include>
 
-`/api/chat` is an endpoint rendered on demand, so the site needs a server adapter (Node, Vercel, Netlify…):
+The server is a rest-parameter endpoint rendered on demand, so the site needs a server adapter (Node, Vercel,
+Netlify…):
 
-<include meta='title="src/pages/api/chat.ts"'>/_examples/astro/src/pages/api/chat.ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts"'>/_examples/astro/src/pages/api/agents/catch-all.ts</include>
 
 This site is built with Astro but has no chat, so this endpoint is type-checked, not run in a real app.
 
 </View>
 
-`<AgentChat agent={shopper}>` needs no adapter: it talks to `/api/chat`. The route serves the same `agents` the page
-uses, because the browser sends only the agent's id and the server reads the instructions from its own copy.
+`<AgentChat agent={shopper}>` needs nothing else: the provider finds the server at `/api/agents` by itself and the chat
+posts to `/api/agents/chat`. The server serves the same `agents` the page uses, because the browser sends only the
+agent's id and the server reads the instructions from its own copy. `model="smart"` names one of the server's
+`models`; leave it out for the default.
 
 ## The key
 
@@ -107,37 +114,42 @@ It is read on the server only. **Never give it a public prefix**: `VITE_` (Vite,
 Without a key the widget says "Chat isn't configured on this site", and the rest of the page works as before.
 
 :::warning[Before you put it online]
-The key stays on your server, but `/api/chat` is a public URL: a script can call it and chat on your key. The route above
-is the simplest one, fine for development. Before you deploy, lock it to your page with sessions, a tool allowlist,
-Turnstile and limits: [Secure the chat](/security).
+The key stays on your server, but `/api/agents` is a public URL: a script can call it and chat on your key. The route above
+is the simplest one, fine for development. Before you deploy, add limits and a bot check, and set
+`WEB_AGENTS_SESSION_SECRET`: [Secure the agent server](/security).
 :::
 
 ## Pick a model
 
-One variable on the server picks the model, as `"<provider>/<model>"`, and the provider's own SDK is used when its
-key is set (install it beside `@webmcp-agents/chat`). Without the SDK, the AI Gateway built into the AI SDK serves any
-id with one key.
+The server's `models` names each model the page may use; the first is the default. `provider` is one of the providers
+below, `model` the id as that provider lists it, and the provider's own SDK is used when its key is set (install it
+beside `@webmcp-agents/server`):
 
-```bash .env.local
-WEB_AGENTS_MODEL=openai/gpt-5.5
-OPENAI_API_KEY=sk-…
+```ts
+models: {
+  smart: { provider: "anthropic", model: "claude-opus-5-5" },
+  fast: { provider: "openai", model: "gpt-5.5" },
+},
 ```
 
-| Prefix | Package | Key |
+| `provider` | Package | Key |
 |---|---|---|
-| `anthropic/` (the default: `anthropic/claude-opus-5-5`) | `@ai-sdk/anthropic` | `ANTHROPIC_API_KEY` |
-| `openai/` | `@ai-sdk/openai` | `OPENAI_API_KEY` |
-| `google/` | `@ai-sdk/google` | `GOOGLE_GENERATIVE_AI_API_KEY` |
-| `deepseek/` | `@ai-sdk/deepseek` | `DEEPSEEK_API_KEY` |
-| `xai/` | `@ai-sdk/xai` | `XAI_API_KEY` |
-| `mistral/` | `@ai-sdk/mistral` | `MISTRAL_API_KEY` |
-| `openrouter/<vendor>/<model>` | `@openrouter/ai-sdk-provider` | `OPENROUTER_API_KEY` |
-| `groq/<model>` (for example `groq/openai/gpt-oss-120b`) | `@ai-sdk/groq` | `GROQ_API_KEY` |
-| `humain/<model>` (HUMAIN Node, for example `humain/humain-m3`) | `@ai-sdk/openai-compatible` | `HUMAIN_NODE_API_KEY` |
-| any other `a/b` id | none (the AI Gateway) | `AI_GATEWAY_API_KEY` |
+| `anthropic` | `@ai-sdk/anthropic` | `ANTHROPIC_API_KEY` |
+| `openai` | `@ai-sdk/openai` | `OPENAI_API_KEY` |
+| `google` | `@ai-sdk/google` | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| `deepseek` | `@ai-sdk/deepseek` | `DEEPSEEK_API_KEY` |
+| `xai` | `@ai-sdk/xai` | `XAI_API_KEY` |
+| `mistral` | `@ai-sdk/mistral` | `MISTRAL_API_KEY` |
+| `openrouter` (model `<vendor>/<model>`) | `@openrouter/ai-sdk-provider` | `OPENROUTER_API_KEY` |
+| `groq` (for example model `openai/gpt-oss-120b`) | `@ai-sdk/groq` | `GROQ_API_KEY` |
+| `humain` (HUMAIN Node, for example model `humain-m3`) | `@ai-sdk/openai-compatible` | `HUMAIN_NODE_API_KEY` |
+| `gateway` (any other `<vendor>/<model>`) | none (the AI Gateway built into the AI SDK) | `AI_GATEWAY_API_KEY` |
 
-Groq and HUMAIN Node host many models, so the id is the prefix, then the model's id exactly as the host lists it
-(`groq/openai/gpt-oss-120b` sends `openai/gpt-oss-120b`). Neither goes through the AI Gateway: each needs its own key.
+Without `models`, the one model is `WEB_AGENTS_MODEL` (a `"<provider>/<model>"` id such as `openai/gpt-5.5`), else
+`anthropic/claude-opus-5-5`.
+
+Groq and HUMAIN Node host many models, so `model` is the id exactly as the host lists it (`openai/gpt-oss-120b` on
+Groq). Neither goes through the AI Gateway: each needs its own key.
 Whichever model you pick must support **tool calling**, or the chat cannot act on the page. A model that does not
 stream still works: its text arrives in one piece instead of word by word, and tool calls and reasoning show as usual.
 
@@ -151,7 +163,8 @@ stream still works: its text arrives in one piece instead of word by word, and t
 not supported yet. Groq's lower tiers cap tokens per minute, so a page with many tools can get a 413 ("the request is
 too large"); give the agent fewer tools or use a higher tier.
 
-An agent's own `model` ([Define an agent](/build/define-an-agent#a-model-per-agent)) beats this default.
+An agent's own `model`, one of these names ([Define an agent](/build/define-an-agent#a-model-per-agent)), beats the
+default.
 
 ## Finding a model id
 
@@ -159,8 +172,8 @@ There is one naming rule: the provider's prefix, then the id **exactly as the pr
 Groq lists `openai/gpt-oss-120b`, so the id is `groq/openai/gpt-oss-120b`. The prefix ignores case (`Groq/…` works) and
 spaces around the id are trimmed; the rest goes to the provider unchanged.
 
-Your editor offers the ids it knows as you type a `model` string (in `createChatHandler`, `defineWebAgent` and
-`createVercelChatRoute`), and any other id still type-checks. For the ids your key can use, ask the provider's list:
+Your editor offers the ids it knows for the chosen `provider` as you type a `model` in the agent server's `models`,
+and any other id still type-checks. For the ids your key can use, ask the provider's list:
 
 <include meta='title="list-models.ts"'>/_examples/shared/reference/chat/list-models.ts</include>
 
@@ -190,18 +203,21 @@ tells you why it failed:
 
 The server runs **one model step per request**; tools run in the browser between steps.
 
-1. The widget sends the conversation and the page's current tools (names, descriptions, schemas) to `/api/chat`.
+1. The widget sends the conversation and the page's current tools (names, descriptions, schemas) to `/api/agents/chat`.
 2. The model answers with text or with tool calls.
 3. The widget runs each tool call on the page, under the cursor, and shows it in the conversation.
 4. It waits for the page's tools to settle (a navigation brings new ones), then sends the results back for the next
    step.
 
+A [server tool](/server/server-tools) runs on the server instead, inside step 2, with no cursor; the chat labels each
+call `page` or `server` ([Where a tool runs](/concepts/how-it-works#where-a-tool-runs)).
+
 A failed tool never ends the run: the result goes back to the model with its [error code](/concepts/errors). The
 person's **Stop** cancels the call in progress. If the run itself fails (the model, the network), **Try again** resumes
 from the last tool call that finished, so nothing is done twice.
 
-The route refuses browser requests from other sites, but anyone can still call it directly. A public deployment needs
-a `guard` with rate limits and a daily budget: [Deploy](/more/deploy) has one.
+The server refuses browser requests from other sites, but anyone can still call it directly. A public deployment needs
+`limits` (rate limits and a daily budget) and sessions: [Access](/server/access) has them.
 
 ## Try it
 
@@ -212,7 +228,7 @@ Start the app with the key in `.env.local`, open the chat (bottom left in develo
 The model calls `get_cart`, the call shows in the conversation, and the answer names the Ocean Tee. On the page with
 your `<AddToCart />` form, ask "Add two more in size L": the cursor types into the form, and the chat shows the call.
 
-To check the chat and its route in tests, see [Test the chat UI](/testing/test-the-chat) and [Test /api/chat](/testing/test-the-endpoint).
+To check the chat and its route in tests, see [Test the chat UI](/testing/test-the-chat) and [Test the endpoint](/testing/test-the-endpoint).
 
 ## Options you'll use most
 
@@ -222,15 +238,16 @@ To check the chat and its route in tests, see [Test the chat UI](/testing/test-t
 | `layout` | `"docked"` (default), a full-height panel the page makes room for, or `"floating"`. A bottom sheet on phones. |
 | `position` | `"bottom-right"` (default) or `"bottom-left"`. |
 | `suggestions` | Starter prompts. Default: made from the page's tools. |
-| `adapters` | Several models with a switcher, such as Claude and an [on-device model](/more/on-device-agent). |
+| `model` | A model of the [agent server](/server#models-by-name) by name (`"fast"`), or a list for a switcher. Default: the server's default. |
+| `llm` | A model that runs in the browser ([`createLocalLLM`](/more/on-device-agent)); beside `model`, the switcher offers both. |
 
-| `createChatHandler` option | What it is for |
+| `createWebMCPAgentServer` option | What it is for |
 |---|---|
 | `agents` | The top-level agents it serves. |
-| `model` | The default model. Default: `WEB_AGENTS_MODEL`, else `anthropic/claude-opus-5-5`. |
-| `maxSteps` | Tool steps per message. Default 8. |
-| `guard`, `beforeModel` | Rate limits, origin checks, budgets. |
+| `models` | The models the page may name. Default: one, `WEB_AGENTS_MODEL`, else `anthropic/claude-opus-5-5`. |
+| `limits` | Origin checks, rate limits and a daily budget, for every feature. |
+| `guard`, `before` | Your own checks before a request reaches a feature. |
 
-Every option: [`<AgentChat>`](/reference/chat/agent-chat), [`createChatHandler`](/reference/chat/create-chat-handler)
-and [`webAgentsChatDev`](/reference/chat/web-agents-chat-dev). To render the chat with your own shadcn/ui components
+Every option: [`<AgentChat>`](/reference/client/chat/agent-chat), [`createWebMCPAgentServer`](/reference/server/create-web-mcp-agent-server)
+and [`webMCPAgents`](/reference/server/web-mcp-agents). To render the chat with your own shadcn/ui components
 instead of the built-in widget, see [shadcn chat blocks](/more/shadcn-chat-blocks).
