@@ -210,12 +210,34 @@ describe("package.json", () => {
       name: "app",
       dependencies: {
         "@webmcp-agents/client": "^0.9.0",
-        "@webmcp-agents/core": "^0.8.0",
+        "@webmcp-agents/core": "^0.9.0",
         "@webmcp-agents/server": "^0.9.0",
         react: "^19.0.0",
       },
       devDependencies: {},
     });
+  });
+
+  test("core, client and server already listed move to the release; newer, workspace and tag ranges stay", () => {
+    const before = pkg(
+      { "@webmcp-agents/chat": "^0.7.1", "@webmcp-agents/core": "^0.7.1", next: "16.0.0" },
+      { "@webmcp-agents/client": "~0.8.2", "@webmcp-agents/server": "^0.9.3" },
+    );
+    const result = migratePackageJson(index, before, new Set(["@webmcp-agents/client"]), "0.9.1");
+    expect(JSON.parse(result.text)).toEqual({
+      name: "app",
+      dependencies: { "@webmcp-agents/client": "^0.9.1", "@webmcp-agents/core": "^0.9.1", next: "16.0.0" },
+      devDependencies: { "@webmcp-agents/client": "^0.9.1", "@webmcp-agents/server": "^0.9.3" },
+    });
+    expect(result.replaced).toContain("dependencies: @webmcp-agents/core ^0.7.1 → ^0.9.1");
+
+    // an app that only had core still ends on the release
+    const coreOnly = migratePackageJson(index, pkg({ "@webmcp-agents/core": "0.7.1" }), new Set(), "0.9.1");
+    expect(JSON.parse(coreOnly.text).dependencies).toEqual({ "@webmcp-agents/core": "^0.9.1" });
+
+    for (const range of ["workspace:^", "latest", "link:../core", "^0.9.1"]) {
+      expect(migratePackageJson(index, pkg({ "@webmcp-agents/core": range }), new Set(), "0.9.1").changed).toBe(false);
+    }
   });
 
   test("workspace ranges are kept; with no imports, the first replacement", () => {

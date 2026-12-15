@@ -40,7 +40,8 @@ What it changes, from [the same map as the table below](#every-export):
 - **Renamed exports.** `useAnswerGrace` becomes `useToolAnswer`, `createCloudTranscriber` becomes
   `createServerTranscriber`, `createCloudSpeaker` becomes `createServerSpeaker`.
 - **package.json.** Each 0.8 package in `dependencies` or `devDependencies` becomes the new packages your code now
-  imports, in the same field.
+  imports, in the same field, and a `core`, `client` or `server` already listed below the codemod's own version moves
+  up to it.
 
 What it lists for a hand, with the section of this page for each: every removed API it finds (a handler the agent
 server replaced, a helper that is internal now), every name it does not know, and every entry with no replacement.

@@ -6,6 +6,9 @@ import type { MigrationIndex } from "./map";
 
 const FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"] as const;
 
+/** The packages the old ones became; all three are released together. */
+const NEW_PACKAGES = ["@webmcp-agents/core", "@webmcp-agents/client", "@webmcp-agents/server"] as const;
+
 /** A migrated package.json. */
 export interface PackageJsonResult {
   text: string;
@@ -14,9 +17,27 @@ export interface PackageJsonResult {
   replaced: string[];
 }
 
+/** `1.2.3` → `[1, 2, 3]`: the first version a range names, or `undefined` (`workspace:`, `latest`, a tag, a path). */
+function lowestVersion(range: string): number[] | undefined {
+  if (/^(workspace|link|file|npm|git|https?):/.test(range)) return undefined;
+  const m = /(\d+)\.(\d+)\.(\d+)/.exec(range);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : undefined;
+}
+
+/** True when `range` starts below `version` (an unparsable range is left alone). */
+function isBelow(range: string, version: string): boolean {
+  const a = lowestVersion(range);
+  const b = lowestVersion(version);
+  if (!a || !b) return false;
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return (a[i] as number) < (b[i] as number);
+  return false;
+}
+
 /**
  * Rewrites a package.json's text. `used` is what the package's source imports after migration; `version` the range
- * for a new dependency (an old one on `workspace:` keeps its own).
+ * for a new dependency (an old one on `workspace:` keeps its own). A dependency on one of the new packages already
+ * listed (`core` above all, which kept its name) moves to `^version` when its range starts below it, so core, client
+ * and server end on the same release.
  */
 export function migratePackageJson(index: MigrationIndex, text: string, used: Set<string>, version: string): PackageJsonResult {
   const json = JSON.parse(text) as Record<string, unknown>;
@@ -25,6 +46,12 @@ export function migratePackageJson(index: MigrationIndex, text: string, used: Se
   for (const field of FIELDS) {
     const deps = json[field] as Record<string, string> | undefined;
     if (!deps || typeof deps !== "object") continue;
+    for (const name of NEW_PACKAGES) {
+      const range = deps[name];
+      if (range === undefined || !isBelow(range, version)) continue;
+      deps[name] = `^${version}`;
+      replaced.push(`${field}: ${name} ${range} → ^${version}`);
+    }
     const keys = Object.keys(deps);
     if (!keys.some((k) => k in index.map.packages)) continue;
     const sorted = keys.every((k, i) => i === 0 || (keys[i - 1] as string).localeCompare(k) <= 0);

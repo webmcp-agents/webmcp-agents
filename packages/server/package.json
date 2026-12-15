@@ -32,7 +32,7 @@
     "dev": "tsdown --watch",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "check-exports": "publint && attw --pack . --profile esm-only && node ../../scripts/check-names.mjs"
+    "check-exports": "publint && attw --pack . --profile esm-only && node scripts/check-build.mjs && node ../../scripts/check-names.mjs"
   },
   "dependencies": {
     "@webmcp-agents/core": "workspace:^",

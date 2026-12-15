@@ -1,6 +1,12 @@
 /**
- * The optional peers, each loaded by a literal `import()` on first use (never at import time), so an app installs only
- * what its configuration needs and a bundler can see every specifier.
+ * The optional peers, each loaded by `import()` on first use (never at import time), so an app installs only what its
+ * configuration needs.
+ *
+ * Each `import()` tells bundlers to leave it alone (`webpackIgnore`, `turbopackIgnore`, `@vite-ignore`): a bundler
+ * resolves a literal specifier at build time, and Next.js fails the build on one that is not installed, though
+ * telemetry is off and nothing would ever load it. Left alone, the import runs in Node at request time and finds the
+ * package in the app's node_modules. `test/telemetry/optional-peers.test.ts` fails on an import without the comments,
+ * `scripts/check-build.mjs` on a build that drops them.
  */
 
 /** The packages this entry may load. */
@@ -18,11 +24,14 @@ export type Peer =
  * @internal
  */
 export const peerLoaders: Record<Peer, () => Promise<unknown>> = {
-  "@opentelemetry/api": () => import("@opentelemetry/api"),
-  "@ai-sdk/otel": () => import("@ai-sdk/otel"),
-  "@opentelemetry/sdk-trace": () => import("@opentelemetry/sdk-trace"),
-  "@opentelemetry/exporter-trace-otlp-proto": () => import("@opentelemetry/exporter-trace-otlp-proto"),
-  "@opentelemetry/exporter-trace-otlp-grpc": () => import("@opentelemetry/exporter-trace-otlp-grpc"),
+  "@opentelemetry/api": () => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ "@opentelemetry/api"),
+  "@ai-sdk/otel": () => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ "@ai-sdk/otel"),
+  "@opentelemetry/sdk-trace": () =>
+    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ "@opentelemetry/sdk-trace"),
+  "@opentelemetry/exporter-trace-otlp-proto": () =>
+    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ "@opentelemetry/exporter-trace-otlp-proto"),
+  "@opentelemetry/exporter-trace-otlp-grpc": () =>
+    import(/* webpackIgnore: true */ /* turbopackIgnore: true */ /* @vite-ignore */ "@opentelemetry/exporter-trace-otlp-grpc"),
 };
 
 /** A peer that is not installed: the message names the package and the command that installs it. */
