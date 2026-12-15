@@ -71,7 +71,7 @@ async function parkedInChat(page: Page) {
   await expect.poll(() => listTools(page)).toContain("checkout");
 
   const chat = page.locator('div.wa-chat[data-wa-part="root"]');
-  if (!(await chat.getByRole("textbox").isVisible())) await chat.getByRole("button", { name: /^Open/ }).click();
+  if (!(await chat.getByRole("textbox").isVisible())) await page.getByRole("button", { name: "Ask", exact: true }).click();
   await chat.getByRole("textbox").fill("Place my order");
   await chat.getByRole("textbox").press("Enter");
 

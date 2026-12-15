@@ -73,10 +73,13 @@ with the folder shipped by `includeFiles` in `vercel.json`). Ask "can I return a
 
 ## The chat: themed, in Arabic, and masked
 
+- **Opened from the header.** The chat has no launcher in the corner (`launcher={false}` in `src/root.tsx`): the header's
+  **Ask** button opens and closes it through `useChatPanel()` (`src/hooks/use-header.ts`), and Escape gives focus back to it
+  ([`useChatPanel`](/reference/client/chat/use-chat-panel)).
 - **Themed.** `src/lib/chat-theme.ts` is a `defineChatTheme({ light, dark })` in the shop's green, passed as `theme` to `<AgentChat>`
   ([Theme the chat](/more/chat-theming)).
 - **Arabic, right to left.** The footer's **العربية** button switches the assistant to `locale="ar"` with
-  `messages={ar}` from `@webmcp-agents/client/chat`: the panel gets `dir="rtl"` and the launcher, header and composer
+  `messages={ar}` from `@webmcp-agents/client/chat`: the panel gets `dir="rtl"` and its header and composer
   speak Arabic, while the shop stays as it is. The choice is a small store (`src/store/chat-locale.ts`) read by
   `useChatLocale()` ([Localize the chat](/more/chat-localization)).
 - **A secret field.** The checkout form has an optional card number, and `checkout` declares `sensitive: ["cardNumber"]`.

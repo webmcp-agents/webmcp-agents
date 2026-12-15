@@ -1,7 +1,7 @@
 import { Badge } from "@webmcp-agents/examples-ui/components/badge";
 import { Button, buttonVariants } from "@webmcp-agents/examples-ui/components/button";
 import { cn } from "@webmcp-agents/examples-ui/lib/utils";
-import { ShoppingBagIcon, UserIcon } from "lucide-react";
+import { ShoppingBagIcon, SparklesIcon, UserIcon } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import { useHeader } from "../hooks/use-header";
 import { SearchBox } from "./search-box";
@@ -14,10 +14,11 @@ const navLink = ({ isActive }: { isActive: boolean }) =>
 
 /**
  * The bar on every page: the logo (go_to_page home clicks it), the shop's links (browse_category clicks a category's),
- * the search (search_products types into it) and the cart button (open_cart presses it, by its name "Cart, 2 items").
+ * the search (search_products types into it), the cart button (open_cart presses it, by its name "Cart, 2 items") and
+ * "Ask", which opens the assistant from the header (useChatPanel), as the chat's own launcher does.
  */
 export function Header() {
-  const { categories, count, cartLabel, openCart } = useHeader();
+  const { categories, count, cartLabel, openCart, chat } = useHeader();
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-backdrop-filter:bg-background/70">
@@ -46,6 +47,18 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-1 lg:col-start-4">
+          <Button
+            variant="ghost"
+            size="lg"
+            className="gap-1.5 px-3"
+            onClick={chat.toggle}
+            aria-expanded={chat.open}
+            disabled={!chat.mounted}
+          >
+            <SparklesIcon />
+            <span className="max-sm:sr-only">Ask</span>
+          </Button>
+
           <a
             href="#account"
             aria-label="Account (demo)"

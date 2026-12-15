@@ -19,9 +19,8 @@ test("the Arabic toggle switches the assistant to right-to-left Arabic, and back
   await page.getByRole("button", { name: "Switch the assistant to Arabic" }).click();
   await expect(chat).toHaveAttribute("dir", "rtl");
   await expect(chat).toHaveAttribute("lang", "ar");
-  // an Arabic string from the catalog (the launcher's name), not the English one
-  await expect(chat.getByRole("button", { name: /^فتح/ })).toBeVisible();
-  await chat.getByRole("button", { name: /^فتح/ }).click();
+  // the header's "Ask" button opens it (the chat has no launcher); the panel shows the catalog's Arabic title
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(chat.getByText("المساعد").first()).toBeVisible();
   // the shop itself stays left-to-right
   await expect(page.locator("html")).not.toHaveAttribute("dir", "rtl");

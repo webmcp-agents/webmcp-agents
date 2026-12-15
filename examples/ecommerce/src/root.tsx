@@ -58,6 +58,8 @@ export function Root() {
 
       {/* inside the provider: the assistant sees exactly the tools this page has on */}
       <AgentChat
+        // no launcher in the corner: the header's "Ask" button opens the chat (useChatPanel in use-header.ts)
+        launcher={false}
         model="default"
         llm={local}
         agent={shopper}

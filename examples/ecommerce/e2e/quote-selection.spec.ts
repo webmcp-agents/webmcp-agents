@@ -55,7 +55,7 @@ test("select a product description, quote it, and ask about it", async ({ page, 
   await openApp(page, "/product/canvas-tote");
 
   const chat = page.locator('div.wa-chat[data-wa-part="root"]');
-  if (!(await chat.getByRole("textbox").isVisible())) await chat.getByRole("button", { name: /^Open/ }).click();
+  if (!(await chat.getByRole("textbox").isVisible())) await page.getByRole("button", { name: "Ask", exact: true }).click();
 
   // the person's own selection of the description
   const description = page.getByText(DESCRIPTION);
@@ -99,7 +99,7 @@ test("the chat's own text is never offered", async ({ page }) => {
   await scriptedChat(page);
   await openApp(page, "/product/canvas-tote");
   const chat = page.locator('div.wa-chat[data-wa-part="root"]');
-  if (!(await chat.getByRole("textbox").isVisible())) await chat.getByRole("button", { name: /^Open/ }).click();
+  if (!(await chat.getByRole("textbox").isVisible())) await page.getByRole("button", { name: "Ask", exact: true }).click();
 
   // the chat's empty-state text
   await chat.locator('[data-wa-part="emptyHint"]').click({ clickCount: 3 });
