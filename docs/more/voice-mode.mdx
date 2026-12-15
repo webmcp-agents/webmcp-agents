@@ -102,6 +102,10 @@ leaves voice off, and the server log says why.
 - The page's tools change as the person moves around; the session's list was fixed when it started. Every session
   also gets two tools, `page_tools` and `call_page_tool` ([bridge tools](/reference/client/voice/bridge-tools)), so the agent
   reaches a tool that appeared after a navigation. Both go through the chat, the allowlist included.
+- The agent can hang up: when the person says goodbye or asks it to end the call, it says goodbye and calls a third
+  tool, `end_call`. Voice mode ends once the goodbye has been said, and the chat says the assistant ended the call.
+- A question the agent shows in the chat (`ask_choice` and the other `ask_*` components) can be answered out loud:
+  what the person says answers it, and the agent goes on.
 - Skills and sub-agents do not run in a hosted session: its model runs at the provider, not in the chat's tool loop.
 - Talking over the agent works as in the cascade: the audio stops, the reply is cut to what was heard, and a tool
   already running finishes.

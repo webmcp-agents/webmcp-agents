@@ -17,8 +17,16 @@ export const PAGE_TOOLS = "page_tools";
  */
 export const CALL_PAGE_TOOL = "call_page_tool";
 
-/** Both bridge tool names. A page tool with one of these names is never offered (it would shadow the bridge). */
-export const BRIDGE_TOOL_NAMES: readonly string[] = [PAGE_TOOLS, CALL_PAGE_TOOL];
+/**
+ * The bridge tool that ends the voice call: the person said goodbye or asked to hang up. The page ends the session
+ * once the reply under way has been said; it never reaches the page's tools.
+ *
+ * @remarks Reference: a building block for a custom UI or integration, not the documented path.
+ */
+export const END_CALL = "end_call";
+
+/** The bridge tool names. A page tool with one of these names is never offered (it would shadow the bridge). */
+export const BRIDGE_TOOL_NAMES: readonly string[] = [PAGE_TOOLS, CALL_PAGE_TOOL, END_CALL];
 
 /** A bridge tool's definition: a name, what the model is told, a JSON Schema for its input. */
 export interface BridgeToolDefinition {
@@ -28,7 +36,7 @@ export interface BridgeToolDefinition {
 }
 
 /**
- * The two bridge tools, as every hosted session gets them (the endpoint adds them; ElevenLabs' setup registers them).
+ * The bridge tools, as every hosted session gets them (the endpoint adds them; ElevenLabs' setup registers them).
  *
  * @remarks Reference: a building block for a custom UI or integration, not the documented path.
  */
@@ -58,11 +66,17 @@ export const BRIDGE_TOOLS: readonly BridgeToolDefinition[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: END_CALL,
+    description:
+      "Ends this voice call (hangs up). Use it only when the person asks to end, stop or hang up the call, or says goodbye with nothing left to do. Say a short goodbye in the same reply; the call ends once it has been said. Never use it to end a task, only the call. Takes no input.",
+    parameters: { type: "object", properties: {}, additionalProperties: false },
+  },
 ];
 
 /** The line every hosted session's instructions end with: when to use the bridge. */
 export const BRIDGE_INSTRUCTIONS =
-  "Your tool list was fixed when this conversation started, but the page's tools change as the page changes. After a navigation, or when you need a tool that is not in your list, call page_tools to see the page's tools now and call one with call_page_tool. A tool in your list can still have gone from the page: its result then says so.";
+  "Your tool list was fixed when this conversation started, but the page's tools change as the page changes. After a navigation, or when you need a tool that is not in your list, call page_tools to see the page's tools now and call one with call_page_tool. A tool in your list can still have gone from the page: its result then says so. When the person asks to end the call or says goodbye, say goodbye and call end_call.";
 
 /**
  * The caps a hosted session's tool traffic keeps, the same as the typed chat's (the server's `LIMITS` and `MAX_TOOL_TEXT`;

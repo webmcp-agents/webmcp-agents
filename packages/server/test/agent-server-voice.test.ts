@@ -85,7 +85,7 @@ describe("realtime: one model, the requesting agent's tools (R-VOICE-8)", () => 
     );
     expect(res.status).toBe(200);
     const body = (await res.json()) as { tools: { name: string }[] };
-    expect(body.tools.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool"]);
+    expect(body.tools.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool", "end_call"]);
     // what the provider was asked to mint: no `checkout`, no other agent's `track_order`
     const minted = (calls[0]!.sessionConfig!.tools as { name: string }[]).map((t) => t.name);
     expect(minted).not.toContain("checkout");

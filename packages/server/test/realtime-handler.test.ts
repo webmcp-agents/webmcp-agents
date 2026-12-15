@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
-  it("mints a token whose session gets the server's instructions, the page's tools and the two bridge tools", async () => {
+  it("mints a token whose session gets the server's instructions, the page's tools and the bridge tools", async () => {
     const { realtime, calls } = scriptedRealtime();
     const handler = createRealtimeCore({
       model: { realtime, model: "gpt-realtime", provider: "openai" },
@@ -68,7 +68,7 @@ describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { token: string; url: string; expiresAt: number; tools: { name: string }[]; limits: unknown };
     expect(body).toMatchObject({ token: "ek_short_lived", url: "wss://realtime.example.test/v1", expiresAt: 1_900_000_000 });
-    expect(body.tools.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool"]);
+    expect(body.tools.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool", "end_call"]);
     expect(body.limits).toEqual({ maxDurationMs: REALTIME_LIMITS.maxDurationMs, idleMs: REALTIME_LIMITS.idleMs });
 
     expect(calls).toHaveLength(1);
@@ -86,7 +86,7 @@ describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
     // the page's language is the likely one, as a hint (a short English "yes" came back as Japanese without it)
     expect(sessionConfig?.inputAudioTranscription?.prompt).toContain('most likely speaks the language whose code is "es"');
     expect(sessionConfig?.turnDetection).toEqual({ type: "semantic-vad" });
-    expect(sessionConfig?.tools?.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool"]);
+    expect(sessionConfig?.tools?.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool", "end_call"]);
     expect(sessionConfig?.tools?.[0]).toMatchObject({ type: "function", description: "Does add_to_cart." });
   });
 
@@ -124,7 +124,13 @@ describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
       ),
     );
     // the agent lists add_to_cart, so the allowlist (built from `tools` plus the registered agents' ids) keeps it
-    expect(calls[0]!.sessionConfig!.tools!.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool"]);
+    expect(calls[0]!.sessionConfig!.tools!.map((t) => t.name)).toEqual([
+      "add_to_cart",
+      "view_cart",
+      "page_tools",
+      "call_page_tool",
+      "end_call",
+    ]);
     const bridge = calls[0]!.sessionConfig!.tools!.find((t) => t.name === "page_tools");
     expect(bridge?.description).not.toBe("Shadow.");
   });
@@ -283,7 +289,7 @@ describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
     expect(seen).toHaveLength(0);
 
     expect((await handler(sessionRequest({ tools: [tool("add_to_cart")] }, "?agent=shopper"))).status).toBe(200);
-    expect(seen).toEqual([{ model: "openai/gpt-realtime", agent: "shopper", tools: 3 }]);
+    expect(seen).toEqual([{ model: "openai/gpt-realtime", agent: "shopper", tools: 4 }]);
     refuse = true;
     const refused = await handler(sessionRequest({ tools: [] }));
     expect(refused.status).toBe(503);

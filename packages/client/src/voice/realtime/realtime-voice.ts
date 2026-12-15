@@ -25,7 +25,7 @@ import {
   type Experimental_RealtimeSessionConfig,
 } from "ai";
 import { levelOf, type Microphone, type OpenMicrophoneOptions, openMicrophone } from "../audio";
-import { type AllowedPageTool, PAGE_TOOLS, pageTools, resultForModel, runBridgeTool } from "../bridge";
+import { type AllowedPageTool, END_CALL, PAGE_TOOLS, pageTools, resultForModel, runBridgeTool } from "../bridge";
 import { capLimits, createSessionBounds, type SessionBounds, type SessionLimits } from "./bounds";
 import { type CreateRealtimeConnection, createSdkConnection, type RealtimeConnection } from "./session";
 import { type VoiceRoute, voiceRoute } from "../server/agent-server";
@@ -58,11 +58,19 @@ export const PRECONNECT_AUDIO_MS = 10_000;
 export const TRANSCRIPT_WAIT_MS = 2_500;
 
 /**
- * After a reply ends, how long a tool result with no reply after it waits for the SDK's own follow-up before the engine
- * asks for one. The SDK asks the moment the result is in; the provider refuses it while another reply is open (a noise
- * turn's), and then nothing asks again: the agent went quiet after one tool.
+ * How long a tool result with no reply after it waits for the SDK's own follow-up before the engine asks for one,
+ * counted from the result (or from the end of the reply open then). The SDK asks only once every call of its response
+ * has a result: one call still waiting (a question in the chat the person answered out loud) kept it from asking
+ * again for the rest of the session, and the provider refuses it while another reply is open (a noise turn's). Either
+ * way the agent went quiet after one tool.
  */
 export const TOOL_FOLLOW_UP_MS = 900;
+
+/**
+ * The longest an `end_call` waits for the agent's goodbye to be said before the session ends anyway (a reply that
+ * never finishes, audio that never stops).
+ */
+export const END_CALL_WAIT_MS = 8_000;
 
 /** The window, in ms, of one step of the agent's output level. */
 const OUTPUT_LEVEL_STEP_MS = 40;
@@ -196,12 +204,13 @@ export function confirmationLine(prompt: string, language = "en"): string {
  * A session: the microphone opens in the person's press (this package's capture, echo-cancelled), the endpoint's
  * GET gives the bounds and the allowlist, the AI SDK's realtime session posts the page's tools to the endpoint (the
  * agent's id in the URL) and connects with the credential it answers. Tool calls run through `context.callTool`, the
- * two bridge tools reach tools that appeared later (`page_tools`, `call_page_tool`), and both sides' transcripts go
- * to `context.transcript`. A tool that parks on a confirmation makes the model say a click is needed; nothing it hears
+ * bridge tools reach tools that appeared later (`page_tools`, `call_page_tool`), `end_call` hangs up once the goodbye
+ * has been said, and both sides' transcripts go to `context.transcript`. A tool that parks on a confirmation makes the model say a click is needed; nothing it hears
  * confirms it.
  *
- * Ends with `user` / `closed` (the chat), `idle` / `max-duration` (the bounds), `disconnected` (the connection
- * dropped after it was open) or `error` (it could not start: `code` says why). Every way out releases the
+ * Ends with `user` / `closed` (the chat), `agent` (the model called `end_call`, once its goodbye was said), `idle` /
+ * `max-duration` (the bounds), `disconnected` (the connection dropped after it was open) or `error` (it could not
+ * start: `code` says why). Every way out releases the
  * microphone, stops playback and keeps the conversation.
  *
  * @internal
@@ -341,6 +350,9 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   let followUpDue = false;
   let followUpTimer: ReturnType<typeof setTimeout> | undefined;
   let speechHold: ReturnType<typeof setTimeout> | undefined;
+  /** The model called `end_call`: the session ends once nothing is open or playing (`END_CALL_WAIT_MS` at most). */
+  let ending = false;
+  let endingTimer: ReturnType<typeof setTimeout> | undefined;
   const clearTimer = (timer: ReturnType<typeof setTimeout> | undefined): undefined => {
     if (timer !== undefined) clearTimeout(timer);
     return undefined;
@@ -405,6 +417,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   };
   /** A line the model should say now, or after the reply under way. */
   const say = (line: string): void => {
+    if (ending) return;
     if (responseOpen || playing) pendingLines.push(line);
     else connection?.say(line);
   };
@@ -424,6 +437,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     replyWait = clearTimer(replyWait);
     speechHold = clearTimer(speechHold);
     followUpTimer = clearTimer(followUpTimer);
+    endingTimer = clearTimer(endingTimer);
     bounds?.stop();
     abort.abort();
     unsubscribeTools();
@@ -445,6 +459,25 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   };
 
   // ---------- 4. tools: every call through the bridge's runner (allowlist, then context.callTool) ----------
+  /**
+   * A tool's result is in and no reply follows it: ask for one after {@link TOOL_FOLLOW_UP_MS}, unless a reply starts
+   * first (the SDK's own request, a new turn), which sees the result already.
+   */
+  const armFollowUp = (): void => {
+    if (over || ending || !followUpDue || responseOpen) return;
+    followUpTimer = clearTimer(followUpTimer);
+    followUpTimer = setTimeout(() => {
+      followUpTimer = undefined;
+      if (over || ending || !followUpDue || responseOpen || toolsRunning > 0) return;
+      followUpDue = false;
+      connection?.respond?.();
+    }, TOOL_FOLLOW_UP_MS);
+  };
+  /** `end_call`: hang up once the goodbye under way has been said. */
+  const endWhenSaid = (): void => {
+    if (over || !ending || responseOpen || playing) return;
+    finish("agent");
+  };
   const unsubscribeTools = context.onToolEvent((event) => {
     if (over || event.type !== "park" || !event.confirmable || !calls.has(event.id) || announced.has(event.id)) return;
     announced.add(event.id);
@@ -452,6 +485,17 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   });
   const onToolCall = async ({ toolCall }: { toolCall: { toolCallId: string; toolName: string; args: unknown } }): Promise<unknown> => {
     if (over) return undefined;
+    if (toolCall.toolName === END_CALL) {
+      // no result goes back: a result would ask the model for another reply, and the call is over
+      ending = true;
+      followUpDue = false;
+      followUpTimer = clearTimer(followUpTimer);
+      pendingLines.length = 0;
+      endingTimer ??= setTimeout(() => finish("agent"), END_CALL_WAIT_MS);
+      // let the response that called it close first (its goodbye may still be on its way)
+      setTimeout(endWhenSaid, 0);
+      return undefined;
+    }
     calls.add(toolCall.toolCallId);
     // the chat opened an assistant message for this call's card: it is this response's, so the response's end closes
     // it, and words said while the tool runs go after it, not into it (R-VOICE-3)
@@ -469,7 +513,11 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       );
       // the page_tools listing goes whole: it is JSON, already bounded by the bridge (tool count, description and
       // schema size, `omitted`), and cut at the text cap it would reach the model broken; as ElevenLabs' engine does
-      if (!over) followUpDue = true;
+      if (!over) {
+        followUpDue = true;
+        // the reply that called it may have ended already: nothing else will ask for the follow-up
+        armFollowUp();
+      }
       const listing =
         toolCall.toolName === PAGE_TOOLS && !output.isError && output.content[0]?.type === "text" ? output.content[0].text : undefined;
       return typeof listing === "string" ? listing : resultForModel(output);
@@ -557,18 +605,15 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
           else if (playing) reply.done = true;
           else endReply();
         }
+        if (ending) {
+          endWhenSaid();
+          if (over) return;
+          break;
+        }
         flushLines();
         // a reply that was open when a tool answered (a noise turn's) has ended: if no reply follows the result soon,
         // ask for it, or the agent stops halfway through the request
-        if (followUpDue && !responseOpen) {
-          followUpTimer = clearTimer(followUpTimer);
-          followUpTimer = setTimeout(() => {
-            followUpTimer = undefined;
-            if (over || !followUpDue || responseOpen || toolsRunning > 0) return;
-            followUpDue = false;
-            connection?.respond?.();
-          }, TOOL_FOLLOW_UP_MS);
-        }
+        armFollowUp();
         break;
       }
       case "session-closed":
@@ -708,7 +753,10 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
         else {
           if (reply?.done) endReply();
           bounds?.activity();
-          flushLines();
+          if (ending) {
+            endWhenSaid();
+            if (over) return;
+          } else flushLines();
         }
         sync();
       },

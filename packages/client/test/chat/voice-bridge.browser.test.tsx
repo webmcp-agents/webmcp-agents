@@ -8,17 +8,18 @@ import { beforeAll, describe, expect } from "vitest";
 import { defineWebAgent, type WebAgent } from "@webmcp-agents/core/agent";
 import { createTranslator } from "../../src/chat/customize/translate";
 import { INTERRUPTED_NOTE } from "../../src/chat/session/run-agent";
+import { type ChatToolRegistry, createChatToolRegistry } from "../../src/chat/session/chat-tools";
 import { type AgentSession, useAgentSession } from "../../src/chat/session/use-agent-session";
 import type { AgentAdapter, AgentMessage, AgentPart } from "@webmcp-agents/core/internal";
 
 type ToolPart = Extract<AgentPart, { type: "tool" }>;
 
 /** The session, as last rendered. */
-function harness(adapter: AgentAdapter, agent?: WebAgent) {
+function harness(adapter: AgentAdapter, agent?: WebAgent, chatTools?: ChatToolRegistry) {
   const box: { current?: AgentSession } = {};
   // biome-ignore lint/correctness/noComponentHookFactories: the harness closes over this test's adapter and box; one per test
   function Harness() {
-    box.current = useAgentSession(adapter, { storageKey: false, agent });
+    box.current = useAgentSession(adapter, { storageKey: false, agent, ...(chatTools && { chatTools }) });
     return null;
   }
   return { box, element: <Harness /> };
@@ -98,6 +99,33 @@ describe("the voice bridge (useAgentSession().openVoice)", () => {
     await until(() => voice.lastSession!.toolEvents.some((e) => e.type === "done"));
     expect(voice.lastSession!.toolEvents.map((e) => e.type)).toEqual(["start", "done"]);
     bridge.close();
+  });
+
+  test("a question waiting in the chat is answered by what the person says, so the call ends", async ({ mount }) => {
+    const registry = createChatToolRegistry();
+    const name = uniqueName("ask_color");
+    const off = registry.register({
+      name,
+      description: "Asks which color.",
+      inputSchema: { type: "object", properties: {} },
+      call: (_call, ctx) => ctx.waitForAnswer(),
+    });
+    const { box, element } = harness(mockAdapter([]), undefined, registry);
+    mount(element);
+    await until(() => !!box.current);
+    const bridge = box.current!.openVoice({ language: "en", translate });
+    const call = bridge.context.callTool({ id: "call_color", name, input: {} });
+    await until(() => toolParts(box.current!.messages)[0]?.state === "awaiting-answer");
+    // the person says it instead of clicking: the call answers with their words, and the conversation shows them
+    bridge.context.transcript.user("let's pick the white color.", { final: true });
+    const output = await call;
+    expect(output.isError).toBeFalsy();
+    expect(resultText(output)).toContain('"let\'s pick the white color."');
+    await until(() => toolParts(box.current!.messages)[0]?.state === "done");
+    expect(registry.waiting()).toEqual([]);
+    expect(box.current!.messages.some((m) => m.role === "user" && textOf(m) === "let's pick the white color.")).toBe(true);
+    bridge.close();
+    off();
   });
 
   test("a tool the page no longer has answers Error [unavailable], runs nothing, and the session goes on", async ({ mount }) => {

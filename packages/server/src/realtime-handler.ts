@@ -4,7 +4,7 @@
  *
  * The browser names an agent and lists the page's tools; the server validates the tools with the chat request's
  * schema, applies its allowlist and the agent's tool selection, writes the instructions from its own agent registry,
- * adds the two bridge tools, and asks the provider for a token with that session configuration. Instructions or system
+ * adds the bridge tools, and asks the provider for a token with that session configuration. Instructions or system
  * text in the request are ignored (R-VOICE-8). The response carries the token and the tools, never the provider's key
  * (R-MODEL-20).
  *
@@ -93,7 +93,7 @@ export interface RealtimeTokenResponse {
   url: string;
   /** When the credential stops being valid for connecting (Unix seconds), when the provider says. */
   expiresAt?: number;
-  /** The tool definitions the session gets: the page's allowed tools, then the two bridge tools. */
+  /** The tool definitions the session gets: the page's allowed tools, then the bridge tools. */
   tools: { type: "function"; name: string; description?: string; parameters: Record<string, unknown> }[];
   limits: { maxDurationMs: number; idleMs: number };
 }
@@ -206,7 +206,7 @@ export interface RealtimeRequestContext {
   model: string;
   /** The agent's id, when the request named one. */
   agent?: string;
-  /** How many tools the session gets, the two bridge tools included. */
+  /** How many tools the session gets, the bridge tools included. */
   tools: number;
 }
 

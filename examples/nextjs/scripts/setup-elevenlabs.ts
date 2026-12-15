@@ -24,7 +24,7 @@
  *   (https://elevenlabs.io/docs/eleven-agents/api-reference/agents/update).
  * - Every request carries the `xi-api-key` header.
  */
-import { BRIDGE_TOOLS } from "@webmcp-agents/client/voice/realtime";
+import { BRIDGE_TOOLS, END_CALL } from "@webmcp-agents/client/voice/realtime";
 
 const ELEVENLABS_API_URL = "https://api.elevenlabs.io";
 
@@ -106,12 +106,12 @@ function toElevenLabsParameters(schema: Record<string, unknown>): Record<string,
 }
 
 /**
- * The two bridge tools as ElevenLabs client tool configurations (`tool_config`), from the library's definitions
+ * The page bridge tools as ElevenLabs client tool configurations (`tool_config`), from the library's definitions
  * (`BRIDGE_TOOLS`): blocking, with the given response timeout. A tool that takes no input has
- * no `parameters`.
+ * no `parameters`. `end_call` is left out: ElevenLabs has a system tool of that name, which ends its call itself.
  */
 function elevenLabsBridgeTools(responseTimeoutSecs: number = ELEVENLABS_TOOL_TIMEOUT_SECS): Record<string, unknown>[] {
-  return BRIDGE_TOOLS.map((tool) => {
+  return BRIDGE_TOOLS.filter((tool) => tool.name !== END_CALL).map((tool) => {
     const takesInput = Object.keys((tool.parameters.properties ?? {}) as object).length > 0;
     return {
       type: "client",
