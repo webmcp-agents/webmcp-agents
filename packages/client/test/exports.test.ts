@@ -10,7 +10,7 @@ import { type EntryExports, entryExports } from "../../../scripts/export-tiers.t
 // R-PKG-14/15 (Main) and R-PKG-17 (Reference). Beyond the tables: client/chat keeps extendChatTheme and the hooks a custom
 // chat is built on (useDictation, useReadAloud, useVoiceMode, useTextSelection: custom-chat-api); client/voice/realtime holds
 // Reference building blocks for an app's own realtime engine (the ElevenLabs example); client/themes/dga and client/testing
-// are pinned as they are.
+// are pinned as they are. useChatPanel opens the chat from an app's own control (<AgentChat launcher={false}>).
 const EXPECTED: Record<string, EntryExports> = {
   ".": {
     main: ["onAgentRun"],
@@ -107,6 +107,7 @@ const EXPECTED: Record<string, EntryExports> = {
       "es",
       "extendChatTheme",
       "useAgentChat",
+      "useChatPanel",
       "useDictation",
       "useReadAloud",
       "useTextSelection",
@@ -157,6 +158,7 @@ const EXPECTED: Record<string, EntryExports> = {
       "ChatMessages",
       "ChatMessagesInput",
       "ChatModelOptions",
+      "ChatPanel",
       "ChatPart",
       "ChatQuotesProps",
       "ChatResizeHandleProps",

@@ -111,7 +111,8 @@ describe("no hard-coded text, in any state", () => {
     await page.viewport(414, 896);
   });
 
-  // One test walks every UI state in turn (~8 s alone, 37 s on a 1.5-CPU machine also running the other packages' tests).
+  // One test walks every UI state in turn (~8 s alone; 70 s to 130 s on a CI runner running the other packages' tests
+  // too, hence messages are filled, not typed).
   test("every string comes from the catalog, and every element is a part", { timeout: 120_000 }, async () => {
     const ctl = controlled();
     const helper = defineWebAgent({ id: "helper", description: "Finds orders.", instructions: "Find orders." });
@@ -160,6 +161,11 @@ describe("no hard-coded text, in any state", () => {
     };
     const part = (name: string) => chat.part(name);
     const waitFor = (what: string, fn: () => boolean) => until(fn, 4000, what);
+    // the message in one step, then Enter: typing it key by key made this walk outlast its timeout on CI runners
+    const send = async (text: string) => {
+      await userEvent.fill(part("input")!, text);
+      await userEvent.keyboard("{Enter}");
+    };
 
     // ---------- 1. the adapter getting ready ----------
     await waitFor("connecting", () => part("status") !== null);
@@ -222,7 +228,7 @@ describe("no hard-coded text, in any state", () => {
       yield { type: "text-delta", messageId: "a1", delta: "All done." };
       yield { type: "finish", reason: "stop" };
     });
-    await userEvent.type(part("input")!, "Add two mugs{Enter}");
+    await send("Add two mugs");
     await waitFor("working", () => part("working") !== null && part("stop") !== null);
     await check("answering (working)");
     look.open();
@@ -279,7 +285,7 @@ describe("no hard-coded text, in any state", () => {
             yield { type: "error", error: "English the UI never shows", code: code === "unknown" ? undefined : code };
           },
       );
-      await userEvent.type(part("input")!, `Try ${code}{Enter}`);
+      await send(`Try ${code}`);
       await waitFor(`error ${code}`, () => part("error")?.dataset.state === code);
       expect(part("errorText")?.textContent).toBe(`⟦errors.${code}⟧`);
       expect(!!part("retry")).toBe(code !== "chat_disabled");
@@ -289,7 +295,7 @@ describe("no hard-coded text, in any state", () => {
     ctl.play(async function* () {
       yield { type: "error", error: "English the UI never shows", code: "provider_auth", detail: "401 Invalid API Key" };
     });
-    await userEvent.type(part("input")!, "Try provider_auth{Enter}");
+    await send("Try provider_auth");
     await waitFor("error with a detail", () => part("errorDetail")?.textContent === "401 Invalid API Key");
     expect(part("errorText")?.textContent).toBe("⟦errors.provider_auth⟧");
     await check("error with the server's detail");
@@ -298,7 +304,7 @@ describe("no hard-coded text, in any state", () => {
     ctl.play(async function* () {
       yield { type: "error", error: "Cross-site requests are not allowed.", code: "forbidden_origin" as never };
     });
-    await userEvent.type(part("input")!, "Try forbidden_origin{Enter}");
+    await send("Try forbidden_origin");
     await waitFor("error unknown (server-only)", () => part("errorText")?.textContent === "⟦errors.unknown⟧" && part("send") !== null);
     await check("a server-only code");
 
@@ -311,7 +317,7 @@ describe("no hard-coded text, in any state", () => {
       yield { type: "text-delta", messageId: "a9", delta: "All done." };
       yield { type: "finish", reason: "stop" };
     });
-    await userEvent.type(part("input")!, "Try jump{Enter}");
+    await send("Try jump");
     await waitFor("jump to latest", () => part("jumpToLatest") !== null);
     await check("jump to latest");
 
