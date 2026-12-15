@@ -101,13 +101,23 @@ describe("createTranscriptionHandler", () => {
       ({
         ...mockTranscriptionModel(),
         async doGenerate() {
-          throw new APICallError({ message: "refused", url: "https://api.openai.com/v1/audio/transcriptions", requestBodyValues: {}, statusCode, responseBody });
+          throw new APICallError({
+            message: "refused",
+            url: "https://api.openai.com/v1/audio/transcriptions",
+            requestBodyValues: {},
+            statusCode,
+            responseBody,
+          });
         },
       }) as unknown as ReturnType<typeof mockTranscriptionModel>;
-    const refused = await createTranscriptionHandler({ model: failing(401, '{"error":{"code":"invalid_api_key"}}') })(transcriptionRequest());
+    const refused = await createTranscriptionHandler({ model: failing(401, '{"error":{"code":"invalid_api_key"}}') })(
+      transcriptionRequest(),
+    );
     expect(refused.status).toBe(424);
     expect(await body(refused)).toEqual({ error: "provider_auth" });
-    const limited = await createTranscriptionHandler({ model: failing(429, '{"error":{"code":"insufficient_quota"}}') })(transcriptionRequest());
+    const limited = await createTranscriptionHandler({ model: failing(429, '{"error":{"code":"insufficient_quota"}}') })(
+      transcriptionRequest(),
+    );
     expect(limited.status).toBe(429);
     expect(await body(limited)).toEqual({ error: "provider_limit" });
   });
