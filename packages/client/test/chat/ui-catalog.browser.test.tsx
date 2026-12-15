@@ -298,6 +298,8 @@ describe("the UI catalog in <AgentChat>", () => {
     await render(<AgentChat llm={adapter} defaultOpen storageKey={false} ui={catalog} />);
     await send("compare");
     expect((await answered("t1")).output?.structuredContent).toEqual({ outcome: "shown" });
+    // a shown component answers at once: the answer can land before React has drawn the table
+    await until(() => !!component("show_table")?.querySelector("table"), 2000, "the table");
     const table = component("show_table")!.querySelector("table")!;
     // the title names the table (React Aria's grid has no <caption>): read as the table's name, like a caption
     expect(document.getElementById(table.getAttribute("aria-labelledby")!)!.textContent).toBe("Shipping");
