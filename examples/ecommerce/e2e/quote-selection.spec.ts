@@ -4,6 +4,7 @@
  * with the product page as its source. The selection is the person's own: a triple click on the description.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { manifestWith } from "./manifest";
 import { openApp } from "@webmcp-agents/core/testing/playwright";
 // `window.agent`'s type: the devtools the provider installs in development declare it
 import type {} from "@webmcp-agents/client/react";
@@ -16,6 +17,7 @@ const stream = (chunks: object[]): string => [...chunks.map((c) => `data: ${JSON
 /** Answer `/api/agents/chat`: ready on GET, one line of text on POST. Returns the POST bodies it saw. */
 async function scriptedChat(page: Page): Promise<unknown[]> {
   const posts: unknown[] = [];
+  await manifestWith(page);
   await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     if (req.method() !== "POST") {
@@ -42,14 +44,7 @@ async function scriptedChat(page: Page): Promise<unknown[]> {
 
 /** The agent server's manifest with voice mode on, as with an OpenAI key set: the composer offers it beside Send. */
 async function voiceModeOn(page: Page): Promise<void> {
-  await page.route(
-    (url) => url.pathname === "/api/agents",
-    async (route) => {
-      const response = await route.fetch();
-      const manifest = await response.json();
-      await route.fulfill({ response, json: { ...manifest, realtime: { enabled: true, provider: "openai" } } });
-    },
-  );
+  await manifestWith(page, { realtime: { enabled: true, provider: "openai" } });
 }
 
 test("select a product description, quote it, and ask about it", async ({ page, isMobile }) => {

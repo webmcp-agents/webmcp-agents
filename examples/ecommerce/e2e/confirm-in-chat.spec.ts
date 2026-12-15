@@ -4,6 +4,7 @@
  * of text. The order is placed by the tool's `execute` alone; the page's Place order button is never clicked.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { manifestWith } from "./manifest";
 import { listTools, openApp, parkedOn, runTool } from "@webmcp-agents/core/testing/playwright";
 // `window.agent`'s type: the devtools the provider installs in development declare it
 import type {} from "@webmcp-agents/client/react";
@@ -23,6 +24,7 @@ const stream = (chunks: object[]): string => [...chunks.map((c) => `data: ${JSON
 /** Answer `/api/agents/chat`: ready on GET; a `checkout` call, then text. Returns the POST bodies it saw. */
 async function scriptedChat(page: Page): Promise<string[]> {
   const posts: string[] = [];
+  await manifestWith(page);
   await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     if (req.method() !== "POST") {

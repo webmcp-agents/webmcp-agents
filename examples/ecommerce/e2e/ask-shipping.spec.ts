@@ -5,6 +5,7 @@
  * answering: the question is dismissed and the agent reads that the person did not answer.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { manifestWith } from "./manifest";
 import { openApp } from "@webmcp-agents/core/testing/playwright";
 
 const SHIPPING = {
@@ -32,6 +33,7 @@ const say = (id: string, text: string): string =>
 /** Answer `/api/agents/chat`: ready on GET; an `ask_choice` call, then text. Returns the POST bodies it saw. */
 async function scriptedChat(page: Page): Promise<string[]> {
   const posts: string[] = [];
+  await manifestWith(page);
   await page.route("**/api/agents/chat", async (route) => {
     const req = route.request();
     if (req.method() !== "POST") {
