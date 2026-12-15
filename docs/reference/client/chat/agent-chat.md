@@ -31,6 +31,7 @@ With the [agent server](../../server/create-web-mcp-agent-server.md)'s models by
 | `agent` | `WebAgent` | — | The page's agent ([`defineWebAgent`](../../core/agent/define-web-agent.md)): its instructions, the tools it may use, its sub-agents. Register the same definition on the server (`createWebMCPAgentServer({ agents })`). A delegate call renders as "<Name> agent" with the sub-agent's cards nested inside. |
 | `title` | `string` | the catalog's `title` (`"Assistant"`) | Panel title. Also used in the launcher's label ("Open assistant"). Wins over `messages.title`. |
 | `defaultOpen` | `boolean` | `false` | Open on first render. |
+| `launcher` | `boolean` | `true` | The chat's own button that opens and closes the panel. `false` renders none: open the chat from your own control with [`useChatPanel()`](./use-chat-panel.md). |
 | `position` | `"bottom-right" \| "bottom-left"` | `"bottom-right"` | Side and corner for the launcher and panel. |
 | `layout` | `"docked" \| "floating"` | `"docked"` | `"docked"`: beside the page, full height, resizable; the page makes room. `"floating"`: a pop-over in the corner. |
 | `suggestions` | `string[] \| false` | derived from the page's tools | Starter prompts for an empty conversation. `false` hides them. |

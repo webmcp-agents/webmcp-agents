@@ -15,6 +15,8 @@ import "./session/agent-runner";
 export { AgentChat } from "./components/AgentChat";
 export type { AgentChatProps } from "./components/AgentChat";
 export { useAgentChat } from "./session/use-agent-chat";
+export { useChatPanel } from "./session/chat-panel";
+export type { ChatPanel } from "./session/chat-panel";
 export type { ChatModelOptions, ModelName } from "./session/use-chat-adapters";
 export type { AgentChat as AgentChatState, AgentChatError, ToolPhase, UseAgentChatOptions } from "./session/use-agent-chat";
 export type { ConfirmControls, ConfirmProps, DeclineProps } from "./session/confirm-controls";

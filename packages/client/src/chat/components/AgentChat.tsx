@@ -98,6 +98,11 @@ export interface AgentChatProps extends ChatRestoreSnapshots, ChatCustomization,
   title?: string;
   /** Open on first render. Default false. */
   defaultOpen?: boolean;
+  /**
+   * The chat's own button that opens and closes the panel. `false` renders none: open the chat from your own control
+   * with `useChatPanel()`. Default true.
+   */
+  launcher?: boolean;
   /** Side (and corner) for the launcher and panel. Default "bottom-right". */
   position?: "bottom-right" | "bottom-left";
   /**
@@ -125,7 +130,7 @@ export function AgentChat(props: AgentChatProps) {
     <ChatProvider value={shell.ctx}>
       <I18nProvider locale={shell.ctx.locale}>
         <ChatPortal container={shell.ctx.unstyled ? shell.host : shell.overlays}>
-          <AgentChatView {...shell} />
+          <AgentChatView {...shell} showLauncher={props.launcher !== false} />
         </ChatPortal>
       </I18nProvider>
     </ChatProvider>,
@@ -163,7 +168,7 @@ function HeaderButton({
 }
 
 /** The shell's markup: the panel (header, switcher, picker, conversation or empty state, error, composer) and the launcher. */
-function AgentChatView(shell: ChatShellState) {
+function AgentChatView(shell: ChatShellState & { showLauncher: boolean }) {
   const { ctx, chat, title, titleId, panelId, open, streaming, layout, dock, side, unavailable, download } = shell;
   const { t, unstyled } = ctx;
   const session = chat.session;
@@ -275,7 +280,7 @@ function AgentChatView(shell: ChatShellState) {
   );
 
   const launcherPart = part("launcher", "wa-chat__launcher");
-  const launcher = C.Launcher ? (
+  const launcher = !shell.showLauncher ? null : C.Launcher ? (
     <C.Launcher {...slotProps(ctx, "launcher", "wa-chat__launcher")} open={open} toggle={shell.toggle} busy={streaming} />
   ) : (
     <TooltipTrigger>

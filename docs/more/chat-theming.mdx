@@ -91,6 +91,9 @@ the chat some other way:
 `Icon` and `Restore`. Each receives `partProps` (spread them on your root element to keep the part's attribute, classes and
 styles), the merged `messages`, the translate function `t`, and the part's own data.
 
+To open the chat from a control elsewhere on the page instead (a header button, a menu item), drop the launcher with
+`launcher={false}` and call [`useChatPanel()`](/reference/client/chat/use-chat-panel): `open`, `setOpen` and `toggle`.
+
 Thoughts and tool calls are rows of one trace. Replace the smallest piece you need:
 
 - `Reasoning` replaces the thoughts row. It gets `text`, `streaming` (still thinking) and `durationMs` (how long it

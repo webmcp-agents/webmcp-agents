@@ -20,7 +20,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { type WebAgent } from "@webmcp-agents/core/agent";
+import type { WebAgent } from "@webmcp-agents/core/agent";
 import { isDelegateTool } from "@webmcp-agents/core/internal";
 import type { ChatContextValue } from "../customize/context";
 import { chatErrorCode } from "@webmcp-agents/core/internal";
@@ -44,6 +44,7 @@ import { adapterLabel, unavailableReason } from "./use-adapter-switcher";
 import { type DockSide, type DockState, useDock, useSheetInset } from "./use-dock";
 import type { DownloadStatus } from "./use-download-card";
 import { messageText } from "../session/restore-journal";
+import { publishChatPanel } from "../session/chat-panel";
 
 /** Options of `useChatShell`: `<AgentChat>`'s props. */
 export interface UseChatShellOptions extends ChatRestoreSnapshots, ChatCustomization, ChatModelOptions {
@@ -432,6 +433,9 @@ export function useChatShell({
   const panelId = useId();
   const titleId = useId();
   const launcherRef = useRef<HTMLButtonElement>(null);
+  // what had focus when the panel was opened from outside the chat (useChatPanel): closing returns it there when the
+  // chat has no launcher of its own to take it
+  const openerRef = useRef<HTMLElement | null>(null);
   const [overlays, setOverlays] = useState<HTMLElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
@@ -591,8 +595,29 @@ export function useChatShell({
   function close() {
     // commit first: the launcher is hidden while the panel is open, and a hidden button can't take focus
     flushSync(() => setOpen(false));
-    launcherRef.current?.focus();
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (launcherRef.current) launcherRef.current.focus();
+    else if (opener?.isConnected) opener.focus();
   }
+
+  function openFromOutside() {
+    const active = document.activeElement;
+    openerRef.current = active instanceof HTMLElement && !host?.contains(active) ? active : null;
+    setOpen(true);
+  }
+
+  // the app's own controls (useChatPanel) open and close this panel, through the latest close / open
+  const publishedId = useId();
+  const panelControls = useRef({ close, openFromOutside });
+  panelControls.current = { close, openFromOutside };
+  useLayoutEffect(() => {
+    publishChatPanel(publishedId, {
+      open,
+      setOpen: (next) => (next ? panelControls.current.openFromOutside() : panelControls.current.close()),
+    });
+  }, [open, publishedId]);
+  useLayoutEffect(() => () => publishChatPanel(publishedId, null), [publishedId]);
 
   function onPanelKeyDown(e: KeyboardEvent) {
     if (e.key === "Escape") {

@@ -71,6 +71,7 @@ controls, and `client/themes/dga`, a ready theme. Its stylesheet is `@webmcp-age
 | [`useTextSelection`](./chat/use-text-selection.md) | Text selection for a chat of your own: the quote button's offer, the shortcut, the pending quotes with their highlight on the page, and what to announce. |
 | [`useVoiceMode`](./chat/use-voice-mode.md) | Voice mode for a chat of your own: a VoiceEngine's session started in the person's press, ended by the same control, Escape or closing, the conversation kept. |
 | [`useWebAgent`](./chat/use-web-agent.md) | Runs an agent from a component, with live status and no chat on the page. |
+| [`useChatPanel`](./chat/use-chat-panel.md) | Opens, closes and toggles the page's chat from any component: a header button, a menu item, a shortcut. |
 | [`VoiceControl`](./chat/voice-control.md) | The composer's voice-mode control with its own download card for every model, and voiceControlProps for a control of your own. |
 | [Voice helpers](./chat/voice-helpers.md) | The small helpers dictation, read-aloud and voice mode share (the selected model, reduced motion, the download flow's shape), and the five helper hooks their results now carry. Reference tier. |
 
