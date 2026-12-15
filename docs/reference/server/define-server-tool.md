@@ -56,6 +56,6 @@ is offered). Pass it to `createWebMCPAgentServer({ tools })`.
 
 ## See also
 
-- [Server tools](../../server/server-tools.mdx): the risk and the two defaults
+- [Server tools](../../server/server-tools.mdx): the risk and the three defaults
 - [`createWebMCPAgentServer`](./create-web-mcp-agent-server.md)
 - [`defineWebAgent`](../core/agent/define-web-agent.md)

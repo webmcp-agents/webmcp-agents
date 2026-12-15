@@ -4,7 +4,7 @@ description: "Defines an agent once for the browser and the server: what the ass
 
 # `defineWebAgent`
 
-Defines an agent once for the browser and the server: what the assistant knows about the site, which of the page's tools it may use, its sub-agents and its model. Use it when the chat needs instructions, a tool subset or sub-agents, or when you want to run an agent from code with `agent.invoke`. The result is plain frozen data (no DOM, no React, no AI SDK), so the same file is imported by the React tree, `vite.config.ts` and `api/chat.ts`.
+Defines an agent once for the browser and the server: what the assistant knows about the site, which of the page's tools it may use, its sub-agents and its model. Use it when the chat needs instructions, a tool subset or sub-agents, or when you want to run an agent from code with `agent.invoke`. The result is plain frozen data (no DOM, no React, no AI SDK), so the same file is imported by the React tree and the agent server's route (`api/agents/[...path].ts`).
 
 ## Import
 
@@ -37,12 +37,12 @@ const { text, steps } = await shopper.invoke(
 |---|---|---|---|
 | `id` | `string` | required | The agent's name, 1 to 64 of `a-z A-Z 0-9 _ . -` (`"shopper"`). The browser sends it with each request and the server looks the agent up by it, so instructions never travel from the page. Unique across the whole tree of agents and sub-agents. |
 | `description` | `string` | `"Hand a task to the <id> agent."` | For a sub-agent: what it does, in one sentence. It becomes part of the parent's `delegate_to_<id>` tool description, which is all the parent has to decide when to delegate. |
-| `instructions` | `string \| readonly string[]` | required | What the site is and how its tools fit together: the flow they form, what to ask for, what to avoid. Lines are trimmed and empty ones dropped; at least one is required. Appended to the system prompt under "About this site" (on the server for the cloud, in the browser for an on-device model). |
+| `instructions` | `string \| readonly string[]` | required | What the site is and how its tools fit together: the flow they form, what to ask for, what to avoid. Lines are trimmed and empty ones dropped; at least one is required. Appended to the system prompt under "About this site" (on the agent server, or in the browser for an on-device model). |
 | `tools` | `readonly (string \| WebTool)[]` | every tool on the page | Which of the page's tools this agent may use: tools from `defineWebTool` or tool ids, mixed freely. A function, the earlier form, is refused: the server reads the list ([Migration](../../../more/migration.mdx#agent-tools)). A tool object stands for its id; a tool a component registers with `useWebTool` has no object to list, so name it by id. Page order is kept, a listed tool is used while it is registered, and unknown ids are ignored. Applied in the browser and on the server. |
 | `agents` | `readonly WebAgent[]` | `[]` | Sub-agents, each from `defineWebAgent`. Each becomes a `delegate_to_<id>` tool on this agent. They run in the browser, under the cursor, on the same adapter. |
 | `model` | `string` | the chat's model | The name of one of the [agent server's](../../server/create-web-mcp-agent-server.md) `models` (`"fast"`), used whatever the chat's selection: for example a cheaper model for a narrow sub-agent. A name, never a key. `createWebMCPAgentServer` refuses to start when it names a model the server does not define. A `"<provider>/<model>"` id, the earlier form, is refused ([Migration](../../../more/migration.mdx#agent-model)). |
-| `maxSteps` | `number` | the adapter's, then the handler's | Model steps allowed per user message for this agent: a positive integer. Beats the adapter's and the handler's `maxSteps`. |
-| `skills` | `readonly string[]` | every skill the handler has | The [agent skills](../../../more/agent-skills.mdx) this agent may load, by name (`["returns-policy"]`). Names only, so the definition is the same data in the browser and on the server, where the skills live (the [agent server's](../../server/create-web-mcp-agent-server.md) `skills`). Each name is 1 to 64 lowercase letters, digits and hyphens, with no hyphen at either end and never two in a row; the server checks every name when it is created and throws for one it does not have. Known at creation: local and inline skills, and the names a `remoteSkills(origin, { only })` lists; a skill an index lists without `only` can't be named here. A sub-agent's list is its own. `[]` gives the agent no skills. |
+| `maxSteps` | `number` | the server's (8), or the on-device model's (6) | Model steps allowed per user message for this agent: a positive integer. Beats the agent server's `maxSteps` and `createLocalLLM`'s. |
+| `skills` | `readonly string[]` | every skill the server has | The [agent skills](../../../more/agent-skills.mdx) this agent may load, by name (`["returns-policy"]`). Names only, so the definition is the same data in the browser and on the server, where the skills live (the [agent server's](../../server/create-web-mcp-agent-server.md) `skills`). Each name is 1 to 64 lowercase letters, digits and hyphens, with no hyphen at either end and never two in a row; the server checks every name when it is created and throws for one it does not have. Known at creation: local and inline skills, and the names a `remoteSkills(origin, { only })` lists; a skill an index lists without `only` can't be named here. A sub-agent's list is its own. `[]` gives the agent no skills. |
 | `ui` | `readonly string[]` | every component the chat offers | The [UI catalog](../../client/ui/chat-ui-catalog.md) components this agent may use, by id (`["ask_choice"]`). The chat's own `ui` allows them for every agent; this list only narrows it for this agent. |
 
 ### `agent.invoke`
@@ -51,17 +51,16 @@ const { text, steps } = await shopper.invoke(
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `model` | `string` | the server's default | One of the [agent server's](../../server/create-web-mcp-agent-server.md) `models` names, as [`<AgentChat model>`](../../client/chat/agent-chat.md). |
-| `llm` | `AgentAdapter` | not set | An on-device model ([`createLocalLLM`](../../client/local/create-local-llm.md)), as `<AgentChat llm>`: the run makes no request. |
-| `adapter` | `AgentAdapter` | picked as `<AgentChat>` picks | What runs the model. Without it: `llm`, else the server model `model` names, else the provider's agent server (`/api/agents`), else your `/api/chat` where no agent server answers. |
+| `model` | `string` | the server's default | One of the [agent server's](../../server/create-web-mcp-agent-server.md) `models` names, as [`<AgentChat model>`](../../client/chat/agent-chat.md). The server is the provider's, else the one at `/api/agents`. |
+| `llm` | `AgentAdapter` | not set | An on-device model ([`createLocalLLM`](../../client/local/create-local-llm.md)), as `<AgentChat llm>`: it runs instead of the agent server, and the run makes no request. |
 | `signal` | `AbortSignal` | not set | Aborting stops the run: the model, the tool in flight and any sub-agent. `invoke` then rejects with an `AbortError`. |
 | `onStep` | `(step: WebAgentStep) => void` | not set | Called whenever a tool call starts, parks on the person's confirmation, or ends. For progress UI. |
 
 ## Returns
 
-A frozen `WebAgent`: `instructions` as an array of lines, `agents` as an array (empty by default), `tools` as ids (tool objects replaced by their ids) or the filter function, the other fields as given, and `invoke`.
+A frozen `WebAgent`: `instructions` as an array of lines, `agents` as an array (empty by default), `tools` as ids (tool objects replaced by their ids), `webTools` (the tool objects given in `tools`, by id; empty when `tools` named only ids), the other fields as given, and `invoke`.
 
-`defineWebAgent` throws a `TypeError` that names the fix for a bad `id`, empty `instructions`, a `maxSteps` that is not a positive integer, `tools` that is neither a list nor a function, a `tools` entry that is neither an id nor a tool from `defineWebTool`, an `agents` entry that did not come from `defineWebAgent`, or an id used twice anywhere in the tree. All are found at definition time, not per request.
+`defineWebAgent` throws a `TypeError` that names the fix for a bad `id`, empty `instructions`, a `maxSteps` that is not a positive integer, `tools` that is not a list, a `tools` entry that is neither an id nor a tool from `defineWebTool`, an `agents` entry that did not come from `defineWebAgent`, or an id used twice anywhere in the tree. All are found at definition time, not per request.
 
 ### `agent.invoke` result
 

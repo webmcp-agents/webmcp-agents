@@ -142,7 +142,7 @@ See [Voice mode](/more/voice-mode#elevenlabs-agents) for what applies to an Elev
 - **Taint every key** with the agent server's `onSecret` (`taintUniqueValue(…, process, value)`): it is called once
   for each key value the server reads, the session secret included ([`createWebMCPAgentServer`](/reference/server/create-web-mcp-agent-server)).
 - **A locked-down route** (`app/api/agents/[[...path]]/route.ts`): sessions, each agent's tool list, limits, and a
-  Turnstile `session.challenge` when `TURNSTILE_SECRET_KEY` and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` are set
+  Turnstile `session.challenge` when `TURNSTILE_SECRET_KEY` and `TURNSTILE_SITE_KEY` are set
   ([Access](/server/access)).
 - **Consume the built packages** (`dist`), not the `@webmcp-agents/source` condition: Turbopack has no custom export
   conditions, and this is the published shape anyway. `predev` builds the dependencies.

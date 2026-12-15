@@ -10,6 +10,8 @@ entry reaches a page that does not import it.
 
 ## Import
 
+Reference tier: a building block. `@webmcp-agents/client/ui` exports `safeUrl` and `FORM_FIELD_TYPES` for code that builds its own layer on the library; most apps never import it.
+
 ```ts
 import { catalog, askChoice, showCard, createChatCatalog, safeUrl } from "@webmcp-agents/client/ui";
 import type { SafeUrl } from "@webmcp-agents/client/ui";

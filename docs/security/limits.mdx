@@ -15,8 +15,9 @@ cost so much per visitor, per session and per day, and your provider stops the k
 
 The agent server has one option for the usual limits and two hooks for your own:
 
-- **`limits`** counts requests per visitor, per session and for the whole site, and refuses another `Origin`. It runs
-  before the request body is read, so a flood costs nothing.
+- **`limits`** counts requests per visitor, per session and for the whole site. Cross-site browser requests are always
+  `403`; with `limits.origin: "same"`, a `POST` whose `Origin` isn't the server's own is `403` too. It runs before the
+  request body is read, so a flood costs nothing.
 - **`guard`** runs on every request, after the origin check and before the session check: any rule of yours (a
   blocked network, a sign-in check).
 - **`before`** runs right before each paid provider call (a model step, a transcription, speech, a realtime

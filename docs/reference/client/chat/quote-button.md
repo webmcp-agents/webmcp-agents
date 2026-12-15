@@ -57,7 +57,7 @@ the Popover API, `position: fixed` above the page otherwise, and stays hidden un
 ## Notes
 
 - It renders inside the chat's host (`data-web-agents-ui`), so pressing it never yields the cursor nor cancels a waiting confirmation.
-- Its position comes from `placeQuoteButton(offer, size, viewport?, avoid)`: after the selection's end with a pointer, centred below it on touch.
+- Its position comes from `placeQuoteButton(offer, size, viewport?, avoid)`: after the selection's end with a pointer, centred below it on touch. `placeQuoteButton` and `libraryUIRects` are Reference tier, building blocks for a quote button of your own ([`useTextSelection`](./use-text-selection.md)).
 - Outside `<AgentChat>` it uses the English strings and the built-in markup (`quoteButton` part, `wa-chat__quote-button`).
 
 ## See also

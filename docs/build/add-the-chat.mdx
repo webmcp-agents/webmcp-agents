@@ -13,18 +13,18 @@ anything gated on a click waits for the person.
 ## A complete example
 
 The chat comes with `@webmcp-agents/client`; the server is `@webmcp-agents/server`, with the AI SDK package of your
-model's provider (server side only):
+model's provider (server side only). Install `core` beside them, since you import it directly:
 
 ```package-install
-npm install @webmcp-agents/client @webmcp-agents/server
+npm install @webmcp-agents/core @webmcp-agents/client @webmcp-agents/server
 ```
 
 ```package-install
 npm install @ai-sdk/anthropic
 ```
 
-Then two pieces: the widget inside your provider, and the agent server's route. The highlighted lines are the ones you
-add.
+Then three pieces: the chat's stylesheet (`@webmcp-agents/client/chat.css`), the widget inside your provider, and the
+agent server's route. The highlighted lines are the ones you add.
 
 <View title="Vite">
 
@@ -32,7 +32,7 @@ add.
 
 In production the server is a function of your host's. On Vercel, a catch-all file in `api/` is one:
 
-<include meta='title="api/agents/[...path].ts"'>/_examples/vite/api/agents/[...path].ts</include>
+<include meta='title="api/agents/[...path].ts"'>/_examples/vite/api/agents/catch-all.ts</include>
 
 In development the Vite plugin serves that same file from the dev server. Add it to the config you have:
 
@@ -47,8 +47,11 @@ plugins: [
 ],
 ```
 
-It reads the key from `.env.local` on the server side, and refuses to start when a `VITE_` variable is named like a
-secret.
+It reads the key from your `.env` files (`.env.local` included) into the server's `process.env`, never a `VITE_`
+variable, and refuses to start when a `VITE_` variable is named like a secret.
+
+Off Vercel, run the same file in your Node server ([`toNodeHandler`](/server/frameworks#express)) or as its own process
+behind a proxy ([Vite proxy](/server/existing-backend#development-a-vite-proxy)).
 
 </View>
 
@@ -58,7 +61,7 @@ secret.
 
 The server is an optional catch-all route handler, in development and in production:
 
-<include meta='title="app/api/agents/[[...path]]/route.ts"'>/_examples/nextjs/app/api/agents/[[...path]]/route.ts</include>
+<include meta='title="app/api/agents/[[...path]]/route.ts"'>/_examples/nextjs/app/api/agents/catch-all/route.ts</include>
 
 To make sure the key can never reach a client component, pass the server `onSecret` and taint each value with React's
 `experimental_taintUniqueValue`, as `examples/nextjs` does ([Field Store on Next.js](/examples/nextjs)). The taint APIs
@@ -86,7 +89,7 @@ server-route API has moved between Start releases, so check it against the versi
 The server is a rest-parameter endpoint rendered on demand, so the site needs a server adapter (Node, Vercel,
 Netlify…):
 
-<include meta='title="src/pages/api/agents/[...path].ts"'>/_examples/astro/src/pages/api/agents/[...path].ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts"'>/_examples/astro/src/pages/api/agents/catch-all.ts</include>
 
 This site is built with Astro but has no chat, so this endpoint is type-checked, not run in a real app.
 
@@ -112,36 +115,41 @@ Without a key the widget says "Chat isn't configured on this site", and the rest
 
 :::warning[Before you put it online]
 The key stays on your server, but `/api/agents` is a public URL: a script can call it and chat on your key. The route above
-is the simplest one, fine for development. Before you deploy, lock it to your page with sessions, a tool allowlist,
-Turnstile and limits: [Secure the chat](/security).
+is the simplest one, fine for development. Before you deploy, add limits and a bot check, and set
+`WEB_AGENTS_SESSION_SECRET`: [Secure the agent server](/security).
 :::
 
 ## Pick a model
 
-One variable on the server picks the model, as `"<provider>/<model>"`, and the provider's own SDK is used when its
-key is set (install it beside `@webmcp-agents/server`). Without the SDK, the AI Gateway built into the AI SDK serves any
-id with one key.
+The server's `models` names each model the page may use; the first is the default. `provider` is one of the providers
+below, `model` the id as that provider lists it, and the provider's own SDK is used when its key is set (install it
+beside `@webmcp-agents/server`):
 
-```bash .env.local
-WEB_AGENTS_MODEL=openai/gpt-5.5
-OPENAI_API_KEY=sk-…
+```ts
+models: {
+  smart: { provider: "anthropic", model: "claude-opus-5-5" },
+  fast: { provider: "openai", model: "gpt-5.5" },
+},
 ```
 
-| Prefix | Package | Key |
+| `provider` | Package | Key |
 |---|---|---|
-| `anthropic/` (the default: `anthropic/claude-opus-5-5`) | `@ai-sdk/anthropic` | `ANTHROPIC_API_KEY` |
-| `openai/` | `@ai-sdk/openai` | `OPENAI_API_KEY` |
-| `google/` | `@ai-sdk/google` | `GOOGLE_GENERATIVE_AI_API_KEY` |
-| `deepseek/` | `@ai-sdk/deepseek` | `DEEPSEEK_API_KEY` |
-| `xai/` | `@ai-sdk/xai` | `XAI_API_KEY` |
-| `mistral/` | `@ai-sdk/mistral` | `MISTRAL_API_KEY` |
-| `openrouter/<vendor>/<model>` | `@openrouter/ai-sdk-provider` | `OPENROUTER_API_KEY` |
-| `groq/<model>` (for example `groq/openai/gpt-oss-120b`) | `@ai-sdk/groq` | `GROQ_API_KEY` |
-| `humain/<model>` (HUMAIN Node, for example `humain/humain-m3`) | `@ai-sdk/openai-compatible` | `HUMAIN_NODE_API_KEY` |
-| any other `a/b` id | none (the AI Gateway) | `AI_GATEWAY_API_KEY` |
+| `anthropic` | `@ai-sdk/anthropic` | `ANTHROPIC_API_KEY` |
+| `openai` | `@ai-sdk/openai` | `OPENAI_API_KEY` |
+| `google` | `@ai-sdk/google` | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| `deepseek` | `@ai-sdk/deepseek` | `DEEPSEEK_API_KEY` |
+| `xai` | `@ai-sdk/xai` | `XAI_API_KEY` |
+| `mistral` | `@ai-sdk/mistral` | `MISTRAL_API_KEY` |
+| `openrouter` (model `<vendor>/<model>`) | `@openrouter/ai-sdk-provider` | `OPENROUTER_API_KEY` |
+| `groq` (for example model `openai/gpt-oss-120b`) | `@ai-sdk/groq` | `GROQ_API_KEY` |
+| `humain` (HUMAIN Node, for example model `humain-m3`) | `@ai-sdk/openai-compatible` | `HUMAIN_NODE_API_KEY` |
+| `gateway` (any other `<vendor>/<model>`) | none (the AI Gateway built into the AI SDK) | `AI_GATEWAY_API_KEY` |
 
-Groq and HUMAIN Node host many models, so the id is the prefix, then the model's id exactly as the host lists it
-(`groq/openai/gpt-oss-120b` sends `openai/gpt-oss-120b`). Neither goes through the AI Gateway: each needs its own key.
+Without `models`, the one model is `WEB_AGENTS_MODEL` (a `"<provider>/<model>"` id such as `openai/gpt-5.5`), else
+`anthropic/claude-opus-5-5`.
+
+Groq and HUMAIN Node host many models, so `model` is the id exactly as the host lists it (`openai/gpt-oss-120b` on
+Groq). Neither goes through the AI Gateway: each needs its own key.
 Whichever model you pick must support **tool calling**, or the chat cannot act on the page. A model that does not
 stream still works: its text arrives in one piece instead of word by word, and tool calls and reasoning show as usual.
 
@@ -155,7 +163,8 @@ stream still works: its text arrives in one piece instead of word by word, and t
 not supported yet. Groq's lower tiers cap tokens per minute, so a page with many tools can get a 413 ("the request is
 too large"); give the agent fewer tools or use a higher tier.
 
-An agent's own `model` ([Define an agent](/build/define-an-agent#a-model-per-agent)) beats this default.
+An agent's own `model`, one of these names ([Define an agent](/build/define-an-agent#a-model-per-agent)), beats the
+default.
 
 ## Finding a model id
 
@@ -163,8 +172,8 @@ There is one naming rule: the provider's prefix, then the id **exactly as the pr
 Groq lists `openai/gpt-oss-120b`, so the id is `groq/openai/gpt-oss-120b`. The prefix ignores case (`Groq/…` works) and
 spaces around the id are trimmed; the rest goes to the provider unchanged.
 
-Your editor offers the ids it knows as you type a `model` string (in `defineWebAgent` and the agent server's
-`models`), and any other id still type-checks. For the ids your key can use, ask the provider's list:
+Your editor offers the ids it knows for the chosen `provider` as you type a `model` in the agent server's `models`,
+and any other id still type-checks. For the ids your key can use, ask the provider's list:
 
 <include meta='title="list-models.ts"'>/_examples/shared/reference/chat/list-models.ts</include>
 
@@ -199,6 +208,9 @@ The server runs **one model step per request**; tools run in the browser between
 3. The widget runs each tool call on the page, under the cursor, and shows it in the conversation.
 4. It waits for the page's tools to settle (a navigation brings new ones), then sends the results back for the next
    step.
+
+A [server tool](/server/server-tools) runs on the server instead, inside step 2, with no cursor; the chat labels each
+call `page` or `server` ([Where a tool runs](/concepts/how-it-works#where-a-tool-runs)).
 
 A failed tool never ends the run: the result goes back to the model with its [error code](/concepts/errors). The
 person's **Stop** cancels the call in progress. If the run itself fails (the model, the network), **Try again** resumes

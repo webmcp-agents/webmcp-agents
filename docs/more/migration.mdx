@@ -9,7 +9,7 @@ related:
   - /build/add-the-chat
 ---
 
-0.9.0 replaces the nine `@webmcp-agents/*` packages of 0.8 with three, picked by one question: where does the code
+0.9.0 replaces 0.8's ten `@webmcp-agents/*` packages (`core` and nine others) with three, picked by one question: where does the code
 run? `@webmcp-agents/client` is everything in the browser (the provider, the chat, voice, the devtools),
 `@webmcp-agents/server` is the agent server, and `@webmcp-agents/core` holds what both share (tools, agents, the
 cursor, the polyfill, the test kit). The APIs the agent server replaced are removed. This page is the way across:
@@ -47,11 +47,12 @@ server replaced, a helper that is internal now), every name it does not know, an
 Nothing it lists is rewritten. Then install, and run your type-check:
 
 ```package-install
-npm install @webmcp-agents/client @webmcp-agents/server
+npm install @webmcp-agents/core @webmcp-agents/client @webmcp-agents/server
 ```
 
-`@webmcp-agents/core` comes with both. A page that only needs tools (no React, no chat) installs `core` alone; a server
-with no page code installs `server` alone.
+Install `core` alongside whichever packages you import from directly: a React app with the chat imports from all
+three. A page that only needs tools (no React, no chat) installs `core` alone; a server with no page code installs
+`core` and `server`.
 
 ## The provider
 
@@ -150,7 +151,8 @@ const local = createLocalLLM();
 <AgentChat agent={shopper} model="smart" llm={local} />;
 ```
 
-Without `model` or `llm`, the chat uses the server's default model. `agent.invoke(text, { adapter })` is unchanged.
+Without `model` or `llm`, the chat uses the server's default model. `agent.invoke(text, { adapter })` becomes
+`{ llm }` for an on-device model or `{ model }` for a server model.
 
 ### `createLocalAdapter` [#create-local-adapter]
 
@@ -317,9 +319,10 @@ A sent message's quotes are `QuoteChips` with `sent`: no remove buttons, nothing
 
 `createWebMCPAgentServer` from `@webmcp-agents/server` serves the chat, dictation, read-aloud, realtime voice and the
 telemetry relay from one route, `/api/agents`, with sessions on by default. The handlers' options become its
-options: `agents`, `tools`, `skills`, the models by name in `models`, voice under `voice`. The provider finds the
-server itself; the chat posts to `/api/agents/chat`. The `@webmcp-agents/vercel-api` route helpers are the same
-server, exported as the route's handler.
+options: `agents`, `skills`, the models by name in `models`, voice under `voice`; `tools` changed meaning
+([below](#server-tools)). The provider finds the server itself; the chat posts to `/api/agents/chat`. If you copied the
+examples' `@webmcp-agents/vercel-api` helpers, replace the route with `export default createWebMCPAgentServer({ … })`;
+their limits are `limits`, their Turnstile is `session.challenge`.
 
 ```ts
 // Before: one route per feature, in api/chat.ts
@@ -333,6 +336,59 @@ const server = createWebMCPAgentServer({
 ```
 
 See [The agent server](/server) for each framework's route file.
+
+### Sessions are on by default [#sessions]
+
+In 0.8 sessions were opt-in. Now every `POST` needs the session cookie the manifest starts, and with
+`NODE_ENV=production` the server throws at start-up without a secret. Set `WEB_AGENTS_SESSION_SECRET` (32 characters
+or more, the same on every instance) before you deploy; `session: false` turns sessions off.
+
+```bash .env
+WEB_AGENTS_SESSION_SECRET=…
+```
+
+### `tools`, the allowlist [#server-tools]
+
+In 0.8 `createChatHandler({ tools })` was the list of page tools the model may call. That list is now each registered
+agent's `tools`, and the server's `tools` takes [server tools](/server/server-tools) (`defineServerTool`). With no
+agents registered, every page tool is offered, and development logs `No agents registered`.
+
+```ts
+// Before
+createChatHandler({ tools: ["get_cart", "add_to_cart"] });
+// After: in defineWebAgent, then the server reads the agent
+tools: ["get_cart", "add_to_cart"],
+createWebMCPAgentServer({ agents });
+```
+
+### `beforeModel` and `beforeProvider` [#before]
+
+One hook, `before`, runs before every paid provider call: the chat's model step and each transcription, speech or
+realtime call. `feature` says which.
+
+```ts
+// Before
+beforeModel: (req, { session }) => budget(session),
+// After
+before: (req, { feature, session }) =>
+  feature === "chat" ? budget(session) : undefined,
+```
+
+### Routes and deploy [#routes]
+
+The routes moved under one catch-all file, `api/agents/[...path].ts` (or your framework's equivalent). Update
+anything that names the old paths: rewrites, a CSP `connect-src`, a proxy or CDN rule, and `vercel.json`
+`includeFiles` for skills.
+
+| 0.8 | 0.9 |
+|---|---|
+| `POST /api/chat` | `POST /api/agents/chat` (and `GET /api/agents`, the manifest) |
+| `POST /api/transcribe` | `POST /api/agents/transcribe` |
+| `POST /api/speech` | `POST /api/agents/speech` |
+| `POST /api/realtime` | `POST /api/agents/realtime` |
+| `POST /api/telemetry` | `POST /api/agents/telemetry` |
+
+Deploy the page and the server together: a 0.9 page talks only to a 0.9 server.
 
 ### `webAgentsChatDev` [#web-agents-chat-dev]
 

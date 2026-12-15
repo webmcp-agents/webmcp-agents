@@ -21,6 +21,8 @@
  *   8. Every deprecation warning's anchor has its section on the migration page.
  *   9. Every anchor scripts/migration/map.json links has its section on the migration page.
  *  10. No page or example names a 0.8 package (`@webmcp-agents/react`, `chat`, `voice`, …) except the migration page.
+ *  11. No <include> path holds `...`: the dev server's MDX step turns it into `…` before Blume reads the path, so an
+ *      example of a catch-all route is named `catch-all` (`[...path].ts` stays the reader's name, in the meta title).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -476,6 +478,11 @@ for (const page of pages) {
     if (inc.target.startsWith("/_examples/") && !hasTitle(inc.meta))
       fail(page.rel, `<include> of ${inc.target} needs meta='title="<file name as the reader has it>"'`);
     if (!existsSync(join(docs, inc.target))) fail(page.rel, `<include> target ${inc.target} does not exist`);
+    if (inc.target.includes("..."))
+      fail(
+        page.rel,
+        `<include> of ${inc.target}: no \`...\` in an include path (the dev server renders "Include error"); name the example file catch-all`,
+      );
   }
 }
 

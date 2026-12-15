@@ -90,8 +90,9 @@ from. It stays a development-only panel:
 ```
 
 With TanStack Devtools, `webAgentsDevtoolsPlugin()` from `@webmcp-agents/client/devtools` adds the panel as a "Web
-Agents" tab; its Settings drive the provider's cursor. `<WebAgentsDevtools />`, placing the panel yourself, is the
-earlier form and warns ([Migration](/more/migration#web-agents-devtools)).
+Agents" tab; its Settings drive the provider's cursor. `<WebAgentsDevtools />` is gone; to place the panel
+yourself, use `devtools={false}` and `webAgentsDevtoolsPlugin()` or `installWebAgentsDevtools()`
+([Migration](/more/migration#web-agents-devtools)).
 
 ## From the console
 

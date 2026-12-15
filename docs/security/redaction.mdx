@@ -60,7 +60,8 @@ Without React, call `configureRedaction` once, before tools run:
 
 <include meta='title="redaction.ts"'>/_examples/security/page-rules.ts</include>
 
-The agent server keeps its own rules, for what it logs and reports on every route:
+The agent server keeps its own rules, for what it logs and reports on every route, and for its telemetry spans unless
+the `telemetry` option sets its own `redact`:
 
 <include meta='title="agent-server.ts"'>/_examples/security/server-rules.ts</include>
 

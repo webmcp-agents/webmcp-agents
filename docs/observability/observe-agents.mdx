@@ -131,8 +131,9 @@ website monitoring (EUM) is separate and can run beside it.
   </AccordionItem>
   <AccordionItem title="Where it posts">
     To the agent server the provider talks to: `<endpoint>/telemetry`, once its manifest says telemetry is on (off:
-    nothing is sent). Without an agent server at that endpoint, it falls back to `/api/telemetry`, an older relay
-    route. A relay that answers `404` or `405` is taken as absent: nothing more is sent.
+    nothing is sent). Without an agent server (no provider endpoint, or none answering at the default one), it posts
+    to `/api/telemetry`, a relay your app serves itself: the agent server never serves that path. For a relay
+    anywhere else, pass its URL in `exporters`. A relay that answers `404` or `405` is taken as absent: nothing more is sent.
   </AccordionItem>
   <AccordionItem title="The sampled flag">
     A run this page records (consent given, kept by `sampling`) is marked at its start (`ref.sampled`,

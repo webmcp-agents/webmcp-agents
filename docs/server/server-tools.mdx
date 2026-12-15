@@ -12,17 +12,19 @@ count from your database, a refund through a private API, anything that needs a 
 `createWebMCPAgentServer({ tools })` registers it, and an agent names it by id in its `tools`. Its code never reaches the
 browser.
 
-## The risk, and the two defaults
+## The risk, and the three defaults
 
 A server tool runs **with the server's access**: your database, your keys, your internal APIs. The model decides when
 to call it and with what input, and the model reads text the page shows: a product review, a message, a pasted
 document can carry instructions that steer it. So assume the input is chosen by whoever wrote the page's text, and keep
-two defaults:
+three defaults:
 
 1. **Authorize inside `execute`, from `request`.** It carries the visitor's cookies: check who they are there, and act
    as them, never as the server. Never take a user id, a role or a price from the model's input.
 2. **`confirm: true` for anything with an effect.** The call stops unrun; the chat shows its title and input with
    Confirm and Decline, and only the person's own click runs it.
+3. **Give every agent a `tools` list.** An agent without one, or a request that names no agent, gets every server
+   tool.
 
 <include meta='title="server/refund-order.ts"'>/_examples/server/tools/refund-order.ts</include>
 
@@ -32,7 +34,7 @@ redacted.
 
 ## A complete example
 
-A read-only tool needs neither default when what it reads is public:
+A read-only tool needs neither of the first two when what it reads is public:
 
 <include meta='title="server/check-stock.ts"'>/_examples/server/tools/check-stock.ts</include>
 
@@ -84,7 +86,6 @@ server tools, don't register content-recording integrations globally.
 
 - Ids are checked when the server starts: two tools with one id, or a skill tool's id (`load_skill`,
   `read_skill_file`), throw. A page tool with a server tool's id is dropped.
-- An agent without a `tools` list gets every server tool.
 - Each call counts against the agent's `maxSteps`; a step whose calls are all server tools goes on in the same request.
 - On-device adapters can't run them: an agent's server tool ids are skipped there, and the console says so once.
 - Realtime voice sessions get the agent's page tools only.

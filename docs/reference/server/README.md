@@ -11,20 +11,22 @@ read-aloud, realtime voice and the telemetry relay from one route, with sessions
 model's name. It depends on `@webmcp-agents/core` and never imports `@webmcp-agents/client`. Agents are defined with
 [`defineWebAgent`](../core/agent/define-web-agent.md) from `@webmcp-agents/core/agent`.
 
+Install `core` beside it, since you import `@webmcp-agents/core/agent` directly:
+
 ```sh
-pnpm add @webmcp-agents/server
+pnpm add @webmcp-agents/core @webmcp-agents/server
 ```
 
 ## `server`
 
-`listModels` (a provider's model list) is shown on [Add the chat](../../build/add-the-chat.mdx#finding-a-model-id); the
-`telemetry` option on [The `telemetry` option](../../observability/telemetry-option.mdx).
+The `telemetry` option is on [The `telemetry` option](../../observability/telemetry-option.mdx).
 
 | API | Description |
 |---|---|
 | [`createWebMCPAgentServer`](./create-web-mcp-agent-server.md) | One server for everything a page's agents need from the backend: the manifest, the chat, voice and the telemetry relay on one route, with sessions and limits, mounted in any framework. |
 | [`defineServerTool`](./define-server-tool.md) | Define a tool that runs on the server, with the server's access: registered with createWebMCPAgentServer({ tools }) and named by id in an agent's tools. |
 | [`defineSkill`](./define-skill.md) | Defines an agent skill inline, for runtimes without a file system or skills built in code. |
+| [`listModels`](./list-models.md) | The model ids a provider key can use, read from the provider's own list, for the agent server's models. |
 | [`LimitStore`](./limit-store.md) | Where the agent server's limits count: one method over your own database or key-value store, so every instance shares the counts. |
 | [`remoteSkills`](./remote-skills.md) | Registers the skills a site publishes in its well-known agent-skills index, each checked against its digest. |
 | [`skillsFrom`](./skills-from.md) | Reads a folder of Agent Skills (one sub-folder per skill, each with a SKILL.md) for the agent server. |
@@ -39,3 +41,4 @@ pnpm add @webmcp-agents/server
 | [`mockModel`](./testing/mock-model.md) | A scripted AI SDK model for createWebMCPAgentServer: no provider key, no network. |
 | [`chatRequest, readChatStream, withSession`](./testing/server-requests.md) | Build agent-server chat requests, read the streamed answer, carry a session. |
 | [`loadSkill, readSkillFile, skillMarkdown, mockSkillOrigin`](./testing/skills.md) | Test agent skills: script a skill load, write a SKILL.md, serve remote skills from a stubbed origin. |
+| [`mockSpeechServer, mockTranscriptionModel, mockSpeechModel, transcriptionRequest, speechRequest, wavPhrase`](../client/testing/voice-mocks.md#mockspeechserveroptions) | Test the voice routes: an in-memory transcription and speech endpoint, scripted AI SDK voice models, and the requests the page makes. Documented with the client's voice mocks. |

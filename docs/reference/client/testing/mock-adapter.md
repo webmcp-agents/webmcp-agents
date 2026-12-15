@@ -24,7 +24,7 @@ import { fail, mockAdapter, reasoning, text, toolCall } from "@webmcp-agents/cli
 |---|---|---|---|
 | `id` | `string` | `"mock"` | The adapter's id. |
 | `label` | `string` | `"Mock"` | Its label in the adapter switcher. |
-| `usage` | `boolean` | `true` | Report each step's token usage on its `step-finish` part, as the cloud adapter does when the server sends it: the step's `usage`, or `{ inputTokens: 10, outputTokens: 5 }`. `false` reports none, like an on-device adapter. |
+| `usage` | `boolean` | `true` | Report each step's token usage on its `step-finish` part, as the server adapter does when the server sends it: the step's `usage`, or `{ inputTokens: 10, outputTokens: 5 }`. `false` reports none, like an on-device adapter. |
 | `model` | `string` | `"mock/model"` | The model id each `step-finish` reports, with `usage`. |
 
 ## Returns
@@ -44,7 +44,7 @@ The steps:
 
 An agent's `maxSteps` ends a run with `max-steps`. A script that runs out fails the run with a sentence saying so.
 
-Each step streams like the cloud adapter's: `step-start`, `message-start`, its reasoning and text, its `tool-call`s, then
+Each step streams like the server adapter's: `step-start`, `message-start`, its reasoning and text, its `tool-call`s, then
 `step-finish` (with usage), and only then are the calls run (`tool-result`). So [run events](../on-agent-run.md)
 from a mock run come in the same order as from a real one.
 

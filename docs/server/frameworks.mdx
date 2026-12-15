@@ -57,7 +57,8 @@ Hono hands over the web `Request` as `c.req.raw`:
 <include meta='title="server.ts"'>/_examples/server/bun/server.ts</include>
 
 A process that serves nothing else can `export default server` instead: Bun serves a default export's `fetch`. The
-manifest is then at `/` and the chat at `/chat`.
+manifest is then at `/` and the chat at `/chat`: set the provider's `endpoint` to that path (or the server's origin);
+on another origin, see [Sessions](/security/sessions) for the cookie.
 
 ## Deno
 
@@ -96,9 +97,10 @@ The module needs nothing for it. A NestJS module for the server may come later; 
 ## RelKit
 
 A raw route on an optional catch-all, `[[...parts]]`, so it matches `/api/agents` and every path under it. RelKit
-reserves `ALL`, so `GET` and `POST` are two exports:
+reserves `ALL`, so `GET` and `POST` are two exports (a page on another origin also needs `OPTIONS`, for its
+preflight):
 
-<include meta='title="src/routes/api/agents/[[...parts]]/route.ts"'>/_examples/server/backend/api/src/routes/api/agents/[[...parts]]/route.ts</include>
+<include meta='title="src/routes/api/agents/[[...parts]]/route.ts"'>/_examples/server/backend/api/src/routes/api/agents/catch-all/route.ts</include>
 
 RelKit's middleware runs before it, as for any route. RelKit does not validate or rate-limit a raw route's body: the
 server checks its own requests, and its `limits` do the job of RelKit's rate limits. The whole app, with a server tool

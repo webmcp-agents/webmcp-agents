@@ -104,12 +104,12 @@ The next rows are read by the example apps' server file, which passes them to th
 
 | Var | Default | Purpose |
 |---|---|---|
-| `WEB_AGENTS_MAX_OUTPUT_TOKENS` | `4096` | Per model step; a thinking model's reasoning counts against it. |
+| `WEB_AGENTS_MAX_OUTPUT_TOKENS` | `4096` in the examples (the server's default is 8192) | Per model step; a thinking model's reasoning counts against it. |
 | `RATE_LIMIT_PER_MINUTE` | `30` | Per visitor. Each tool step is one request (a 6-step turn is 7): keep room for a few turns. |
 | `RATE_LIMIT_PER_DAY` | `300` | Per visitor. |
 | `RATE_LIMIT_PER_SESSION` | `150` | Per session. |
 | `RATE_LIMIT_GLOBAL_DAILY` | `3000` | Requests across all visitors. Past it the chat says "daily limit reached, try tomorrow". |
-| `TURNSTILE_SECRET_KEY` | none | Turns on Cloudflare Turnstile for new sessions. The widget's site key goes on the server too (`VITE_TURNSTILE_SITE_KEY` in the Vite examples, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Next.js), which puts it in the manifest. |
+| `TURNSTILE_SECRET_KEY` | none | Turns on Cloudflare Turnstile for new sessions. The widget's site key goes on the server too, as `TURNSTILE_SITE_KEY` (no public prefix): the manifest hands it to the page. |
 
 The Next.js example's ElevenLabs voice is app code beside the agent server (`app/api/elevenlabs/route.ts`), and reads
 `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID`: without the agent id the route answers 404 and the page offers no
@@ -129,7 +129,7 @@ redeploy, and revoke the old key.
 
 The server refuses browser requests from other sites, but anyone can still call it directly, and every call costs
 model tokens. A public deployment needs its locks on. [Secure the agent server](/security) explains each layer
-(sessions, the tool allowlist, Turnstile, limits) and shows the locked-down server for every framework; this section is
+(sessions, the tool allowlist, a bot check, limits) and shows the locked-down server for every framework; this section is
 the deployment side of it.
 
 The agent server has them as options ([Access](/server/access)): `session` (on by default), each agent's `tools`,
@@ -140,8 +140,8 @@ requests never use it up). The limits count in memory, per function instance, un
 [`LimitStore`](/reference/server/limit-store) over a shared store (Upstash Redis from the Vercel Marketplace works); a
 store that stops answering lets requests through, so keep a spend limit at your provider too.
 
-With `limits.origin: "same"`, POSTs must carry the deployment's own `Origin` (any domain it is served on, `vercel dev`
-included); other sites' pages are refused either way. Any script can fake an `Origin` header, so the real protection is
+Cross-site browser requests are always `403`. With `limits.origin: "same"`, a `POST` whose `Origin` isn't the server's
+own is `403` too (the server's own is any domain the deployment is served on, `vercel dev` included). Any script can fake an `Origin` header, so the real protection is
 the per-visitor limits, the daily budget and the per-step token cap. The step cap is counted from the conversation the
 browser sends, so a scripted caller can sidestep it: the budget is what bounds the bill.
 

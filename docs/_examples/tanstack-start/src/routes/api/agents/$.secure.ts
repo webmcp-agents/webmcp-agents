@@ -40,6 +40,7 @@ export const Route = createFileRoute("/api/agents/$")({
     handlers: {
       GET: ({ request }) => server.fetch(request),
       POST: ({ request }) => server.fetch(request),
+      OPTIONS: ({ request }) => server.fetch(request),
     },
   },
 });

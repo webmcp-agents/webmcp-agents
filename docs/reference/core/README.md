@@ -75,6 +75,7 @@ Usually done for you by `createWebAgents`, the registry or the React hooks; reac
 | [`toolError`](./tool-error.md) | Build and read coded failures. Includes `ToolErrorCode`, `RETRYABLE`, `toolErrorCode`. |
 | [`WebToolError`](./web-tool-error.md) | Throw from a tool to pick the error code the agent gets. |
 | [`errorResult`](./error-result.md) | Small result helpers: `errorResult`, `errorText`, `isErrorText`, `isAbortError`, `toToolResult`. |
+| [`writeControl`](./write-control.md) | Writes a value into a native form control the way a person's input would, so the page's own listeners hear it. Includes `FieldControl`, `FieldValue`. Reference tier. |
 | [WebMCP types](./webmcp-types.md) | `ModelContext`, `ModelContextTool`, `ModelContextToolInfo`, `ModelContextToolResult`, `ModelContextExecuteOptions`, `ToolEvent`, `JSONSchema`, and the globals. |
 
 ## Redaction
@@ -98,6 +99,15 @@ Agents are plain data, so the page and the server import the same file. The entr
 | API | Description |
 |---|---|
 | [`defineWebAgent`](./agent/define-web-agent.md) | Defines an agent once for the browser and the server: what the assistant knows about the site, which of the page's tools it may use, its sub-agents and its model. |
+
+## `core/agent-server`
+
+The browser's side of the agent server, for a chat or voice engine of your own; the provider and the chat use it for
+you.
+
+| API | Description |
+|---|---|
+| [`@webmcp-agents/core/agent-server`](./agent-server.md) | The browser's side of the agent server: its manifest, the session it starts, and every route's URL from one base path. Includes `createAgentServerClient`, `currentAgentServer`, `defaultAgentServer`, `provideAgentServer`, `CHALLENGE_HEADER`, `DEFAULT_AGENT_ENDPOINT` and their types. Reference tier. |
 
 ## `core/polyfill`
 

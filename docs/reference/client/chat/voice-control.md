@@ -56,6 +56,8 @@ What the built-in control renders from, and what `components.VoiceControl` gets 
 
 ### `voiceControlProps` options
 
+Reference tier: a building block. `@webmcp-agents/client/chat` exports `voiceControlProps` for code that builds its own layer on the library; most apps never import it.
+
 `voiceControlProps(voice, options)`:
 
 | Name | Type | Default | Description |

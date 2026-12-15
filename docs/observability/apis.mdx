@@ -5,7 +5,7 @@ sidebar:
   label: "The telemetry APIs"
 related:
   - /observability/installation
-  - /observability/apis
+  - /observability/telemetry-option
 ---
 
 Installation wires three pieces: the `telemetry` option on the agent server, the relay it serves, and the observer
@@ -37,7 +37,7 @@ to change where spans go, what they record, or how many turns are kept.
     The run events for your own analytics, no backend.
   </Card>
   <Card title="Custom events" href="/observability/custom-events" icon="sparkles">
-    Your own events and spans in the run's trace, page and server.
+    Your own events and spans in the run's trace, from the page (and `@opentelemetry/api` on the server).
   </Card>
   <Card title="Sampling" href="/observability/sampling" icon="percent">
     Keep a share of turns, or decide per turn.

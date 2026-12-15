@@ -1,11 +1,11 @@
 ---
-description: "The chat in Arabic and Spanish: complete catalogs, each its own entry, so a page ships only the ones it imports."
+description: "The chat in Arabic and Spanish: complete catalogs exported from the chat entry; a bundler drops the one a page does not import."
 ---
 
 # Locales
 
 Complete catalogs for the chat besides the built-in English: `ar` (Arabic, with its six plural forms) and `es`
-(Spanish). Each is its own package entry, so a page that does not import one does not ship it. Use one as
+(Spanish). Both are exported from `@webmcp-agents/client/chat`; a bundler drops the one a page doesn't import. Use one as
 [`messages`](./agent-chat.md#props) with the matching `locale`, and spread your own words over it.
 
 ## Import
@@ -23,7 +23,7 @@ import { ar, es } from "@webmcp-agents/client/chat";
 
 ## Options
 
-Each entry exports one `ChatMessages`, named like the file.
+Each is one `ChatMessages`, a named export of `@webmcp-agents/client/chat`.
 
 | Name | Type | Default | Description |
 |---|---|---|---|

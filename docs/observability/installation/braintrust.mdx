@@ -46,19 +46,41 @@ Braintrust's docs do not state the protocol for traces; its own package sends JS
 
 Braintrust's span processor, with the project. `parent` is `project_name:<name>`, `project_id:<id>` or `experiment_id:<id>`.
 
-<include meta='title="lib/observability.ts"'>/_examples/observability/backends/braintrust.ts</include>
-
-In Astro, `process.env` does not hold `.env.local` in development: read the variables with `getSecret` from `astro:env/server` and pass them as `env`, as the Astro view of the [generic layer](/observability/installation/otlp#add-the-server-layer) does. The agent server takes it as its `telemetry` option:
-
 <View title="Vite">
 
-<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/[...path].observed.ts</include>
+<include meta='title="src/lib/observability.ts"'>/_examples/observability/backends/braintrust.ts</include>
 
 </View>
 
 <View title="Next.js">
 
-<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/[[...path]]/route.observed.ts</include>
+<include meta='title="lib/observability.ts"'>/_examples/observability/backends/braintrust.ts</include>
+
+</View>
+
+<View title="TanStack Start">
+
+<include meta='title="src/lib/observability.ts"'>/_examples/observability/backends/braintrust.ts</include>
+
+</View>
+
+<View title="Astro">
+
+<include meta='title="src/lib/observability.ts"'>/_examples/observability/backends/braintrust.ts</include>
+
+</View>
+
+In Astro, `process.env` does not hold `.env.local` in development, and the layer's `env` feeds only `OTEL_*` variables: read the key with `getSecret` from `astro:env/server` and pass it to the processor (`new BraintrustSpanProcessor({ apiKey: getSecret("BRAINTRUST_API_KEY"), parent })`). The agent server takes the layer as its `telemetry` option:
+
+<View title="Vite">
+
+<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/catch-all.observed.ts</include>
+
+</View>
+
+<View title="Next.js">
+
+<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/catch-all/route.observed.ts</include>
 
 </View>
 
@@ -70,7 +92,7 @@ In Astro, `process.env` does not hold `.env.local` in development: read the vari
 
 <View title="Astro">
 
-<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/[...path].observed.ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/catch-all.observed.ts</include>
 
 </View>
 

@@ -122,8 +122,8 @@ next response on either route until `release()` (a slow provider).
 Helpers for handler tests: `mockTranscriptionModel(script)` (a `MockTranscriptionModel`, the scripted AI SDK
 transcription model alone, answering `MockTranscript`s and recording its `calls`), `mockSpeechModel(script)` (a
 `MockSpeechModel`, the same for speech, answering 24 kHz WAV), `wavPhrase(seconds, sampleRate?)` (a PCM WAV phrase),
-`transcriptionRequest(options?)` (a POST as the cloud transcriber makes it; `TranscriptionRequestOptions`: `seconds`,
-`body`, `language`, `contentType`, `headers`, `url`) and `speechRequest(options?)` (a POST of one sentence as the cloud
+`transcriptionRequest(options?)` (a POST as the server transcriber, `createServerTranscriber`, makes it; `TranscriptionRequestOptions`: `seconds`,
+`body`, `language`, `contentType`, `headers`, `url`) and `speechRequest(options?)` (a POST of one sentence as the server
 speaker makes it; `SpeechRequestOptions`: `text`, `language`, `body`, `contentType`, `headers`, `url`).
 
 ## Notes

@@ -22,7 +22,7 @@ This section is how you close the rest: what to turn on, what each piece stops, 
 |---|---|---|
 | Read your API key | Nobody: it stays on the server | Nobody |
 | Call the server from another site's page | Nobody: the browser's cross-site request is refused | Nobody |
-| Call the server from a script (`curl`) | Anyone who `GET`s the manifest first and keeps the cookie | Only with a session that needed a solved [Turnstile](/security/turnstile) challenge, from your own `Origin` |
+| Call the server from a script (`curl`) | Anyone who `GET`s the manifest first and keeps the cookie | Only with a session that needed a solved bot check (such as [Turnstile](/security/turnstile)), from your own `Origin` |
 | Run their own instructions | Nobody: instructions come from your [registered agents](/security/tool-allowlist) by id | Nobody |
 | Describe their own "tools" to the model | Anyone, while no agent is registered | Nobody: only [each agent's tools](/security/tool-allowlist) reach the model |
 | Spend without limit | Bounded only by your provider | Bounded per visitor, per session, per day, and by a [spend limit](/security/limits) |
@@ -35,8 +35,9 @@ Each one is an option of `createWebMCPAgentServer`; together they make the serve
    `POST` without it is refused before its body is read, and every request belongs to a session you can count.
 2. **[A tool allowlist](/security/tool-allowlist).** Each agent's `tools` list decides which tools the model sees and,
    for your own tools, what it is told about them. A request naming an agent you did not register is refused.
-3. **[Turnstile](/security/turnstile).** `session.challenge` makes starting a session need a solved Cloudflare
-   Turnstile challenge, invisible for nearly everyone. A script can't mint sessions in a loop any more.
+3. **A bot check.** `session.challenge` makes starting a session need a token from a bot check you choose;
+   [Turnstile](/security/turnstile) shows one with Cloudflare's, invisible for nearly everyone. A script can't mint
+   sessions in a loop any more.
 4. **[Limits and budgets](/security/limits).** `limits` per visitor, per session and per day, counted in a store you
    choose; a monthly spend limit at your provider as the last guard.
 
@@ -46,13 +47,13 @@ The server with sessions, the agents' allowlist, Turnstile (on as soon as its se
 
 <View title="Vite">
 
-<include meta='title="api/agents/[...path].ts" {13,18-25,28-34}'>/_examples/vite/api/agents/[...path].secure.ts</include>
+<include meta='title="api/agents/[...path].ts" {13,18-25,28-34}'>/_examples/vite/api/agents/catch-all.secure.ts</include>
 
 </View>
 
 <View title="Next.js">
 
-<include meta='title="app/api/agents/[[...path]]/route.ts" {13,18-25,28-34}'>/_examples/nextjs/app/api/agents/[[...path]]/route.secure.ts</include>
+<include meta='title="app/api/agents/[[...path]]/route.ts" {13,18-25,28-34}'>/_examples/nextjs/app/api/agents/catch-all/route.secure.ts</include>
 
 </View>
 
@@ -64,13 +65,12 @@ The server with sessions, the agents' allowlist, Turnstile (on as soon as its se
 
 <View title="Astro">
 
-<include meta='title="src/pages/api/agents/[...path].ts" {17,22-29,32-38}'>/_examples/astro/src/pages/api/agents/[...path].secure.ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts" {17,22-29,32-38}'>/_examples/astro/src/pages/api/agents/catch-all.secure.ts</include>
 
 </View>
 
-The Turnstile check is a few lines of your own, shared by every framework:
-
-<include meta='title="lib/verify-turnstile.ts"'>/_examples/shared/lib/verify-turnstile.ts</include>
+The Turnstile check is a few lines of your own, shared by every framework: `lib/verify-turnstile.ts` on
+[Turnstile](/security/turnstile).
 
 The page needs no change for sessions: the chat's manifest request starts one. For Turnstile, the provider's
 `challenge` prop answers the server's challenge ([Turnstile](/security/turnstile#the-page)).
@@ -84,15 +84,16 @@ instructions of its own, no tools of its own, a model told to stay on your site)
 bounds the worst case.
 
 Requiring sign-in is the other lever, and it is a business decision: a signed-in user is someone you can rate-limit and
-ban by account. The server's `guard` is where that check goes ([Access](/server/access)).
-None of these pages need it.
+ban by account. This section works without sign-in; add it in the server's `guard` if your site has accounts
+([Access](/server/access)).
 
 ## Before you go live
 
 - [ ] `WEB_AGENTS_SESSION_SECRET` set on the server, the same value on every instance (`openssl rand -base64 32`).
   Without it the server refuses to start in production.
 - [ ] Your agents registered in `agents`, each with a `tools` list of every tool it needs, and nothing else.
-- [ ] Turnstile: the secret and the site key both on the server (or neither).
+- [ ] A bot check in `session.challenge` (with [Turnstile](/security/turnstile): the secret and the site key both on
+  the server, or neither).
 - [ ] `limits` per visitor, per session and per day, with `origin: "same"`, counted in a shared
   [`LimitStore`](/reference/server/limit-store) (Redis), not in memory.
 - [ ] A monthly spend limit on the key's workspace at your provider, with an alert below it.

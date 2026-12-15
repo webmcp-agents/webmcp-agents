@@ -54,7 +54,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `header` | `{ close, newChat }` | | The header's icon buttons. |
 | `composer` | `{ placeholder, send, stop, label }` | | The message box and its buttons. |
 | `empty` | `{ title, hint }` | | The empty conversation (`title` is empty, and then not shown). |
-| `adapter` | `{ label, cloud, serverNamed, onDevice, unavailable }` | | The adapter switcher and the built-in adapters' names. |
+| `adapter` | `{ label, server, serverNamed, onDevice, unavailable }` | | The adapter switcher and the built-in adapters' names. |
 | `model` | `{ label, pick, recommended, cached, onDevice, sizeCached, sizeDownload, size }` | | The model picker. |
 | `download` | 24 keys | | The on-device model: offer, download, load, failure. |
 | `tool` | `{ running, awaitingConfirmation, awaitingAnswer, done, failed, cancelled, confirmOnPage, showOnPage, confirm, decline, confirmLabel, declineLabel, agent, … }` | | A tool call's card; each state is a function of `{tool}`; Confirm and Decline, and their accessible names (`{tool}`, `{prompt}`). |

@@ -8,4 +8,4 @@ const server = createWebMCPAgentServer({
   telemetry,
 });
 
-export const { GET, POST, OPTIONS } = server;
+export default server;

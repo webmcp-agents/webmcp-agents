@@ -11,8 +11,8 @@ related:
 
 `createWebMCPAgentServer({ telemetry })` turns the agent server's telemetry on. Every model step becomes a `chat` span,
 every transcription and speech request a span of its own, and the server serves the relay the page posts its runs and
-tool calls to, at `<endpoint>/telemetry`, so they join the same trace. Write the configuration once, in
-`lib/observability.ts`. With no options (`telemetry: true`, or `{ serviceName }` alone), the standard `OTEL_*`
+tool calls to, at `<endpoint>/telemetry`, so they join the same trace. Write the configuration once, in your
+`lib/observability.ts` (`src/lib/observability.ts` in Vite, TanStack Start and Astro). With no options (`telemetry: true`, or `{ serviceName }` alone), the standard `OTEL_*`
 environment (or a provider your app registered) decides where spans go, so most apps never touch it again.
 
 ## Import
@@ -31,13 +31,13 @@ The configuration, and the agent server that takes it. The highlighted lines are
 
 <View title="Vite">
 
-<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/[...path].observed.ts</include>
+<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/catch-all.observed.ts</include>
 
 </View>
 
 <View title="Next.js">
 
-<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/[[...path]]/route.observed.ts</include>
+<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/catch-all/route.observed.ts</include>
 
 </View>
 
@@ -49,7 +49,11 @@ The configuration, and the agent server that takes it. The highlighted lines are
 
 <View title="Astro">
 
-<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/[...path].observed.ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/catch-all.observed.ts</include>
+
+The layer reads the `OTEL_*` variables from the agent server's `env`, and in Astro that is only what the route passes.
+Read them with `getSecret` and pass them as the layer's own `env`, as the Astro view of the
+[generic layer](/observability/installation/otlp#add-the-server-layer) does, or add them to the server's `env`.
 
 </View>
 
@@ -85,7 +89,9 @@ description and default.
 <Tabs dropdown param="backend" syncKey="backend">
 <Tab title="Any other backend" id="other">
 
-The shared `lib/observability.ts` above is all it needs: where spans go comes from the environment.
+The shared `lib/observability.ts` above is all it needs: where spans go comes from the environment. Datadog, Laminar,
+LangSmith and Traceloop add one `metadataMapping` line, the key the backend groups a conversation by: it is on each
+one's installation page.
 
 </Tab>
 <Tab title="Arize" id="arize">

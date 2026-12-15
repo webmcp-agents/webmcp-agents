@@ -18,9 +18,11 @@ never import it.
 ```ts
 import {
   BRIDGE_TOOLS, CALL_PAGE_TOOL, PAGE_TOOLS, resultForModel, runBridgeTool, textResult,
+  capLimits, createSessionBounds,
 } from "@webmcp-agents/client/voice/realtime";
 import type {
   AllowedPageTool, BridgeOptions, BridgeToolDefinition,
+  BoundReason, SessionBounds, SessionLimits,
 } from "@webmcp-agents/client/voice/realtime";
 ```
 
@@ -65,6 +67,23 @@ then `call_page_tool`. Give a session of your own the same line.
 
 The caps are the typed chat's: a result's text 4000 characters, its structured content 8192 bytes, at most 48 tools,
 each description cut at 1024 characters, and a tool whose input schema is over 8192 bytes left out.
+
+### Session bounds
+
+The same entry holds the clocks that end a hosted session, as the chat's own realtime voice keeps them: after a
+stretch with no speech from either side, and after a maximum length. No provider binds a session's length when it
+mints the credential, so an engine of your own keeps these in the page.
+
+| Function | Returns | Description |
+|---|---|---|
+| `capLimits(own, endpoint)` | `SessionLimits` | Each limit as the smaller of the engine's own and the endpoint's (both `Partial<SessionLimits>`; a missing, zero or invalid value does not count), else the default: 10 minutes, and 60 s without speech. The page cannot raise the server's limits. |
+| `createSessionBounds(limits, onEnd)` | `SessionBounds` | The two clocks for `limits`. `onEnd(reason)` is called at most once, `reason` a `BoundReason`: `"idle"` or `"max-duration"`. |
+
+A `SessionLimits` is `{ maxDurationMs, idleMs }`, both in ms. A `SessionBounds` has `start()` (the session is
+connected: both clocks start; idempotent), `activity()` (speech from either side: the idle clock starts again),
+`hold()` (something is under way, such as a reply playing or a tool running: the idle clock waits until every hold's
+returned release function is called) and `stop()` (the session ended: both clocks stop for good). At the maximum
+length a session ends after the current reply or tool, waiting at most 30 s for it.
 
 ## See also
 

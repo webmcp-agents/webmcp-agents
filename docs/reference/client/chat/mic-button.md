@@ -51,6 +51,8 @@ What the built-in button renders from, and what `components.MicButton` gets (wit
 
 ### `micButtonProps` options
 
+Reference tier: a building block. `@webmcp-agents/client/chat` exports `micButtonProps` for code that builds its own layer on the library; most apps never import it.
+
 `micButtonProps(dictation, options)`:
 
 | Name | Type | Default | Description |

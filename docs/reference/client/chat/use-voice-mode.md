@@ -34,7 +34,7 @@ the agent server's realtime voice when its manifest enables it, and the bar is n
 |---|---|---|---|
 | `chat` | `Pick<AgentChatState, "t" \| "server" \| "session">` | none | What [`useAgentChat()`](./use-agent-chat.md) returns: the conversation the voice turns go into, its language and strings, and the agent server whose manifest says whether it offers realtime voice. Without it, pass `session`. |
 | `engine` | `VoiceEngine` | the server's realtime voice, when its manifest has `realtime.enabled` | An engine of your own, which wins over the server's ([`createCascadeVoice`](../voice/create-cascade-voice.md) on the device). Without either, voice mode is not offered (`available: false`). |
-| `session` | `Pick<AgentSession, "openVoice">` | `chat.session` | The conversation the voice turns go into, for a chat that has no `useAgentChat()`. |
+| `session` | `Pick<AgentSession, "openVoice">` | `chat.session` | The conversation the voice turns go into, for a chat that has no `useAgentChat()`: an object with `openVoice(options)`, which opens a voice session in it (`useAgentChat().session` has one). |
 | `language` | `string` | the chat's locale (`"en"` without `chat`) | The language to listen and speak in (BCP 47). `<AgentChat>` passes `voiceLanguage`. |
 | `translate` | `Translate` | `chat.t`, else English | The chat's strings, for the lines an engine speaks itself (a tool waiting for a click). |
 | `open` | `boolean` | `true` | Whether the chat is open. Turning `false` ends the session with `reason: "closed"`. |
@@ -96,7 +96,7 @@ What `session.openVoice(options)` returns: the session's link to the conversatio
 - Ending a session releases the microphone and stops playback; the conversation stays.
 - In `<AgentChat>`, starting voice mode stops dictation and read-aloud and hides their buttons and the quote button until it ends.
 - The server's engine loads on the person's press: `@webmcp-agents/client/voice/realtime` and the provider's package the manifest names (`@ai-sdk/openai` for `openai`, `@ai-sdk/google` for `google`). A package that is not installed is named in the console (`install @ai-sdk/openai`) and voice mode is unavailable.
-- `xai/` realtime models are not enabled: an `xai/…` id leaves voice off ([`createRealtimeHandler`](/reference/server/create-web-mcp-agent-server)).
+- `xai/` realtime models are not enabled: an `xai/…` id leaves voice off ([`createWebMCPAgentServer`](../../server/create-web-mcp-agent-server.md#voice) `voice.realtime`).
 
 ## See also
 

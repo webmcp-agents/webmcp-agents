@@ -55,5 +55,4 @@ A disposer `() => void`. It unmounts the panel, removes its host, destroys the s
 - [`<WebAgentsProvider devtools>`](../react/web-agents-provider.md#props), the same options in React
 - [`webAgentsDevtoolsPlugin`](./web-agents-devtools-plugin.md), the TanStack Devtools tab
 - [`createDevtoolsStore`](./create-devtools-store.md), `DevtoolsSettings`, `DevtoolsVisuals`
-- `webAgentsEventClient`, what `eventClient` posts
 - [`installAgentVisuals`](../../core/install-agent-visuals.md)

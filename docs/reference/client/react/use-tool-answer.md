@@ -1,10 +1,10 @@
 ---
-description: "For declarative forms, the earlier form, whose own action hides them: it answers the agent's submit and keeps the form in place until the agent has its answer."
+description: "Only for declarative forms under Chrome's native WebMCP, which registers the form itself, when the form's own action hides it: it answers the agent's submit and keeps the form in place until the agent has its answer."
 ---
 
 # `useToolAnswer`
 
-For [declarative forms](../../../more/declarative-forms.mdx), the earlier form, whose own action hides them: it answers the agent's submit and keeps the form in place until the agent has its answer. Chrome cancels a tool call whose definition changes mid-flight, and unmounting or un-naming a declarative form changes it.
+Only for [declarative forms](../../../more/declarative-forms.mdx) (the earlier form) under Chrome's native WebMCP, which registers the form itself, when the form's own action hides it: it answers the agent's submit and keeps the form in place until the agent has its answer. Chrome cancels a tool call whose definition changes mid-flight, and unmounting or un-naming a declarative form changes it.
 
 Reference tier: a building block. `@webmcp-agents/client/react` exports it for code that builds its own layer on the library; most apps never import it.
 
@@ -44,7 +44,6 @@ A `ToolAnswer`:
 - A rejected `result` also ends `answering` after the grace, without leaving a second unhandled rejection behind.
 - A form that navigates away after answering should navigate after the grace too (`RESPONSE_GRACE_MS`, exported by core).
 - Call `answer` synchronously in the submit handler. The polyfill reads the response when the event's dispatch returns, and answers `"Form submitted."` if none was given.
-- In 0.8 it was named `useAnswerGrace`. See [Migration](../../../more/migration.mdx#use-tool-answer).
 
 ## See also
 

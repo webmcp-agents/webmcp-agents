@@ -36,6 +36,7 @@ const code: ChatErrorCode | undefined = error?.code;
 | `bad_request` | 400, 413, 415 | "The assistant couldn't read this conversation. Start a new chat." |
 | `network` | `fetch` threw, or the stream broke | "Couldn't reach the assistant. Check your connection and try again." |
 | `session` | 401 `session_required` after the retry | "Couldn't start a chat session. Reload the page and try again." |
+| `unknown_model` | the page's `model` names no model in the server's manifest (sending is off, and the console lists the server's models), or the server answered 400 `model_not_allowed` | "This chat asks for a model the site doesn't offer." |
 | `busy` | any other 503 (and the server's `unavailable`); a model provider's 5xx mid-stream | "The assistant is busy. Try again in a moment." |
 | `provider_auth` | the model provider answered 401 or 403: it rejected the server's key | "The AI provider rejected the server's API key, so the assistant can't answer right now." |
 | `model_unavailable` | the model provider does not offer the configured model: a 404, or a 400 "Unsupported model" / `model_not_found` (HUMAIN Node) | "The AI provider doesn't offer the model this site is set to use." |
@@ -70,9 +71,9 @@ server-only code; `unknown` for anything else.
 - **Server-only codes** (`forbidden`, `method_not_allowed`, `server_error`, `forbidden_origin`, `unavailable`) are not
   catalog keys: the person reads `unknown` (or `busy` for `unavailable`), since there is nothing different for them to
   do.
-- **Derived on the page.** The cloud adapter reads the code from the status and the body, as 0.4.0 did, so a 0.4.0
+- **Derived on the page.** The server adapter reads the code from the status and the body, as 0.4.0 did, so a 0.4.0
   server needs no change.
-- **A model error mid-stream** arrives as `Error [<code>]: <sentence>` (the handler's
+- **A model error mid-stream** arrives as `Error [<code>]: <sentence>` (the agent server's
   [stream error](../../server/create-web-mcp-agent-server.md)): the code picks the catalog's text, the English sentence is
   `error.message`. A development server adds a second line, the provider's status and message (and `Did you mean
   <id>?` when the model is not offered), which the chat shows under the text as `error.detail`. An older server's

@@ -4,7 +4,7 @@ description: "Subscribes to every agent run on the page: run, step and tool-call
 
 # `onAgentRun`
 
-Subscribes to every agent run on the page: the chat's, [`useWebAgent`](./chat/use-web-agent.md)'s, [`agent.invoke`](../core/agent/define-web-agent.md#agentinvoke)'s and their sub-agents', with the cloud and the on-device adapter. Each event says what happened (a run started, a model step ended with its token usage, a tool call waited for the person) and carries the run's ids, the same ids the server's spans carry. Use it to send agent analytics anywhere with no telemetry package; `@webmcp-agents/client/telemetry` builds its browser spans from it.
+Subscribes to every agent run on the page: the chat's, [`useWebAgent`](./chat/use-web-agent.md)'s, [`agent.invoke`](../core/agent/define-web-agent.md#agentinvoke)'s and their sub-agents', with the server and the on-device adapter. Each event says what happened (a run started, a model step ended with its token usage, a tool call waited for the person) and carries the run's ids, the same ids the server's spans carry. Use it to send agent analytics anywhere with no telemetry package; `@webmcp-agents/client/telemetry` builds its browser spans from it.
 
 Experimental: new in 0.5.0, its event fields may still change in a minor release.
 
@@ -42,13 +42,13 @@ Every event has `type` and `ref` (a `RunRef`). Times (`at`) are `performance.now
 
 | `type` | Members | When |
 |---|---|---|
-| `run-start` | `agent?`, `adapter`, `at` | A run began. `adapter` is the adapter's id (`"cloud"`, `"local"`…); `agent` the agent's id, when one runs. |
+| `run-start` | `agent?`, `adapter`, `at` | A run began. `adapter` is the adapter's id (`"server"`, `"model:fast"` for a named server model, `"local"`…); `agent` the agent's id, when one runs. |
 | `step-start` | `step`, `tools`, `at` | A model step began. `step` counts from 1 in the run; `tools` is how many tools the model was offered. |
 | `step-finish` | `step`, `ms`, `firstTokenMs?`, `model?`, `usage?`, `toolCalls` | The step's reply is complete, before its tool calls run. `firstTokenMs` is the time to its first text, reasoning or call. `usage` and `model` are what the server reported (none on device, none with `usageToClient: false`, none from a 0.4.0 server). |
-| `tool-start` | `step`, `call`, `tool`, `at`, `input?` | A call began running on the page, or a `delegate_to_<id>` call began its sub-agent's run. `input` is what the model sent. |
+| `tool-start` | `step`, `call`, `tool`, `at`, `input?`, `runsOn?` | A call began, on the page (a `delegate_to_<id>` call begins its sub-agent's run there) or, with `runsOn: "server"`, on the agent server (a server tool or a skill load, run inside its response). `input` is what the model sent (a server call's comes redacted by the server). `runsOn` is `"page"` or `"server"`; absent reads as `"page"`. |
 | `tool-park` | `call`, `tool`, `prompt`, `at` | The call waits for the person (a confirm-gated submit). `prompt` is what they are asked to do. |
 | `tool-yield` | `call`, `reason`, `at` | The person used the page while the call ran, and the cursor got out of the way. |
-| `tool-finish` | `call`, `tool`, `ms`, `waitedMs`, `state`, `code?`, `output?` | The call ended. `waitedMs` is the part of `ms` it spent parked; `state` is `"done"`, `"error"` or `"cancelled"`; `code` is a failed call's error code (`cancelled` for a stopped one). |
+| `tool-finish` | `call`, `tool`, `ms`, `waitedMs`, `state`, `code?`, `output?`, `runsOn?` | The call ended, where `tool-start` said it ran (a server call's `output` holds only its `display`). `waitedMs` is the part of `ms` it spent parked; `state` is `"done"`, `"error"` or `"cancelled"`; `code` is a failed call's error code (`cancelled` for a stopped one). |
 | `run-finish` | `reason`, `ms`, `steps`, `error?`, `code?` | The run ended: `"stop"`, `"max-steps"`, `"aborted"` or `"error"`. For an error, `code` is the [chat error code](./chat/chat-error-codes.md) and `error` the catalog's English text for it, never the conversation. Nothing of this run is emitted after it. |
 
 ### `RunRef`

@@ -31,7 +31,7 @@ A button of your own takes its words from `readAloudProps(read, { message, t: ch
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `read` | `ReadAloudControls` | required | What `useReadAloud` returns: the state and the language come from it. |
-| `message` | `AgentMessage` | required | The reply this button reads. Render it only where `canReadAloud(message)`. |
+| `message` | `AgentMessage` | required | The reply this button reads. Render it only for an assistant message with text to read (a non-blank text part; a reply of tool calls alone has none). |
 | `language` | `string` | `read.language` | The language read in (BCP 47), named in the message when the speaker lacks it. |
 | `downloadCard` | `boolean` | `true` | Show the voice's download card under the button when this reply's press offered it (`read.offeredFor`). `false` where the card is placed elsewhere (`<AgentChat>` shows one under the conversation). |
 
@@ -50,6 +50,8 @@ What the built-in button renders from, and what `components.ReadAloud` gets (wit
 | `failure` | `string \| null` | — | Why the last press on this message failed, or `null`. Show it with `role="alert"`. |
 
 ### `readAloudProps` options
+
+Reference tier: a building block. `@webmcp-agents/client/chat` exports `readAloudProps` for code that builds its own layer on the library; most apps never import it.
 
 `readAloudProps(read, options)`:
 

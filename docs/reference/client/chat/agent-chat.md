@@ -109,7 +109,7 @@ A worked example, with the cursor: [Style the cursor and the chat](/build/style-
 ## Notes
 
 - Render it inside `<WebAgentsProvider>` so the agent sees the tools the page has on.
-- Create custom adapters once, at module scope, not during render: the session and the status hook key on the adapter object.
+- Create the `llm` (`createLocalLLM()`) once, at module scope, not during render: the session and the status hook key on its object.
 - The host carries `data-web-agents-ui`, so typing in the chat never makes the agent cursor yield.
 - The conversation survives route changes and reloads (sessionStorage, last 60 messages). A reload marks any running
   tool call as cancelled.
@@ -118,7 +118,7 @@ A worked example, with the cursor: [Style the cursor and the chat](/build/style-
 - An adapter with `prepare()` and a `needs-download`, `downloading` or `error` status shows a download card with the
   size, Cancel, and a button to switch to another adapter.
 - A failed run shows the catalog's text for its [error code](./chat-error-codes.md), never the server's English. "Try
-  again" resumes the turn (see `resumable`); it is hidden for `chat_disabled`. A turn
+  again" resumes the turn (as [`regenerate()`](./use-agent-chat.md#returns) does); it is hidden for `chat_disabled`. A turn
   cut short by the step limit shows `max_steps`, with Try again to let it continue.
 - Every string, label and announcement comes from the [message catalog](./chat-messages.md); a tool parked on the page
   is announced to screen readers once (`live.waitingToConfirm` for a confirm-gated call, `live.waitingForYou` for
@@ -129,7 +129,7 @@ A worked example, with the cursor: [Style the cursor and the chat](/build/style-
 - User messages that already have a reply (or a later turn) show a restore icon under the bubble, unless a confirmed
   action (a finished `requireConfirmation` or `destructive` call: an order placed, a flight booked) comes at or after
   them. The icon asks to confirm with a check and a cross (their tooltips and accessible names carry the words: “Remove
-  this turn and everything after”, “Cancel”); confirming calls [`session.restore`](/reference/client/chat/use-agent-chat),
+  this turn and everything after”, “Cancel”); confirming calls [`restore(messageId)`](./use-agent-chat.md#returns),
   truncates the thread, rewinds the page best-effort, reapplies that turn's URL / app snapshot, puts the dropped text in
   the composer (before anything already typed there), and shows a short “Restored — edit and send again.” status.
   Works while a run is streaming (it stops first); a message sent while the page is being restored stays in the

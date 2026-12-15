@@ -6,7 +6,7 @@ description: "Cuts audio into phrases: a model scores each 32 ms frame, and hyst
 
 Cuts a stream of audio into phrases. A model you give it scores each 32 ms frame for speech (Silero through
 transformers.js, or a loudness score with no download), and the detector turns the scores into phrases: hysteresis, a minimum silence
-that ends one, a minimum length below which a sound is a misfire, and padding so no word is clipped. The cloud
+that ends one, a minimum length below which a sound is a misfire, and padding so no word is clipped. The server
 transcriber and the cascade send each finished phrase on; barge-in reacts to the start.
 
 Reference tier: a building block. `@webmcp-agents/client/voice` exports it for code that builds its own layer on the library; most apps never import it.
@@ -75,7 +75,7 @@ Each `VoiceActivity` has a `time` in ms of audio since the start:
 
 - The detector is pure logic: no audio API and no model loading, so it runs on the main thread or in a worker.
 - A loudness model counts any loud noise as speech; prefer a model such as Silero where a download is acceptable.
-- The cloud transcriber and the cascade use a loudness model by default: a frame at or below -50 dBFS scores 0, at or
+- The server transcriber (`createServerTranscriber`) and the cascade use a loudness model by default: a frame at or below -50 dBFS scores 0, at or
   above -30 dBFS scores 1, linear in between.
 - When the frames end, call `flush()` so a phrase in progress is not lost.
 

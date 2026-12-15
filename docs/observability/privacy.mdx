@@ -33,16 +33,16 @@ In the browser, the same two options of `observeAgents` record tool inputs and r
     recordInputs: {
       type: "boolean",
       default: "false",
-      description: "Record prompts and tool definitions on model spans, redacted. The handler's own telemetry.recordInputs wins.",
+      description: "Record prompts and tool definitions on model spans, redacted.",
     },
     recordOutputs: {
       type: "boolean",
       default: "false",
-      description: "Record the model's output on model spans, redacted. The handler's own telemetry.recordOutputs wins.",
+      description: "Record the model's output on model spans, redacted.",
     },
     redact: {
       type: "false | RedactOptions | Redactor",
-      default: "the process's redactor",
+      default: "the agent server's redact, else the process's redactor",
       description: "Redaction of everything exported, server spans and relayed browser spans. false only for local debugging.",
     },
   }}
@@ -92,8 +92,9 @@ the server with a [custom sampler](/observability/sampling) that reads a consent
 <Accordion>
   <AccordionItem title="Redaction runs last, always">
     Every attribute is redacted after your span processors, after `metadataMapping`, and before the span filter and
-    the exporters, with recording on or off. The rules are the page's on the page and the process's on the server
-    ([Redaction](/security/redaction)); `redact` replaces them for telemetry. The relay redacts what a page sends a
+    the exporters, with recording on or off. The rules are the page's on the page and, on the server, the agent server's own
+    `redact` when you gave it one, else the process's (`configureRedaction`, [Redaction](/security/redaction)).
+    The telemetry option's `redact` replaces them for spans only. The relay redacts what a page sends a
     second time, since it cannot trust the browser. Your own
     [custom events and spans](/observability/custom-events) pass through the same redaction and span filter.
   </AccordionItem>

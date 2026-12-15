@@ -28,7 +28,7 @@ A button that runs the agent and lists each step it takes, including a call park
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `agent` | `WebAgent` | required | The agent, from [`defineWebAgent`](../../core/agent/define-web-agent.md). The latest render's value is used, so `invoke` stays one function. |
-| `model` | `ModelName \| readonly ModelName[]` | the server's default model | A model of the provider's [agent server](../../server/create-web-mcp-agent-server.md) by name: `useWebAgent(agent, { model: "fast" })`. There is no switcher here, so a list uses its first name. With neither `model` nor `llm`, the same default as [`<AgentChat>`](./agent-chat.md): the server's default model, or `/api/chat` where no agent server answers. |
+| `model` | `ModelName \| readonly ModelName[]` | the server's default model | A model of the provider's [agent server](../../server/create-web-mcp-agent-server.md) by name: `useWebAgent(agent, { model: "fast" })`. There is no switcher here, so a list uses its first name. With neither `model` nor `llm`, the same default as [`<AgentChat>`](./agent-chat.md): the server's default model; where no agent server answers, the chat says it isn't configured. |
 | `llm` | `AgentAdapter` | not set | A model that runs on the device ([`createLocalLLM`](../local/create-local-llm.md)), used when no `model` is given. Create it once, at module scope. |
 
 ## Returns

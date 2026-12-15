@@ -8,7 +8,7 @@ Returns `t`, a function that looks a key up in the chat's catalog (your override
 UI of your own on [`useAgentChat`](./use-agent-chat.md) (which also returns one as `t`), or anywhere the chat's words are
 needed outside the chat. It has no dependency and never returns `undefined` or a key.
 
-Reference tier: a building block. `@webmcp-agents/client/chat` exports it for code that builds its own layer on the library; most apps never import it.
+Reference tier: a building block. `@webmcp-agents/client/chat` exports it and `directionOf` for code that builds its own layer on the library; most apps never import it.
 
 ## Import
 

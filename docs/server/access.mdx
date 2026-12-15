@@ -7,7 +7,8 @@ related:
   - /reference/server/limit-store
 ---
 
-The agent server spends model tokens on your keys, at a public URL. Three options decide who may use it: `session`
+The agent server spends model tokens on your keys, at a public URL. Besides each agent's tool list
+([Tool allowlist](/security/tool-allowlist)), three options decide who may use it: `session`
 (on by default), its `challenge` (a bot check before a session starts) and `limits`. Each is refused before the request
 body is read, so a refusal costs nothing.
 
@@ -65,7 +66,7 @@ Every limit is off until you set it. Each counts requests in fixed windows and a
 
 | Limit | Counts | Key |
 |---|---|---|
-| `origin: "same"` | Not a count: a `POST` must carry the server's own `Origin`, or `403` | |
+| `origin: "same"` | Not a count. Cross-site browser requests are always `403`; with this, a `POST` whose `Origin` isn't the server's own is `403` too | |
 | `perMinute` | Requests per visitor per minute | `perMinute:<visitor>` |
 | `perDay` | Requests per visitor per day | `perDay:<visitor>` |
 | `perSession` | Requests per session, over its life | `perSession:<session id>` |

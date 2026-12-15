@@ -36,7 +36,7 @@ The on-device model beside a model of the agent server: `<AgentChat>` shows a sw
 
 ## Returns
 
-A `LocalLLM`, an [`AgentAdapter`](../adapter-types.md#agentadapter) with `id: "local"`: pass it as `llm` to [`<AgentChat>`](../chat/agent-chat.md), [`useAgentChat`](../chat/use-agent-chat.md) or [`useWebAgent`](../chat/use-web-agent.md), or as `adapter` to `agent.invoke`. Alone, the chat runs on the device only; beside `model`, the switcher offers the server's models first, then this one.
+A `LocalLLM`, an [`AgentAdapter`](../adapter-types.md#agentadapter) with `id: "local"`: pass it as `llm` to [`<AgentChat>`](../chat/agent-chat.md), [`useAgentChat`](../chat/use-agent-chat.md) or [`useWebAgent`](../chat/use-web-agent.md), or as `llm` to [`agent.invoke`](../../core/agent/define-web-agent.md#agentinvoke). Alone, the chat runs on the device only; beside `model`, the switcher offers the server's models first, then this one.
 
 ## Notes
 

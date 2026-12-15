@@ -18,7 +18,7 @@ import type { RunLog, RunLogOptions } from "@webmcp-agents/core/testing"; // the
 
 ```ts
 test("reorders", async ({ runs }) => {
-  await shopper.invoke("Reorder my last purchase.", { adapter });
+  await shopper.invoke("Reorder my last purchase.", { llm: adapter });
   expect(runs).toHaveCalledTools(["track_last_order", "add_to_cart"]);
   expect(runs).toHaveFinishedWith("stop");
   expect(runs).not.toContainSensitive(["A1234567"]);

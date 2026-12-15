@@ -11,6 +11,8 @@ reads a password or other sensitive field, the chat's own UI, or anything inside
 
 ## Import
 
+Reference tier: a building block. `@webmcp-agents/client/chat` exports `quoteExcerpt`, `placeQuoteButton`, `libraryUIRects` and `QUOTE_HIGHLIGHT` for code that builds its own layer on the library; most apps never import it.
+
 ```ts
 import {
   libraryUIRects, placeQuoteButton, QUOTE_HIGHLIGHT, quoteExcerpt, useTextSelection,

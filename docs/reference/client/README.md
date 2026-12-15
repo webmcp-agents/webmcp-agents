@@ -35,7 +35,7 @@ The agent adapter contract, the voice contracts and the run events, shared by th
 | [JSX attributes](./react/jsx-attributes.md) | Types the declarative WebMCP attributes, so JSX accepts toolname, tooldescription, toolautosubmit and toolparamdescription on any element. |
 | [`useAgentEvents`](./react/use-agent-events.md) | Calls a listener for every agent event while the component is mounted: the React form of onAgentEvent. |
 | [`usePathname`](./react/use-pathname.md) | Returns the browser's current location.pathname, kept fresh without a router: use it to show something that depends on the page (a current-page marker in a navigation). |
-| [`useToolAnswer`](./react/use-tool-answer.md) | For declarative forms, the earlier form, whose own action hides them: it answers the agent's submit and keeps the form in place until the agent has its answer. Reference tier. |
+| [`useToolAnswer`](./react/use-tool-answer.md) | Only for declarative forms under Chrome's native WebMCP, which registers the form itself, when the form's own action hides it: it answers the agent's submit and keeps the form in place until the agent has its answer. Reference tier. |
 | [`useWebAgents`](./react/use-web-agents.md) | Reads the nearest <WebAgentsProvider>: its tool registry, runtime cursor controls, pathname, the tools enabled right now and the agent server's manifest. |
 | [`useWebTool`](./react/use-web-tool.md) | Registers a tool that lives in a component and closes over its state, while the component is mounted. |
 | [`WebAgentsProvider`](./react/web-agents-provider.md) | Puts your app's tools on the page and installs the agent cursor (and, in development, the devtools): tools is everything the app has, availableTools what an agent may use right now, and each tool's own match says on which pages it is on. |
@@ -59,7 +59,7 @@ controls, and `client/themes/dga`, a ready theme. Its stylesheet is `@webmcp-age
 | [`defineChatTheme`](./chat/define-chat-theme.md) | A chat theme, typed where it is written: the identity function, for autocomplete and a type check. |
 | [`dga`](./chat/dga.md) | The DGA Platforms Code preset: a light and a dark chat theme from @platformscode/core 0.0.53, its own entry of the package. |
 | [`extendChatTheme`](./chat/extend-chat-theme.md) | Layers theme overrides over a base theme, group by group and key by key, per color scheme when the base has one. |
-| [Locales](./chat/locales.md) | The chat in Arabic and Spanish: complete catalogs, each its own entry, so a page ships only the ones it imports. |
+| [Locales](./chat/locales.md) | The chat in Arabic and Spanish: complete catalogs exported from the chat entry; a bundler drops the one a page does not import. |
 | [`MicButton`](./chat/mic-button.md) | The composer's microphone button with its own download card for the dictation model, and micButtonProps for a button of your own. |
 | [`QuoteButton`](./chat/quote-button.md) | The \"Quote in chat\" button at the end of the person's selection: where it goes, how its press keeps the selection, and what a replacement gets. |
 | [`QuoteChip`](./chat/quote-chip.md) | Quotes as chips: the composer's pending quotes with their remove buttons and live region, and a sent message's quotes. Reference tier. |
@@ -139,9 +139,11 @@ A model that runs in the browser, for the chat's `llm`.
 
 ## `client/telemetry`
 
-`observeAgents`, `<ObserveAgents>`, `withAgentSpan`, `recordAgentEvent` and `consoleExporter` each have one page in
-[Observability](../../observability/apis.mdx); `client/telemetry/semconv` holds the span names and attributes
-([Span names and types](../../observability/spans.mdx)).
+`observeAgents`, `<ObserveAgents>` and `consoleExporter` are on [`observeAgents`](../../observability/observe-agents.mdx),
+and `withAgentSpan` and `recordAgentEvent` on [Custom events](../../observability/custom-events.mdx).
+`client/telemetry/semconv` holds the span names and attributes ([Span names and types](../../observability/spans.mdx)).
+Reference tier: building blocks. `@webmcp-agents/client/telemetry/semconv` exports them for queries, dashboards and
+tests over the spans; most apps never import them.
 
 ## `client/devtools`
 

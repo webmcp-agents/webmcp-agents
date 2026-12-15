@@ -62,7 +62,7 @@ Header values are percent-encoded: a space is `%20` (`authorization=Bearer%20<ke
   </AccordionItem>
   <AccordionItem title="Axiom">
 
-  - Endpoint: `https://<your Axiom domain>/v1/traces`, the exact traces URL
+  - Endpoint: `https://<your Axiom domain>/v1/traces`, the full traces URL: set it as `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (the base `OTEL_EXPORTER_OTLP_ENDPOINT` would get `/v1/traces` appended again)
   - Auth: `Authorization: Bearer <token>` and `X-Axiom-Dataset: <dataset>`
   - JSON: accepted
 
@@ -108,13 +108,13 @@ The agent server takes it as its `telemetry` option:
 
 <View title="Vite">
 
-<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/[...path].observed.ts</include>
+<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/catch-all.observed.ts</include>
 
 </View>
 
 <View title="Next.js">
 
-<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/[[...path]]/route.observed.ts</include>
+<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/catch-all/route.observed.ts</include>
 
 </View>
 
@@ -126,7 +126,7 @@ The agent server takes it as its `telemetry` option:
 
 <View title="Astro">
 
-<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/[...path].observed.ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/catch-all.observed.ts</include>
 
 </View>
 

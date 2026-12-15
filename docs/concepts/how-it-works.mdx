@@ -100,6 +100,13 @@ Install the visual layer before any tool registers (the provider and `createWebA
 the cursor can find: a `title` that names its button, or a `target`.
 :::
 
+## Where a tool runs
+
+A page tool runs in the browser, under the cursor: everything above is about it. A
+[server tool](/server/server-tools) (and a skill load) runs on the agent server, inside the same model step, and the
+cursor does not move for it. The chat labels each call `page` or `server`, and a run's `tool-start` and `tool-finish`
+events say which in `runsOn` ([`onAgentRun`](/reference/client/on-agent-run)).
+
 ## Limits
 
 - **What the cursor cannot type into, it only visits.** A custom select or a date picker has no text to type; show its

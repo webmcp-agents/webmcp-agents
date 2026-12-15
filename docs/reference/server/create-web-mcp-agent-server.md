@@ -34,7 +34,7 @@ import type {
 | Name | Type | Default | Description |
 |---|---|---|---|
 | `agents` | `readonly WebAgent[]` | none | The agents the page may name ([`defineWebAgent`](../core/agent/define-web-agent.md)), sub-agents included: the server's trusted copy of their instructions, and each agent's `tools` and `ui` are its allowlist. A request naming another id is `400`. Without agents the model may use every page tool (logged once in development). Turns chat on. |
-| `models` | `Record<string, ServerModel>` | one model, `"default"`: `WEB_AGENTS_MODEL`, else Claude Opus | The models by names you choose; the first is the default. The page sends a name, never a provider or an id; an unknown name is `400 model_not_allowed`. A misspelt provider throws at start-up with the closest; a missing key is named once in the log and turns that model off. Turns chat on. See [Models](#models). |
+| `models` | `Record<string, ServerModel>` | one model, `"default"`: `WEB_AGENTS_MODEL`, else `"anthropic/claude-opus-5-5"` | The models by names you choose; the first is the default. The page sends a name, never a provider or an id; an unknown name is `400 model_not_allowed`. A misspelt provider throws at start-up with the closest; a missing key is named once in the log and turns that model off. Turns chat on. See [Models](#models). |
 | `tools` | `readonly ServerTool[]` | none | [Server tools](./define-server-tool.md), named by id in an agent's `tools` (an agent without a list gets them all). Their code never reaches the browser; their results reach it sealed to the session, with the redacted `display` line. Two tools with one id, or a skill tool's id, throw at start-up. A page tool with a server tool's id is dropped. |
 | `skills` | `SkillSources` | none | [Agent skills](../../more/agent-skills.mdx), as [`skillsFrom`](./skills-from.md), [`defineSkill`](./define-skill.md) and [`remoteSkills`](./remote-skills.md) give them. |
 | `voice` | `AgentServerVoiceOptions` | none | `{ transcription, speech, realtime }`, each `true` for the defaults or its own options. See [Voice](#voice). |
@@ -61,8 +61,8 @@ or `"gateway"` (then `model` is `"<vendor>/<model>"`). `maxOutputTokens` caps th
 
 | Name | Type | Default | Description |
 |---|---|---|---|
-| `transcription` | `boolean \| TranscriptionFeatureOptions` | off | `POST <base>/transcribe`, dictation. `true`: the model from `WEB_AGENTS_TRANSCRIPTION_MODEL`, else the [handler's default](/reference/server/create-web-mcp-agent-server). The options are that handler's own (`model`, `maxDurationMs`, `maxBytes`, `providerOptions`). |
-| `speech` | `boolean \| SpeechFeatureOptions` | off | `POST <base>/speech`, read-aloud. `true`: `WEB_AGENTS_SPEECH_MODEL`, else the [handler's default](/reference/server/create-web-mcp-agent-server). |
+| `transcription` | `boolean \| TranscriptionFeatureOptions` | off | `POST <base>/transcribe`, dictation. `true`: the model from `WEB_AGENTS_TRANSCRIPTION_MODEL`, else `"openai/gpt-4o-mini-transcribe"`. The options: `model`, `maxDurationMs`, `maxBytes`, `providerOptions`. |
+| `speech` | `boolean \| SpeechFeatureOptions` | off | `POST <base>/speech`, read-aloud. `true`: `WEB_AGENTS_SPEECH_MODEL`, else `"openai/gpt-4o-mini-tts"`. |
 | `realtime` | `boolean \| RealtimeFeatureOptions` | off | `POST <base>/realtime`, a short-lived credential for voice mode. `{ provider, model, voice, maxDurationMs, idleMs, … }`; default `WEB_AGENTS_REALTIME_MODEL`, else `"openai/gpt-realtime"`. A session gets only the requesting agent's page tools. |
 
 ### Session
@@ -113,7 +113,7 @@ Promise<Response>` on the same router; `manifest` is the `AgentServerManifest` i
 - The manifest lists model names, never a provider, an id, a key or a key's name.
 - A limit store that throws lets requests through, logged once.
 - `server["~models"]` is type-only: `keyof typeof server["~models"]` types a model name on the page.
-- It replaces 0.8's `createChatHandler` and voice handlers ([Migration](../../more/migration.mdx#create-chat-handler)).
+- Coming from 0.8? See [Migration](../../more/migration.mdx#create-chat-handler).
 
 ## See also
 

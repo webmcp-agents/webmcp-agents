@@ -15,7 +15,7 @@ import type { WebAgentsDevtoolsPlugin } from "@webmcp-agents/client/devtools";
 
 ## Example
 
-Pass the plugin to `<TanStackDevtools>`, inside a `<WebAgentsProvider devtools={false}>`: Settings drive its cursor, and its own floating panel stays off. This needs `@tanstack/react-devtools` and `@webmcp-agents/client/devtools` installed.
+Pass the plugin to `<TanStackDevtools>`, inside a `<WebAgentsProvider devtools={false}>`: Settings drive its cursor, and its own floating panel stays off. This needs `@tanstack/react-devtools` installed; `@webmcp-agents/client` already holds the devtools.
 
 ```tsx
 import { TanStackDevtools } from "@tanstack/react-devtools";
@@ -44,12 +44,10 @@ A `WebAgentsDevtoolsPlugin`: `{ id: "web-agents", name: "Web Agents", render: <P
 
 - Render `<TanStackDevtools>` inside `<WebAgentsProvider devtools={false}>`, so Settings can drive the cursor and the provider's floating panel does not show as well.
 - `@tanstack/react-devtools` (>= 0.10) is an optional peer dependency. Install it when you use the plugin.
-- The store also posts `web-agents:state` and `web-agents:agent-event` on TanStack's event bus. See `webAgentsEventClient`.
+- The store also posts `web-agents:state` and `web-agents:agent-event` on TanStack's event bus.
 - The embedded Settings tab hides the layout options (dock and size): the host owns the layout.
 
 ## See also
 
 - [Devtools](../../../build/devtools.mdx), the page that teaches it
-- `useDevtoolsStore`, the store behind a React host
 - [`installWebAgentsDevtools`](./install-web-agents-devtools.md), `DevtoolsOptions`
-- `webAgentsEventClient`

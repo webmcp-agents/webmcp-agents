@@ -17,7 +17,7 @@ test("…", async ({ spans }) => {});
 ## Example
 
 ```ts
-await shopper.invoke("Two mugs.", { adapter });
+await shopper.invoke("Two mugs.", { llm: adapter });
 await spans.flush();
 expect(spans).toHaveSpan("execute_tool add_to_cart", { "webmcp.tool.state": "done" });
 expect(spans).toBeOneTrace();

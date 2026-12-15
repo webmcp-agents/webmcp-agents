@@ -9,7 +9,9 @@ const helicone = createHelicone({
   apiKey: process.env.HELICONE_API_KEY,
 });
 
-export const { GET, POST, OPTIONS } = createWebMCPAgentServer({
+const server = createWebMCPAgentServer({
   agents,
   models: { default: helicone("claude-4.5-haiku") },
 });
+
+export default server;

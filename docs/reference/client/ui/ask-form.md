@@ -9,6 +9,8 @@ and the chat renders it in the thread. It waits for the person's answer, with no
 
 ## Import
 
+Reference tier: a building block. `@webmcp-agents/client/ui` exports `FORM_FIELD_TYPES` and `formFieldDefault` for code that builds its own layer on the library; most apps never import it.
+
 ```ts
 import { askForm, FORM_FIELD_TYPES, formFieldDefault } from "@webmcp-agents/client/ui";
 import type { AskFormInput, AskFormValues, FormField } from "@webmcp-agents/client/ui";

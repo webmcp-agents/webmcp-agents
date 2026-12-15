@@ -32,7 +32,7 @@ npm install @opentelemetry/api @opentelemetry/sdk-trace @ai-sdk/otel
 
 - **Endpoint:** `https://otlp.<site>/v1/traces`, for the sites `otlp.datadoghq.com`, `otlp.datadoghq.eu`, `otlp.us5.datadoghq.com` and `otlp.ddog-gov.com`.
 - **Headers:** `dd-api-key: <key>`. `compute_stats=true` computes trace metrics, which the direct intake does not do by default.
-- **A Datadog Agent** receives OTLP on 4317 and 4318: point `OTEL_EXPORTER_OTLP_ENDPOINT` at it instead, and the Agent holds the key.
+- **A Datadog Agent** receives OTLP on 4317 and 4318: replace `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and `OTEL_EXPORTER_OTLP_TRACES_HEADERS` with `OTEL_EXPORTER_OTLP_ENDPOINT=http://<agent>:4318` and no key; the Agent holds the key. (A `…_TRACES_ENDPOINT` left set wins over the base variable.)
 
 :::warning[LLM Observability needs one attribute]
 LLM Observability reads only traces with the resource attribute `dd_llmobs_enabled=true` (or the header `DD-LLMObs-Enabled: true`), as the file above sets. It reads `gen_ai.*` and drops spans without it.
@@ -42,19 +42,41 @@ LLM Observability reads only traces with the resource attribute `dd_llmobs_enabl
 
 The endpoint and key come from the environment; the layer adds the key LLM Observability builds sessions from. Keep the default `conventions: "genai"`: LLM Observability maps the AI SDK's older `ai.*` spans only partly.
 
-<include meta='title="lib/observability.ts"'>/_examples/observability/backends/datadog.ts</include>
-
-In Astro, `process.env` does not hold `.env.local` in development: read the variables with `getSecret` from `astro:env/server` and pass them as `env`, as the Astro view of the [generic layer](/observability/installation/otlp#add-the-server-layer) does. The agent server takes it as its `telemetry` option:
-
 <View title="Vite">
 
-<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/[...path].observed.ts</include>
+<include meta='title="src/lib/observability.ts"'>/_examples/observability/backends/datadog.ts</include>
 
 </View>
 
 <View title="Next.js">
 
-<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/[[...path]]/route.observed.ts</include>
+<include meta='title="lib/observability.ts"'>/_examples/observability/backends/datadog.ts</include>
+
+</View>
+
+<View title="TanStack Start">
+
+<include meta='title="src/lib/observability.ts"'>/_examples/observability/backends/datadog.ts</include>
+
+</View>
+
+<View title="Astro">
+
+<include meta='title="src/lib/observability.ts"'>/_examples/observability/backends/datadog.ts</include>
+
+</View>
+
+In Astro, `process.env` does not hold `.env.local` in development: read the `OTEL_*` variables with `getSecret` from `astro:env/server` and pass them as the layer's `env`, as the Astro view of the [generic layer](/observability/installation/otlp#add-the-server-layer) does (or add them to the agent server's own `env`, which the layer reads by default). The agent server takes it as its `telemetry` option:
+
+<View title="Vite">
+
+<include meta='title="api/agents/[...path].ts" {3,8}'>/_examples/vite/api/agents/catch-all.observed.ts</include>
+
+</View>
+
+<View title="Next.js">
+
+<include meta='title="app/api/agents/[[...path]]/route.ts" {4,8}'>/_examples/nextjs/app/api/agents/catch-all/route.observed.ts</include>
 
 </View>
 
@@ -66,7 +88,7 @@ In Astro, `process.env` does not hold `.env.local` in development: read the vari
 
 <View title="Astro">
 
-<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/[...path].observed.ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts" {6,12}'>/_examples/astro/src/pages/api/agents/catch-all.observed.ts</include>
 
 </View>
 

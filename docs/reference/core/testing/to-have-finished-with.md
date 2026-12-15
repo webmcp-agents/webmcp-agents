@@ -16,7 +16,7 @@ import "@webmcp-agents/core/testing/matchers"; // in setupFiles (the main entry 
 
 ```ts
 expect(adapter).toHaveFinishedWith("error", "rate_limited");
-expect(await agent.invoke("hi", { adapter }).catch((e) => e)).toHaveFinishedWith("error", "rate_limited");
+expect(await agent.invoke("hi", { llm: adapter }).catch((e) => e)).toHaveFinishedWith("error", "rate_limited");
 ```
 
 ## Options

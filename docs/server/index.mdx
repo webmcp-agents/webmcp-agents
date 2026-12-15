@@ -14,9 +14,7 @@ chat, dictation, read-aloud, realtime voice and the telemetry relay from one rou
 your limits applied to every feature. The page sends an agent's id and a model's name; the server holds the
 instructions, the tool allowlist, the keys and the models.
 
-It replaces the separate `/api/chat`, `/api/transcribe`, `/api/speech` and `/api/realtime` routes of 0.8 and earlier
-(`createChatHandler` and the voice handlers, served in `vite dev` by `webAgentsChatDev`): see
-[Migration](/more/migration#create-chat-handler).
+Coming from 0.8? See [Migration](/more/migration#create-chat-handler).
 
 ## A complete example
 
@@ -28,7 +26,7 @@ The server file, and the one line that tells the chat where it is. Keys stay in 
 
 On Vercel, a catch-all function in `api/` is the server in production:
 
-<include meta='title="api/agents/[...path].ts"'>/_examples/vite/api/agents/[...path].ts</include>
+<include meta='title="api/agents/[...path].ts"'>/_examples/vite/api/agents/catch-all.ts</include>
 
 In development the plugin serves that same file from the dev server, and reloads it on every edit:
 
@@ -42,8 +40,12 @@ plugins: [
 ],
 ```
 
-It reads the keys from `.env.local` on the server side, and refuses to start when a `VITE_` variable is named like a
-secret. The playground, Field Store and Skyline run this setup.
+It reads the keys from your `.env` files (`.env.local` included) into the server's `process.env`, never a `VITE_`
+variable, and refuses to start when a `VITE_` variable is named like a secret. The playground, Field Store and Skyline
+run this setup.
+
+Off Vercel, run the same file in your Node server ([`toNodeHandler`](/server/frameworks#express)) or as its
+own process behind a proxy ([Vite proxy](/server/existing-backend#development-a-vite-proxy)).
 
 </View>
 
@@ -51,7 +53,7 @@ secret. The playground, Field Store and Skyline run this setup.
 
 An optional catch-all route handler, in development and in production:
 
-<include meta='title="app/api/agents/[[...path]]/route.ts"'>/_examples/nextjs/app/api/agents/[[...path]]/route.ts</include>
+<include meta='title="app/api/agents/[[...path]]/route.ts"'>/_examples/nextjs/app/api/agents/catch-all/route.ts</include>
 
 To keep every key out of client components, pass `onSecret` and taint each value it gets with React's
 `experimental_taintUniqueValue`, as `examples/nextjs` does. Run by [Field Store on Next.js](/examples/nextjs).
@@ -72,7 +74,7 @@ Type-checked against `@tanstack/react-start` 1.169, not run: no example app runs
 
 A rest-parameter endpoint. Astro reads secrets with `getSecret`, so the server gets its keys through `env`:
 
-<include meta='title="src/pages/api/agents/[...path].ts"'>/_examples/astro/src/pages/api/agents/[...path].ts</include>
+<include meta='title="src/pages/api/agents/[...path].ts"'>/_examples/astro/src/pages/api/agents/catch-all.ts</include>
 
 Type-checked against Astro 7, not run: no example app runs Astro.
 
@@ -89,8 +91,12 @@ dictation to `/transcribe`, read-aloud to `/speech`, voice mode to `/realtime` a
 </WebAgentsProvider>
 ```
 
-`model` names one of the server's `models` (below); leave it out for the default. Where nothing answers at
-`/api/agents`, the chat posts to `/api/chat`, a route of your own; `endpoint={false}` turns the server off.
+`model` names one of the server's `models` (below); leave it out for the default. Where nothing answers at the
+endpoint, the server's features are off and the chat says it isn't configured.
+
+`endpoint={false}` means there is no agent server: nothing is requested, and the chat is off and says "Chat isn't
+configured on this site." unless it has an `llm`, which then runs on the device only
+([On-device agent](/more/on-device-agent)).
 
 ## The routes
 
@@ -105,20 +111,36 @@ no option to know where it lives.
 | `POST <base>/speech` | A reply's audio (read-aloud) | `voice.speech` |
 | `POST <base>/realtime` | A short-lived credential for voice mode | `voice.realtime` |
 | `POST <base>/telemetry` | The page's spans, relayed through your telemetry layer | `telemetry` |
-| `OPTIONS` anywhere | Preflight: `204` | always |
+| `OPTIONS` anywhere | Preflight: `204` (only a cross-origin page sends one) | always |
+
+The manifest is what the provider reads, and what [`useWebAgents().manifest`](/reference/client/react/use-web-agents)
+returns:
+
+```json
+{
+  "version": 1,
+  "agents": ["shopper"],
+  "chat": { "enabled": true, "models": ["smart", "fast"], "default": "smart" },
+  "transcription": { "enabled": false },
+  "speech": { "enabled": false },
+  "realtime": { "enabled": false },
+  "telemetry": { "enabled": false },
+  "session": { "required": true }
+}
+```
 
 A feature that is off answers `404`, and the manifest says `enabled: false` for it. A model or voice feature whose key
 is missing is off too: the server log names the variable once, and the manifest never does.
 
-A mount path that itself ends in a feature name (`/api/chat`, `/assistant/speech`) is not supported: the server would
+A mount path that itself ends in a feature name (`/assistant/chat`, `/v1/speech`) is not supported: the server would
 read its own base path as that feature.
 
 ## What every request goes through
 
 The cheapest refusal comes first, so a flood never reaches the parser, the model or your budget:
 
-1. **Origin.** A browser's cross-site request is `403`; with `limits.origin: "same"`, so is a `POST` without the page's
-   own `Origin`.
+1. **Origin.** Cross-site browser requests are always `403`. With `limits.origin: "same"`, a `POST` whose `Origin`
+   isn't the server's own is `403` too.
 2. **`guard`.** Your own rule, for anything `limits` does not cover.
 3. **Session.** A `POST` without a valid session cookie is `401 session_required` (the chat starts one and retries).
 4. **Limits.** Per visitor, per session and for the site ([Access](/server/access)).
@@ -165,7 +187,7 @@ The ones you'll use most; every option is on [`createWebMCPAgentServer`](/refere
 
 <CardGroup cols={2}>
   <Card title="Mount it in your framework" href="/server/frameworks" icon="plug">
-    Express, Fastify, NestJS, Hono, Bun, Deno, React Router, RelKit.
+    Express, Fastify, NestJS, Hono, Bun, Deno, Workers, React Router, RelKit.
   </Card>
   <Card title="Access" href="/server/access" icon="shield">
     Sessions, a bot check and limits.

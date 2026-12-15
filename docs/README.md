@@ -91,12 +91,14 @@ the ones it can.
   catalog and the agents, imported by the agent server and by `vite.config.ts`) imports with **relative** paths and takes
   `defineWebTool` from `@webmcp-agents/core`, never React: the Vite config and a Vercel function do not resolve the
   `@/` alias. Components import them as `@/tools`, `@/agents`, `@/lib/cart`, which falls back to `shared/`. The Vite
-  tsconfig sets `rootDirs: ["./src", "../shared"]` so `api/agents/[...path].ts` can import `../../src/agents` as the reader writes it.
-- Server files (the agent server): `vite/api/agents/[...path].ts`, `nextjs/app/api/agents/[[...path]]/route.ts`,
+  tsconfig sets `rootDirs: ["./src", "../shared"]` so `api/agents/catch-all.ts` can import `../../src/agents` as the reader writes it.
+- Server files (the agent server): `vite/api/agents/catch-all.ts`, `nextjs/app/api/agents/catch-all/route.ts`,
   `tanstack-start/src/routes/api/agents/$.ts` (real `@tanstack/react-start` types: `routeTree.gen.ts` imports it for the
-  `server` route option), `astro/src/pages/api/agents/[...path].ts`; `.secure.ts` and `.observed.ts` beside each are the
+  `server` route option), `astro/src/pages/api/agents/catch-all.ts`; `.secure.ts` and `.observed.ts` beside each are the
   Security and Observability variants
-  (the Astro tsconfig uses `astro/client` types for `astro:env/server`). The Vite, TanStack Start and Astro tsconfigs
+  (the Astro tsconfig uses `astro/client` types for `astro:env/server`). A catch-all route is named `catch-all` here,
+  never `[...path]`: the dev server turns `...` in an `<include>` path into `…` and the page shows "Include error";
+  the meta title keeps the reader's name (check-docs rule 11). The Vite, TanStack Start and Astro tsconfigs
   include `node` types, because the server package reads `process`.
 - Example style: on the Build pages, shadcn/ui components and React Hook Form (Define a tool says once, at the top, that
   both are optional; each page installs exactly the components and libraries its own examples import, with a
@@ -193,7 +195,7 @@ and the server as its own process behind a Vite proxy, `_examples/server/node/`)
 frameworks this package does not install (Hono, Express, Fastify, NestJS, React Router, RelKit) resolve to stand-ins in
 `_examples/server/vendors/`, mapped in `_examples/server/tsconfig.json` AND `knip.json`, like the observability
 vendors; Bun's and Deno's globals are `vendors/runtimes.d.ts`. Each recipe says honestly what has been run. The Server
-tools page opens with the risk and the two defaults (authorize from `request`, `confirm: true` for effects), shown in
+tools page opens with the risk and the three defaults (authorize from `request`, `confirm: true` for effects, a `tools` list on every agent), shown in
 its first example.
 
 ### Testing

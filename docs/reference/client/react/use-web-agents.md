@@ -47,7 +47,7 @@ A `WebAgentsValue`. Outside a provider `useWebAgents()` throws `"useWebAgents mu
 | `ensureVisuals()` | `() => void` | Install the cursor now if it is not yet. A tool must register after it to be animated. |
 | `enabledTools` | `readonly string[]` | The ids of the catalog tools registered with WebMCP right now, sorted: the same array until the set changes, `[]` during server rendering. Replaces `useEnabledTools()` ([Migration](../../../more/migration.mdx#use-enabled-tools)). |
 | `manifest` | `AgentServerManifest \| undefined` | What the agent server at the provider's `endpoint` offers: `agents`, `chat` (`enabled`, `models`, `default`), `transcription`, `speech`, `realtime`, `telemetry`, `session`. `undefined` while it loads, when it could not be read, and with `endpoint={false}`. |
-| `server` | `AgentServerClient \| null` | The agent server's client, which the chat and the voice engines use (its session, each route's URL). `null` with `endpoint={false}`. An app reads `manifest`. |
+| `server` | `AgentServerClient \| null` | The agent server's client ([`AgentServerClient`](../../core/agent-server.md#returns)), which the chat and the voice engines use (its session, each route's URL). `null` with `endpoint={false}`. An app reads `manifest`. |
 | `endpointSet` | `boolean` | The provider was given its `endpoint`, rather than the default. |
 
 ## Notes

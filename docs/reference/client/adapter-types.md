@@ -4,7 +4,7 @@ description: "The contract between the chat widget and the agent that drives it.
 
 # Adapter types
 
-The contract between the chat widget and the agent that drives it. An adapter owns the model and tool loop and reports what happens as a stream of parts; the widget only renders them. Read this page to write your own adapter, or to understand what `createServerAdapter` and [`createLocalLLM`](./local/create-local-llm.md) hand the chat. A chat takes your own adapter as its `llm` (`<AgentChat llm={mine}>`).
+The contract between the chat widget and the agent that drives it. An adapter owns the model and tool loop and reports what happens as a stream of parts; the widget only renders them. Read this page to write your own adapter, or to understand what the chat's server adapter and [`createLocalLLM`](./local/create-local-llm.md) hand the chat. A chat takes your own adapter as its `llm` (`<AgentChat llm={mine}>`).
 
 ## Import
 
@@ -36,7 +36,7 @@ An agent the chat can talk to: the model and tool loop behind a stream of parts.
 | `labelParts` | `{ kind: "server" \| "on-device"; model?: string }` | — | What a built-in adapter is, so the chat words its name in the page's language ([`adapterLabel`](./chat/adapter-label.md)) instead of showing `label`. Leave it out when you give an explicit `label`. |
 | `run` | `(req: AgentRunRequest) => AsyncIterable<AgentStreamPart>` | required | Handle one user message: yield stream parts and call `req.callTool()` for each tool call. |
 | `status` | `() => AdapterStatus` | always ready | Current availability. |
-| `subscribe` | `(listener: () => void) => () => void` | not set | Called on status changes (a download progressing, the cloud check finishing). Returns an unsubscribe function. |
+| `subscribe` | `(listener: () => void) => () => void` | not set | Called on status changes (a download progressing, the server check finishing). Returns an unsubscribe function. |
 | `prepare` | `(signal?: AbortSignal) => Promise<void>` | not set | Opt-in heavy setup, such as a model download, started by the person's click. Aborting `signal` cancels it. |
 | `models` | `() => readonly ModelChoice[]` | not set | The models the person can pick from. The widget shows a picker when there is more than one. |
 | `selectModel` | `(id: string) => Promise<void>` | not set | Switch to one of `models()`; the status then describes what the new model needs. Rejects while a reply or a download is in progress. |
@@ -64,7 +64,7 @@ Whether an adapter can run right now. The composer explains any state but `ready
 | `unavailable` | `reason: string`, `code?: ChatErrorCode` | It cannot, and why. With a `code`, the chat words it from its catalog; `reason` is the adapter's own words. |
 | `needs-download` | `bytes?: number`, `note?: string` | A download must start first. `note` is a caveat for the download card, for example "No WebGPU here: a smaller, slower model runs on the CPU." |
 | `downloading` | `progress: number` | Downloading; `progress` is 0 to 1. |
-| `loading` | `progress?: number` | Starting up. Without `progress` it is a connection check (the cloud adapter); with `progress` it is a model already on this device being read from disk, which the widget words as a load, never as a download. |
+| `loading` | `progress?: number` | Starting up. Without `progress` it is a connection check (the server adapter); with `progress` it is a model already on this device being read from disk, which the widget words as a load, never as a download. |
 | `error` | `error: string` | Setup failed. |
 
 ### `AgentRunRequest`
@@ -77,8 +77,8 @@ What an adapter gets for one run: one user message, possibly many model steps.
 | `tools` | `ToolDescriptor[]` | required | The page's tools right now, already filtered through `agent`. A getter: tools change as the page changes, so read it fresh before every model call. |
 | `signal` | `AbortSignal` | required | Aborts when the person presses Stop. |
 | `callTool` | `(call: { id: string; name: string; input: unknown }) => Promise<ToolOutput>` | required | Run a tool on the page, cursor and all. Never rejects: failures come back as `isError` results. See [`callModelContextTool`](./call-model-context-tool.md). |
-| `agent` | `WebAgent` | not set | The page's agent ([`defineWebAgent`](../core/agent/define-web-agent.md)), when set. In-browser adapters read its `instructions` and `maxSteps`; the cloud adapter sends only its `id`. |
-| `ref` | `RunRef` | set by the chat, `useWebAgent` and `agent.invoke` | Experimental. The run's ids: `conversation`, `run`, `parent` (the delegate call of a sub-agent's run) and `traceparent`. The cloud adapter sends them with every step (`trace` in the body, the `traceparent` header) so the server's spans join the browser's [run events](./on-agent-run.md). Absent when you drive an adapter yourself. |
+| `agent` | `WebAgent` | not set | The page's agent ([`defineWebAgent`](../core/agent/define-web-agent.md)), when set. In-browser adapters read its `instructions` and `maxSteps`; the server adapter sends only its `id`. |
+| `ref` | `RunRef` | set by the chat, `useWebAgent` and `agent.invoke` | Experimental. The run's ids: `conversation`, `run`, `parent` (the delegate call of a sub-agent's run) and `traceparent`. The server adapter sends them with every step (`trace` in the body, the `traceparent` header) so the server's spans join the browser's [run events](./on-agent-run.md). Absent when you drive an adapter yourself. |
 
 ### `AgentStreamPart`
 
@@ -144,6 +144,5 @@ An adapter's `run` returns an `AsyncIterable<AgentStreamPart>`: the parts above,
 
 - [Add the chat](../../build/add-the-chat.mdx)
 - [`createLocalLLM`](./local/create-local-llm.md)
-- `sessionReducer`
 - [`callModelContextTool`](./call-model-context-tool.md)
 - [`onAgentRun`](./on-agent-run.md)
