@@ -12,7 +12,7 @@
  */
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import { type Experimental_RealtimeFactory, type Experimental_RealtimeSessionConfig, experimental_getRealtimeToolDefinitions } from "ai";
-import { type WebAgent } from "@webmcp-agents/core/agent";
+import type { WebAgent } from "@webmcp-agents/core/agent";
 import { BRIDGE_INSTRUCTIONS, BRIDGE_TOOLS, flattenWebAgents, isDelegateTool, selectTools } from "@webmcp-agents/core/internal";
 import type { RealtimeModelId } from "@webmcp-agents/core/internal";
 import type { ToolDescriptor } from "@webmcp-agents/core/internal";
@@ -104,6 +104,16 @@ export interface RealtimeTokenResponse {
  */
 const REALTIME_TRANSCRIPTION_PROMPT =
   "Transcribe what the person says, in the language they speak and in that language's own script. They keep to one language unless they clearly switch. Noise, breathing, echo and silence are not speech: write nothing for them.";
+
+/**
+ * The prompt with the page's language as the likely one. Detection alone heard a short English "yes" as Japanese
+ * "はい": a word or two is too little to tell languages apart. A hint, not a pin: a person who speaks another language
+ * is still transcribed in it (pinned to the page's locale, Arabic speech came back in Latin letters).
+ */
+function transcriptionPrompt(language: string | undefined): string {
+  if (!language) return REALTIME_TRANSCRIPTION_PROMPT;
+  return `${REALTIME_TRANSCRIPTION_PROMPT} The person most likely speaks the language whose code is "${language}" (the page's): read a short or unclear phrase as that language, unless it is clearly another.`;
+}
 
 /** Options for {@link createRealtimeCore}. */
 export interface RealtimeHandlerOptions {
@@ -392,7 +402,7 @@ export function createRealtimeCore(
       // both sides' words become the chat's messages (R-VOICE-3); the language is the provider's to detect (the chat's
       // locale is the page's, not necessarily the person's: pinned to it, Arabic speech came back in Latin letters)
       inputAudioTranscription: {
-        ...(!opts.sessionConfig?.inputAudioTranscription?.language && { prompt: REALTIME_TRANSCRIPTION_PROMPT }),
+        ...(!opts.sessionConfig?.inputAudioTranscription?.language && { prompt: transcriptionPrompt(request.language) }),
         ...opts.sessionConfig?.inputAudioTranscription,
       },
       outputAudioTranscription: { ...opts.sessionConfig?.outputAudioTranscription },

@@ -83,6 +83,8 @@ describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
     // the reply follows the page's language; transcription detects the person's (the locale would force it)
     // no language pinned: the provider detects it, guided by the handler's prompt
     expect(sessionConfig?.inputAudioTranscription).toEqual({ prompt: expect.stringContaining("own script") });
+    // the page's language is the likely one, as a hint (a short English "yes" came back as Japanese without it)
+    expect(sessionConfig?.inputAudioTranscription?.prompt).toContain('most likely speaks the language whose code is "es"');
     expect(sessionConfig?.turnDetection).toEqual({ type: "semantic-vad" });
     expect(sessionConfig?.tools?.map((t) => t.name)).toEqual(["add_to_cart", "view_cart", "page_tools", "call_page_tool"]);
     expect(sessionConfig?.tools?.[0]).toMatchObject({ type: "function", description: "Does add_to_cart." });
