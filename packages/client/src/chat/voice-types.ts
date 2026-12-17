@@ -252,8 +252,12 @@ export interface VoiceTranscript {
    * (`final: false`, the default); `final: true` settles it. The first call of a turn opens a user message; when the
    * transcription arrives after the agent's reply has started (providers transcribe late), the message is placed
    * before that reply.
+   *
+   * `spokenAt` (`performance.now()` when the person started saying it, when the engine knows): a question the agent
+   * shows in the chat (a catalog `ask_*` call) is answered by these words only when it was asked before they started
+   * speaking, so the late transcript of the request that made the agent ask never answers its own question.
    */
-  user(text: string, options?: { final?: boolean }): void;
+  user(text: string, options?: { final?: boolean; spokenAt?: number }): void;
   /** Words the agent spoke, appended to its current reply (the first call of a turn opens an assistant message). */
   agent(delta: string): void;
   /**

@@ -391,6 +391,15 @@ html[dir="rtl"][data-wa-chat-dock="right"] body {
 html[dir="rtl"][data-wa-chat-dock="left"] body {
   margin-inline-end: var(--wa-chat-space-inset-left, var(--wa-chat-inset-left));
 }
+/* A scroll lock (react-remove-scroll-bar: Radix, shadcn and vaul dialogs) moves the body's margins into its padding and
+   zeroes its left margin, which the room above beats: on the left the page then moved twice as far. Its left padding is
+   only that copy, so it goes; on the right its own right margin is !important and the padding takes the room's place. */
+html:not([dir="rtl"])[data-wa-chat-dock="left"] body[data-scroll-locked] {
+  padding-inline-start: 0 !important;
+}
+html[dir="rtl"][data-wa-chat-dock="left"] body[data-scroll-locked] {
+  padding-inline-end: 0 !important;
+}
 html[data-wa-chat-resizing] {
   cursor: col-resize;
   user-select: none;

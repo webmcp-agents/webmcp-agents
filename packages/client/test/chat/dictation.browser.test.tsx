@@ -180,4 +180,28 @@ describe("dictation", () => {
     await until(() => mic(chat).getAttribute("aria-pressed") === "false");
     expect(chat).toHaveNoHardcodedText({ allow: ["hello"] });
   });
+
+  it("Send while dictating stops, waits for the last words, and sends all of them", async () => {
+    // before: the message went out without the last phrase, which then reappeared in the emptied box
+    const transcriber = mockTranscriber(["add two mugs"], { stepMs: 80 });
+    const adapter = mockAdapter([]);
+    const chat = await renderChat({ adapter, props: { transcriber } });
+    await userEvent.click(mic(chat));
+    await until(() => box(chat).value.startsWith("add"));
+    await userEvent.type(box(chat), "{Enter}");
+    await until(() => mic(chat).getAttribute("aria-pressed") === "false");
+    await until(() => adapter.requests.length === 1);
+    const sent = JSON.stringify(adapter.requests[0]);
+    expect(sent).toContain("add two mugs");
+    await until(() => box(chat).value === "");
+  });
+
+  it("says so when a dictation heard nothing at all", async () => {
+    const transcriber = mockTranscriber();
+    const chat = await renderChat({ props: { transcriber } });
+    await userEvent.click(mic(chat));
+    await until(() => transcriber.microphoneOpen);
+    await userEvent.click(mic(chat));
+    await until(() => (chat.panel.textContent ?? "").includes("I didn't catch anything"));
+  });
 });

@@ -310,6 +310,8 @@ export function createTranscriptionHandler(
         model,
         audio,
         abortSignal: req.signal,
+        // one retry, as speech: the page times a phrase out at 20 s and tries once more itself
+        maxRetries: 1,
         providerOptions: { ...languageOptions(language), ...opts.providerOptions } as never,
         telemetry: VOICE_CALL_TELEMETRY,
       }).catch((err: unknown) => {

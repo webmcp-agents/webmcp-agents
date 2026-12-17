@@ -13,7 +13,14 @@
 import { createRedactor, getRedactor, type RedactOptions, type Redactor } from "@webmcp-agents/core/redact";
 import { type Experimental_RealtimeFactory, type Experimental_RealtimeSessionConfig, experimental_getRealtimeToolDefinitions } from "ai";
 import type { WebAgent } from "@webmcp-agents/core/agent";
-import { BRIDGE_INSTRUCTIONS, BRIDGE_TOOLS, flattenWebAgents, isDelegateTool, selectTools } from "@webmcp-agents/core/internal";
+import {
+  BRIDGE_INSTRUCTIONS,
+  BRIDGE_TOOLS,
+  flattenWebAgents,
+  foldSubAgents,
+  isDelegateTool,
+  selectTools,
+} from "@webmcp-agents/core/internal";
 import type { RealtimeModelId } from "@webmcp-agents/core/internal";
 import type { ToolDescriptor } from "@webmcp-agents/core/internal";
 import { type AllowedTool, applyAllowlist, buildAllowlist } from "./allowlist";
@@ -362,7 +369,9 @@ export function createRealtimeCore(
     const request = readRequest(body, new URL(req.url));
     const parsed = realtimeRequestSchema.safeParse({ agent: request.agent, tools: request.tools });
     if (!parsed.success) return json({ error: "bad_request", issues: parsed.error.issues.slice(0, 10) }, 400);
-    const agent = parsed.data.agent ? registry.get(parsed.data.agent) : undefined;
+    const named = parsed.data.agent ? registry.get(parsed.data.agent) : undefined;
+    // a hosted session cannot hand a task to a sub-agent: it gets their tools and instructions itself
+    const agent = named && foldSubAgents(named);
     if (parsed.data.agent && !agent)
       return json(
         {
@@ -375,7 +384,7 @@ export function createRealtimeCore(
       return json({ error: "bad_request", message: "Name an agent: this endpoint only runs its registered agents." }, 400);
 
     // ---------- 3. the session's tools: allowlist, the agent's selection, no delegates, then the bridge ----------
-    // a page tool may not take a bridge tool's name; sub-agents do not run in a hosted session
+    // a page tool may not take a bridge tool's name; sub-agents are folded into the agent (above)
     const offered = (parsed.data.tools as ToolDescriptor[]).filter((t) => !bridgeNames.has(t.name));
     const allowedTools = allowlist ? applyAllowlist(offered, allowlist) : offered;
     // the agent server's rule when it has one (R-VOICE-8: only the requesting agent's tools), else the agent's selection

@@ -56,6 +56,7 @@ export function useAnswerNote({ state, result, answered }: AnswerNoteOptions): A
   }, [state]);
   let text = "";
   if (state === "dismissed") text = t("ui.dismissed");
+  else if (state === "answered" && result?.spoken) text = t("ui.answered", { answer: result.spoken });
   else if (state === "answered" && result?.outcome === "decline") text = t("ui.declined");
   else if (state === "answered") text = answered ? t("ui.answered", { answer: answered }) : t("ui.confirmed");
   return { ref, text, outcome: state === "answered" ? result?.outcome : state };

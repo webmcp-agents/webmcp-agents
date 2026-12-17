@@ -9,7 +9,7 @@ const RATE = 16_000;
 const FRAME = 512;
 
 /** `seconds` of a tone (speech to the energy detector), then `pause` seconds of silence, in 512-sample frames. */
-function* phrase(seconds: number, pause = 0.8): Generator<Float32Array> {
+function* phrase(seconds: number, pause = 1.2): Generator<Float32Array> {
   for (let at = 0; at < RATE * (seconds + pause); at += FRAME) {
     const frame = new Float32Array(FRAME);
     if (at < RATE * seconds) for (let k = 0; k < FRAME; k++) frame[k] = 0.3 * Math.sin((2 * Math.PI * 220 * (at + k)) / RATE);
@@ -158,5 +158,80 @@ describe("createServerTranscriber", () => {
     audio.end();
     await done;
     expect(chunks).toEqual([{ text: "last words", final: true }]);
+  });
+
+  // ---------- failure first: a stalled or failing endpoint never leaves dictation hanging, nor drops words ----------
+
+  /** The mock server, with the transcription POSTs answered by `post` first (it returns undefined to pass through). */
+  function interceptPosts(post: (n: number, signal: AbortSignal | undefined) => Promise<Response> | undefined, transcripts?: string[]) {
+    const server = mockSpeechServer(transcripts ? { transcripts } : {});
+    let posts = 0;
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      if (init?.method === "POST") {
+        const answered = post(++posts, init.signal ?? undefined);
+        if (answered) return answered;
+      }
+      return server.fetch(input, init);
+    };
+    return { fetch, posts: () => posts };
+  }
+  const stalled = (signal: AbortSignal | undefined) =>
+    new Promise<Response>((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason), { once: true }));
+
+  it("times a stalled request out, tries once more, then fails as network", async () => {
+    const endpoint = interceptPosts((_, signal) => stalled(signal));
+    const transcriber = createServerTranscriber({ fetch: endpoint.fetch, timeoutMs: 100 });
+    const audio = liveAudio();
+    audio.push(...phrase(1));
+    audio.end();
+    const run = async () => {
+      for await (const _ of transcriber.listen({ audio, language: "en", signal: new AbortController().signal })) {
+        // drain
+      }
+    };
+    await expect(run()).rejects.toMatchObject({ code: "network" });
+    expect(endpoint.posts()).toBe(2);
+  });
+
+  it("recovers from one server error by trying the phrase again", async () => {
+    const endpoint = interceptPosts((n) => (n === 1 ? Promise.resolve(new Response("upstream", { status: 502 })) : undefined), ["Got it."]);
+    const transcriber = createServerTranscriber({ fetch: endpoint.fetch });
+    const audio = liveAudio();
+    audio.push(...phrase(1));
+    audio.end();
+    const chunks: TranscriptChunk[] = [];
+    for await (const chunk of transcriber.listen({ audio, language: "en", signal: new AbortController().signal })) chunks.push(chunk);
+    expect(chunks).toEqual([{ text: "Got it.", final: true }]);
+    expect(endpoint.posts()).toBe(2);
+  });
+
+  it("keeps the words of a phrase already sent when an earlier one fails", async () => {
+    // POST 1 is phrase 1 and stalls; POST 2 is phrase 2, sent meanwhile, and answers; POST 3 is phrase 1's retry
+    const endpoint = interceptPosts((n, signal) => (n === 2 ? undefined : stalled(signal)), ["Second."]);
+    const transcriber = createServerTranscriber({ fetch: endpoint.fetch, timeoutMs: 300 });
+    const audio = liveAudio();
+    audio.push(...phrase(1), ...phrase(1));
+    audio.end();
+    const chunks: TranscriptChunk[] = [];
+    const run = async () => {
+      for await (const chunk of transcriber.listen({ audio, language: "en", signal: new AbortController().signal })) chunks.push(chunk);
+    };
+    await expect(run()).rejects.toMatchObject({ code: "network" });
+    expect(chunks).toEqual([{ text: "Second.", final: true }]);
+  });
+
+  it("refuses with the server's code, without a retry, when the endpoint refuses (a 4xx)", async () => {
+    const endpoint = interceptPosts(() => Promise.resolve(Response.json({ error: "provider_auth" }, { status: 424 })));
+    const transcriber = createServerTranscriber({ fetch: endpoint.fetch });
+    const audio = liveAudio();
+    audio.push(...phrase(1));
+    audio.end();
+    const run = async () => {
+      for await (const _ of transcriber.listen({ audio, language: "en", signal: new AbortController().signal })) {
+        // drain
+      }
+    };
+    await expect(run()).rejects.toMatchObject({ code: "provider_auth" });
+    expect(endpoint.posts()).toBe(1);
   });
 });

@@ -94,6 +94,9 @@ function requestStream(deviceId: string | undefined): Promise<MediaStream> {
   return media.getUserMedia({ audio, video: false }).catch((err: unknown) => Promise.reject(microphoneError(err)));
 }
 
+/** How long a suspended audio context gets to resume before the capture fails, in ms. */
+const RESUME_WAIT_MS = 2000;
+
 /**
  * Opens the microphone and captures it as 16 kHz mono frames (D28): the browser's echo cancellation, noise
  * suppression and gain control, resampled in an `AudioWorklet`, with an `AnalyserNode` for the level meter.
@@ -131,8 +134,12 @@ export async function openMicrophone(options: OpenMicrophoneOptions = {}): Promi
     if (signal?.aborted) throw new MicrophoneError("The capture was cancelled.", "microphone_failed");
     if (!stream.getAudioTracks().length) throw new MicrophoneError("The stream has no audio track.", "microphone_missing");
     // ---------- 2. the graph: source → analyser, source → worklet (→ silent sink, so it is pulled) ----------
-    await Promise.all([loadCaptureWorklet(context), resumed]);
+    // a context the browser keeps suspended (no gesture left, autoplay policy) never pulls a frame: dictation would
+    // listen to nothing. Its resume() may never settle, so it gets a moment, then the state decides.
+    await Promise.all([loadCaptureWorklet(context), Promise.race([resumed, new Promise((r) => setTimeout(r, RESUME_WAIT_MS))])]);
     if (signal?.aborted) throw new MicrophoneError("The capture was cancelled.", "microphone_failed");
+    if (context.state !== "running")
+      throw new MicrophoneError("The browser kept audio paused. Press the microphone again.", "microphone_failed");
   } catch (err) {
     releaseAll();
     throw err instanceof MicrophoneError
@@ -163,11 +170,18 @@ export async function openMicrophone(options: OpenMicrophoneOptions = {}): Promi
   const levelBuffer = new Float32Array(analyser.fftSize);
   let stopped = false;
   const captured = stream;
+  // the track ending on its own (unplugged, permission revoked, another app took the device) is a failure the reader
+  // sees, not a quiet end that looks like the person stopped
+  const lost = () => {
+    if (stopped) return;
+    queue.fail(new MicrophoneError("The microphone stopped working.", "microphone_failed"));
+    stop();
+  };
   const stop = () => {
     if (stopped) return;
     stopped = true;
     signal?.removeEventListener("abort", stop);
-    for (const track of captured.getAudioTracks()) track.removeEventListener("ended", stop);
+    for (const track of captured.getAudioTracks()) track.removeEventListener("ended", lost);
     node.port.postMessage("stop");
     node.port.onmessage = null;
     for (const n of [source, analyser, node, sink]) n.disconnect();
@@ -183,7 +197,7 @@ export async function openMicrophone(options: OpenMicrophoneOptions = {}): Promi
     listeners.clear();
   };
   signal?.addEventListener("abort", stop, { once: true });
-  for (const track of captured.getAudioTracks()) track.addEventListener("ended", stop, { once: true });
+  for (const track of captured.getAudioTracks()) track.addEventListener("ended", lost, { once: true });
 
   return {
     frames: queue,

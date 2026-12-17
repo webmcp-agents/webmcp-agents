@@ -5,6 +5,7 @@ import {
   delegateTool,
   delegateToolName,
   flattenWebAgents,
+  foldSubAgents,
   isDelegateTool,
   selectTools,
 } from "../../src/agent/web-agent";
@@ -142,5 +143,38 @@ describe("selectTools", () => {
     const names = selectTools(shopper, [...page, { ...t("delegate_to_checkout"), description: "impostor" }]).map((x) => x.name);
     expect(names).toEqual(["search_products", "open_product", "add_to_cart", "get_cart", "apply_promo", "delegate_to_checkout"]);
     expect(selectTools(shopper, page).at(-1)?.description).not.toContain("impostor");
+  });
+});
+
+describe("foldSubAgents (a hosted voice session cannot delegate)", () => {
+  const orders = defineWebAgent({
+    id: "orders",
+    description: "Answers questions about past orders.",
+    instructions: "Call list_orders on the orders page.",
+    tools: ["list_orders", "open_order", "get_cart"],
+  });
+  const shopper = defineWebAgent({
+    id: "shopper",
+    instructions: "Questions about orders go to the orders agent.",
+    tools: ["get_cart", "add_to_cart"],
+    agents: [orders],
+  });
+
+  it("gives the agent its sub-agents' tools and instructions, with no delegate left", () => {
+    const folded = foldSubAgents(shopper);
+    expect(folded.agents).toEqual([]);
+    expect(folded.tools).toEqual(["get_cart", "add_to_cart", "list_orders", "open_order"]);
+    expect(folded.instructions[0]).toBe("Questions about orders go to the orders agent.");
+    expect(folded.instructions.join("\n")).toContain("do it yourself with its tools");
+    expect(folded.instructions.at(-1)).toBe("Call list_orders on the orders page.");
+    const names = selectTools(folded, [...page, t("list_orders"), t("open_order")]).map((x) => x.name);
+    expect(names).toEqual(["add_to_cart", "get_cart", "list_orders", "open_order"]);
+    expect(Object.isFrozen(folded)).toBe(true);
+  });
+
+  it("leaves tools unset when any agent in the tree takes every tool, and an agent without sub-agents as it is", () => {
+    const open = defineWebAgent({ id: "open", instructions: "x" });
+    expect(foldSubAgents(defineWebAgent({ id: "p", instructions: "y", tools: ["a"], agents: [open] })).tools).toBeUndefined();
+    expect(foldSubAgents(orders)).toBe(orders);
   });
 });

@@ -461,12 +461,22 @@ export function useChatShell({
   // can start until it ends. Escape, closing the chat and unmounting end it (the hook).
   const voiceMode = useVoiceMode({ chat, engine: voice, language: spokenLanguage, open });
   const voiceOn = voiceMode.state !== "idle";
+  // dictating over a reply being read aloud records the speaker: starting dictation stops read-aloud first
+  const dictationControls: DictationControls = {
+    ...dictation,
+    toggle: () => {
+      if (dictation.state === "idle") readAloud.stop();
+      dictation.toggle();
+    },
+  };
   const voiceControls: VoiceModeControls = {
     ...voiceMode,
     toggle: () => {
       if (!voiceOn) {
         if (dictation.state !== "idle") dictation.stop();
         readAloud.stop();
+        // one model at a time: a typed reply still streaming stops before the voice session starts
+        if (streaming) stop();
       }
       voiceMode.toggle();
     },
@@ -522,6 +532,15 @@ export function useChatShell({
     inputRef.current?.focus();
   }
 
+  // a send pressed while dictating goes out once the dictation has finished, with every word it heard
+  const sendAfterDictation = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when dictation ends
+  useEffect(() => {
+    if (dictation.state !== "idle" || !sendAfterDictation.current) return;
+    sendAfterDictation.current = false;
+    if (draft.trim() && send(draft)) setDraft("");
+  }, [dictation.state]);
+
   // ---------- 5. the one announcer (UX review M2, M13) ----------
   const streaming = session.status === "streaming";
   const last = session.messages.at(-1);
@@ -574,6 +593,13 @@ export function useChatShell({
   /** `false` while a restore is under way: the session won't send, so the composer keeps the text (merged after). */
   function send(text: string): boolean {
     if (restoring.current) return false;
+    // still dictating: the last phrase is still being heard or transcribed. Stop, and send once its words are in the
+    // box (sending now lost them, and they then reappeared in the emptied box)
+    if (dictation.state !== "idle") {
+      sendAfterDictation.current = true;
+      dictation.stop();
+      return false;
+    }
     clearRestoredNote();
     readAloud.stop();
     setSaid("");
@@ -663,7 +689,8 @@ export function useChatShell({
   );
   const thinking = streaming && !busyTool && !(last?.role === "assistant" && last.parts.at(-1)?.type === "text");
   const errorCode = session.status === "error" && session.error ? chatErrorCode(session.error.code) : undefined;
-  const canRetry = errorCode && errorCode !== "chat_disabled";
+  // not while voice mode runs: Retry runs the typed model next to the live voice session
+  const canRetry = errorCode && errorCode !== "chat_disabled" && !voiceOn;
 
   return {
     ctx,
@@ -710,7 +737,7 @@ export function useChatShell({
     // the server's own words (development only): not catalog text, shown as is under the translated sentence
     errorDetail: errorCode ? session.error?.detail : undefined,
     restoredNote,
-    dictation,
+    dictation: dictationControls,
     transcriberName: dictation.name,
     readAloud,
     voice: voiceControls,

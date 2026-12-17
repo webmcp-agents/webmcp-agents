@@ -229,10 +229,14 @@ export function useDictation({
           })().catch(() => {});
           audio = silence(signal);
         }
+        let heard = false;
         for await (const chunk of transcriber.listen({ audio, language: lang, signal })) {
           if (s.discarded) break;
+          if (chunk.text.trim()) heard = true;
           write(draft.apply(chunk, valueRef.current));
         }
+        // a dictation that ended with no words at all (too quiet, too short, nothing recognised) says so
+        if (!heard && !s.discarded) setError("voice_not_heard");
       } catch (err) {
         // a press again while the microphone was still opening cancels it: that is not a failure
         if (!s.discarded && !(signal.aborted && !s.mic)) {

@@ -116,7 +116,9 @@ export function serverRealtimeVoice(provider: string): VoiceEngine {
       const message = err instanceof Error ? err.message : String(err);
       if (missing) console.error(message);
       else console.error(`[webmcp-agents] realtime voice could not load: ${message}`);
-      status = UNAVAILABLE(message);
+      // a missing package stays missing; anything else (a chunk that failed to download) is tried again next press
+      if (missing || (err as { known?: boolean }).known === false) status = UNAVAILABLE(message);
+      else loading = undefined;
       notify();
       throw err;
     }));
@@ -132,7 +134,14 @@ export function serverRealtimeVoice(provider: string): VoiceEngine {
       if (engine) return engine.start(context);
       const pending = pendingSession();
       load().then(
-        (built) => pending.attach(built.start(context)),
+        (built) => {
+          try {
+            pending.attach(built.start(context));
+          } catch (err) {
+            // a start that throws ends the session with why, never a "connecting" that never ends
+            pending.fail({ reason: "error", code: "voice_failed", error: err instanceof Error ? err.message : String(err) });
+          }
+        },
         (err: unknown) =>
           pending.fail({ reason: "error", code: "voice_mode_unavailable", error: err instanceof Error ? err.message : String(err) }),
       );

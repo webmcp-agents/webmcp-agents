@@ -46,6 +46,7 @@ try {
  */
 const PAGE_LEVEL = [
   /^html(?::not\(\[dir="rtl"\]\)|\[dir="rtl"\])?\[data-wa-chat-dock="(?:left|right)"\] body$/,
+  /^html(?::not\(\[dir="rtl"\]\)|\[dir="rtl"\])\[data-wa-chat-dock="left"\] body\[data-scroll-locked\]$/,
   /^html\[data-wa-chat-resizing\]$/,
   /^::highlight\(wa-quote\)$/,
 ];

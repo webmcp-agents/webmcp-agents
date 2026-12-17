@@ -48,6 +48,7 @@ const transcriber = createServerTranscriber({
 | `maxPhraseMs` | `number` | `55000` | A phrase is cut at this length, under the endpoint's 60-second limit. |
 | `languages` | `VoiceLanguages` | `"any"` | The languages the endpoint's model recognises. |
 | `label` | `string` | `"Cloud transcription"` | Shown when the chat names it. |
+| `timeoutMs` | `number` | `20000` | The longest one phrase's request may take. A stalled request is tried once more, then fails as `network`, so dictation never hangs on "finishing the last words". |
 
 ## Returns
 
@@ -64,7 +65,9 @@ phrase of your own to the same endpoint in that shape.
 
 ### Errors
 
-A failed phrase ends the dictation with a coded error the chat words in the page's language:
+A network failure, a timeout or a 5xx is tried once more. A phrase that still fails ends the dictation at once
+(no later phrase is posted); the phrases already sent still land, in order, before the error. The error is coded, and
+the chat words it in the page's language:
 
 | Endpoint answer | Code |
 |---|---|
@@ -73,7 +76,7 @@ A failed phrase ends the dictation with a coded error the chat words in the page
 | 429 | `rate_limited` |
 | 503 `unavailable` (a daily budget) | `daily_limit` |
 | anything else | `voice_failed` |
-| no answer | `network` |
+| no answer, or none within `timeoutMs` | `network` |
 
 ## See also
 

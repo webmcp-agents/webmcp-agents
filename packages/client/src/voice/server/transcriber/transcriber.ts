@@ -37,14 +37,32 @@ export interface ServerTranscriberOptions {
   languages?: VoiceLanguages;
   /** Shown when the chat names the transcriber. Default "Cloud transcription". */
   label?: string;
+  /**
+   * The longest one phrase's request may take, in ms, before it fails as `network` (tried once more first). Default
+   * 20000: a stalled endpoint must not leave the chat "finishing the last words" for ever.
+   */
+  timeoutMs?: number;
 }
+
+/** The default per-request timeout of {@link createServerTranscriber}, in ms. */
+export const TRANSCRIBE_TIMEOUT_MS = 20_000;
+
+/**
+ * Silence that ends a phrase in dictation, in ms: longer than the detector's default, so a thinking pause mid-sentence
+ * does not split it into requests transcribed without each other's context (and mangled).
+ */
+export const DICTATION_SILENCE_MS = 900;
+
+/** The shortest speech dictation sends, in ms: "yes", "no", "OK" are shorter than the detector's default. */
+export const DICTATION_MIN_SPEECH_MS = 150;
 
 /** What the endpoint answers a GET with. */
 interface EndpointInfo {
   enabled?: boolean;
 }
 
-const voiceError = (message: string, code: ChatErrorCode): VoiceError => Object.assign(new Error(message), { code });
+const voiceError = (message: string, code: ChatErrorCode, retryable = false): VoiceError & { retryable: boolean } =>
+  Object.assign(new Error(message), { code, retryable });
 
 /** A refused or failed request's code, from its status and JSON body. */
 async function failureOf(res: Response): Promise<VoiceError> {
@@ -63,7 +81,7 @@ async function failureOf(res: Response): Promise<VoiceError> {
   if (res.status === 424) return voiceError("The AI provider refused the server's key.", "provider_auth");
   if (res.status === 429) return voiceError("Too many transcription requests.", "rate_limited");
   if (res.status === 403) return voiceError("The transcription endpoint refused this page.", "voice_not_configured");
-  return voiceError(body?.message ?? `Transcription failed (${res.status}).`, "voice_failed");
+  return voiceError(body?.message ?? `Transcription failed (${res.status}).`, "voice_failed", res.status >= 500);
 }
 
 /**
@@ -107,8 +125,20 @@ export function createServerTranscriber(options: ServerTranscriberOptions = {}):
   const vad = async (): Promise<VadModel> =>
     options.vad === undefined ? createEnergyVad() : typeof options.vad === "function" ? await options.vad() : options.vad;
 
-  /** POST one phrase; resolves to its text. */
+  const timeoutMs = options.timeoutMs ?? TRANSCRIBE_TIMEOUT_MS;
+  /** POST one phrase, tried once more after a network failure, a timeout or a server error; resolves to its text. */
   const transcribe = async (audio: Float32Array, language: string, signal: AbortSignal): Promise<string> => {
+    try {
+      return await transcribeOnce(audio, language, signal);
+    } catch (err) {
+      if (signal.aborted || (err as { retryable?: boolean }).retryable !== true) throw err;
+      return transcribeOnce(audio, language, signal);
+    }
+  };
+  /** POST one phrase once; resolves to its text. */
+  const transcribeOnce = async (audio: Float32Array, language: string, outer: AbortSignal): Promise<string> => {
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const signal = AbortSignal.any([outer, timeout]);
     let res: Response;
     try {
       res = await route.send({
@@ -124,11 +154,19 @@ export function createServerTranscriber(options: ServerTranscriberOptions = {}):
         signal,
       });
     } catch (err) {
+      if (timeout.aborted && !outer.aborted) throw voiceError("Transcription took too long.", "network", true);
       if ((err as { name?: string }).name === "AbortError") throw err;
-      throw voiceError("Couldn't reach the transcription endpoint.", "network");
+      throw voiceError("Couldn't reach the transcription endpoint.", "network", true);
     }
     if (!res.ok) throw await failureOf(res);
-    const body = (await res.json().catch(() => ({}))) as { text?: unknown };
+    let body: { text?: unknown };
+    try {
+      body = (await res.json()) as { text?: unknown };
+    } catch {
+      // a proxy's HTML page (a gateway timeout) where JSON was expected
+      if (timeout.aborted && !outer.aborted) throw voiceError("Transcription took too long.", "network", true);
+      throw voiceError("The transcription endpoint answered something unreadable.", "voice_failed", true);
+    }
     return typeof body.text === "string" ? body.text.trim() : "";
   };
 
@@ -148,7 +186,12 @@ export function createServerTranscriber(options: ServerTranscriberOptions = {}):
 
     listen({ audio, language, signal }) {
       return (async function* (): AsyncGenerator<TranscriptChunk> {
-        const detector = createVoiceDetector({ model: await vad(), maxPhraseMs: options.maxPhraseMs ?? 55_000 });
+        const detector = createVoiceDetector({
+          model: await vad(),
+          maxPhraseMs: options.maxPhraseMs ?? 55_000,
+          minSilenceMs: DICTATION_SILENCE_MS,
+          minSpeechMs: DICTATION_MIN_SPEECH_MS,
+        });
         const chunks = createAsyncQueue<TranscriptChunk>();
         // requests may overlap (the next phrase is spoken while one is transcribed); their text lands in order
         const requests = new AbortController();
@@ -160,17 +203,19 @@ export function createServerTranscriber(options: ServerTranscriberOptions = {}):
           const text = transcribe(phrase, language, requests.signal);
           text.catch(() => {}); // read in order below
           order = order.then(async () => {
-            if (failure) return;
             try {
               const value = await text;
               if (value) chunks.push({ text: value, final: true });
             } catch (err) {
               if ((err as { name?: string }).name !== "AbortError") {
-                // ends the dictation now (the text before it still lands): the chat stops and frees the microphone
-                // without waiting for the person's next phrase
-                failure = err as VoiceError;
-                chunks.fail(failure);
-                cancel();
+                // ends the dictation now, without waiting for the person's next phrase (R-STT-7), and posts nothing
+                // more; phrases already sent still land, in order, before the error: one failed request does not throw
+                // away the words after it
+                if (!failure) {
+                  failure = err as VoiceError;
+                  const ending = failure;
+                  void order.then(() => chunks.fail(ending));
+                }
               }
             }
           });
@@ -182,6 +227,7 @@ export function createServerTranscriber(options: ServerTranscriberOptions = {}):
               if (event.type === "speech-end") send(event.audio);
               if (failure) break;
             }
+            // the phrases already sent land first (each has its own timeout), then the failure, if any
             await order;
             if (failure) chunks.fail(failure);
             else chunks.end();

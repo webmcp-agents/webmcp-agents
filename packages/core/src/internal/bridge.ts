@@ -76,7 +76,7 @@ export const BRIDGE_TOOLS: readonly BridgeToolDefinition[] = [
 
 /** The line every hosted session's instructions end with: when to use the bridge. */
 export const BRIDGE_INSTRUCTIONS =
-  "Your tool list was fixed when this conversation started, but the page's tools change as the page changes. After a navigation, or when you need a tool that is not in your list, call page_tools to see the page's tools now and call one with call_page_tool. A tool in your list can still have gone from the page: its result then says so. When the person asks to end the call or says goodbye, say goodbye and call end_call.";
+  "Your tool list follows the page: after a navigation it is updated with the new page's tools. Only call tools that are in your list, with the parameters their schema names; never guess a tool's name or its parameters. If a tool you need is not in your list, call page_tools to see the page's tools now and call one with call_page_tool. A tool in your list can still have gone from the page: its result then says so. Only the person ends the call: when they ask to end it or say goodbye, say goodbye and call end_call. After finishing a task (an order placed, a form sent), ask if there is anything else instead of ending the call.";
 
 /**
  * The caps a hosted session's tool traffic keeps, the same as the typed chat's (the server's `LIMITS` and `MAX_TOOL_TEXT`;

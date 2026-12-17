@@ -35,6 +35,7 @@ export type ChatErrorCode =
   // the server offers voice mode, and the page cannot load its provider's package
   | "voice_mode_unavailable"
   | "voice_limit"
+  | "voice_not_heard"
   | "voice_failed"
   // read-aloud: no voice speaks the reply's language, a text over the speech endpoint's limit, any other synthesis failure
   | "speech_language"
@@ -71,6 +72,7 @@ export const CHAT_ERROR_CODES: readonly ChatErrorCode[] = [
   "voice_unavailable",
   "voice_mode_unavailable",
   "voice_limit",
+  "voice_not_heard",
   "voice_failed",
   // read-aloud (`VoiceError.code` from a speaker, or the speech endpoint's refusal)
   "speech_language",

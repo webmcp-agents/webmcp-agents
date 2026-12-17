@@ -71,7 +71,10 @@ export interface VoiceModeControls {
   mute(muted?: boolean): void;
   /** End the session: `"user"` (default) or `"closed"`. Nothing when none runs. */
   end(reason?: "user" | "closed"): void;
-  /** How the last session ended (cleared when a new one starts): the chat says why, with the control to start again. */
+  /**
+   * How the last session ended: the chat says why, with the control to start again. Cleared when a new one starts, or
+   * when the person moves on (any press, or Escape).
+   */
   lastEnd: VoiceEnd | null;
   /** A failure before a session could start (the engine is unavailable here), as a catalog code, or null. */
   error: ChatErrorCode | null;
@@ -225,6 +228,26 @@ export function useVoiceMode({
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [active, end]);
+  // ---------- why it ended stays until the person moves on: any press or Escape, on the page or in the chat ----------
+  const notice = !active && (!!lastEnd || !!error);
+  useEffect(() => {
+    if (!notice) return;
+    const dismiss = (): void => {
+      setLastEnd(null);
+      setError(null);
+      setAnnouncement(null); // else the live region re-reads the plain "Voice mode ended."
+    };
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape" && !e.isComposing) dismiss();
+    };
+    // capture: a press the page or a primitive stops still counts; a press on Start clears it anyway
+    window.addEventListener("pointerdown", dismiss, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("pointerdown", dismiss, true);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [notice]);
   useEffect(() => {
     if (!open) end("closed");
   }, [open, end]);

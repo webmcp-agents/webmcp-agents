@@ -23,6 +23,7 @@ export {
   delegateTool,
   delegateToolName,
   flattenWebAgents,
+  foldSubAgents,
   isDelegateTool,
   SKILL_NAME,
   selectTools,

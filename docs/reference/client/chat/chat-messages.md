@@ -213,6 +213,7 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `errors.voice_needs_webgpu` | "This speech model needs WebGPU, which this browser doesn't have." |
 | `errors.voice_unavailable` | "Speech recognition isn't available in this browser." |
 | `errors.voice_limit` | "That was too long to transcribe at once. Pause between sentences." |
+| `errors.voice_not_heard` | "I didn't catch anything. Speak a little louder or closer to the microphone." |
 | `errors.voice_failed` | "Voice failed. Try again." |
 | `errors.speech_language` | "No voice here can read this language aloud." |
 | `errors.speech_too_long` | "That passage is too long to read aloud at once." |
@@ -290,7 +291,9 @@ A `ChatMessagesInput` is any part of `ChatMessages`; a key left out, or set to `
 | `voice.mode.ended.idle` | "Voice mode ended after a minute of silence." |
 | `voice.mode.ended.max-duration` | "Voice mode ended: it reached its time limit." |
 | `voice.mode.ended.disconnected` | "Voice mode ended: the connection dropped." |
+| `voice.mode.ended.closed` | "Voice mode ended: the conversation changed." |
 | `voice.mode.ended.error` | "Voice mode stopped: {reason}" |
+| `voice.mode.unheard` | "(I couldn't make that out.)" |
 | `voice.mode.needsClick` | "{tool} is waiting for you. Click Confirm on the page or in the chat; I can't confirm it by voice." |
 | `voice.mode.download.offer` | "Voice mode needs to download {models} once." |
 | `voice.mode.download.item` | "{model} ({size})" |

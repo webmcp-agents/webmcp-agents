@@ -35,8 +35,10 @@ describe("realtimeEngine (D34, R-VOICE-4, R-VOICE-8)", () => {
     expect(config.instructions).toBeUndefined();
     expect(config.voice).toBeUndefined();
     expect(config.tools?.map((t) => t.name)).toEqual(["view_cart", "add_to_cart"]);
-    // the language is a hint for the reply (in the URL); transcription detects what the person speaks
-    expect(config.inputAudioTranscription).toEqual({});
+    // the language is a hint for the reply (in the URL); transcription is the server's (its model and prompt, set when
+    // it minted the credential): the page's update must not replace it
+    expect(config.inputAudioTranscription).toBeUndefined();
+    expect(config.outputAudioTranscription).toBeUndefined();
     expect(mics.requests[0]).toMatchObject({ sampleRate: 24_000, frameSize: 960 });
     expect(session.snapshot().state).toBe("listening");
     session.end();

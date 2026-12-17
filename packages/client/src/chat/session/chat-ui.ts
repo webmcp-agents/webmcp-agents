@@ -61,10 +61,13 @@ export function answerOutput(outcome: ChatAnswerOutcome | "shown", value?: unkno
  * call of its reply has a result).
  */
 export function spokenAnswerOutput(words: string): ToolOutput {
-  const said = JSON.stringify(words.length > 500 ? `${words.slice(0, 500)}…` : words);
+  const kept = words.length > 500 ? `${words.slice(0, 500)}…` : words;
+  const said = JSON.stringify(kept);
   return {
     content: [{ type: "text", text: `The user answered out loud instead of in the chat: ${said}. Take that as their answer.` }],
-    structuredContent: { outcome: "cancel" },
+    // `spoken`: the person's words, which the card shows as the answer; their own turn already asked the model for a
+    // reply, so a hosted engine asks for no follow-up
+    structuredContent: { outcome: "cancel", spoken: kept },
   };
 }
 
@@ -184,7 +187,7 @@ export function uiCallOf(
   else if (part.state === "running" || part.state === "awaiting-confirmation") state = asks ? "pending" : "shown";
   else if (part.state === "cancelled") state = asks ? "dismissed" : "shown";
   else if (!result || result.outcome === "shown") state = "shown";
-  else state = result.outcome === "cancel" ? "dismissed" : "answered";
+  else state = result.outcome === "cancel" && !result.spoken ? "dismissed" : "answered";
   return {
     id: part.id,
     name: part.name,

@@ -507,8 +507,12 @@ export interface ChatMessages {
         idle: string;
         "max-duration": string;
         disconnected: string;
+        /** The conversation the session spoke for was reset or restored, or the chat closed. */
+        closed: string;
         error: Message<{ reason: string }>;
       };
+      /** The person's turn when the provider could not transcribe it (the agent may still have heard it). */
+      unheard: string;
       needsClick: Message<{ tool: string; prompt: string }>;
       download: {
         offer: Message<{ models: string }>;

@@ -63,7 +63,8 @@ const STATES: Record<Exclude<VoiceModeState, "idle">, MessageKey> = {
 function endMessage(voice: VoiceModeControls, t: Translate): string | null {
   if (voice.error) return t(`errors.${voice.error}` as MessageKey);
   const end = voice.lastEnd;
-  if (!end || end.reason === "user" || end.reason === "closed") return null;
+  // `closed`: the conversation was reset or restored (or the chat closed, when nothing shows it anyway)
+  if (!end || end.reason === "user") return null;
   if (end.reason === "error") return t("voice.mode.ended.error", { reason: t(`errors.${end.code ?? "voice_failed"}` as MessageKey) });
   return t(`voice.mode.ended.${end.reason}` as MessageKey);
 }
