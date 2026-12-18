@@ -138,6 +138,22 @@ describe("voice mode in the chat", () => {
     await until(() => voice.sessions.length === 2, 2000, "a second session");
   });
 
+  test("why it ended goes away once the person clicks elsewhere or presses Escape", async () => {
+    const voice = mockVoice([{ end: "agent" }]);
+    const chat = await renderChat({ props: { voice } });
+    await userEvent.click(button(chat));
+    await until(() => !!chat.part("voiceStatus"), 2000, "the end said");
+    expect(chat.part("voiceStatus")?.textContent).toBe("Voice mode ended: the assistant ended the call.");
+    await userEvent.click(chat.part("input")!);
+    await until(() => !chat.part("voiceStatus"), 2000, "a click elsewhere clears it");
+    expect(chat.part("announcer")?.textContent).toBe("");
+
+    await userEvent.click(button(chat));
+    await until(() => !!chat.part("voiceStatus") && voice.sessions.length === 2, 2000, "the second end said");
+    await userEvent.keyboard("{Escape}");
+    await until(() => !chat.part("voiceStatus"), 2000, "Escape clears it");
+  });
+
   test("shows no moving level under reduced motion", async () => {
     const chat = await started(mockVoice([{ state: "listening" }, { wait: 200 }]));
     await until(() => button(chat).dataset.state === "listening", 2000, "listening");

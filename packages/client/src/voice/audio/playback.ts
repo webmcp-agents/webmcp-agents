@@ -154,6 +154,9 @@ export function createPlayback(options: PlaybackOptions = {}): Playback {
   };
 
   const play = async (chunks: AsyncIterable<PlaybackChunk>, signal?: AbortSignal): Promise<void> => {
+    // a reused playback's context may have been suspended since (the OS, a long idle): resume it in this press, or
+    // every chunk is scheduled on a clock that never moves and the reply "plays" in silence
+    if (context.state === "suspended") void context.resume().catch(() => {});
     if (closed || signal?.aborted) return;
     const halted = stopped;
     let aborted = false;

@@ -33,7 +33,7 @@ const CHECKS = [
   // and old signatures of every API they replace (those go in phase 3, where each entry gets its own budget)
   // phase 3: the chat entry carries the two locales (R-PKG-14), which had entries of their own. Measured with
   // `export *`, so they count here (+0.9 KB over v0.8's 152 KB, with the agent-runner chunk); a page that imports neither drops them (sideEffects).
-  { name: "@webmcp-agents/client/chat (dist/chat.js)", files: ["chat.js"], budget: 153 * KB },
+  { name: "@webmcp-agents/client/chat (dist/chat.js)", files: ["chat.js"], budget: 153.5 * KB },
   { name: "@webmcp-agents/client/ui (dist/ui.js), on top of chat.js", files: ["chat.js", "ui.js"], minus: ["chat.js"], budget: 41.5 * KB },
 ];
 

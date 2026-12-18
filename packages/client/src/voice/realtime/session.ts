@@ -41,6 +41,11 @@ export interface RealtimeConnection {
    */
   respond?(): void;
   /**
+   * Replace the session's tool list (`session.update` with only `tools`): the page's tools changed. Ignored when the
+   * connection is not open.
+   */
+  updateTools?(tools: Array<{ type: "function"; name: string; description?: string; parameters: Record<string, unknown> }>): void;
+  /**
    * The person talked over response `responseId`: cancel it at the provider and play none of its audio still to come
    * (the SDK already stopped what was playing and truncated the reply to what was heard).
    */
@@ -114,6 +119,13 @@ export function createSdkConnection(options: RealtimeConnectionOptions): Realtim
         void session.sendEvent({ type: "response-create", options: { instructions } }).catch(() => {});
       } catch {
         // not open (closing, failed): nothing to say
+      }
+    },
+    updateTools: (tools) => {
+      try {
+        void session.sendEvent({ type: "session-update", config: { tools } }).catch(() => {});
+      } catch {
+        // not open: the next session starts with the page's tools anyway
       }
     },
     respond: () => {

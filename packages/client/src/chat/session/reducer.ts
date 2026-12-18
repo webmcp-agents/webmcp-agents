@@ -363,10 +363,12 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         return { ...state, messages: next };
       }
       const message = userMessage(action.id, action.text, action.page);
+      // a new spoken turn: an earlier voice error is behind it (the banner would stay for the rest of the session)
+      const cleared = state.status === "error" ? { status: "idle" as const, error: undefined } : {};
       const before = action.before === undefined ? -1 : state.messages.findIndex((m) => m.id === action.before);
       const messages =
         before === -1 ? [...state.messages, message] : [...state.messages.slice(0, before), message, ...state.messages.slice(before)];
-      return { ...state, messages };
+      return { ...state, ...cleared, messages };
     }
     case "interrupted": {
       let changed = false;

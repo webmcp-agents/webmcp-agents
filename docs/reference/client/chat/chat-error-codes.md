@@ -55,6 +55,7 @@ const code: ChatErrorCode | undefined = error?.code;
 | `voice_unavailable` | the browser cannot run the voice engine at all | "Speech recognition isn't available in this browser." |
 | `voice_mode_unavailable` | the server offers voice mode and the page cannot load its realtime provider's package | "Voice mode isn't available on this page." |
 | `voice_limit` | a phrase was over the endpoint's limit (413) | "That was too long to transcribe at once. Pause between sentences." |
+| `voice_not_heard` | a dictation ended without a single word (too quiet, too short, nothing recognised) | "I didn't catch anything. Speak a little louder or closer to the microphone." |
 | `voice_failed` | any other voice failure (the provider, the model); a refused key or a used-up account is `provider_auth` / `provider_limit` | "Voice failed. Try again." |
 | `speech_language` | no voice of the speaker speaks the reply's language (read-aloud) | "No voice here can read this language aloud." |
 | `speech_too_long` | the speech endpoint refused a text over its limit (413) | "That passage is too long to read aloud at once." |

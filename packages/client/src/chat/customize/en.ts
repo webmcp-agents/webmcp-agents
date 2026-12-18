@@ -149,6 +149,7 @@ export const en: ChatMessages = {
     voice_unavailable: "Speech recognition isn't available in this browser.",
     voice_mode_unavailable: "Voice mode isn't available on this page.",
     voice_limit: "That was too long to transcribe at once. Pause between sentences.",
+    voice_not_heard: "I didn't catch anything. Speak a little louder or closer to the microphone.",
     voice_failed: "Voice failed. Try again.",
     speech_language: "No voice here can read this language aloud.",
     speech_too_long: "That passage is too long to read aloud at once.",
@@ -262,8 +263,10 @@ export const en: ChatMessages = {
         idle: "Voice mode ended after a minute of silence.",
         "max-duration": "Voice mode ended: it reached its time limit.",
         disconnected: "Voice mode ended: the connection dropped.",
+        closed: "Voice mode ended: the conversation changed.",
         error: "Voice mode stopped: {reason}",
       },
+      unheard: "(I couldn't make that out.)",
       needsClick: "{tool} is waiting for you. Click Confirm on the page or in the chat; I can't confirm it by voice.",
       download: {
         offer: "Voice mode needs to download {models} once.",

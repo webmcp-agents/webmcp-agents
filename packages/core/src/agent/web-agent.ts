@@ -268,6 +268,35 @@ export function flattenWebAgents(agents: readonly WebAgent[]): Map<string, WebAg
   return all;
 }
 
+/**
+ * The agent as one agent, its sub-agents folded in: a hosted voice session cannot hand a task to a sub-agent (the
+ * provider's model runs the call, not the chat's loop), so it gets their tools and instructions itself. Without this,
+ * everything a sub-agent owns (a shop's orders) is out of reach by voice. `tools`, `ui`: the union (unset when any
+ * agent leaves it unset: every tool); `webTools`: the parent's descriptor wins. The agent itself when it has none.
+ */
+export function foldSubAgents(agent: WebAgent): WebAgent {
+  if (agent.agents.length === 0) return agent;
+  const all = [...flattenWebAgents([agent]).values()];
+  const union = (pick: (a: WebAgent) => readonly string[] | undefined): readonly string[] | undefined =>
+    all.some((a) => pick(a) === undefined) ? undefined : [...new Set(all.flatMap((a) => pick(a) ?? []))];
+  const subs = all
+    .slice(1)
+    .flatMap((sub) => [
+      `The ${sub.id} agent's work is yours in this call (${sub.description?.trim() || "its tasks"}): where these instructions hand something to the ${sub.id} agent, do it yourself with its tools.`,
+      ...sub.instructions,
+    ]);
+  const tools = union((a) => a.tools);
+  const ui = union((a) => a.ui);
+  return Object.freeze({
+    ...agent,
+    instructions: [...agent.instructions, ...subs],
+    agents: [],
+    webTools: Object.assign({}, ...all.map((a) => a.webTools).reverse()),
+    ...(tools ? { tools } : { tools: undefined }),
+    ...(ui ? { ui } : { ui: undefined }),
+  });
+}
+
 /** `delegate_to_<id>`: the tool a parent calls to hand a task to the sub-agent `id`. */
 export const delegateToolName = (agentId: string): string => `${DELEGATE_PREFIX}${agentId}`;
 /** True for a `delegate_to_<id>` tool name. */

@@ -155,8 +155,37 @@ export async function runBridgeTool(context: VoiceContext, call: VoiceToolCall, 
   return safeCall(context, call);
 }
 
+/**
+ * The parameters in `input` that the tool's schema does not name, when its schema names its parameters and does not
+ * allow others. A hosted model that never saw a tool's schema guesses (`filter_products` with `color` for `colors`),
+ * and a tool that ignores unknown keys then runs unfiltered while the model reports the filter as applied.
+ */
+export function unknownParameters(schema: unknown, input: unknown): string[] {
+  const s = schema as { properties?: Record<string, unknown>; additionalProperties?: unknown } | undefined;
+  // a schema that names no parameter says nothing about them (a loose tool): only a named list is checked
+  if (!s?.properties || !Object.keys(s.properties).length) return [];
+  if (s.additionalProperties === true || typeof s.additionalProperties === "object") return [];
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return [];
+  return Object.keys(input).filter((key) => !(key in s.properties!));
+}
+
+/** The error for parameters a tool does not have, naming the ones it has, so the model can call it again right. */
+function unknownParametersResult(name: string, unknown: string[], schema: unknown): ToolOutput {
+  const props = Object.entries((schema as { properties?: Record<string, { type?: unknown }> }).properties ?? {}).map(([key, value]) =>
+    typeof value?.type === "string" ? `${key} (${value.type})` : key,
+  );
+  return textResult(
+    `Error [invalid_input]: ${name} has no parameter ${unknown.map((k) => JSON.stringify(k)).join(", ")}. Its parameters: ${props.join(", ") || "none"}. Call it again with those names.`,
+    true,
+    { error: { code: "invalid_input", retryable: true } },
+  );
+}
+
 /** `context.callTool`, which never rejects by contract; a broken context still answers the model. */
 async function safeCall(context: VoiceContext, call: VoiceToolCall): Promise<ToolOutput> {
+  const schema = context.tools.find((t) => t.name === call.name)?.inputSchema;
+  const unknown = unknownParameters(schema, call.input);
+  if (unknown.length) return unknownParametersResult(call.name, unknown, schema);
   try {
     return await context.callTool(call);
   } catch (err) {

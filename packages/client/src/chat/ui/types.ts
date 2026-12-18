@@ -79,6 +79,11 @@ export interface ChatComponentResult {
   values?: Record<string, unknown>;
   /** Set when the answer was over 8 KB serialised: the data is cut, the text result says so. */
   truncated?: true;
+  /**
+   * The person's words, when they answered out loud in voice mode (`outcome` is then `cancel`: no option was picked).
+   * The card shows them as the answer.
+   */
+  spoken?: string;
 }
 
 /**

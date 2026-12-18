@@ -128,6 +128,75 @@ describe("the voice bridge (useAgentSession().openVoice)", () => {
     off();
   });
 
+  /** A chat question (`ask_*`) the voice session asks, waiting in the chat. */
+  async function askedByVoice(mount: (el: React.ReactElement) => unknown) {
+    const registry = createChatToolRegistry();
+    const name = uniqueName("ask_size");
+    const off = registry.register({
+      name,
+      description: "Asks which size.",
+      inputSchema: { type: "object", properties: {} },
+      call: (_call, ctx) => ctx.waitForAnswer(),
+    });
+    const { box, element } = harness(mockAdapter([]), undefined, registry);
+    mount(element);
+    await until(() => !!box.current);
+    const bridge = box.current!.openVoice({ language: "en", translate });
+    const before = performance.now() - 1;
+    const call = bridge.context.callTool({ id: uniqueName("call_size"), name, input: {} });
+    await until(() => toolParts(box.current!.messages)[0]?.state === "awaiting-answer");
+    return { box, bridge, call, registry, before, off };
+  }
+
+  test("the late transcript of the request that asked the question does not answer it", async ({ mount }) => {
+    // the recorded run: "add a hoodie" was transcribed after the agent had already asked which size
+    const { box, bridge, registry, before, off } = await askedByVoice(mount);
+    bridge.context.transcript.user("add a hoodie to my cart", { final: true, spokenAt: before });
+    await sleep(50);
+    expect(registry.waiting()).toHaveLength(1);
+    expect(toolParts(box.current!.messages)[0]?.state).toBe("awaiting-answer");
+    // the person's answer, spoken after the question appeared, does
+    bridge.context.transcript.user("large, please", { final: true, spokenAt: performance.now() });
+    await until(() => toolParts(box.current!.messages)[0]?.state === "done");
+    // the card shows it as answered with their words, never "skipped"
+    expect(toolParts(box.current!.messages)[0]?.output?.structuredContent).toEqual({ outcome: "cancel", spoken: "large, please" });
+    bridge.close();
+    off();
+  });
+
+  test("noise with no word in it answers nothing", async ({ mount }) => {
+    const { bridge, registry, off } = await askedByVoice(mount);
+    for (const noise of ["...", "?!", " - "]) bridge.context.transcript.user(noise, { final: true, spokenAt: performance.now() });
+    await sleep(50);
+    expect(registry.waiting()).toHaveLength(1);
+    bridge.close();
+    off();
+  });
+
+  test("ending the voice session cancels its questions instead of leaving them waiting for ever", async ({ mount }) => {
+    const { box, bridge, call, registry, off } = await askedByVoice(mount);
+    bridge.close();
+    await call;
+    expect(registry.waiting()).toEqual([]);
+    await until(() => toolParts(box.current!.messages)[0]?.state !== "awaiting-answer");
+    off();
+  });
+
+  test("a voice turn after a failed one clears the error", async ({ mount }) => {
+    const { box, element } = harness(mockAdapter([]));
+    mount(element);
+    await until(() => !!box.current);
+    const bridge = box.current!.openVoice({ language: "en", translate });
+    const { transcript } = bridge.context;
+    transcript.user("what's in my cart?", { final: true });
+    transcript.endReply({ error: { code: "rate_limited", message: "Slow down." } });
+    await until(() => box.current!.status === "error");
+    transcript.user("try again", { final: true });
+    await until(() => box.current!.status !== "error");
+    expect(box.current!.error).toBeUndefined();
+    bridge.close();
+  });
+
   test("a tool the page no longer has answers Error [unavailable], runs nothing, and the session goes on", async ({ mount }) => {
     const { box, element } = harness(mockAdapter([]));
     mount(element);
@@ -162,6 +231,25 @@ describe("the voice bridge (useAgentSession().openVoice)", () => {
     const out = await bridge.context.callTool({ name: other, input: {} });
     expect(resultText(out)).toMatch(/^Error \[unavailable\]:/);
     expect(forbidden).not.toHaveBeenCalled();
+    bridge.close();
+  });
+
+  test("voice mode offers and runs a sub-agent's tools itself (a hosted session cannot delegate)", async ({ mount, tools }) => {
+    const own = uniqueName("get_cart");
+    const sub = uniqueName("list_orders");
+    tools.mock(own, async () => "Empty.");
+    const listOrders = tools.mock(sub, async () => "Order 1016.");
+    const orders = defineWebAgent({ id: "orders", instructions: "Orders.", tools: [sub] });
+    const agent = defineWebAgent({ id: "shopper", instructions: "Help.", tools: [own], agents: [orders] });
+    const { box, element } = harness(mockAdapter([]), agent);
+    mount(element);
+    await until(() => !!box.current && box.current.tools.some((t) => t.name === own));
+    const bridge = box.current!.openVoice({ language: "en", translate });
+    const names = bridge.context.tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining([own, sub]));
+    expect(names).not.toContain("delegate_to_orders");
+    expect(resultText(await bridge.context.callTool({ name: sub, input: {} }))).toBe("Order 1016.");
+    expect(listOrders).toHaveBeenCalledOnce();
     bridge.close();
   });
 

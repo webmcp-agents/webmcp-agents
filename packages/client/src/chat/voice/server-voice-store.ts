@@ -60,7 +60,11 @@ export class ServerVoice {
 
   /** The feature's engine, while the manifest enables it and the engine is here. */
   get<F extends ServerVoiceFeature>(feature: F): ServerVoiceEngines[F] | undefined {
-    return this.server.manifest()?.[feature].enabled ? this.made[feature] : undefined;
+    const manifest = this.server.manifest();
+    // no manifest for now (a session refresh that failed): keep the engine already made, or a running voice session
+    // would end and the buttons vanish; its next request says what is wrong
+    if (!manifest) return this.made[feature];
+    return manifest[feature].enabled ? this.made[feature] : undefined;
   }
 
   /** A hook wants the feature: its engine is made once the manifest enables it. */

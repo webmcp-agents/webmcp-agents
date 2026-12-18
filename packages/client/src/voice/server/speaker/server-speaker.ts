@@ -20,6 +20,9 @@ import { speakSentences } from "../../local/speaker/stream";
 import { type AudioDecoder, decodeSpeechAudio } from "./decode";
 import { voiceRoute } from "../agent-server";
 
+/** The longest one sentence's speech request may take, in ms, before read-aloud fails as `network`. */
+export const SPEECH_TIMEOUT_MS = 15_000;
+
 /** Options for {@link createServerSpeaker}. */
 export interface ServerSpeakerOptions {
   /**
@@ -131,7 +134,10 @@ export function createServerSpeaker(options: ServerSpeakerOptions = {}): Speaker
   };
 
   /** One request: the sentence in, its audio out. */
-  const synthesize = async (text: string, language: string, signal: AbortSignal): Promise<SpeechChunk> => {
+  const synthesize = async (text: string, language: string, outer: AbortSignal): Promise<SpeechChunk> => {
+    // a stalled request must not leave the reply "playing" in silence for ever
+    const timeout = AbortSignal.timeout(SPEECH_TIMEOUT_MS);
+    const signal = AbortSignal.any([outer, timeout]);
     let res: Response;
     try {
       const head = await headers();
@@ -144,7 +150,8 @@ export function createServerSpeaker(options: ServerSpeakerOptions = {}): Speaker
         signal,
       });
     } catch (err) {
-      if (signal.aborted || isAbort(err)) throw abortError(signal);
+      if (timeout.aborted && !outer.aborted) throw voiceError("The speech endpoint took too long to answer.", "network", err);
+      if (signal.aborted || isAbort(err)) throw abortError(outer);
       throw voiceError(`The speech endpoint could not be reached: ${err instanceof Error ? err.message : String(err)}`, "network", err);
     }
     if (!res.ok) {
@@ -159,7 +166,13 @@ export function createServerSpeaker(options: ServerSpeakerOptions = {}): Speaker
       throw voiceError(message, catalog);
     }
     if (configured === undefined) configured = true;
-    const bytes = await res.arrayBuffer();
+    let bytes: ArrayBuffer;
+    try {
+      bytes = await res.arrayBuffer();
+    } catch (err) {
+      if (timeout.aborted && !outer.aborted) throw voiceError("The speech endpoint took too long to answer.", "network", err);
+      throw abortError(outer);
+    }
     if (!bytes.byteLength) throw voiceError("The speech endpoint answered without audio.", SPEECH_FAILED);
     try {
       const audio = await decode(bytes, res.headers.get("content-type") ?? "");

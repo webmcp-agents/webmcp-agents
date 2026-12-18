@@ -37,7 +37,7 @@ pnpm konsistent                            # structural conventions (konsistent.
 pnpm knip                                  # unused files, exports and dependencies (knip.json)
 pnpm --filter @webmcp-agents/core size        # core bundle budget (min+gz): visuals-only ≤ 10.55 KB, whole package ≤ 18.95 KB,
                                            # the /redact entry ≤ 2.9 KB (the polyfill chunk, loaded on demand, is reported, not counted)
-pnpm --filter @webmcp-agents/client size      # client budgets: /chat ≤ 153 KB, /ui on top of it ≤ 41.5 KB, /telemetry's observeAgents ≤ 3 KB
+pnpm --filter @webmcp-agents/client size      # client budgets: /chat ≤ 153.5 KB, /ui on top of it ≤ 41.5 KB, /telemetry's observeAgents ≤ 3 KB
 pnpm typecheck | pnpm test | pnpm build    # via turbo
 pnpm lint / pnpm format                    # biome
 pnpm turbo run check-exports               # publint + are-the-types-wrong on every package (CI runs it)

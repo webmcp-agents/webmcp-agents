@@ -85,11 +85,12 @@ export interface VoiceBridgeHost {
   /** Where the page is now, for a transcribed user message (`AgentMessage.page`). */
   page(): string | undefined;
   /**
-   * The person finished saying `text` in a hosted session: every question still waiting in the chat (a catalog
-   * `ask_*` call) is answered with their words, as a typed message answers it `cancel` (D13). Speaking is how a voice
-   * conversation answers; a question left waiting would hold the call, and the hosted model's next follow-up, for ever.
+   * The person finished saying `text` in a hosted session: a question this voice session asked (a catalog `ask_*`
+   * call) that was already waiting when they started speaking (`spokenAt`, `performance.now()`) is answered with their
+   * words, as a typed message answers it `cancel` (D13). A transcript of the turn that asked it (it lands late), a
+   * typed run's questions and noise with no word in it answer nothing.
    */
-  answerWaiting?(text: string): void;
+  answerWaiting?(text: string, spokenAt?: number): void;
 }
 
 const failed = (text: string): ToolOutput => ({ content: [{ type: "text", text }], isError: true });
@@ -254,10 +255,10 @@ export function createVoiceBridge(host: VoiceBridgeHost, options: OpenVoiceOptio
   };
 
   const transcript: VoiceTranscript = {
-    user(text, { final = false } = {}) {
+    user(text, { final = false, spokenAt } = {}) {
       if (closed) return;
       const words = text.trim();
-      if (final && words) host.answerWaiting?.(words);
+      if (final && words) host.answerWaiting?.(words, spokenAt);
       if (userId && !userFinal) {
         if (words) host.dispatch({ type: "voiceUser", id: userId, text: words });
         if (final) userFinal = true;
@@ -293,6 +294,9 @@ export function createVoiceBridge(host: VoiceBridgeHost, options: OpenVoiceOptio
     const id = call.id ?? newId("call");
     const messageId = openReply();
     // the agent's tool selection, now: a name not offered (gone after a navigation, outside the agent's list) runs nothing
+    // right after a navigation the page's new tools may not be read yet: wait for them to settle once before refusing
+    if (!host.offeredTools().some((t) => t.name === call.name)) await host.settleTools().catch(() => {});
+    if (closed) return failed("Error [cancelled]: The voice session ended before this call.");
     if (!host.offeredTools().some((t) => t.name === call.name)) {
       const refused = notOnPage(call.name);
       dispatchPart({ type: "tool-call", messageId, id, name: call.name, input: call.input });

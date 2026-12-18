@@ -25,10 +25,11 @@ import {
   type Experimental_RealtimeSessionConfig,
 } from "ai";
 import { levelOf, type Microphone, type OpenMicrophoneOptions, openMicrophone } from "../audio";
-import { type AllowedPageTool, END_CALL, PAGE_TOOLS, pageTools, resultForModel, runBridgeTool } from "../bridge";
+import { type AllowedPageTool, BRIDGE_TOOLS, END_CALL, PAGE_TOOLS, pageTools, resultForModel, runBridgeTool } from "../bridge";
 import { capLimits, createSessionBounds, type SessionBounds, type SessionLimits } from "./bounds";
 import { type CreateRealtimeConnection, createSdkConnection, type RealtimeConnection } from "./session";
 import { type VoiceRoute, voiceRoute } from "../server/agent-server";
+import { voiceDebugOn, voiceLog } from "../../voice-debug";
 
 /** The sample rate the microphone is sent at when the session configuration names none (PCM16, as OpenAI expects). */
 export const REALTIME_SAMPLE_RATE = 24_000;
@@ -72,6 +73,13 @@ export const TOOL_FOLLOW_UP_MS = 900;
  */
 export const END_CALL_WAIT_MS = 8_000;
 
+/**
+ * What a refused `end_call` answers the model: the person did not ask to hang up (a tool ran since they last spoke,
+ * so the model is closing after a task), so the call goes on and the model asks instead.
+ */
+export const END_CALL_REFUSED =
+  "Error [not_ended]: The call is still on. Only the person ends the call: they have not said goodbye or asked to hang up since they last spoke. Ask if there is anything else you can help with, and call end_call only after they say goodbye.";
+
 /** The window, in ms, of one step of the agent's output level. */
 const OUTPUT_LEVEL_STEP_MS = 40;
 
@@ -95,6 +103,49 @@ export function pcm16Levels(base64: string, rate: number): number[] {
     levels.push(levelOf(n === step ? window : window.subarray(0, n)));
   }
   return levels;
+}
+
+/** A provider event in the voice log (audio deltas are counted, not logged: there are hundreds a reply). */
+function logEvent(event: Experimental_RealtimeServerEvent): void {
+  if (!voiceDebugOn() || event.type === "audio-delta") return;
+  const e = event as Record<string, unknown> & { raw?: Record<string, unknown> };
+  const raw = e.raw ?? {};
+  const data: Record<string, unknown> = {};
+  for (const key of ["responseId", "itemId", "callId", "name", "status", "message", "code", "transcript", "rawType", "reason"])
+    if (e[key] !== undefined) data[key] = e[key];
+  if (event.type === "response-done") data.details = (raw.response as { status_details?: unknown } | undefined)?.status_details;
+  if (event.type === "custom") data.error = (raw as { error?: unknown }).error;
+  voiceLog("realtime", `event:${event.type}`, data);
+}
+
+/**
+ * Provider error codes that are part of a normal conversation, never shown: a reply asked for while another is open
+ * (the engine asks again once it ends), a cancel with nothing to cancel (the reply ended first), a truncate of audio
+ * already shorter than asked.
+ */
+const BENIGN_ERRORS = new Set(["conversation_already_has_active_response", "response_cancel_not_active", "invalid_value"]);
+
+/** The catalog code for a provider's failed reply (`response.done` with `status: "failed"`) or its `error` event. */
+export function providerErrorCode(code: unknown, type?: unknown): ChatErrorCode {
+  const text = `${String(code ?? "")} ${String(type ?? "")}`;
+  if (/rate_limit/.test(text)) return "rate_limited";
+  // "credit_balance_exhausted": an OpenAI account with no credit left (the socket then closes with code 1013)
+  if (/insufficient_quota|billing|quota|credit/.test(text)) return "provider_limit";
+  if (/invalid_api_key|authentication|unauthorized|permission/.test(text)) return "provider_auth";
+  return "voice_failed";
+}
+
+/** A session's tool definitions as the provider takes them: the page's tools now, then the bridge tools. */
+function sessionTools(context: VoiceContext, allowlist: AllowedPageTool[] | null) {
+  return [
+    ...pageTools(context, { allowlist }).map((t) => ({
+      type: "function" as const,
+      name: t.name,
+      description: t.description,
+      parameters: (t.inputSchema ?? { type: "object", properties: {} }) as Record<string, unknown>,
+    })),
+    ...BRIDGE_TOOLS.map((t) => ({ type: "function" as const, name: t.name, description: t.description, parameters: { ...t.parameters } })),
+  ];
 }
 
 /** The microphone as the engine reads it: `@webmcp-agents/client/voice`'s capture, or a test's stand-in. */
@@ -171,8 +222,10 @@ function codeOf(err: unknown): ChatErrorCode {
   const own = (err as { code?: unknown } | null)?.code;
   if (typeof own === "string" && (own.startsWith("microphone_") || own.startsWith("voice_") || own === "rate_limited"))
     return own as ChatErrorCode;
-  const status = /realtime setup: (\d{3})/.exec(String((err as Error)?.message ?? ""))?.[1];
-  return status ? codeForStatus(Number(status)) : "voice_failed";
+  const message = String((err as Error)?.message ?? "");
+  const status = /realtime setup: (\d{3})/.exec(message)?.[1];
+  // the socket's close reason names the provider's code ("code 1013: insufficient_quota.credit_balance_exhausted")
+  return status ? codeForStatus(Number(status)) : providerErrorCode(message);
 }
 
 /** The endpoint URL with query parameters added. */
@@ -297,6 +350,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   const set = (patch: Partial<VoiceSessionSnapshot>): void => {
     const next = { ...snap, ...patch };
     if (next.state === snap.state && next.muted === snap.muted && next.end === snap.end) return;
+    voiceLog("realtime", "state", { state: next.state, muted: next.muted, ...(next.end && { end: next.end }) });
     snap = next;
     for (const l of [...listeners]) {
       try {
@@ -315,6 +369,14 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   let personSpeaking = false;
   let awaitingReply = false;
   let toolsRunning = 0;
+  /**
+   * This session's calls waiting on the person (a confirm gate, a chat question). They are not work under way: the
+   * recorded run parked `place_order`, then the person asked for a change, and the next tool's follow-up waited for
+   * the parked call forever ("Thinking…", no reply).
+   */
+  const parked = new Set<string>();
+  /** Calls the model is waiting on that are not waiting on the person. */
+  const working = (): number => toolsRunning - parked.size;
   let responseOpen = false;
   let currentResponse: string | undefined;
   /** The agent message open in the chat: `done` once its response finished while its audio still plays. */
@@ -343,6 +405,15 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   let connection: RealtimeConnection | undefined;
   let bounds: SessionBounds | undefined;
   const held = new Map<string, () => void>();
+  /** When the person started each turn (`performance.now()`), by the provider's item id: what a spoken answer needs. */
+  const spokenAt = new Map<string, number>();
+  /**
+   * Tools that answered since the person last spoke. `end_call` after one is the model closing on its own once a
+   * task is done ("Your order is placed. Have a great day!"), never the person's goodbye: it is refused.
+   */
+  let toolsSinceTurn = 0;
+  /** The tool list the session has now, as JSON: a change sends `session.update` with the page's tools. */
+  let toolsSent = "";
   const abort = new AbortController();
   /** Ceilings on the two holds that wait on the provider's events (R-VOICE-2, R-VOICE-9). */
   let replyWait: ReturnType<typeof setTimeout> | undefined;
@@ -362,7 +433,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     if (over) return "ended";
     if (!connected) return "connecting";
     if (playing) return "speaking";
-    if (toolsRunning > 0 || awaitingReply) return "thinking";
+    if (working() > 0 || awaitingReply) return "thinking";
     return "listening";
   };
   const holdIf = (key: string, on: boolean): void => {
@@ -377,7 +448,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   /** Recompute the state, and what holds the idle clock: a reply playing, the model or a tool working, the person mid-sentence. */
   const sync = (): void => {
     holdIf("playing", playing);
-    holdIf("working", toolsRunning > 0 || awaitingReply || responseOpen);
+    holdIf("working", working() > 0 || awaitingReply || responseOpen);
     holdIf("speech", personSpeaking);
     set({ state: derive() });
   };
@@ -405,19 +476,27 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       releaseTurn();
     }, TRANSCRIPT_WAIT_MS);
   };
-  const agentWords = (delta: string): void => {
+  /** The response whose words the open reply holds last: a second response in the same reply starts a paragraph. */
+  let wordsFrom: string | undefined;
+  const agentWords = (delta: string, responseId: string): void => {
     if (!delta) return;
+    // one reply can span responses while a tool waits (the confirm line, then the words after the click): without a
+    // break they ran together ("…your purchase.Your order has been placed")
+    const next = reply && wordsFrom !== undefined && wordsFrom !== responseId ? `\n\n${delta}` : delta;
     reply ??= { done: false };
-    inOrder(() => context.transcript.agent(delta));
+    wordsFrom = responseId;
+    inOrder(() => context.transcript.agent(next));
   };
   const endReply = (end?: Parameters<VoiceContext["transcript"]["endReply"]>[0]): void => {
     if (!reply) return;
     reply = undefined;
+    wordsFrom = undefined;
     inOrder(() => context.transcript.endReply(end));
   };
   /** A line the model should say now, or after the reply under way. */
   const say = (line: string): void => {
     if (ending) return;
+    voiceLog("realtime", "say", { queued: responseOpen || playing });
     if (responseOpen || playing) pendingLines.push(line);
     else connection?.say(line);
   };
@@ -430,6 +509,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
   // ---------- 3. ending: every way out releases the microphone and stops playback ----------
   const finish = (reason: VoiceEndReason, code?: ChatErrorCode, error?: string): void => {
     if (over) return;
+    voiceLog("realtime", "finish", { reason, code, error });
     over = true;
     early.length = 0;
     // what waited for a transcript goes to the chat now, in order, before the reply is closed
@@ -441,6 +521,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     bounds?.stop();
     abort.abort();
     unsubscribeTools();
+    unsubscribeToolsChange();
     try {
       mic?.stop();
     } catch {
@@ -468,8 +549,9 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     followUpTimer = clearTimer(followUpTimer);
     followUpTimer = setTimeout(() => {
       followUpTimer = undefined;
-      if (over || ending || !followUpDue || responseOpen || toolsRunning > 0) return;
+      if (over || ending || !followUpDue || responseOpen || working() > 0) return;
       followUpDue = false;
+      voiceLog("realtime", "send:follow-up");
       connection?.respond?.();
     }, TOOL_FOLLOW_UP_MS);
   };
@@ -479,12 +561,42 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     finish("agent");
   };
   const unsubscribeTools = context.onToolEvent((event) => {
-    if (over || event.type !== "park" || !event.confirmable || !calls.has(event.id) || announced.has(event.id)) return;
+    if (over || event.type !== "park" || !calls.has(event.id)) return;
+    if (!parked.has(event.id)) {
+      parked.add(event.id);
+      sync();
+      // a reply the other calls were held for can go now
+      armFollowUp();
+    }
+    if (!event.confirmable || announced.has(event.id)) return;
     announced.add(event.id);
     say(confirmationLine(event.prompt, spoken));
   });
+  /**
+   * Give the session the page's tools now when they changed (a navigation, a form that opened): the model then sees
+   * the new page's tools with their schemas instead of guessing names and parameters (it called `filter_products`
+   * with parameters the tool does not have, which ran unfiltered). Sent before a tool's result, so the reply that
+   * follows the result already has them.
+   */
+  const syncTools = (): void => {
+    if (over || !connected || !connection?.updateTools) return;
+    const tools = sessionTools(context, allowlist);
+    const next = JSON.stringify(tools);
+    if (next === toolsSent) return;
+    toolsSent = next;
+    voiceLog("realtime", "send:tools", { names: tools.map((t) => t.name) });
+    connection.updateTools(tools);
+  };
+  const unsubscribeToolsChange = context.onToolsChange(syncTools);
   const onToolCall = async ({ toolCall }: { toolCall: { toolCallId: string; toolName: string; args: unknown } }): Promise<unknown> => {
     if (over) return undefined;
+    if (toolCall.toolName === END_CALL && toolsSinceTurn > 0) {
+      // the model hanging up by itself after finishing a task: the call goes on, and the model is told why
+      voiceLog("realtime", "end_call:refused", { toolsSinceTurn });
+      followUpDue = true;
+      armFollowUp();
+      return END_CALL_REFUSED;
+    }
     if (toolCall.toolName === END_CALL) {
       // no result goes back: a result would ask the model for another reply, and the call is over
       ending = true;
@@ -497,6 +609,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       return undefined;
     }
     calls.add(toolCall.toolCallId);
+    voiceLog("realtime", "tool:start", { id: toolCall.toolCallId, name: toolCall.toolName, args: toolCall.args });
     // the chat opened an assistant message for this call's card: it is this response's, so the response's end closes
     // it, and words said while the tool runs go after it, not into it (R-VOICE-3)
     reply ??= { done: false };
@@ -513,26 +626,53 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       );
       // the page_tools listing goes whole: it is JSON, already bounded by the bridge (tool count, description and
       // schema size, `omitted`), and cut at the text cap it would reach the model broken; as ElevenLabs' engine does
+      voiceLog("realtime", "tool:done", {
+        id: toolCall.toolCallId,
+        name: toolCall.toolName,
+        isError: output.isError === true,
+        text: resultForModel(output).slice(0, 200),
+        over,
+      });
       if (!over) {
-        followUpDue = true;
-        // the reply that called it may have ended already: nothing else will ask for the follow-up
-        armFollowUp();
+        // the tools the call left on the page (a navigation, a form) go to the session before its result does
+        syncTools();
+        // a chat question the person answered out loud (`spokenAnswerOutput`, their words as a string): their turn
+        // already asked for a reply, a follow-up would say it twice
+        const spoken = typeof (output.structuredContent as { spoken?: unknown } | undefined)?.spoken === "string";
+        if (!spoken) {
+          // the person's spoken answer is their own turn, not a task the model ran
+          toolsSinceTurn++;
+          followUpDue = true;
+          // the reply that called it may have ended already: nothing else will ask for the follow-up
+          armFollowUp();
+        }
       }
       const listing =
         toolCall.toolName === PAGE_TOOLS && !output.isError && output.content[0]?.type === "text" ? output.content[0].text : undefined;
       return typeof listing === "string" ? listing : resultForModel(output);
     } finally {
+      parked.delete(toolCall.toolCallId);
       toolsRunning--;
       if (!over) sync();
     }
   };
 
+  /** A failed reply's error for the chat, from the provider's `status_details`. */
+  const failedReply = (event: Experimental_RealtimeServerEvent): { code: ChatErrorCode; message: string } => {
+    const raw = (event as { raw?: { response?: { status_details?: { error?: { code?: string; type?: string; message?: string } } } } }).raw;
+    const err = raw?.response?.status_details?.error;
+    return { code: providerErrorCode(err?.code, err?.type), message: err?.message ?? "The realtime model's reply failed." };
+  };
+
   // ---------- 5. the provider's events ----------
   const onEvent = (event: Experimental_RealtimeServerEvent): void => {
+    logEvent(event);
     if (over) return;
     switch (event.type) {
       case "speech-started": {
         personSpeaking = true;
+        toolsSinceTurn = 0;
+        if (event.itemId) spokenAt.set(event.itemId, now());
         bounds?.activity();
         speechHold = clearTimer(speechHold);
         speechHold = setTimeout(() => {
@@ -545,6 +685,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
         // audio dropped (R-VOICE-6); the chat keeps what was said, marked cut
         if (responseOpen && currentResponse && !cut.has(currentResponse)) {
           cut.add(currentResponse);
+          voiceLog("realtime", "send:cancel", { responseId: currentResponse, playing });
           connection?.cancel(currentResponse);
           outputLevels.length = 0;
         }
@@ -572,9 +713,11 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
         transcriptsSeen = true;
         transcriptsOff = false;
         const text = event.transcript.trim();
+        const at = event.itemId ? spokenAt.get(event.itemId) : undefined;
+        if (event.itemId) spokenAt.delete(event.itemId);
         if (text) {
           spoken = textLanguage(text, language);
-          context.transcript.user(text, { final: true });
+          context.transcript.user(text, { final: true, ...(at !== undefined && { spokenAt: at }) });
         }
         if (awaitingTranscripts > 0 && --awaitingTranscripts === 0) releaseTurn();
         bounds?.activity();
@@ -592,16 +735,18 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       case "audio-transcript-delta":
       case "text-delta":
         if (cut.has(event.responseId)) break;
-        agentWords(event.delta);
+        agentWords(event.delta, event.responseId);
         bounds?.activity();
         break;
       case "response-done": {
         responseOpen = false;
         awaitingReply = false;
         if (cut.delete(event.responseId)) break;
+        // a failed reply with nothing said yet still tells the person why (a quota, a rate limit), never silence
+        if (!reply && event.status === "failed") context.transcript.endReply({ error: failedReply(event) });
         if (reply) {
           if (event.status === "cancelled") endReply({ interrupted: true });
-          else if (event.status === "failed") endReply({ error: { code: "voice_failed", message: "The realtime model's reply failed." } });
+          else if (event.status === "failed") endReply({ error: failedReply(event) });
           else if (playing) reply.done = true;
           else endReply();
         }
@@ -623,9 +768,23 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
           `The provider closed the session: ${event.reason}`,
         );
         return;
-      case "error":
-        lastError = { message: event.message, code: "voice_failed" };
+      case "error": {
+        const code = (event as { code?: unknown }).code;
+        lastError = { message: event.message, code: providerErrorCode(code) };
+        // part of a normal conversation: nothing to show
+        if (typeof code === "string" && BENIGN_ERRORS.has(code)) break;
+        context.transcript.endReply({ error: { code: providerErrorCode(code), message: event.message } });
         break;
+      }
+      case "custom": {
+        const raw = (event as { rawType?: string; raw?: { item_id?: string; error?: { message?: string } } }).raw;
+        if ((event as { rawType?: string }).rawType !== "conversation.item.input_audio_transcription.failed") return;
+        // the provider heard a turn but could not write it down: the chat says so instead of dropping the turn
+        if (raw?.item_id) spokenAt.delete(raw.item_id);
+        context.transcript.user(context.translate("voice.mode.unheard"), { final: true });
+        if (awaitingTranscripts > 0 && --awaitingTranscripts === 0) releaseTurn();
+        break;
+      }
       default:
         return;
     }
@@ -698,11 +857,11 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
     const sessionConfig: Record<string, unknown> = {
       ...ownConfig,
       tools,
-      // no language: the provider detects it (the chat's locale is the page's, not necessarily the person's). The
-      // reply's language rides in the URL as a hint; an app pins transcription with `inputAudioTranscription.language`
-      inputAudioTranscription: { ...ownConfig.inputAudioTranscription },
-      outputAudioTranscription: { ...ownConfig.outputAudioTranscription },
     };
+    // transcription is the server's (it set the model and the prompt at mint time): an empty object here replaced its
+    // prompt with the AI SDK's defaults. Only an app's own setting is sent. The language rides in the URL as a hint.
+    if (!ownConfig.inputAudioTranscription) delete sessionConfig.inputAudioTranscription;
+    if (!ownConfig.outputAudioTranscription) delete sessionConfig.outputAudioTranscription;
     for (const key of Array.isArray(info.fixed) ? info.fixed : []) if (key !== "tools") delete sessionConfig[key];
     connection = options.createConnection({
       model: options.model,
@@ -713,13 +872,19 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
       onToolCall,
       onEvent,
       onError: (err) => {
-        lastError = { message: err.message, code: codeOf(err) };
+        voiceLog("realtime", "sdk:error", { message: err.message });
+        const code = codeOf(err);
+        // the close that follows a provider error says less than the error did: keep the error's own code
+        if (code !== "voice_failed" || !lastError || lastError.code === "voice_failed") lastError = { message: err.message, code };
       },
       onStatus: (status) => {
+        voiceLog("realtime", "sdk:status", { status });
         if (over) return;
         if (status === "connected") {
           if (!connected) {
             connected = true;
+            // the server set the session's tools from the same list when it minted the credential
+            toolsSent = JSON.stringify(sessionTools(context, allowlist));
             bounds?.start();
             if (!snap.muted) flushEarly();
             void connection?.resumePlayback().catch(() => {});
@@ -745,6 +910,7 @@ function startSession(context: VoiceContext, options: Resolved): VoiceSession {
         }
       },
       onPlaying: (value) => {
+        voiceLog("realtime", "sdk:playing", { playing: value });
         if (over) return;
         playing = value;
         if (value) outputStart = now();

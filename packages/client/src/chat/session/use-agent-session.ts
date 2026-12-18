@@ -13,7 +13,7 @@ import { getRedactor } from "@webmcp-agents/core/redact";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { ChatCatalog, ChatCatalogInput, ChatUICall } from "../ui/types";
 import type { WebAgent } from "@webmcp-agents/core/agent";
-import { selectTools } from "@webmcp-agents/core/internal";
+import { foldSubAgents, selectTools } from "@webmcp-agents/core/internal";
 import { en } from "../customize/en";
 import { newId } from "@webmcp-agents/core/internal";
 import { listToolDescriptors } from "../tools";
@@ -141,6 +141,9 @@ export interface AgentSession {
 }
 
 /** The text of a tool result, for a `tool-error` part (as the cloud adapter words it). */
+/** The agent a voice session acts as: its sub-agents folded in, since a hosted session cannot delegate. */
+const voiceAgent = (agent: WebAgent | undefined): WebAgent | undefined => agent && foldSubAgents(agent);
+
 const outputText = (output: ToolOutput): string =>
   output.content
     .map((c) => (c.type === "text" ? c.text : ""))
@@ -303,6 +306,12 @@ export function useAgentSession(
   const interruptRun = useRef<AbortController | null>(null);
   /** Tool calls a voice engine made (`VoiceContext.callTool`): stopped by Stop, restore, reset and unmount only. */
   const voiceCalls = useRef(new Set<AbortController>());
+  /**
+   * The calls voice engines made, by id, with when each started (`performance.now()`): only these can be answered by
+   * speech, and only by words the person started saying after the call began (a typed run's question or a server
+   * confirmation never is; the late transcript of the request that made the agent ask never answers its own question).
+   */
+  const voiceCallStarts = useRef(new Map<string, number>());
   /** Open voice sessions' bridges: each hears about every change of the conversation (its tool events). */
   const bridges = useRef(new Set<ObservedVoiceBridge>());
   /** Counts runs, so a run that ended only stamps the page while no newer run has started. */
@@ -600,6 +609,7 @@ export function useAgentSession(
     async (call: { id: string; name: string; input: unknown }, messageId: string): Promise<ToolOutput> => {
       const ctrl = new AbortController();
       voiceCalls.current.add(ctrl);
+      voiceCallStarts.current.set(call.id, performance.now());
       let output: ToolOutput = { content: [{ type: "text", text: "Error [cancelled]: Cancelled by the user." }], isError: true };
       const one: AgentAdapter = {
         id: adapter.id,
@@ -618,7 +628,8 @@ export function useAgentSession(
       try {
         await runAgent({
           adapter: one,
-          agent,
+          // a hosted session runs its sub-agents' tools itself (it cannot delegate)
+          agent: voiceAgent(agent),
           messages: [],
           signal: ctrl.signal,
           listTools: refreshTools,
@@ -646,6 +657,7 @@ export function useAgentSession(
         });
       } finally {
         voiceCalls.current.delete(ctrl);
+        voiceCallStarts.current.delete(call.id);
       }
       return output;
     },
@@ -666,7 +678,7 @@ export function useAgentSession(
             if (action.type === "interrupted") cut.current.add(action.id);
             dispatch(action);
           },
-          offeredTools: () => selectTools(voiceHost.current.agent, offeredTools(toolsRef.current, voiceHost.current.chatTools)),
+          offeredTools: () => selectTools(voiceAgent(voiceHost.current.agent), offeredTools(toolsRef.current, voiceHost.current.chatTools)),
           subscribeTools(listener) {
             const listening = new AbortController();
             const stopWaiting = whenModelContext((mc) => mc.addEventListener("toolchange", listener, { signal: listening.signal }));
@@ -683,9 +695,15 @@ export function useAgentSession(
           },
           runCall: (call, messageId) => voiceHost.current.runVoiceCall(call, messageId),
           sendTurn: (text, turn) => voiceHost.current.sendTurn(text, turn),
-          answerWaiting(text) {
+          answerWaiting(text, spokenAt) {
+            // noise and echo come back as punctuation or a stray syllable: no letters, no answer
+            if (!/\p{L}{2}|\p{N}/u.test(text)) return;
             const registry = voiceHost.current.chatTools;
-            for (const id of registry.waiting()) registry.answer(id, spokenAnswerOutput(text));
+            for (const id of registry.waiting()) {
+              const asked = voiceCallStarts.current.get(id);
+              const answers = asked !== undefined && (spokenAt === undefined || spokenAt > asked);
+              if (answers) registry.answer(id, spokenAnswerOutput(text));
+            }
           },
           page: pagePath,
         },
@@ -698,6 +716,10 @@ export function useAgentSession(
         onReset: bridge.onReset,
         close() {
           bridges.current.delete(bridge);
+          // a question this session asked in the chat has nobody to answer it by voice now: it ends as cancelled
+          // (its card says so) instead of waiting for ever
+          const registry = voiceHost.current.chatTools;
+          for (const id of registry.waiting()) if (voiceCallStarts.current.has(id)) registry.cancel(id);
           close();
         },
       };

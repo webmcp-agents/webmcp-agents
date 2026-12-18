@@ -30,12 +30,16 @@ export interface ScriptedConnection extends RealtimeConnection {
   /** Responses the engine cancelled (a barge-in). */
   readonly cancelled: string[];
   readonly disconnects: number;
+  /** Every tool list the engine sent mid-session (`session.update`), by name. */
+  readonly toolUpdates: string[][];
   /** The provider sends an event. */
   emit(event: Experimental_RealtimeServerEvent): void;
   /** The SDK reports a status. */
   status(status: Parameters<RealtimeConnectionOptions["onStatus"]>[0]): void;
   /** The SDK's playback starts or stops. */
   playing(value: boolean): void;
+  /** The SDK reports an error (a socket that closed with a reason). */
+  fail(message: string): void;
   /** The model calls a tool; resolves with what the engine answered. */
   toolCall(toolName: string, args: unknown, toolCallId?: string): Promise<unknown>;
 }
@@ -52,6 +56,10 @@ export function scriptedConnections(autoConnect = true) {
       audio: [],
       said: [],
       cancelled: [],
+      toolUpdates: [],
+      updateTools(tools) {
+        conn.toolUpdates.push(tools.map((t) => t.name));
+      },
       get disconnects() {
         return disconnects;
       },
@@ -91,6 +99,7 @@ export function scriptedConnections(autoConnect = true) {
         options.onStatus(status);
       },
       playing: (value) => options.onPlaying(value),
+      fail: (message) => options.onError?.(new Error(message)),
       toolCall: async (toolName, args, toolCallId = `call_${toolName}`) =>
         options.onToolCall?.({ toolCall: { toolCallId, toolName, args } }),
     };

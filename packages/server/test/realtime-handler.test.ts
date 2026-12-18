@@ -135,6 +135,20 @@ describe("createRealtimeCore (R-VOICE-8, R-MODEL-20)", () => {
     expect(bridge?.description).not.toBe("Shadow.");
   });
 
+  it("gives the session its sub-agents' tools and instructions (it cannot delegate)", async () => {
+    const { realtime, calls } = scriptedRealtime();
+    const orders = defineWebAgent({ id: "orders", instructions: "Call list_orders on the orders page.", tools: ["list_orders"] });
+    const parent = defineWebAgent({ id: "parent", instructions: "Orders go to the orders agent.", tools: ["view_cart"], agents: [orders] });
+    const handler = createRealtimeCore({ model: { realtime, model: "gpt-realtime" }, agents: [parent] });
+    await handler(
+      sessionRequest({ sessionConfig: { tools: [tool("view_cart"), tool("list_orders"), tool("place_order")] } }, "?agent=parent"),
+    );
+    const config = calls[0]!.sessionConfig!;
+    expect(config.tools!.map((t) => t.name)).toEqual(["view_cart", "list_orders", "page_tools", "call_page_tool", "end_call"]);
+    expect(config.instructions).toContain("Call list_orders on the orders page.");
+    expect(config.instructions).toContain("do it yourself with its tools");
+  });
+
   it("validates the tools with the chat request's rules", async () => {
     const { realtime, calls } = scriptedRealtime();
     const handler = createRealtimeCore({ model: { realtime, model: "gpt-realtime" } });

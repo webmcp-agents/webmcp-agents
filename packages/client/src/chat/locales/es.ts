@@ -151,6 +151,7 @@ export const es = {
     voice_unavailable: "El reconocimiento de voz no está disponible en este navegador.",
     voice_mode_unavailable: "El modo de voz no está disponible en esta página.",
     voice_limit: "Fue demasiado largo para transcribirlo de una vez. Haz pausas entre frases.",
+    voice_not_heard: "No escuché nada. Habla un poco más alto o más cerca del micrófono.",
     voice_failed: "La voz falló. Vuelve a intentarlo.",
     speech_language: "Ninguna voz de aquí puede leer este idioma en voz alta.",
     speech_too_long: "Ese pasaje es demasiado largo para leerlo de una vez.",
@@ -264,8 +265,10 @@ export const es = {
         idle: "El modo de voz terminó tras un minuto de silencio.",
         "max-duration": "El modo de voz terminó: llegó a su límite de tiempo.",
         disconnected: "El modo de voz terminó: se cortó la conexión.",
+        closed: "El modo de voz terminó: la conversación cambió.",
         error: "El modo de voz se detuvo: {reason}",
       },
+      unheard: "(No pude entender eso.)",
       needsClick: "{tool} te está esperando. Haz clic en Confirmar en la página o en el chat; no puedo confirmarlo por voz.",
       download: {
         offer: "El modo de voz necesita descargar {models} una vez.",

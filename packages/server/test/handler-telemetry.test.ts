@@ -123,7 +123,8 @@ describe("R-RUN-3: ids on every step, no content by default", () => {
     const res = await handler(chatRequest({ messages: [`Pay with ${CARD}`], agent: "store", trace: { ...TRACE, parent: "call-9" } }));
     await drain(res);
     expect(integration.events.length).toBeGreaterThan(0);
-    const recorded = JSON.stringify(integration.events);
+    // timings are random floats that can hold any digits ("34255.021786342426" once failed this): leave them out
+    const recorded = JSON.stringify(integration.events, (key, value) => (key === "performance" ? undefined : value));
     expect(recorded).not.toContain("4242");
     expect(integration.events).not.toContainSensitive([CARD, "Sell mugs"]);
     const start = integration.events.find((e) => e.hook === "onStart")!.event as {

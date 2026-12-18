@@ -99,14 +99,24 @@ leaves voice off, and the server log says why.
 
 - The browser sends only the agent's id and the page's tools. The instructions are the agent's from the server's list,
   and the tools go through the server's allowlist and the agent's tool selection, as in a typed chat.
-- The page's tools change as the person moves around; the session's list was fixed when it started. Every session
-  also gets two tools, `page_tools` and `call_page_tool` ([bridge tools](/reference/client/voice/bridge-tools)), so the agent
-  reaches a tool that appeared after a navigation. Both go through the chat, the allowlist included.
+- The session's tool list follows the page: after a navigation the new page's tools, with their parameters, are sent
+  to the model. Every session also gets two tools, `page_tools` and `call_page_tool`
+  ([bridge tools](/reference/client/voice/bridge-tools)), for a tool the list does not have yet. Both go through the
+  chat, the allowlist included. A call with a parameter the tool does not have is refused with the tool's real
+  parameters, so the model calls it again instead of running it unfiltered.
 - The agent can hang up: when the person says goodbye or asks it to end the call, it says goodbye and calls a third
   tool, `end_call`. Voice mode ends once the goodbye has been said, and the chat says the assistant ended the call.
+  Only the person ends it: an `end_call` after a tool ran with no word from the person since (the agent closing on
+  its own once an order is placed) is refused, and the agent asks if there is anything else instead.
 - A question the agent shows in the chat (`ask_choice` and the other `ask_*` components) can be answered out loud:
-  what the person says answers it, and the agent goes on.
-- Skills and sub-agents do not run in a hosted session: its model runs at the provider, not in the chat's tool loop.
+  what the person says after it appeared answers it, and the agent goes on. The late transcript of the request that
+  asked it, noise with no word in it and a typed run's questions answer nothing. A question still waiting when voice
+  mode ends is cancelled.
+- Nothing fails silently: a provider error (a rate limit, a used-up account, a refused key) ends the turn with its
+  message, and a turn the provider could not transcribe shows "(I couldn't make that out.)" in the person's place.
+- Skills do not run in a hosted session: its model runs at the provider, not in the chat's tool loop. Sub-agents cannot
+  be handed a task there either, so the session gets their tools and instructions itself: by voice, the agent does a
+  sub-agent's work directly.
 - Talking over the agent works as in the cascade: the audio stops, the reply is cut to what was heard, and a tool
   already running finishes.
 - The session ends after a minute of silence and after ten minutes in all; the endpoint's `maxDurationMs` and
