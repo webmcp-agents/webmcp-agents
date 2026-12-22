@@ -13,7 +13,7 @@ The mark is the letters W and A and the agent cursor, read left to right: **W A 
 
 | File | What it is | Use it for |
 |---|---|---|
-| `mark-light.svg`, `mark-dark.svg` | the mark alone, 134.16 × 48 | anywhere the name is already written next to it |
+| `mark-light.svg`, `mark-dark.svg` | the mark alone, 135.07 × 48.91 | anywhere the name is already written next to it |
 | `logo-light.svg`, `logo-dark.svg` | the mark and the name on one line | READMEs, slides, press |
 | `icon.svg` | the small-size cut on a rounded dark tile, 32 × 32 | favicons |
 | `avatar.svg` | the mark on a full-bleed dark square, 512 × 512 | app icons and avatars (the platform rounds the corners) |
