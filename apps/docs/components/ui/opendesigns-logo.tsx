@@ -13,7 +13,7 @@ const CURSOR_PATH =
   "M111.51 23.1L134.16 32.25c1.2 0.45 1.2 2.1 0 2.55l-9.45 3.75l-3.75 9.45c-0.45 1.2 -2.1 1.2 -2.55 0L108.96 25.65c-0.45 -1.35 1.2 -3 2.55 -2.55Z";
 
 export const BrandMark = ({ className, ...props }: SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 134.16 48" width="50" height="18" aria-hidden="true" className={cn("brand-mark", className)} {...props}>
+  <svg viewBox="0 0 135.07 48.91" width="50" height="18" aria-hidden="true" className={cn("brand-mark", className)} {...props}>
     <path d={LETTERS_PATH} />
     <path className="brand-cursor" d={CURSOR_PATH} />
   </svg>
