@@ -35,9 +35,9 @@ A frozen `RemoteSkillIndex`: `{ kind: "remote-skills", origin, url, only?, reval
 
 - The index is JSON with a `skills` list; each entry has `name`, `url` (relative to the index, same origin) and `digest` (`sha256:<hex>`, `sha256-<base64>` or hex), and optionally `type` and `description`. The listed description is not used: the fetched file's frontmatter is.
 - Skipped, and logged once: an entry of type `archive` (or a `.zip` / `.tar.gz` URL: only single-file skills are read), an unknown type, another origin, a missing or malformed digest, an invalid name, a name another source already has, and every entry past the handler's 32 skills.
-- A skill whose file does not match its digest is left out; the others are used. Each listed skill is otherwise fetched, cached and revalidated like a `remoteSkill` pinned by that digest.
+- A skill whose file does not match its digest is left out; the others are used. Each listed skill is fetched on first use, kept in memory and revalidated in the background.
 
 ## See also
 
 - [Remote skills](../../security/remote-skills.md)
-- `remoteSkill`
+- [`skillsFrom`](./skills-from.md)
