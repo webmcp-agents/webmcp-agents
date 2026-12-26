@@ -45,12 +45,10 @@ sub-agent's list is its own.
 Other sources, mixed freely in the same list, at most 32 skills in all:
 
 - [`defineSkill`](/reference/server/define-skill): the same skill inline, where there is no file system.
-- `remoteSkill(url)`: a `SKILL.md` your server fetches over `https`. Read
-  [Remote skills](/security/remote-skills) first.
 - [`remoteSkills(origin)`](/reference/server/remote-skills): the skills a site publishes at
   `/.well-known/agent-skills/index.json`. An agent can name one of them only when `only` lists it
   (`remoteSkills(origin, { only: ["warranty"] })`): without `only`, the index's skills go to agents without a `skills`
-  list, since no name in it is known before the index is read.
+  list, since no name in it is known before the index is read. Read [Remote skills](/security/remote-skills) first.
 
 In `vite dev`, the `webMCPAgents` plugin serves the same server file, so the same skills as the deployed server.
 

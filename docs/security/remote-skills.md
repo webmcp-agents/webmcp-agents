@@ -1,6 +1,6 @@
 ---
 title: Remote skills
-description: "A skill fetched from a URL changes what your agent is told without a deploy. Pin it, limit the origins, and know what a skill can never do."
+description: "A skill fetched from a URL changes what your agent is told without a deploy. Limit the origins, copy what must not change, and know what a skill can never do."
 sidebar:
   label: Remote skills
 related:
@@ -12,27 +12,50 @@ A remote skill is text your agent server fetches from someone else's URL and han
 the model as instructions. Whoever can change that file can change what your agent is told, without a deploy of
 yours. Treat it like a dependency.
 
-## Pin every remote skill
+## Know what the digest covers
 
-`integrity` is the default to aim for. With it, the server refuses a file that hashes differently: a changed or
-replaced skill is left out (and the failure logged) rather than used.
+[`remoteSkills(origin)`](/reference/server/remote-skills) reads the skills a site publishes. The site's index gives a
+SHA-256 digest for each one, and the server leaves out a file that hashes differently.
 
 ```ts
-remoteSkill("https://skills.fieldstore.example/returns-policy/SKILL.md", {
-  integrity: "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+remoteSkills("https://docs.fieldstore.example", {
+  only: ["returns-policy"],
 });
 ```
 
-You do not have to compute it. The first time the server fetches an unpinned skill it logs, once:
+That catches a file that was swapped or damaged on its own. It does not freeze the text: whoever controls the site can
+change the skill and its digest together, and your server takes the new version at the next revalidation. So take
+skills only from sites you trust, and name the ones you reviewed with `only`: a skill added to the index later is then
+never picked up.
 
-```text
-[web-agents/chat] Remote skill https://…/SKILL.md is not pinned: its text can change without a deploy.
-Pin it: remoteSkill("https://…/SKILL.md", { integrity: "sha256-…" }).
+## Copy a skill to freeze it
+
+When the text must not change without your review, keep the skill in your repository. For a skill on GitHub:
+
+```bash
+npx skills add obra/superpowers --skill brainstorming
 ```
 
-Read the file, then paste the line. When the publisher changes the skill, the pinned copy keeps working until you
-review the new text and update the digest. [`remoteSkills(origin)`](/reference/server/remote-skills) pins each listed
-skill by the digest the site's index gives: that trusts the index, so prefer `only` with the names you reviewed.
+The command copies the skill to `.agents/skills`. Read it, commit it, give the folder to the server, and name
+the skill on the agent that uses it:
+
+```ts
+const planner = defineWebAgent({
+  id: "planner",
+  instructions: "You help people plan their project.",
+  skills: ["brainstorming"],
+});
+
+createWebMCPAgentServer({
+  agents: [planner],
+  skills: skillsFrom(".agents/skills"),
+});
+```
+
+An agent without a `skills` list can load every skill the server has, so name them on each agent.
+
+A later version arrives as a diff you review. A copied skill also keeps its reference files, which a remote one does
+not have.
 
 ## Keep the list of origins short
 
@@ -64,7 +87,7 @@ A skill is text, whoever wrote it:
   server's copy, so a page cannot change a skill or add one (a `skills` field in the body is dropped).
 
 What a malicious skill can do is what any instruction can: steer the model's words and choices within the tools it
-already has. That is why the pin matters.
+already has. That is why the source matters.
 
 ## Serverless bundling
 

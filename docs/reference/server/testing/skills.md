@@ -4,7 +4,7 @@ description: "Test agent skills: script a skill load, write a SKILL.md, serve re
 
 # `loadSkill, readSkillFile, skillMarkdown, mockSkillOrigin`
 
-Helpers for tests of [agent skills](../../../more/agent-skills.mdx). `loadSkill` and `readSkillFile` are model steps for [`mockModel`](./mock-model.md) and [`mockChatServer`](./mock-chat-server.md): the handler answers them itself, in the same response. `skillMarkdown` writes a `SKILL.md`. `mockSkillOrigin` is a fake `https` origin for `remoteSkill` and [`remoteSkills`](../remote-skills.md).
+Helpers for tests of [agent skills](../../../more/agent-skills.mdx). `loadSkill` and `readSkillFile` are model steps for [`mockModel`](./mock-model.md) and [`mockChatServer`](./mock-chat-server.md): the handler answers them itself, in the same response. `skillMarkdown` writes a `SKILL.md`. `mockSkillOrigin` is a fake `https` origin for [`remoteSkills`](../remote-skills.md).
 
 ## Import
 
@@ -42,11 +42,11 @@ import type {
 `loadSkill`, `readSkillFile`: a step (`StepInput`), a `load_skill` or `read_skill_file` tool call. `skillMarkdown`: the file's text, frontmatter first. `mockSkillOrigin`: a `MockSkillOrigin`:
 
 - `origin`: the origin.
-- `fetch`: give it to `remoteSkill(url, { fetch })` or `remoteSkills(origin, { fetch })`.
+- `fetch`: give it to `remoteSkills(origin, { fetch })`.
 - `requests`: every request, in order, a `SkillOriginRequest`: its `url`, lowercase `headers` (`if-none-match`, `if-modified-since`) and `redirect`.
 - `url(path)`: `origin + path`.
 - `set(path, answer)`: change what a path answers from now on (a skill that changes, an origin that goes down).
-- `integrity(text)`: the `sha256-<base64>` of `text`, to pin it.
+- `integrity(text)`: the `sha256-<base64>` of `text`, for the `digest` of an index entry.
 
 ## Notes
 
